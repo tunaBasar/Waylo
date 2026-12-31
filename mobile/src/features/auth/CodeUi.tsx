@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReturnKeyTypeOptions } from 'react-native';
 import { Button, Field } from '@/components/ui';
 import { useT } from '@/i18n/LanguageContext';
+import { errorText } from '@/i18n/error-text';
 import { normalizeCode, RESEND_COOLDOWN_SECONDS, resendLabel } from '@/features/auth/code';
 
 /** D72: one numeric field for the 6-digit code; iOS/Android offer the code from the mail or SMS bar. */
@@ -10,7 +11,7 @@ export function CodeField({ value, onChange, label, onSubmit, returnKeyType }: {
   /** Done key of the keyboard (12.7); the screen passes its own disabled rule. */
   onSubmit?: () => void; returnKeyType?: ReturnKeyTypeOptions;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   return (
     <Field label={label ?? t('Doğrulama kodu')} value={value} onChangeText={(v) => onChange(normalizeCode(v))}
       keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={7}
@@ -20,7 +21,7 @@ export function CodeField({ value, onChange, label, onSubmit, returnKeyType }: {
 
 /** "Kodu tekrar gönder" with a 60 s countdown; a code was just sent when the screen opens. */
 export function ResendCodeButton({ send, onError, onSent }: { send: () => Promise<void>; onError: (m: string) => void; onSent?: () => void }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [left, setLeft] = useState(RESEND_COOLDOWN_SECONDS);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -31,7 +32,7 @@ export function ResendCodeButton({ send, onError, onSent }: { send: () => Promis
   async function press() {
     setBusy(true);
     try { await send(); setLeft(RESEND_COOLDOWN_SECONDS); onSent?.(); }
-    catch (e) { onError(e instanceof Error ? e.message : t('Gönderilemedi')); }
+    catch (e) { onError(errorText(e, t, lang, 'Gönderilemedi')); }
     finally { setBusy(false); }
   }
   return <Button kind="secondary" title={resendLabel(left, t)} onPress={press} disabled={busy || left > 0} />;

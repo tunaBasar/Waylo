@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { isCompleteCode } from '@/features/auth/code';
 import { CodeField, ResendCodeButton } from '@/features/auth/CodeUi';
 import { useT } from '@/i18n/LanguageContext';
+import { errorText } from '@/i18n/error-text';
 
 // Same rule and wording as the web reset page.
 const passwordHint = (t: TFn) => t('Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı');
@@ -18,7 +19,7 @@ const isStrong = (p: string, email: string) => p.length >= 10 && p.length <= 128
 export default function ResetPassword() {
   const { email } = useLocalSearchParams<{ email?: string }>();
   const { resetPassword, forgotPassword } = useAuth();
-  const { t } = useT();
+  const { t, lang } = useT();
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const passwordRef = useRef<FieldRef>(null);
@@ -35,7 +36,7 @@ export default function ResetPassword() {
     if (!isStrong(password, email)) { setError(passwordHint(t)); return; }
     setBusy(true);
     try { await resetPassword(email, code, password); setDone(true); }
-    catch (e) { setError(e instanceof Error ? e.message : t('Şifre sıfırlanamadı')); }
+    catch (e) { setError(errorText(e, t, lang, 'Şifre sıfırlanamadı')); }
     finally { setBusy(false); }
   }
 

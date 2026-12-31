@@ -10,6 +10,7 @@ import { isCompleteCode } from '@/features/auth/code';
 import { submitOnDone } from '@/features/auth/keyboard';
 import { CodeField, ResendCodeButton } from '@/features/auth/CodeUi';
 import { useT } from '@/i18n/LanguageContext';
+import { errorText } from '@/i18n/error-text';
 
 /**
  * D72: after sign-up or an unverified login the app opens /verify?email=... and the 6-digit code signs the user in.
@@ -24,7 +25,7 @@ export default function Verify() {
 function CodeVerify({ email }: { email: string }) {
   const { verifyEmailCode, resendVerification } = useAuth();
   const router = useRouter();
-  const { t } = useT();
+  const { t, lang } = useT();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +39,7 @@ function CodeVerify({ email }: { email: string }) {
       else router.replace(exit.href);
     };
     try { await verifyEmailCode(email, code, leave); }
-    catch (e) { setError(e instanceof Error ? e.message : t('Doğrulama başarısız')); }
+    catch (e) { setError(errorText(e, t, lang, 'Doğrulama başarısız')); }
     finally { setBusy(false); }
   }
 
@@ -56,7 +57,7 @@ function CodeVerify({ email }: { email: string }) {
 
 function LegacyLinkVerify({ token }: { token?: string }) {
   const router = useRouter();
-  const { t } = useT();
+  const { t, lang } = useT();
   const [state, setState] = useState<{ status: 'loading' | 'success' | 'error'; message: string }>({ status: 'loading', message: '' });
 
   useEffect(() => {
@@ -64,7 +65,7 @@ function LegacyLinkVerify({ token }: { token?: string }) {
     let alive = true;
     api.publicGet<unknown>(`/api/auth/verify?token=${encodeURIComponent(token)}`)
       .then(() => { if (alive) setState({ status: 'success', message: t('E-posta adresiniz doğrulandı. Giriş yapabilirsiniz.') }); })
-      .catch((e: unknown) => { if (alive) setState({ status: 'error', message: e instanceof Error ? e.message : t('Doğrulama sırasında bir hata oluştu') }); });
+      .catch((e: unknown) => { if (alive) setState({ status: 'error', message: errorText(e, t, lang, 'Doğrulama sırasında bir hata oluştu') }); });
     return () => { alive = false; };
   }, [token, t]);
 

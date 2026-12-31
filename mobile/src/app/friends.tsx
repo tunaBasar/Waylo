@@ -11,11 +11,12 @@ import { friendsApi } from '@/features/split/api';
 import { FRIEND_REQUEST_SENT, isEmail, splitErrorMessage } from '@/features/split/rules';
 import { RowButton } from '@/features/split/SplitUi';
 import { useT } from '@/i18n/LanguageContext';
+import { errorText } from '@/i18n/error-text';
 
 export default function FriendsScreen() {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
-  const { t } = useT();
+  const { t, lang } = useT();
   const friends = useAsync(() => friendsApi.list(), []);
   const requests = useAsync(() => friendsApi.requests(), []);
   const [email, setEmail] = useState('');
@@ -25,7 +26,7 @@ export default function FriendsScreen() {
   async function run(fn: () => Promise<unknown>, okText?: string) {
     setBusy(true); setMsg(null);
     try { await fn(); if (okText) setMsg({ ok: true, text: t(okText) }); friends.reload(); requests.reload(); }
-    catch (e) { setMsg({ ok: false, text: e instanceof ApiError ? splitErrorMessage(e) : e instanceof Error ? e.message : t('İşlem başarısız') }); }
+    catch (e) { setMsg({ ok: false, text: e instanceof ApiError ? splitErrorMessage(e) : errorText(e, t, lang, 'İşlem başarısız') }); }
     finally { setBusy(false); }
   }
   async function add() {

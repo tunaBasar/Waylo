@@ -7,10 +7,11 @@ import { Button, ErrorBanner, Field } from '@/components/ui';
 import { AuthShell, Hint } from '@/features/account/AccountUi';
 import { DONE_KEY, submitOnDone } from '@/features/auth/keyboard';
 import { useT } from '@/i18n/LanguageContext';
+import { errorText } from '@/i18n/error-text';
 
 export default function Forgot() {
   const { forgotPassword } = useAuth();
-  const { t } = useT();
+  const { t, lang } = useT();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,7 +25,7 @@ export default function Forgot() {
     catch (e) {
       // A code sent less than 60 s ago is still valid: open the code screen anyway.
       if (!(e instanceof ApiError && e.code === CODE_RESEND_TOO_SOON)) {
-        setError(e instanceof Error ? e.message : t('İstek gönderilemedi')); setBusy(false); return;
+        setError(errorText(e, t, lang, 'İstek gönderilemedi')); setBusy(false); return;
       }
     }
     setBusy(false); setDone(true);

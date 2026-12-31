@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { DONE_KEY, NEXT_KEY, submitOnDone } from '@/features/auth/keyboard';
 import { useT } from '@/i18n/LanguageContext';
+import { errorText } from '@/i18n/error-text';
 import { Link, useRouter } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { loginExit } from '@/features/auth/gate';
@@ -12,7 +13,7 @@ import { GOOGLE_BUTTON_TEXT, GOOGLE_FAILED_MESSAGE, GOOGLE_UNAVAILABLE_MESSAGE, 
 
 export default function Login() {
   const { login, loginWithGoogle, resendVerification } = useAuth();
-  const { t } = useT();
+  const { t, lang } = useT();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +28,7 @@ export default function Login() {
     const to = email.trim();
     try { await resendVerification(to); }
     catch (e) {
-      if (!(e instanceof ApiError && e.code === CODE_RESEND_TOO_SOON)) { setError(e instanceof Error ? e.message : t('Gönderilemedi')); return; }
+      if (!(e instanceof ApiError && e.code === CODE_RESEND_TOO_SOON)) { setError(errorText(e, t, lang, 'Gönderilemedi')); return; }
     }
     router.push(verifyHref(to) as never);
   }
@@ -44,7 +45,7 @@ export default function Login() {
         else router.replace(exit.href);
       });
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : t(GOOGLE_FAILED_MESSAGE));
+      setError(errorText(e, t, lang, GOOGLE_FAILED_MESSAGE));
     } finally { setBusy(false); }
   }
 
@@ -58,7 +59,7 @@ export default function Login() {
     };
     try { await login(email.trim(), password, leave); }
     catch (e) {
-      setError(e instanceof Error ? e.message : t('Giriş başarısız'));
+      setError(errorText(e, t, lang, 'Giriş başarısız'));
       setUnverified(e instanceof ApiError && e.code === EMAIL_NOT_VERIFIED);
     }
     finally { setBusy(false); }
