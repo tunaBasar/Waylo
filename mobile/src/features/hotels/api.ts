@@ -80,9 +80,10 @@ export function hotelCoverUrl(baseUrl: string, hotel: { id: string; coverMediaId
 }
 
 /** One-line photo credit "Fotoğraf: …" without doubling the prefix; null without a credit. */
-export function creditLine(credit: string | null | undefined): string | null {
-  const t = (credit ?? '').trim().replace(/^Foto[gğ]raf:\s*/i, '').trim();
-  return t ? `Fotoğraf: ${t}` : null;
+export function creditLine(credit: string | null | undefined, t: (text: string, values?: Readonly<Record<string, string | number>>) => string
+  = (text, values) => text.replace('{credit}', String(values?.credit ?? ''))): string | null {
+  const c = (credit ?? '').trim().replace(/^Foto[gğ]raf:\s*/i, '').trim();
+  return c ? t('Fotoğraf: {credit}', { credit: c }) : null;
 }
 
 /** width / height, falling back to 4:3 when either is missing or not positive. */

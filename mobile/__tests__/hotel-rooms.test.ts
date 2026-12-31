@@ -16,7 +16,7 @@ describe('room groups (APP-HOME-CONTRACT 2.2)', () => {
     expect(g[1].map((o) => o.ratePlanId)).toEqual(['nonref', 'flex']);
   });
   it('names meal plans in Turkish', () => {
-    expect(['ROOM_ONLY', 'BREAKFAST', 'HALF_BOARD', 'FULL_BOARD', 'ALL_INCLUSIVE'].map(roomMealText))
+    expect(['ROOM_ONLY', 'BREAKFAST', 'HALF_BOARD', 'FULL_BOARD', 'ALL_INCLUSIVE'].map((m) => roomMealText(m)))
       .toEqual(['Sadece oda', 'Oda kahvaltı', 'Yarım pansiyon', 'Tam pansiyon', 'Her şey dahil']);
   });
   it('writes the cancellation line', () => {

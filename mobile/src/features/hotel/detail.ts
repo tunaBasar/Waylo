@@ -1,35 +1,42 @@
 import type { AvailableOffer } from '@/api';
-import { roomMealText } from '@/features/hotels/rooms';
+import { roomMealText, type HotelT } from '@/features/hotels/rooms';
 
-/** PHOTO-LED-DESIGN-CONTRACT 2.2: pure helpers of the photo-led hotel detail screen. */
+/** PHOTO-LED-DESIGN-CONTRACT 2.2: pure helpers of the photo-led hotel detail screen. Turkish unless `t` is given. */
 
-const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-/** Dative suffix of each month name ("Aralık'a", "Eylül'e"). */
-const DATIVE = ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'e', 'e', 'a', 'a'];
+const trT: HotelT = (text, values) => text.replace(/\{(\w+)\}/g, (all, name: string) => (values && name in values ? String(values[name]) : all));
+
+/** "18 Aralık'a kadar" per month, a whole sentence each (the Turkish dative suffix differs by month). */
+const UNTIL = [
+  "{day} Ocak'a kadar", "{day} Şubat'a kadar", "{day} Mart'a kadar", "{day} Nisan'a kadar", "{day} Mayıs'a kadar", "{day} Haziran'a kadar",
+  "{day} Temmuz'a kadar", "{day} Ağustos'a kadar", "{day} Eylül'e kadar", "{day} Ekim'e kadar", "{day} Kasım'a kadar", "{day} Aralık'a kadar",
+];
 
 /** Review score word on the 5-point scale; null under 3,5 (no praise word for a weak score). */
-export function ratingWord(avg: number): string | null {
-  if (avg >= 4.5) return 'Harika';
-  if (avg >= 4) return 'Çok iyi';
-  if (avg >= 3.5) return 'İyi';
+export function ratingWord(avg: number, t: HotelT = trT): string | null {
+  if (avg >= 4.5) return t('Harika');
+  if (avg >= 4) return t('Çok iyi');
+  if (avg >= 3.5) return t('İyi');
   return null;
 }
 
 export type RatingChip = { score: string; word: string | null; count: string; label: string };
 
-/** "4,6 Harika · 642 yorum" parts from real review data; null when the hotel has no reviews. */
-export function ratingChip(avg: number | null | undefined, count: number | null | undefined): RatingChip | null {
+/** "4,6 Harika · 642 yorum" parts from real review data; null when the hotel has no reviews. Score in `locale`. */
+export function ratingChip(avg: number | null | undefined, count: number | null | undefined, locale = 'tr-TR', t: HotelT = trT): RatingChip | null {
   if (avg == null || !Number.isFinite(avg) || !count || count <= 0) return null;
-  const score = avg.toFixed(1).replace('.', ',');
-  const word = ratingWord(avg);
-  const countText = `${count} yorum`;
-  return { score, word, count: countText, label: `Puan 5 üzerinden ${score}${word ? `, ${word}` : ''}, ${countText}` };
+  const score = avg.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const word = ratingWord(avg, t);
+  const countText = t('{count} yorum', { count });
+  const label = word
+    ? t('Puan 5 üzerinden {score}, {word}, {reviews}', { score, word, reviews: countText })
+    : t('Puan 5 üzerinden {score}, {reviews}', { score, reviews: countText });
+  return { score, word, count: countText, label };
 }
 
 /** "18 Aralık'a kadar" for an ISO date. */
-export function untilText(iso: string): string {
+export function untilText(iso: string, t: HotelT = trT): string {
   const [, m, d] = iso.split('-').map(Number);
-  return `${d} ${MONTHS[m - 1]}'${DATIVE[m - 1]} kadar`;
+  return t(UNTIL[m - 1], { day: d });
 }
 
 function shiftIso(iso: string, days: number): string {
@@ -78,15 +85,18 @@ export type FactTile = { key: 'meal' | 'cancel' | 'sea'; icon: string; title: st
  * of the cheapest rate (it matches the "Gecelik ₺X'den" price; when only a dearer rate has it: "Ücretsiz iptal seçeneği"), and the distance to the sea when known.
  * Unknown facts are left out.
  */
-export function factTiles(offers: AvailableOffer[], checkIn: string | null | undefined, seaDistanceM?: number | null, now: Date = new Date()): FactTile[] {
+export function factTiles(offers: AvailableOffer[], checkIn: string | null | undefined, seaDistanceM?: number | null, now: Date = new Date(),
+  locale = 'tr-TR', t: HotelT = trT): FactTile[] {
   const tiles: FactTile[] = [];
   const cheap = cheapestOffer(offers);
-  if (cheap?.mealPlan) tiles.push({ key: 'meal', icon: 'coffee-outline', title: roomMealText(cheap.mealPlan) });
+  if (cheap?.mealPlan) tiles.push({ key: 'meal', icon: 'coffee-outline', title: roomMealText(cheap.mealPlan, t) });
   const cheapFree = cheap ? freeCancelLastDay(cheap, checkIn, now) : null;
-  if (cheapFree) tiles.push({ key: 'cancel', icon: 'shield-check-outline', title: 'Ücretsiz iptal', detail: untilText(cheapFree) });
-  else if (offers.some((o) => freeCancelLastDay(o, checkIn, now))) tiles.push({ key: 'cancel', icon: 'shield-check-outline', title: 'Ücretsiz iptal seçeneği' });
+  if (cheapFree) tiles.push({ key: 'cancel', icon: 'shield-check-outline', title: t('Ücretsiz iptal'), detail: untilText(cheapFree, t) });
+  else if (offers.some((o) => freeCancelLastDay(o, checkIn, now))) tiles.push({ key: 'cancel', icon: 'shield-check-outline', title: t('Ücretsiz iptal seçeneği') });
   if (seaDistanceM != null && Number.isFinite(seaDistanceM) && seaDistanceM >= 0) {
-    const title = seaDistanceM >= 1000 ? `Denize ${(Math.round(seaDistanceM / 100) / 10).toString().replace('.', ',')} km` : `Denize ${Math.round(seaDistanceM)} m`;
+    const title = seaDistanceM >= 1000
+      ? t('Denize {distance} km', { distance: (Math.round(seaDistanceM / 100) / 10).toLocaleString(locale) })
+      : t('Denize {distance} m', { distance: Math.round(seaDistanceM) });
     tiles.push({ key: 'sea', icon: 'waves', title });
   }
   return tiles.slice(0, 3);

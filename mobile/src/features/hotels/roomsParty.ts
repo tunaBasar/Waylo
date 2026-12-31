@@ -7,6 +7,11 @@ export interface RoomGuest { adults: number; children: number }
 export const MAX_PLAN_ROOMS = 10;
 export const ROOMS_EXCEED_ADULTS_TEXT = 'Her odada en az bir yetişkin olmalı.';
 
+/** Same shape as TFn of i18n/i18n, kept local so this file stays import free. Turkish by default. */
+export type RoomsT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: RoomsT = (text, values) => text.replace(/\{(\w+)\}/g, (all, name: string) => (values && name in values ? String(values[name]) : all));
+export const roomsExceedAdultsText = (t: RoomsT = trT): string => t('Her odada en az bir yetişkin olmalı.');
+
 /** 13.5: the rooms a party needs by default: people divided by 4, rounded up, never more than the adults (at most 10). */
 export function roomsForParty(adults: number, children: number): number {
   return Math.min(MAX_PLAN_ROOMS, adults, Math.max(1, Math.ceil((adults + children) / 4)));
@@ -30,31 +35,34 @@ export function parseRoomsParam(v: string | string[] | undefined): number | null
   return n >= 1 && n <= MAX_PLAN_ROOMS ? n : null;
 }
 
-const part = (g: RoomGuest) => `${g.adults} yetişkin${g.children > 0 ? `, ${g.children} çocuk` : ''}`;
+const part = (g: RoomGuest, t: RoomsT) => [
+  t('{count} yetişkin', { count: g.adults }),
+  ...(g.children > 0 ? [t('{count} çocuk', { count: g.children })] : []),
+].join(', ');
 
 /** 13.6: "Her odada 2 yetişkin" when all rooms are equal, else "1. oda: 3 yetişkin, 2. oda: 2 yetişkin"; null below two rooms. */
-export function roomSplitText(roomGuests: RoomGuest[] | null | undefined): string | null {
+export function roomSplitText(roomGuests: RoomGuest[] | null | undefined, t: RoomsT = trT): string | null {
   if (!roomGuests || roomGuests.length < 2) return null;
   const first = roomGuests[0];
-  if (roomGuests.every((g) => g.adults === first.adults && g.children === first.children)) return `Her odada ${part(first)}`;
-  return roomGuests.map((g, i) => `${i + 1}. oda: ${part(g)}`).join(', ');
+  if (roomGuests.every((g) => g.adults === first.adults && g.children === first.children)) return t('Her odada {guests}', { guests: part(first, t) });
+  return roomGuests.map((g, i) => t('{count}. oda: {guests}', { count: i + 1, guests: part(g, t) })).join(', ');
 }
 
 /** 13.5 result subtitle part: " · 2 oda" from two rooms on, else empty. */
-export const roomsSubtitle = (rooms: number): string => (rooms >= 2 ? ` · ${rooms} oda` : '');
+export const roomsSubtitle = (rooms: number, t: RoomsT = trT): string => (rooms >= 2 ? t(' · {count} oda', { count: rooms }) : '');
 
 /** 13.6: prices per night of a list are for the whole group and say so from two rooms on. */
-export const nightlyLabel = (rooms: number): string => (rooms >= 2 ? `${rooms} oda, gecelik` : 'Gecelik');
+export const nightlyLabel = (rooms: number, t: RoomsT = trT): string => (rooms >= 2 ? t('{count} oda, gecelik', { count: rooms }) : t('Gecelik'));
 
 /** 13.3: the hotel needs more rooms for this group. */
-export const roomsNeededText = (n: number): string => `Bu otelde bu kişi sayısı için en az ${n} oda gerekir.`;
-export const showWithRoomsText = (n: number): string => `${n} odayla göster`;
+export const roomsNeededText = (n: number, t: RoomsT = trT): string => t('Bu otelde bu kişi sayısı için en az {count} oda gerekir.', { count: n });
+export const showWithRoomsText = (n: number, t: RoomsT = trT): string => t('{count} odayla göster', { count: n });
 
 /** 13.5: nothing found for the whole group in `rooms` rooms. */
-export const plannerNoRoomsText = (rooms: number): string => `Bu dönemde bu kişi sayısı için ${rooms} odada yer bulunamadı.`;
-export const searchWithRoomsText = (n: number): string => `${n} odayla ara`;
+export const plannerNoRoomsText = (rooms: number, t: RoomsT = trT): string => t('Bu dönemde bu kişi sayısı için {count} odada yer bulunamadı.', { count: rooms });
+export const searchWithRoomsText = (n: number, t: RoomsT = trT): string => t('{count} odayla ara', { count: n });
 /** Tab "Otel" and `/hotels`: nothing found for the whole group in `rooms` rooms. */
-export const hotelsNoRoomsText = (rooms: number): string => `Bu tarihlerde bu kişi sayısı için ${rooms} odada yer bulunamadı.`;
+export const hotelsNoRoomsText = (rooms: number, t: RoomsT = trT): string => t('Bu tarihlerde bu kişi sayısı için {count} odada yer bulunamadı.', { count: rooms });
 /**
  * The next room count that can help (13.5): only while more than two people share a room (adults + children > rooms x 2)
  * and rooms < min(10, adults); null otherwise (a couple in one room keeps today's text, no button).

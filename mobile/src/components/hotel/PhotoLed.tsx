@@ -14,6 +14,8 @@ import { photoStrip, type FactTile, type RatingChip } from '@/features/hotel/det
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
+import { ApproxForeign } from '@/i18n/ForeignPrice';
 
 /** Text on photos uses the theme's onPhoto on scrim.strong (AA for white text on any photo, PHOTO-LED-DESIGN-CONTRACT 1.3). */
 
@@ -35,8 +37,9 @@ export function HotelHero({ hotelId, photo, name, town, rating, onBack, actions,
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { t } = useT();
   const [failed, setFailed] = useState(false);
-  const credit = creditLine(photo?.credit);
+  const credit = creditLine(photo?.credit, t);
   return (
     <View style={[s.hero, { height: HERO_HEIGHT + insets.top }]}>
       {photo && !failed ? (
@@ -45,7 +48,7 @@ export function HotelHero({ hotelId, photo, name, town, rating, onBack, actions,
       ) : <PhotoFallback style={StyleSheet.absoluteFill} />}
       <View style={[s.topBand, { paddingTop: insets.top + space.sm }]}>
         <HeroCircle>
-          <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={onBack} style={s.iconBtn}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Geri')} onPress={onBack} style={s.iconBtn}>
             <MaterialCommunityIcons name="chevron-left" size={28} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
           </Pressable>
         </HeroCircle>
@@ -57,8 +60,8 @@ export function HotelHero({ hotelId, photo, name, town, rating, onBack, actions,
           <MaterialCommunityIcons name="map-marker-outline" size={18} color={color.onPhoto} accessibilityElementsHidden importantForAccessibility="no" />
           <Text numberOfLines={1} style={[type.bodyLg, { color: color.onPhoto, flex: 1 }]}>{town}</Text>
           {onShowMap ? (
-            <Pressable accessibilityRole="link" accessibilityLabel="Haritada göster" onPress={onShowMap} style={s.mapLink} testID="show-on-map">
-              <Text style={[type.labelLg, { color: color.onPhoto, textDecorationLine: 'underline' }]}>Haritada göster</Text>
+            <Pressable accessibilityRole="link" accessibilityLabel={t('Haritada göster')} onPress={onShowMap} style={s.mapLink} testID="show-on-map">
+              <Text style={[type.labelLg, { color: color.onPhoto, textDecorationLine: 'underline' }]}>{t('Haritada göster')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -100,6 +103,7 @@ export function PhotoStrip({ hotelId, photos }: { hotelId: string; photos: Hotel
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const { shown, more } = photoStrip(photos);
   if (shown.length === 0) return null;
@@ -110,7 +114,7 @@ export function PhotoStrip({ hotelId, photos }: { hotelId: string; photos: Hotel
           const last = i === shown.length - 1 && more > 0;
           return (
             <Pressable key={p.id} accessibilityRole="button" onPress={() => setOpen(true)}
-              accessibilityLabel={last ? `Tüm fotoğraflar, ${photos.length} fotoğraf` : `Fotoğrafları aç${p.caption ? `, ${p.caption}` : ''}`} style={s.stripItem}>
+              accessibilityLabel={last ? t('Tüm fotoğraflar, {count} fotoğraf', { count: photos.length }) : p.caption ? t('Fotoğrafları aç, {caption}', { caption: p.caption }) : t('Fotoğrafları aç')} style={s.stripItem}>
               <Image source={{ uri: photoUrl(API_URL, hotelId, p.id) }} contentFit="cover" style={StyleSheet.absoluteFill} />
               {last ? (
                 <View style={s.more}><Text style={[type.headlineMd, { color: color.onPhoto }]}>{`+${more}`}</Text></View>
@@ -122,8 +126,8 @@ export function PhotoStrip({ hotelId, photos }: { hotelId: string; photos: Hotel
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={[s.modal, { paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.md }]}>
           <View style={s.modalBar}>
-            <Text accessibilityRole="header" style={[type.titleMd, s.modalTitle]}>{`Fotoğraflar (${photos.length})`}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Kapat" onPress={() => setOpen(false)} style={s.iconBtn}>
+            <Text accessibilityRole="header" style={[type.titleMd, s.modalTitle]}>{t('Fotoğraflar ({count})', { count: photos.length })}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Kapat')} onPress={() => setOpen(false)} style={s.iconBtn}>
               <MaterialCommunityIcons name="close" size={26} color={s.modalTitle.color} accessibilityElementsHidden importantForAccessibility="no" />
             </Pressable>
           </View>
@@ -135,21 +139,25 @@ export function PhotoStrip({ hotelId, photos }: { hotelId: string; photos: Hotel
 }
 
 /** Sticky bottom bar: "Gecelik ₺X'den" (only with a real price) and the "Tarih seçin" action. */
-export function StickyPriceBar({ nightly, action = 'Tarih seçin', onPress }: {
+export function StickyPriceBar({ nightly, action, onPress }: {
   nightly: { amount: number; currency: string } | null; action?: string; onPress: () => void;
 }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { t, locale } = useT();
+  const price = nightly ? (locale === 'tr-TR' ? money(nightly.amount, nightly.currency)
+    : new Intl.NumberFormat(locale, { style: 'currency', currency: nightly.currency, currencyDisplay: 'narrowSymbol' }).format(nightly.amount)) : '';
   return (
     <View style={[s.bar, { paddingBottom: space.sm + insets.bottom }]} testID="hotel-price-bar">
       {nightly ? (
-        <View accessible accessibilityLabel={`Gecelik ${money(nightly.amount, nightly.currency)}'den`} style={{ flexShrink: 1 }}>
-          <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Gecelik</Text>
-          <Text numberOfLines={1} style={[type.headlineMd, { color: color.onSurface }]}>{`${money(nightly.amount, nightly.currency)}'den`}</Text>
+        <View accessible accessibilityLabel={t("Gecelik {price}'den", { price })} style={{ flexShrink: 1 }}>
+          <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Gecelik')}</Text>
+          <Text numberOfLines={1} style={[type.headlineMd, { color: color.onSurface }]}>{t("{price}'den", { price })}</Text>
+          {nightly.currency === 'TRY' ? <ApproxForeign amount={nightly.amount} /> : null}
         </View>
       ) : null}
-      <View style={{ flex: 1 }}><Button title={action} onPress={onPress} /></View>
+      <View style={{ flex: 1 }}><Button title={action ?? t('Tarih seçin')} onPress={onPress} /></View>
     </View>
   );
 }

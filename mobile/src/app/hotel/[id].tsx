@@ -33,13 +33,14 @@ import { HotelPackages } from '@/components/hotel/HotelPackages';
 import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
 import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
 import { parseAmenityParam } from '@/features/hotels/amenities';
+import { useT } from '@/i18n/LanguageContext';
+import { trT, type TFn } from '@/i18n/i18n';
 
-export function emptyReasonText(r: Availability['emptyReason']): string {
-  if (!r) return 'Bu tarihlerde uygun oda yok.';
-  const d = r.date ? ` (${r.date})` : '';
-  if (r.code === 'NO_STOCK') return `Bu tarihlerde oda kalmadı${d}.`;
-  if (r.code === 'NO_PRICE_FOR_OCCUPANCY') return `Bu kişi sayısı için fiyat tanımlı değil${d}.`;
-  return groupReasonText(r);
+export function emptyReasonText(r: Availability['emptyReason'], t: TFn = trT): string {
+  if (!r) return t('Bu tarihlerde uygun oda yok.');
+  if (r.code === 'NO_STOCK') return r.date ? t('Bu tarihlerde oda kalmadı ({date}).', { date: r.date }) : t('Bu tarihlerde oda kalmadı.');
+  if (r.code === 'NO_PRICE_FOR_OCCUPANCY') return r.date ? t('Bu kişi sayısı için fiyat tanımlı değil ({date}).', { date: r.date }) : t('Bu kişi sayısı için fiyat tanımlı değil.');
+  return groupReasonText(r, t);
 }
 
 export function shiftedStay(checkIn: string, checkOut: string, next: string): { checkIn: string; checkOut: string } {
@@ -50,6 +51,7 @@ export function shiftedStay(checkIn: string, checkOut: string, next: string): { 
 /** PHOTO-LED-DESIGN-CONTRACT 2.2: photo-led hotel detail (hero, rating chip, fact tiles, photo strip, D101 room cards, sticky bar). */
 export default function HotelDetail() {
   const router = useRouter();
+  const { t, locale } = useT();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const { user } = useAuth();
@@ -64,7 +66,7 @@ export default function HotelDetail() {
   useRecordHotelView(hotel.data?.kind === 'ok' ? hotel.data.hotel : null);
   const avail = useAsync(() => hotelsApi.availability(p.id, stay).catch((e: unknown) => {
     // PERSONA-FIXES 9.2: no English server text; offline keeps its own banner
-    if (e instanceof ApiError && !e.isNetwork) throw new ApiError(hotelErrorText(e), e.status, e.code, e.details);
+    if (e instanceof ApiError && !e.isNetwork) throw new ApiError(hotelErrorText(e, undefined, t), e.status, e.code, e.details);
     throw e;
   }), [p.id, p.checkIn, p.checkOut, p.rooms, p.adults], !notPublic && !hotel.loading);
   const reviews = useAsync(() => reviewsApi.list(p.id), [p.id], !notPublic && !hotel.loading);
@@ -94,14 +96,14 @@ export default function HotelDetail() {
       const q = await hotelsApi.createQuote({ hotelId: p.id, roomTypeId, ratePlanId, ...stay });
       router.push(`/quote/${q.quoteId}`);
     } catch (e) {
-      setError(e instanceof ApiError ? hotelErrorText(e, checkoutErrorMessage(e)) : 'Teklif oluşturulamadı');
+      setError(e instanceof ApiError ? hotelErrorText(e, checkoutErrorMessage(e), t) : t('Teklif oluşturulamadı'));
     } finally { setBusy(null); }
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/hotels'));
   const inDate = p.checkIn ? parseIsoDate(p.checkIn) : null;
   const outDate = p.checkOut ? parseIsoDate(p.checkOut) : null;
-  const nightsText = inDate && outDate ? `${fmtDate(inDate)} - ${fmtDate(outDate)} · ${Math.round((outDate.getTime() - inDate.getTime()) / 86_400_000)} gece` : null;
+  const nightsText = inDate && outDate ? `${fmtDate(inDate)} - ${fmtDate(outDate)} · ${t('{count} gece', { count: Math.round((outDate.getTime() - inDate.getTime()) / 86_400_000) })}` : null;
   const offers = avail.data?.offers ?? [];
   const okHotel = hotel.data?.kind === 'ok' ? hotel.data.hotel : null;
   const photoList = photos.data ?? [];
@@ -111,10 +113,10 @@ export default function HotelDetail() {
     return (
       <View style={s.root}>
         <Stack.Screen options={{ headerShown: false }} />
-        <AppHeader title="Otel" subtitle={nightsText ?? undefined} onBack={back} />
+        <AppHeader title={t('Otel')} subtitle={nightsText ?? undefined} onBack={back} />
         <ScrollView style={s.root} contentContainerStyle={s.plain}>
-          <AsyncView<HotelResult> state={hotel} emptyText="Otel bulunamadı.">
-            {() => (<><Title>Bu otel şu anda yayında değil</Title><Muted>Otel yayından kaldırılmış veya henüz yayına alınmamış olabilir.</Muted><Button title="Geri dön" kind="secondary" onPress={() => router.back()} /></>)}
+          <AsyncView<HotelResult> state={hotel} emptyText={t('Otel bulunamadı.')}>
+            {() => (<><Title>{t('Bu otel şu anda yayında değil')}</Title><Muted>{t('Otel yayından kaldırılmış veya henüz yayına alınmamış olabilir.')}</Muted><Button title={t('Geri dön')} kind="secondary" onPress={() => router.back()} /></>)}
           </AsyncView>
         </ScrollView>
       </View>
@@ -129,7 +131,7 @@ export default function HotelDetail() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView ref={scrollRef} style={s.root} keyboardShouldPersistTaps="handled">
-        <HotelHero hotelId={p.id} photo={photoList[0] ?? null} name={h.name} town={town} rating={ratingChip(h.averageScore, h.reviewCount)} onBack={back}
+        <HotelHero hotelId={p.id} photo={photoList[0] ?? null} name={h.name} town={town} rating={ratingChip(h.averageScore, h.reviewCount, locale, t)} onBack={back}
           onShowMap={point ? showMap : undefined}
           actions={(
             <>
@@ -139,36 +141,36 @@ export default function HotelDetail() {
           )} />
         <View style={s.sheet} onLayout={(e) => { sheetY.current = e.nativeEvent.layout.y; }}>
           <FavouriteError />
-          <FactTiles tiles={factTiles(offers, p.checkIn)} />
+          <FactTiles tiles={factTiles(offers, p.checkIn, undefined, undefined, locale, t)} />
           <PhotoStrip hotelId={p.id} photos={photoList} />
           {h.starRating > 0 ? (
-            <View accessible accessibilityLabel={`${h.starRating} yıldız`} style={{ flexDirection: 'row' }}>
+            <View accessible accessibilityLabel={t('{count} yıldız', { count: h.starRating })} style={{ flexDirection: 'row' }}>
               {Array.from({ length: Math.max(0, Math.min(5, Math.round(h.starRating))) }, (_, i) => (
                 <MaterialCommunityIcons key={i} name="star" size={16} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
               ))}
             </View>
           ) : null}
-          {certificate.data ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="tourism-certificate">{`Kültür ve Turizm Bakanlığı belge no: ${certificate.data}`}</Text> : null}
+          {certificate.data ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="tourism-certificate">{t('Kültür ve Turizm Bakanlığı belge no: {number}', { number: certificate.data })}</Text> : null}
           {h.description ? <Text style={[type.bodyLg, { color: color.onSurface }]}>{h.description}</Text> : null}
 
           <View onLayout={(e) => { datesY.current = e.nativeEvent.layout.y; }} style={{ gap: space.sm }} testID="stay-dates">
-            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Tarihler</Text>
+            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Tarihler')}</Text>
             {inDate && outDate ? (
               <View style={s.row}>
                 <View style={s.half}>
-                  <DateField compact label="Giriş tarihi" value={inDate} minimumDate={istanbulToday()} onChange={(d) => {
+                  <DateField compact label={t('Giriş tarihi')} value={inDate} minimumDate={istanbulToday()} onChange={(d) => {
                     const next = isoDate(d);
                     router.setParams(outDate <= d ? { checkIn: next, checkOut: isoDate(addDays(d, 1)) } : { checkIn: next });
                   }} />
                 </View>
                 <View style={s.half}>
-                  <DateField compact label="Çıkış tarihi" value={outDate} minimumDate={addDays(inDate, 1)} onChange={(d) => router.setParams({ checkOut: isoDate(d) })} />
+                  <DateField compact label={t('Çıkış tarihi')} value={outDate} minimumDate={addDays(inDate, 1)} onChange={(d) => router.setParams({ checkOut: isoDate(d) })} />
                 </View>
               </View>
             ) : (
               <View style={s.row}>
                 <View style={s.half}>
-                  <DateField compact label="Giriş tarihi" value={istanbulToday()} minimumDate={istanbulToday()} onChange={(d) => router.setParams({ checkIn: isoDate(d), checkOut: isoDate(addDays(d, 1)), rooms: String(stay.rooms), adults: String(stay.adults) })} />
+                  <DateField compact label={t('Giriş tarihi')} value={istanbulToday()} minimumDate={istanbulToday()} onChange={(d) => router.setParams({ checkIn: isoDate(d), checkOut: isoDate(addDays(d, 1)), rooms: String(stay.rooms), adults: String(stay.adults) })} />
                 </View>
               </View>
             )}
@@ -176,19 +178,19 @@ export default function HotelDetail() {
           </View>
 
           <ErrorBanner message={error} />
-          <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Oda teklifleri</Text>
+          <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Oda teklifleri')}</Text>
           <AmenityHint amenities={amenities} onClear={() => router.setParams({ amenities: undefined })} />
-          <AsyncView<Availability> state={avail} isEmpty={() => false} emptyText="Bu tarihlerde uygun oda yok.">
+          <AsyncView<Availability> state={avail} isEmpty={() => false} emptyText={t('Bu tarihlerde uygun oda yok.')}>
             {(a) => a.offers.length === 0 ? (
               <View style={[s.card, { alignItems: 'center' }]}>
                 <MaterialCommunityIcons name="calendar-remove-outline" size={32} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-                <Text style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde uygun oda yok</Text>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason)}</Text>
+                <Text style={[type.titleMd, { color: color.onSurface }]}>{t('Bu tarihlerde uygun oda yok')}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason, t)}</Text>
                 {a.emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' && a.emptyReason.roomsNeeded && a.emptyReason.roomsNeeded > stay.rooms ? (
-                  <Button title={showWithRoomsText(a.emptyReason.roomsNeeded)} onPress={() => router.setParams({ rooms: String(a.emptyReason?.roomsNeeded) })} />
+                  <Button title={showWithRoomsText(a.emptyReason.roomsNeeded, t)} onPress={() => router.setParams({ rooms: String(a.emptyReason?.roomsNeeded) })} />
                 ) : null}
                 {a.nextAvailableCheckIn ? (
-                  <Button title={`Şu tarihleri göster: ${(() => { const d = parseIsoDate(a.nextAvailableCheckIn); return d ? fmtDate(d) : a.nextAvailableCheckIn; })()}`} onPress={() => { if (a.nextAvailableCheckIn) router.setParams(shiftedStay(p.checkIn, p.checkOut, a.nextAvailableCheckIn)); }} />
+                  <Button title={t('Şu tarihleri göster: {date}', { date: (() => { const d = parseIsoDate(a.nextAvailableCheckIn); return d ? fmtDate(d) : a.nextAvailableCheckIn; })() })} onPress={() => { if (a.nextAvailableCheckIn) router.setParams(shiftedStay(p.checkIn, p.checkOut, a.nextAvailableCheckIn)); }} />
                 ) : null}
               </View>
             ) : <AmenityRooms groups={groupRooms(a.offers)} amenities={amenities} data={amenityData} roomTypeIdOf={(g) => g[0].roomTypeId}
@@ -201,22 +203,22 @@ export default function HotelDetail() {
             </View>
           ) : null}
           <View style={s.offerFoot}>
-            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Değerlendirmeler</Text>
+            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Değerlendirmeler')}</Text>
             {reviews.data && reviews.data.items.length > 0 && scoreText(h.averageScore, h.reviewCount) ? (
-              <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{`${(h.averageScore ?? 0).toFixed(1).replace('.', ',')} / 5`}</Text>
+              <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{`${(h.averageScore ?? 0).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 5`}</Text>
             ) : null}
           </View>
-          <AsyncView<HotelReviewPage> state={reviews} isEmpty={(r) => r.items.length === 0} emptyText="Henüz yorum yok.">
+          <AsyncView<HotelReviewPage> state={reviews} isEmpty={(r) => r.items.length === 0} emptyText={t('Henüz yorum yok.')}>
             {(r) => r.items.map((v) => (
               <View key={v.id} style={s.card}>
                 <View style={s.offerFoot}>
-                  <Text style={[type.titleMd, { color: color.onSurface }]}>{`Puan: ${v.score} / 5`}</Text>
+                  <Text style={[type.titleMd, { color: color.onSurface }]}>{t('Puan: {score} / 5', { score: v.score })}</Text>
                   <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{fmtDate(new Date(v.createdAt))}</Text>
                 </View>
                 {v.text ? <Text style={[type.bodyLg, { color: color.onSurface }]}>{v.text}</Text> : null}
                 {v.partnerResponse ? (
                   <View style={s.reply}>
-                    <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Otel yanıtı</Text>
+                    <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Otel yanıtı')}</Text>
                     <Text style={[type.bodyMd, { color: color.onSurface }]}>{v.partnerResponse}</Text>
                   </View>
                 ) : null}

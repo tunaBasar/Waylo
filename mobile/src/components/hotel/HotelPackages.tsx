@@ -8,11 +8,12 @@ import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { Tap } from '@/components/Tap';
-import { creatorText, nightsText, packageParts, TRANSPORT_MODE_TEXT, type CuratedPackage } from '@/features/packages/curatedPackages';
+import { packageParts, TRANSPORT_MODE_TEXT, type CuratedPackage } from '@/features/packages/curatedPackages';
 import { fetchHotelPackages, HOTEL_PACKAGES_TITLE } from '@/features/hotel/hotelPackages';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 type Part = ReturnType<typeof packageParts>[number];
 const PART_ICON: Record<Part, React.ComponentProps<typeof MaterialCommunityIcons>['name']> = {
@@ -24,6 +25,7 @@ export function HotelPackages({ hotelId, city }: { hotelId: string; city: string
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const router = useRouter();
+  const { t } = useT();
   const key = `${hotelId}|${city ?? ''}`;
   const [loaded, setLoaded] = useState<{ key: string; items: CuratedPackage[] } | null>(null);
 
@@ -41,22 +43,26 @@ export function HotelPackages({ hotelId, city }: { hotelId: string; city: string
 
   return (
     <View style={s.wrap}>
-      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{HOTEL_PACKAGES_TITLE}</Text>
-      {items.map((p) => (
-        <Tap key={p.id} accessibilityRole="link" accessibilityLabel={`${p.title}, ${nightsText(p.nights)}`}
+      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t(HOTEL_PACKAGES_TITLE)}</Text>
+      {items.map((p) => {
+        const nights = t('{count} gece', { count: p.nights });
+        const creator = t('Hazırlayan: {name}', { name: p.ownerType === 'WAYLO' ? 'Waylo' : p.creatorName ?? '' });
+        return (
+        <Tap key={p.id} accessibilityRole="link" accessibilityLabel={`${p.title}, ${nights}`}
           onPress={() => router.push(`/package/${encodeURIComponent(p.id)}` as Href)} style={s.card}>
           <Text style={[type.titleMd, { color: color.onSurface }]}>{p.title}</Text>
-          <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${nightsText(p.nights)} · ${creatorText(p)}`}</Text>
+          <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${nights} · ${creator}`}</Text>
           <View style={s.parts}>
             {packageParts(p).map((part) => (
               <View key={part} style={s.part}>
                 <MaterialCommunityIcons name={PART_ICON[part]} size={16} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
-                <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{PART_TEXT[part]}</Text>
+                <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t(PART_TEXT[part])}</Text>
               </View>
             ))}
           </View>
         </Tap>
-      ))}
+        );
+      })}
     </View>
   );
 }

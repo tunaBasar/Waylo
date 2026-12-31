@@ -15,7 +15,8 @@ import { hotelCitySuggestions } from '@/features/places/api';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import type { Hotel, StayQuery } from '@/api';
 import { discoverHotels, hotelCoverUrl, hotelsApi, stayQueryString } from '@/features/hotels/api';
-import { LANDING_QUERY, LANDING_STAY_TEXT, landingCardLabel, landingPriceText } from '@/features/hotels/landing';
+import { LANDING_QUERY, landingCardLabel, landingPriceText } from '@/features/hotels/landing';
+import { useT } from '@/i18n/LanguageContext';
 import { useAsync } from '@/features/useAsync';
 import { setReturnTo } from '@/features/auth/gate';
 import { FavouriteError } from '@/features/favourites/HeartButton';
@@ -61,6 +62,7 @@ function stayDate(iso: string) {
 
 export default function Hotels() {
   const router = useRouter();
+  const { t, locale } = useT();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const [city, setCity] = useState('');
@@ -123,7 +125,7 @@ export default function Hotels() {
   };
   const search = async () => {
     const picked = await resolvePlace(city, citySel, hotelCitySuggestions);
-    if (!picked) { setCityError('Şehir seçin'); return; }
+    if (!picked) { setCityError(t('Şehir seçin')); return; }
     setCitySel(picked); setCityError(undefined);
     setSearchArea(areaOf(picked));
     runSearch(picked.value, checkIn, checkOut, rooms, adults, ages);
@@ -142,7 +144,8 @@ export default function Hotels() {
   const showForm = !(query && collapsed);
   useBackToForm(!showForm, () => setCollapsed(false));
   const moreRooms = query ? nextRooms(query.rooms, query.adults, query.childrenAges.length) : null;
-  const guestsText = `${rooms} oda · ${adults} yetişkin · ${ages.length} çocuk${ages.length ? ` (${ages.join(', ')} yaş)` : ''}`;
+  const guestsBase = [t('{count} oda', { count: rooms }), t('{count} yetişkin', { count: adults }), t('{count} çocuk', { count: ages.length })].join(' · ');
+  const guestsText = ages.length ? t('{guests} ({ages} yaş)', { guests: guestsBase, ages: ages.join(', ') }) : guestsBase;
 
   // Harita (HOTEL-MAP-CONTRACT 4): the switch shows when at least one result can be pinned; the map shows the filtered set.
   const results = query && !showForm && !state.loading && !state.error ? state.data ?? [] : [];
@@ -152,10 +155,10 @@ export default function Hotels() {
     const point = pinPoint(h);
     return point ? [{
       id: h.id, name: h.name, place: `${h.city}, ${countryLabel(h.country)}`, cover: hotelCoverUrl(API_URL, h), coverCredit: h.coverCredit,
-      rating: ratingChip(h.averageScore, h.reviewCount), nightly: nightlyOf(h.cheapestOffer), point,
+      rating: ratingChip(h.averageScore, h.reviewCount, locale, t), nightly: nightlyOf(h.cheapestOffer), point,
     }] : [];
   });
-  const missing = canMap ? missingLine(filtered.length, mapHotels.length) : null;
+  const missing = canMap ? missingLine(filtered.length, mapHotels.length, t) : null;
   const mapOn = canMap && view === 'map';
   const switchBlock = canMap ? (
     <View style={s.switchBlock}>
@@ -169,11 +172,14 @@ export default function Hotels() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       {showForm || !query ? (
-        <ExploreHeader title="Keşfet" onLogin={login} />
+        <ExploreHeader title={t('Keşfet')} onLogin={login} />
       ) : (
         <AppHeader
-          title={searchCity ? `${searchCity} otelleri` : 'Oteller'}
-          subtitle={`${stayDate(query.checkIn)} - ${stayDate(query.checkOut)} · ${query.rooms} oda, ${query.adults} yetişkin${query.childrenAges.length ? `, ${query.childrenAges.length} çocuk` : ''}`}
+          title={searchCity ? t('{city} otelleri', { city: searchCity }) : t('Oteller')}
+          subtitle={`${stayDate(query.checkIn)} - ${stayDate(query.checkOut)} · ${[
+            t('{count} oda', { count: query.rooms }), t('{count} yetişkin', { count: query.adults }),
+            ...(query.childrenAges.length ? [t('{count} çocuk', { count: query.childrenAges.length })] : []),
+          ].join(', ')}`}
           onBack={() => setCollapsed(false)}
         />
       )}
@@ -192,50 +198,50 @@ export default function Hotels() {
             <NextTripCard />
             <PackageShelf />
             <View style={s.card}>
-              <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Otel arayın</Text>
-              <PlaceField recentKind="hotelCity" label="Şehir" placeholder="Şehir yazın, örn. Ankara" required value={city} selected={citySel} error={cityError}
+              <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Otel arayın')}</Text>
+              <PlaceField recentKind="hotelCity" label={t('Şehir')} placeholder={t('Şehir yazın, örn. Ankara')} required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
-                onChangeText={(t) => { edit(); setCity(t); setCitySel(null); setCityError(undefined); }}
+                onChangeText={(v) => { edit(); setCity(v); setCitySel(null); setCityError(undefined); }}
                 onSelect={(sg) => { edit(); setCity(sg.title); setCitySel(sg); setCityError(undefined); }} />
               <View style={s.row}>
                 <View style={s.half}>
-                  <DateField compact label="Giriş tarihi" value={checkIn} minimumDate={istanbulToday()} onChange={(d) => {
+                  <DateField compact label={t('Giriş tarihi')} value={checkIn} minimumDate={istanbulToday()} onChange={(d) => {
                     edit();
                     setCheckIn(d);
                     if (checkOut <= d) setCheckOut(addDays(d, 1));
                   }} />
                 </View>
                 <View style={s.half}>
-                  <DateField compact label="Çıkış tarihi" value={checkOut} minimumDate={addDays(checkIn, 1)} onChange={(d) => { edit(); setCheckOut(d); }} />
+                  <DateField compact label={t('Çıkış tarihi')} value={checkOut} minimumDate={addDays(checkIn, 1)} onChange={(d) => { edit(); setCheckOut(d); }} />
                 </View>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Misafirler: ${guestsText}`} accessibilityState={{ expanded: guestsOpen }} onPress={() => setGuestsOpen((v) => !v)} style={s.guests}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Misafirler: {guests}', { guests: guestsText })} accessibilityState={{ expanded: guestsOpen }} onPress={() => setGuestsOpen((v) => !v)} style={s.guests}>
                 <MaterialCommunityIcons name="account-multiple-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
                 <View style={{ flex: 1 }}>
-                  <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Misafirler</Text>
+                  <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Misafirler')}</Text>
                   <Text numberOfLines={1} style={[type.titleMd, { color: color.onSurface }]}>{guestsText}</Text>
                 </View>
                 <MaterialCommunityIcons name={guestsOpen ? 'chevron-up' : 'chevron-down'} size={22} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
               </Pressable>
               {guestsOpen ? (
                 <View style={s.steppers}>
-                  <Stepper label="Oda" value={rooms} min={1} max={MAX_ROOMS} onChange={(n) => { edit(); setRooms(n); setAdults((a) => Math.min(maxAdultsFor(n), Math.max(a, n))); }} />
+                  <Stepper label={t('Oda')} value={rooms} min={1} max={MAX_ROOMS} onChange={(n) => { edit(); setRooms(n); setAdults((a) => Math.min(maxAdultsFor(n), Math.max(a, n))); }} />
                   {rooms >= MAX_ROOMS ? <GroupLimitLink /> : null}
-                  <Stepper label="Yetişkin" value={adults} min={rooms} max={maxAdultsFor(rooms)} onChange={(n) => { edit(); setAdults(n); }} />
-                  <Stepper label="Çocuk" value={ages.length} min={0} max={MAX_CHILDREN} onChange={(n) => { edit(); setAges((a) => resizeChildren(a, n)); }} />
+                  <Stepper label={t('Yetişkin')} value={adults} min={rooms} max={maxAdultsFor(rooms)} onChange={(n) => { edit(); setAdults(n); }} />
+                  <Stepper label={t('Çocuk')} value={ages.length} min={0} max={MAX_CHILDREN} onChange={(n) => { edit(); setAges((a) => resizeChildren(a, n)); }} />
                   {ages.map((a, i) => (
-                    <Stepper key={i} label={`Çocuk ${i + 1} yaşı`} value={a} min={0} max={MAX_CHILD_AGE} onChange={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 0, MAX_CHILD_AGE) : x))); }} />
+                    <Stepper key={i} label={t('Çocuk {index} yaşı', { index: i + 1 })} value={a} min={0} max={MAX_CHILD_AGE} onChange={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 0, MAX_CHILD_AGE) : x))); }} />
                   ))}
                 </View>
               ) : null}
               <ErrorBanner message={formError} />
               <TripHint visible={prefill.filled} onClear={clearPrefill} />
-              <Button title="Otelleri göster" onPress={search} />
+              <Button title={t('Otelleri göster')} onPress={search} />
             </View>
             <RecentSearches items={recent.items} text={(e) => chipText('hotel', e)} label={(e) => chipLabel('hotel', e)} onPick={pickRecent} onClear={recent.clear} />
             {recentHotels.length > 0 ? (
               <View style={s.recentHotels}>
-                <Text {...subHeading} style={[type.labelSm, { color: color.onSurfaceVariant }]}>Son baktığınız oteller</Text>
+                <Text {...subHeading} style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Son baktığınız oteller')}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.recentHotelsRow}>
                   {recentHotels.map((e) => (
                     <Pressable key={e.hotelId} accessibilityRole="button" accessibilityLabel={recentHotelLabel(e)} onPress={() => router.push(`/hotel/${e.hotelId}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}`)} style={s.recentHotelCard}>
@@ -259,17 +265,17 @@ export default function Hotels() {
               <AmenityEmpty onClear={() => setAmenities([])} />
             ) : null}
             {landing.loading ? (
-              <View accessible accessibilityLabel="Satıştaki oteller yükleniyor" style={s.landing}>
+              <View accessible accessibilityLabel={t('Satıştaki oteller yükleniyor')} style={s.landing}>
                 <HotelPhotoCardSkeleton />
                 <HotelPhotoCardSkeleton />
               </View>
             ) : !landing.error && landingItems.length > 0 ? (
               <View style={s.landing}>
-                <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Satıştaki oteller</Text>
+                <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Satıştaki oteller')}</Text>
                 {landingItems.map((h) => (
                   <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
-                    rating={ratingChip(h.averageScore, h.reviewCount)} price={landingPriceText(h.fromPrice)} detail={LANDING_STAY_TEXT}
-                    accessibilityLabel={landingCardLabel(h)} returnTo="/hotels"
+                    rating={ratingChip(h.averageScore, h.reviewCount, locale, t)} price={landingPriceText(h.fromPrice, locale, t)} detail={t('2 kişi, 1 gece')}
+                    accessibilityLabel={landingCardLabel(h, locale, t)} returnTo="/hotels"
                     onPress={() => router.push(`/hotel/${h.id}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`)} />
                 ))}
                 <FavouriteError />
@@ -279,9 +285,9 @@ export default function Hotels() {
         ) : null}
         {query && !showForm ? <AmenityFilterButton value={amenities} onChange={setAmenities} /> : null}
         {query && !showForm && (
-          <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText={amenities.length > 0 ? ' ' : moreRooms ? hotelsNoRoomsText(query.rooms) : 'Bu tarihlerde uygun otel bulunamadı.'}
+          <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText={amenities.length > 0 ? ' ' : moreRooms ? hotelsNoRoomsText(query.rooms, t) : t('Bu tarihlerde uygun otel bulunamadı.')}
             loadingView={(
-              <View accessible accessibilityLabel="Oteller yükleniyor" style={s.landing}>
+              <View accessible accessibilityLabel={t('Oteller yükleniyor')} style={s.landing}>
                 <HotelPhotoCardSkeleton />
                 <HotelPhotoCardSkeleton />
               </View>
@@ -295,10 +301,10 @@ export default function Hotels() {
                   // PERSONA-FIXES 9.6: the district picked ("Kaş (Antalya)") comes first, then the rest of the province
                   const split = splitByArea(shown, searchArea);
                   const card = (h: Hotel) => {
-                    const price = resultPriceInfo(h.cheapestOffer, query.checkIn);
+                    const price = resultPriceInfo(h.cheapestOffer, query.checkIn, undefined, locale, t);
                     return (
                       <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={`${h.city}, ${countryLabel(h.country)}`}
-                        starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount)}
+                        starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount, locale, t)}
                         price={price ? `${price.lead} ${price.amount}` : null} detail={price ? price.badges.join(' · ') : null}
                         accessibilityLabel={price ? `${h.name}, ${h.city}, ${price.line}, ${price.badges.join(', ')}` : `${h.name}, ${h.city}`}
                         returnTo="/hotels" onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`)} />
@@ -310,11 +316,11 @@ export default function Hotels() {
                 {split ? (
                   <>
                     {split.inside.length > 0
-                      ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{areaHeading(split.area, split.inside.length)}</Text>
-                      : <Text accessibilityLiveRegion="polite" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{areaEmptyText(split.area, searchCity)}</Text>}
+                      ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{areaHeading(split.area, split.inside.length, t)}</Text>
+                      : <Text accessibilityLiveRegion="polite" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{areaEmptyText(split.area, searchCity, t)}</Text>}
                     {split.inside.map(card)}
                     {split.inside.length > 0 && split.others.length > 0
-                      ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{othersHeading(searchCity)}</Text> : null}
+                      ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{othersHeading(searchCity, t)}</Text> : null}
                     {split.others.map(card)}
                   </>
                 ) : shown.map(card)}
@@ -330,7 +336,7 @@ export default function Hotels() {
           <AmenityEmpty onClear={() => setAmenities([])} />
         ) : null}
         {query && !showForm && amenities.length === 0 && moreRooms && !state.loading && !state.error && state.data && state.data.length === 0 ? (
-          <Button title={searchWithRoomsText(moreRooms)} kind="secondary" onPress={() => { setRooms(moreRooms); setAdults((a) => Math.max(a, moreRooms)); runSearch(searchCity, checkIn, checkOut, moreRooms, Math.max(adults, moreRooms), ages); }} />
+          <Button title={searchWithRoomsText(moreRooms, t)} kind="secondary" onPress={() => { setRooms(moreRooms); setAdults((a) => Math.max(a, moreRooms)); runSearch(searchCity, checkIn, checkOut, moreRooms, Math.max(adults, moreRooms), ages); }} />
         ) : null}
       </ScrollView>
       )}

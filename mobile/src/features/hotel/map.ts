@@ -114,13 +114,17 @@ export function googleMapsLink(p: LatLon): string {
 }
 
 /** "<n> otelin konumu henüz eklenmedi; bu oteller listede." or null when every result has a pin. */
-export function missingLine(total: number, pinned: number): string | null {
+export function missingLine(total: number, pinned: number, t: MapT = trT): string | null {
   const n = total - pinned;
-  return n > 0 ? `${n} otelin konumu henüz eklenmedi; bu oteller listede.` : null;
+  return n > 0 ? t('{count} otelin konumu henüz eklenmedi; bu oteller listede.', { count: n }) : null;
 }
 
 /** Accessible label of the hotel page preview. */
-export function previewLabel(address: string | null | undefined, city: string | null | undefined): string {
+export function previewLabel(address: string | null | undefined, city: string | null | undefined, t: MapT = trT): string {
   const where = [address, city].filter((x) => x && x.trim()).join(', ');
-  return where ? `Otelin konumu: ${where}. Haritada açın` : 'Otelin konumu. Haritada açın';
+  return where ? t('Otelin konumu: {place}. Haritada açın', { place: where }) : t('Otelin konumu. Haritada açın');
 }
+
+/** Same shape as TFn of i18n/i18n, local so this file stays import free. */
+export type MapT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: MapT = (text, values) => text.replace(/\{(\w+)\}/g, (all, name: string) => (values && name in values ? String(values[name]) : all));

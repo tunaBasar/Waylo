@@ -125,12 +125,12 @@ export default function PlanHotel() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      {okHotel ? null : <AppHeader title={hotelName} subtitle={`${planPartyText(adults, ages, t)}${roomsSubtitle(rooms)}`} onBack={goBack} />}
+      {okHotel ? null : <AppHeader title={hotelName} subtitle={`${planPartyText(adults, ages, t)}${roomsSubtitle(rooms, t)}`} onBack={goBack} />}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={okHotel ? undefined : s.content} keyboardShouldPersistTaps="handled" scrollEventThrottle={100}
         onScroll={(e) => { const past = offersY.current > 0 && e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height > offersY.current + 160; if (past !== atOffers) setAtOffers(past); }}>
         {okHotel ? (
           <HotelHero hotelId={p.id} photo={photos.data?.[0] ?? null} name={okHotel.name} town={[okHotel.address, okHotel.city].filter(Boolean).join(' · ')}
-            rating={ratingChip(okHotel.averageScore, okHotel.reviewCount)} onBack={goBack}
+            rating={ratingChip(okHotel.averageScore, okHotel.reviewCount, locale, t)} onBack={goBack}
             actions={(
               <>
                 <HeroCircle><ShareHotelButton hotel={okHotel} /></HeroCircle>
@@ -150,8 +150,8 @@ export default function PlanHotel() {
           ) : (
             <>
               <FavouriteError />
-              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${planPartyText(adults, ages, t)}${roomsSubtitle(rooms)}`}</Text>
-              <FactTiles tiles={factTiles(avail.data?.offers ?? [], checkIn)} />
+              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${planPartyText(adults, ages, t)}${roomsSubtitle(rooms, t)}`}</Text>
+              <FactTiles tiles={factTiles(avail.data?.offers ?? [], checkIn, undefined, undefined, locale, t)} />
               <PhotoStrip hotelId={p.id} photos={photos.data ?? []} />
             </>
           )}
@@ -211,9 +211,9 @@ export default function PlanHotel() {
                   {(a) => !a ? null : a.offers.length === 0 ? (
                     <View style={[s.card, { alignItems: 'center' }]}>
                       <Text style={[type.titleMd, { color: color.onSurface }]}>{t('Bu tarihlerde uygun oda yok')}</Text>
-                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason)}</Text>
+                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason, t)}</Text>
                       {a.emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' && a.emptyReason.roomsNeeded && a.emptyReason.roomsNeeded > rooms ? (
-                        <Button title={showWithRoomsText(a.emptyReason.roomsNeeded)} onPress={() => setRoomsOverride(a.emptyReason?.roomsNeeded ?? null)} />
+                        <Button title={showWithRoomsText(a.emptyReason.roomsNeeded, t)} onPress={() => setRoomsOverride(a.emptyReason?.roomsNeeded ?? null)} />
                       ) : null}
                     </View>
                   ) : <AmenityRooms groups={packageRoomsFirst(groupRooms(a.offers), plan?.curatedPackage && plan.hotel?.id === p.id ? plan.curatedPackage.roomTypeId : null)}

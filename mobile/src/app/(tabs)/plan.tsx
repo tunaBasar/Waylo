@@ -39,7 +39,8 @@ import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { hotelPrefill, tripFlightAges } from '@/features/trip/trip';
 import { planPeople, childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AGE, PLAN_CHILD_LABEL, PLAN_INFANT_LABEL, planHotelChildAges, planHotelQuery, planPartyLimits, planPartyText, resizeAges, type PlanAges } from '@/features/plan/planParty';
 import { usePlanRooms } from '@/features/plan/usePlanRooms';
-import { MAX_PLAN_ROOMS, nextRooms, nightlyLabel, plannerNoRoomsText, roomsSubtitle, searchWithRoomsText } from '@/features/hotels/roomsParty';
+import { MAX_PLAN_ROOMS, nextRooms, plannerNoRoomsText, roomsSubtitle, searchWithRoomsText } from '@/features/hotels/roomsParty';
+import { useT } from '@/i18n/LanguageContext';
 import { TripHint } from '@/features/trip/TripHint';
 import { istanbulTodayIso } from '@/features/dates';
 
@@ -58,6 +59,7 @@ type Results = { items: HotelDiscoveryItem[]; total: number | null; lastPageSize
  */
 export default function Plan() {
   const router = useRouter();
+  const { t } = useT();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const { startPlan } = usePlan();
@@ -119,14 +121,14 @@ export default function Plan() {
       setResults((cur) => ({ items: page === 0 || !cur ? r.items : [...cur.items, ...r.items], total: r.total, lastPageSize: r.items.length }));
     } catch (e) {
       if (id !== seq.current) return;
-      setError(e instanceof ApiError && e.isOffline ? 'Çevrimdışısınız. Fiyat ve müsaitlik için internet bağlantısı gerekir.' : e instanceof Error ? e.message : 'Oteller yüklenemedi');
+      setError(e instanceof ApiError && e.isOffline ? t('Çevrimdışısınız. Fiyat ve müsaitlik için internet bağlantısı gerekir.') : e instanceof Error ? e.message : t('Oteller yüklenemedi'));
     } finally { if (id === seq.current) setLoading(false); }
   }
 
   const show = async (forced?: Suggestion, roomsOverride?: number) => {
     const picked = forced ?? await resolvePlace(city, citySel, hotelCitySuggestions);
     // The city field sits on top of the home, scroll back so the error is seen.
-    if (!picked) { setCityError('Tatil şehri seçin'); scrollRef.current?.scrollTo({ y: 0, animated: true }); return; }
+    if (!picked) { setCityError(t('Tatil şehri seçin')); scrollRef.current?.scrollTo({ y: 0, animated: true }); return; }
     setCitySel(picked); setCity(picked.title); setCityError(undefined);
     // PERSONA-FIXES 12.1: "Kaş (Antalya)" plans Antalya with the Kaş hotels first (rule of features/hotels/area.ts).
     const q: Search = { city: picked.value, area: areaOf(picked), adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice), kids: planHotelChildAges({ childAges, infantAges }), party: { childAges, infantAges }, rooms: roomsOverride ?? rooms };
@@ -156,7 +158,7 @@ export default function Plan() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       {showResults && search ? (
-        <AppHeader title={planListHeading(search.city, search.area)} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${planPartyText(search.adults, search.party)}${roomsSubtitle(search.rooms)}${budgetSubtitle(search.maxPrice)}`} onBack={() => setShowResults(false)} />
+        <AppHeader title={planListHeading(search.city, search.area)} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${planPartyText(search.adults, search.party)}${roomsSubtitle(search.rooms, t)}${budgetSubtitle(search.maxPrice)}`} onBack={() => setShowResults(false)} />
       ) : null}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={!showResults || !search ? s.homeContent : s.content} keyboardShouldPersistTaps="handled">
         {!showResults || !search ? (
@@ -166,19 +168,19 @@ export default function Plan() {
               photo={hero?.cover ? { uri: hero.cover, credit: hero.credit } : null} />
             <View style={s.homeBody} onLayout={(e) => { bodyY.current = e.nativeEvent.layout.y; }}>
               {/* Overlaps the photo band; picking a city starts the Tatil flow with the form's when/who/budget. */}
-              <PlaceField variant="hero" recentKind="hotelCity" label="Nereye" placeholder="Tatil şehri arayın, örn. Antalya" required value={city} selected={citySel} error={cityError}
+              <PlaceField variant="hero" recentKind="hotelCity" label={t('Nereye')} placeholder={t('Tatil şehri arayın, örn. Antalya')} required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
-                onChangeText={(t) => { edit(); setCity(t); setCitySel(null); setCityError(undefined); }}
+                onChangeText={(v) => { edit(); setCity(v); setCitySel(null); setCityError(undefined); }}
                 onSelect={(sg) => { edit(); setCity(sg.title); setCitySel(sg); setCityError(undefined); void show(sg); }} />
               <ProductButtons onPick={pickProduct} />
               {featured ? <FeaturedCity city={featured} onPress={() => pickCity(featured)} /> : null}
               {/* No promo card: there is no campaign API yet (D103 1.4, no fake promotions). */}
               <View style={s.card} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
-              <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Tatil planla</Text>
-              <FieldRow icon="calendar-blank-outline" label="Ne zaman" value={PLAN_WINDOWS.find((o) => o.key === windowChoice)?.label ?? ''} onPress={() => setSheet('when')} />
+              <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Tatil planla')}</Text>
+              <FieldRow icon="calendar-blank-outline" label={t('Ne zaman')} value={PLAN_WINDOWS.find((o) => o.key === windowChoice)?.label ?? ''} onPress={() => setSheet('when')} />
               <View style={s.fieldRow}>
                 <MaterialCommunityIcons name="account-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-                <View style={{ flex: 1 }}><Stepper label="Yetişkin" value={adults} min={Math.max(PLAN_MIN_ADULTS, infantAges.length)} max={PLAN_MAX_ADULTS} onChange={(n) => {
+                <View style={{ flex: 1 }}><Stepper label={t('Yetişkin')} value={adults} min={Math.max(PLAN_MIN_ADULTS, infantAges.length)} max={PLAN_MAX_ADULTS} onChange={(n) => {
                   edit(); setAdults(n);
                   const lim = planPartyLimits(n);
                   setChildAges((a) => a.slice(0, lim.children)); setInfantAges((a) => a.slice(0, lim.infants));
@@ -192,16 +194,16 @@ export default function Plan() {
               {infantAges.map((a, i) => (
                 <Stepper key={`i${i}`} label={infantAgeLabel(i)} value={a} min={0} max={1} onChange={(n) => { edit(); setInfantAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
               ))}
-              <Stepper label="Oda" value={rooms} min={1} max={Math.min(MAX_PLAN_ROOMS, adults)} onChange={(n) => { edit(); setRooms(n); }} />
-              <FieldRow icon="cash" label="Gecelik bütçe" value={PLAN_BUDGETS.find((o) => o.key === budgetChoice)?.label ?? ''} onPress={() => setSheet('budget')} />
+              <Stepper label={t('Oda')} value={rooms} min={1} max={Math.min(MAX_PLAN_ROOMS, adults)} onChange={(n) => { edit(); setRooms(n); }} />
+              <FieldRow icon="cash" label={t('Gecelik bütçe')} value={PLAN_BUDGETS.find((o) => o.key === budgetChoice)?.label ?? ''} onPress={() => setSheet('budget')} />
               <TripHint visible={prefill.filled} onClear={clearPrefill} />
-              <Button title="Tatil planla" onPress={() => show()} />
-              <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>Otel, ulaşım ve araç tek sepette</Text>
+              <Button title={t('Tatil planla')} onPress={() => show()} />
+              <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{t('Otel, ulaşım ve araç tek sepette')}</Text>
               </View>
               <PopularCities cards={cities} onPick={pickCity} />
             </View>
-            {sheet === 'when' ? <OptionSheet title="Ne zaman" options={PLAN_WINDOWS} value={windowChoice} onPick={setWindowChoice} onClose={() => setSheet(null)} /> : null}
-            {sheet === 'budget' ? <OptionSheet title="Gecelik bütçe" options={PLAN_BUDGETS} value={budgetChoice} onPick={setBudgetChoice} onClose={() => setSheet(null)} /> : null}
+            {sheet === 'when' ? <OptionSheet title={t('Ne zaman')} options={PLAN_WINDOWS} value={windowChoice} onPick={setWindowChoice} onClose={() => setSheet(null)} /> : null}
+            {sheet === 'budget' ? <OptionSheet title={t('Gecelik bütçe')} options={PLAN_BUDGETS} value={budgetChoice} onPick={setBudgetChoice} onClose={() => setSheet(null)} /> : null}
           </>
         ) : (
           <>
@@ -209,9 +211,9 @@ export default function Plan() {
               {SORTS.map((o) => {
                 const on = o.key === sort;
                 return (
-                  <Pressable key={o.key} accessibilityRole="radio" accessibilityLabel={`Sırala: ${o.label}`} accessibilityState={{ selected: on, checked: on }}
+                  <Pressable key={o.key} accessibilityRole="radio" accessibilityLabel={t('Sırala: {label}', { label: t(o.label) })} accessibilityState={{ selected: on, checked: on }}
                     onPress={() => changeSort(o.key)} style={[s.sortChip, on && s.sortChipOn]}>
-                    <Text textBreakStrategy="simple" numberOfLines={1} style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface }]}>{o.label}</Text>
+                    <Text textBreakStrategy="simple" numberOfLines={1} style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface }]}>{t(o.label)}</Text>
                   </Pressable>
                 );
               })}
@@ -234,11 +236,11 @@ export default function Plan() {
               );
             })()}
             <FavouriteError />
-            {loading ? <ActivityIndicator accessibilityLabel="Yükleniyor" color={color.primary} style={{ padding: space.lg }} /> : null}
+            {loading ? <ActivityIndicator accessibilityLabel={t('Yükleniyor')} color={color.primary} style={{ padding: space.lg }} /> : null}
             {error ? (
               <View style={{ gap: space.sm }}>
                 <ErrorBanner message={error} />
-                <Button title="Tekrar dene" kind="secondary" onPress={() => load(search, sort, results ? Math.ceil(items.length / PLAN_PAGE_SIZE) : 0)} />
+                <Button title={t('Tekrar dene')} kind="secondary" onPress={() => load(search, sort, results ? Math.ceil(items.length / PLAN_PAGE_SIZE) : 0)} />
               </View>
             ) : null}
             {!loading && !error && results && items.length === 0 && amenities.length > 0 ? <AmenityEmpty onClear={() => setAmenities([])} /> : null}
@@ -246,13 +248,13 @@ export default function Plan() {
               const more = nextRooms(search.rooms, search.adults, planPeople(search.party));
               return (
                 <View style={{ gap: space.sm }}>
-                  <Muted>{more && !search.maxPrice ? plannerNoRoomsText(search.rooms) : emptyText(search.maxPrice)}</Muted>
-                  {more ? <Button title={searchWithRoomsText(more)} kind="secondary" onPress={() => { void show(undefined, more); }} /> : null}
+                  <Muted>{more && !search.maxPrice ? plannerNoRoomsText(search.rooms, t) : emptyText(search.maxPrice)}</Muted>
+                  {more ? <Button title={searchWithRoomsText(more, t)} kind="secondary" onPress={() => { void show(undefined, more); }} /> : null}
                 </View>
               );
             })() : null}
             {!loading && !error && hasMore ? (
-              <Button title="Daha fazla otel" kind="secondary" onPress={() => load(search, sort, Math.ceil(items.length / PLAN_PAGE_SIZE))} />
+              <Button title={t('Daha fazla otel')} kind="secondary" onPress={() => load(search, sort, Math.ceil(items.length / PLAN_PAGE_SIZE))} />
             ) : null}
           </>
         )}
@@ -277,12 +279,18 @@ function FieldRow({ icon, label, value, onPress }: { icon: React.ComponentProps<
 }
 
 function DiscoverCard({ h, onPress, rooms }: { h: HotelDiscoveryItem; onPress: () => void; rooms: number }) {
-  const from = money(h.fromPrice.amount, h.fromPrice.currency);
+  const { t, locale } = useT();
+  const from = locale === 'tr-TR' ? money(h.fromPrice.amount, h.fromPrice.currency)
+    : new Intl.NumberFormat(locale, { style: 'currency', currency: h.fromPrice.currency, currencyDisplay: 'narrowSymbol' }).format(h.fromPrice.amount);
+  const price = rooms >= 2 ? t("{count} oda, gecelik {price}'den başlayan", { count: rooms, price: from }) : t("Gecelik {price}'den başlayan", { price: from });
+  const label = rooms >= 2
+    ? t("{name}, {city}, {count} oda, gecelik {price}'den başlayan", { name: h.name, city: h.city, count: rooms, price: from })
+    : t("{name}, {city}, gecelik {price}'den başlayan", { name: h.name, city: h.city, price: from });
   return (
     <HotelPhotoCard hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
-      scoreText={scoreText(h.averageScore, h.reviewCount)} price={`${nightlyLabel(rooms)} ${from}'den başlayan`}
-      detail={`En uygun gece: ${ddMM(h.fromDate)} · ${h.availableNights} müsait gece`} detailMono
-      accessibilityLabel={`${h.name}, ${h.city}, ${nightlyLabel(rooms).toLowerCase()} ${from}'den başlayan`} onPress={onPress} returnTo="/plan" />
+      scoreText={scoreText(h.averageScore, h.reviewCount)} price={price}
+      detail={t('En uygun gece: {date} · {count} müsait gece', { date: ddMM(h.fromDate), count: h.availableNights })} detailMono
+      accessibilityLabel={label} onPress={onPress} returnTo="/plan" />
   );
 }
 

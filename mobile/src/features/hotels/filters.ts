@@ -85,7 +85,10 @@ export function applyHotelFilters<T extends HotelRow>(items: T[], f: HotelFilter
 export const activeHotelFilterCount = (f: HotelFilters): number =>
   f.stars.length + (f.score4 ? 1 : 0) + (f.freeCancel ? 1 : 0) + (f.breakfast ? 1 : 0);
 
-export const hotelSortLabel = (k: HotelSortKey): string => HOTEL_SORT_OPTIONS.find((o) => o.key === k)?.label ?? 'En ucuz';
+export const hotelSortLabel = (k: HotelSortKey, t: (text: string) => string = (s) => s): string =>
+  t(HOTEL_SORT_OPTIONS.find((o) => o.key === k)?.label ?? 'En ucuz');
 
 /** "4 yıldız (3)" */
-export const starChipLabel = (star: number, count: number): string => `${star} yıldız (${count})`;
+export const starChipLabel = (star: number, count: number, t: (text: string, values?: Readonly<Record<string, string | number>>) => string
+  = (s, v) => s.replace('{count}', String(v?.count)).replace('{hotels}', String(v?.hotels))): string =>
+  t('{count} yıldız ({hotels})', { count: star, hotels: count });

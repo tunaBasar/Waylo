@@ -1,5 +1,5 @@
 import {
-  accessibilityBlock, amenityParam, amenityRequest, parseAmenityParam, splitRoomsByAmenities, toggleAmenity, ACCESSIBILITY_MISSING_TEXT,
+  accessibilityBlock, amenityParam, amenityRequest, parseAmenityParam, splitRoomsByAmenities, toggleAmenity,
 } from '@/features/hotels/amenities';
 import { discoverQueryString } from '@/features/hotels/api';
 
@@ -14,7 +14,6 @@ describe('hotel amenities (D123 section 5)', () => {
 
   it('never derives accessibility from other amenities', () => {
     expect(accessibilityBlock({ hotelCodes: ['elevator'], roomTypes: [], access: none, accessibilityEntered: false })).toBeNull();
-    expect(ACCESSIBILITY_MISSING_TEXT).toBe('Bu otel erişilebilirlik bilgisi girmedi.');
   });
 
   it('keeps hotel and room levels apart in the partner request', () => {

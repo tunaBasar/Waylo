@@ -10,23 +10,24 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { subHeading } from '@/components/a11y';
 import { Tap } from '@/components/Tap';
 import {
-  AMENITY_CLEAR_TEXT, AMENITY_NO_MATCHING_ROOM_TEXT, AMENITY_OTHER_ROOMS_TITLE, amenityHintText, roomCodesOf,
-  splitRoomsByAmenities, type HotelAmenitiesData,
+  amenityHintText, roomCodesOf, splitRoomsByAmenities, type HotelAmenitiesData,
 } from '@/features/hotels/amenities';
+import { useT } from '@/i18n/LanguageContext';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 
 /** The choice and the button that removes it, on top of the rooms. Nothing without a choice. */
 export function AmenityHint({ amenities, onClear }: { amenities: string[]; onClear: () => void }) {
+  const { t } = useT();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   if (amenities.length === 0) return null;
   return (
     <View style={s.hint} testID="amenity-hint">
-      <Text style={[type.bodyMd, { color: color.onSurface }]}>{amenityHintText(amenities)}</Text>
+      <Text style={[type.bodyMd, { color: color.onSurface }]}>{amenityHintText(amenities, t)}</Text>
       <Tap accessibilityRole="button" onPress={onClear} style={s.clear} testID="amenity-hint-clear">
-        <Text style={[type.titleMd, { color: color.primary }]}>{AMENITY_CLEAR_TEXT}</Text>
+        <Text style={[type.titleMd, { color: color.primary }]}>{t('Olanak filtresini kaldır')}</Text>
       </Tap>
     </View>
   );
@@ -41,14 +42,15 @@ export function AmenityRooms<T>({ groups, amenities, data, roomTypeIdOf, render 
 }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   // Until the room types' amenities are known nothing is split (no room is called matching by guess).
   if (amenities.length === 0 || !data) return <>{groups.map(render)}</>;
-  const split = splitRoomsByAmenities(groups, amenities, roomCodesOf(data), roomTypeIdOf);
+  const split = splitRoomsByAmenities(groups, amenities, roomCodesOf(data), roomTypeIdOf, t);
   return (
     <>
       {split.roomLevel.length > 0 && split.matching.length === 0 && split.others.length > 0 ? (
         <Text accessibilityLiveRegion="polite" style={[type.bodyMd, s.warn, { color: color.onSurface }]} testID="amenity-no-matching-room">
-          {AMENITY_NO_MATCHING_ROOM_TEXT}
+          {t('Bu tarihlerde seçtiğiniz olanakları sunan boş oda yok. Diğer odalar aşağıda.')}
         </Text>
       ) : null}
       {split.matching.map((g) => (
@@ -64,7 +66,7 @@ export function AmenityRooms<T>({ groups, amenities, data, roomTypeIdOf, render 
       ))}
       {split.roomLevel.length > 0 && split.others.length > 0 ? (
         <>
-          <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{AMENITY_OTHER_ROOMS_TITLE}</Text>
+          <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Seçtiğiniz olanakları sunmayan odalar')}</Text>
           {split.others.map(render)}
         </>
       ) : null}

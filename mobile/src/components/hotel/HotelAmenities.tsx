@@ -10,9 +10,10 @@ import { subHeading } from '@/components/a11y';
 import { Tap } from '@/components/Tap';
 import { api } from '@/api';
 import {
-  ACCESSIBILITY_HELP_TEXT, ACCESSIBILITY_MISSING_TEXT, AMENITIES_MISSING_TEXT, accessibilityBlock, amenityBlock,
+  accessibilityBlock, amenityBlock,
   type HotelAmenitiesData,
 } from '@/features/hotels/amenities';
+import { useT } from '@/i18n/LanguageContext';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -50,18 +51,19 @@ export function HotelAmenities({ data: d }: { data: HotelAmenitiesData | null })
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const router = useRouter();
+  const { t } = useT();
 
   if (!d) return null;
   const data = { d };
-  const amenities = amenityBlock(data.d);
-  const access = accessibilityBlock(data.d);
+  const amenities = amenityBlock(data.d, t);
+  const access = accessibilityBlock(data.d, t);
   const muted = [type.bodyMd, { color: color.onSurfaceVariant }];
 
   return (
     <View style={s.wrap}>
       <View style={s.card} testID="hotel-amenities">
-        <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Olanaklar</Text>
-        {amenities.groups.length === 0 && amenities.rooms.length === 0 ? <Text style={muted}>{AMENITIES_MISSING_TEXT}</Text> : null}
+        <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Olanaklar')}</Text>
+        {amenities.groups.length === 0 && amenities.rooms.length === 0 ? <Text style={muted}>{t('Bu otel olanak bilgisi girmedi.')}</Text> : null}
         {[...amenities.groups.map((g) => ({ title: g.label, items: g.items })), ...amenities.rooms.map((r) => ({ title: r.name, items: r.items }))].map((g) => (
           <View key={g.title} style={s.group}>
             <Text style={[type.titleMd, { color: color.onSurface }]}>{g.title}</Text>
@@ -70,7 +72,7 @@ export function HotelAmenities({ data: d }: { data: HotelAmenitiesData | null })
         ))}
       </View>
       <View style={s.card} testID="hotel-accessibility">
-        <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Erişilebilirlik</Text>
+        <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Erişilebilirlik')}</Text>
         {access ? (
           <>
             {access.lines.length > 0 ? <Items items={access.lines} /> : null}
@@ -83,9 +85,9 @@ export function HotelAmenities({ data: d }: { data: HotelAmenitiesData | null })
           </>
         ) : (
           <>
-            <Text style={muted} testID="accessibility-missing">{ACCESSIBILITY_MISSING_TEXT}</Text>
+            <Text style={muted} testID="accessibility-missing">{t('Bu otel erişilebilirlik bilgisi girmedi.')}</Text>
             <Tap accessibilityRole="link" onPress={() => router.push('/support/new?topic=ACCESSIBILITY' as Href)} style={s.link}>
-              <Text style={[type.titleMd, { color: color.primary }]}>{ACCESSIBILITY_HELP_TEXT}</Text>
+              <Text style={[type.titleMd, { color: color.primary }]}>{t('Erişilebilirlik hakkında yardım')}</Text>
             </Tap>
           </>
         )}

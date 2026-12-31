@@ -8,6 +8,7 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { photoAspect, photoUrl, type HotelPhoto } from './api';
+import { useT } from '@/i18n/LanguageContext';
 
 function Slide({ hotelId, photo, width }: { hotelId: string; photo: HotelPhoto; width: number }) {
   const [failed, setFailed] = useState(false);
@@ -26,6 +27,7 @@ function Slide({ hotelId, photo, width }: { hotelId: string; photo: HotelPhoto; 
 
 /** Paged photo gallery with counter chip and thumbnails. Renders nothing when there are no photos. */
 export function HotelGallery({ hotelId, photos }: { hotelId: string; photos: HotelPhoto[] }) {
+  const { t } = useT();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const [width, setWidth] = useState(0);
@@ -52,13 +54,13 @@ export function HotelGallery({ hotelId, photos }: { hotelId: string; photos: Hot
             renderItem={({ item }) => <Slide hotelId={hotelId} photo={item} width={width} />}
           />
         ) : null}
-        <View accessible accessibilityLabel={`Fotoğraf ${index + 1} / ${photos.length}`} style={s.counter}>
+        <View accessible accessibilityLabel={t('Fotoğraf {index} / {count}', { index: index + 1, count: photos.length })} style={s.counter}>
           <Text style={[type.monoSm, { color: color.surface }]}>{`${index + 1} / ${photos.length}`}</Text>
         </View>
       </View>
       {photos[index]?.credit ? (
         <Text numberOfLines={1} style={[type.labelSm, { color: color.onSurfaceVariant }]}>
-          {`Fotoğraf: ${photos[index].credit.replace(/^Fotoğraf:\s*/i, '')}`}
+          {t('Fotoğraf: {credit}', { credit: photos[index].credit.replace(/^Fotoğraf:\s*/i, '') })}
         </Text>
       ) : null}
       {photos.length > 1 ? (
@@ -69,7 +71,7 @@ export function HotelGallery({ hotelId, photos }: { hotelId: string; photos: Hot
           keyExtractor={(p) => p.id}
           contentContainerStyle={{ gap: space.sm }}
           renderItem={({ item, index: i }) => (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Fotoğraf ${i + 1} göster`} onPress={() => goTo(i)} style={[s.thumb, i === index && { borderColor: color.primary }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Fotoğraf {index} göster', { index: i + 1 })} onPress={() => goTo(i)} style={[s.thumb, i === index && { borderColor: color.primary }]}>
               <Image source={{ uri: photoUrl(API_URL, hotelId, item.id) }} contentFit="cover" style={s.thumbImg} />
             </Pressable>
           )}
