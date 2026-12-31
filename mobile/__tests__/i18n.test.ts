@@ -8,7 +8,8 @@ const root = join(__dirname, '..', '..');
 
 describe('i18n twins (DECISIONS-3112-CONTRACT 9.1)', () => {
   it('web and app helpers are byte-identical', () => {
-    for (const [web, app] of [['frontend/src/lib/i18n.ts', 'mobile/src/i18n/i18n.ts'], ['frontend/src/lib/fx.ts', 'mobile/src/i18n/fx.ts']]) {
+    for (const [web, app] of [['frontend/src/lib/i18n.ts', 'mobile/src/i18n/i18n.ts'], ['frontend/src/lib/fx.ts', 'mobile/src/i18n/fx.ts'],
+      ['frontend/src/lib/error-text.ts', 'mobile/src/i18n/error-text.ts']]) {
       expect(readFileSync(join(root, app), 'utf8')).toBe(readFileSync(join(root, web), 'utf8'));
     }
   });
