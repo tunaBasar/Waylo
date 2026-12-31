@@ -112,6 +112,10 @@
     "one": "{count} seat free",
     "other": "{count} seats free"
   },
+  "{count} boş yer": {
+    "one": "{count} free place",
+    "other": "{count} free places"
+  },
   "{count} çocuk": {
     "one": "{count} child",
     "other": "{count} children"
@@ -775,7 +779,12 @@
   "Bu işlem için yetkiniz yok.": "You are not allowed to do this.",
   "Bu işlem turun şu anki durumunda yapılamaz.": "This cannot be done in the tour's current state.",
   "Bu kabinde yeterli boş koltuk kalmadı.": "Not enough free seats left in this cabin.",
+  "Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.": "Free cancellation for this departure has ended. Cancelling gives no refund.",
   "Bu kalkış tarihi satışta değil.": "This departure date is not on sale.",
+  "Bu kalkışta {count} boş yer var.": {
+    "one": "This departure has {count} free place.",
+    "other": "This departure has {count} free places."
+  },
   "Bu kalkışta {n} boş yer var.": "This departure has {n} free places.",
   "Bu kalkışta yeterli boş yer kalmadı.": "Not enough free places are left on this departure.",
   "Bu katılımcı kalkış günü 18 yaşından küçük. Veli bilgisi gerekir.": "This traveller is under 18 on the departure day. Parent or guardian details are required.",
@@ -2706,14 +2715,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.": "Free cancellation for this departure has ended. Cancelling gives no refund.",
-  "Bu kalkışta {count} boş yer var.": {
-    "one": "This departure has {count} free place.",
-    "other": "This departure has {count} free places."
-  },
-  "{count} boş yer": {
-    "one": "{count} free place",
-    "other": "{count} free places"
-  }
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
