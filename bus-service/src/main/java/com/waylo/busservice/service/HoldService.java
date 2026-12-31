@@ -11,6 +11,7 @@ import com.waylo.busservice.exception.ConflictException;
 import com.waylo.busservice.exception.ResourceNotFoundException;
 import com.waylo.busservice.repository.*;
 import com.waylo.busservice.rules.PassengerContact;
+import com.waylo.busservice.rules.PassengerGuardian;
 import com.waylo.busservice.rules.PassengerIdentity;
 import com.waylo.busservice.rules.SeatRules;
 import com.waylo.busservice.rules.Sellability;
@@ -97,6 +98,7 @@ public class HoldService {
                 .filter(o -> o.active() && o.bus())
                 .orElseThrow(() -> new BusinessRuleException("PARTNER_NOT_SELLABLE", "Partner is not sellable"));
         LocalDate on = LocalDate.ofInstant(boarding.departureAt, BusSettings.ZONE);
+        List<PassengerGuardian.Guardian> guardians = PassengerGuardian.validateAll(req.passengers(), on);
         if (!Sellability.missingOrgDocuments(documents.findByOrganizationIdAndBusIdIsNull(org.id()), on).isEmpty()) {
             throw new BusinessRuleException("PARTNER_NOT_SELLABLE", "Partner documents are missing or expired");
         }
@@ -146,6 +148,9 @@ public class HoldService {
             t.identityNumber = id.number();
             t.nationality = id.nationality();
             t.disabled = Boolean.TRUE.equals(p.disabled());
+            t.birthDate = p.birthDate();
+            t.guardianName = guardians.get(i).name();
+            t.guardianPhone = guardians.get(i).phone();
             t.price = SeatRules.money(fare.price);
             t.status = BookingStatus.HELD;
             t.holdExpiresAt = expires;

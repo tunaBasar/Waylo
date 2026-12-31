@@ -173,7 +173,7 @@ class HoldServiceTest {
     @Test
     void holdStoresContactConsentTimeAndDisabilityFlag() {
         HoldRequest r = new HoldRequest(trip.id, 0, 2,
-                List.of(new PassengerItem(1, "Ayse Yilmaz", Gender.FEMALE, "TCKN", tckn(1), null, true)),
+                List.of(new PassengerItem(1, "Ayse Yilmaz", Gender.FEMALE, "TCKN", tckn(1), null, true, ADULT, null, null, null)),
                 UUID.randomUUID(), "k-contact", "corr", " +90 532 000 00 00 ", "ayse@example.com", true);
         tx(r);
         Booking b = byKey.get("k-contact");
@@ -194,7 +194,54 @@ class HoldServiceTest {
         assertThat(byKey).containsKey("k-c");
     }
 
-    private PassengerItem p(int seat, Gender g) { return new PassengerItem(seat, "Ayse Yilmaz", g, "TCKN", tckn(seat), null); }
+    static final LocalDate ADULT = LocalDate.of(1990, 5, 1);
+
+    private PassengerItem p(int seat, Gender g) { return p(seat, g, ADULT, null, null, null); }
+
+    private PassengerItem p(int seat, Gender g, LocalDate birth, String guardianName, String guardianPhone, Integer guardianSeat) {
+        return new PassengerItem(seat, "Ayse Yilmaz", g, "TCKN", tckn(seat), null, null, birth, guardianName, guardianPhone,
+                guardianSeat);
+    }
+
+    @Test
+    void minorWithoutGuardianIsRejectedWithThePassengerNumber() {
+        // departure 2027-02-02 22:00 Istanbul: born 2010-01-01 is 17
+        assertThatThrownBy(() -> tx(req("k-minor", 0, 2, p(1, Gender.FEMALE), p(2, Gender.FEMALE, LocalDate.of(2010, 1, 1), null, null, null))))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(e -> assertThat(e.getMessage()).startsWith("Passenger 2 (seat 2)"))
+                .extracting(e -> ((BusinessRuleException) e).getRuleCode()).isEqualTo("GUARDIAN_REQUIRED");
+        assertThat(byKey).isEmpty();
+    }
+
+    @Test
+    void adultOfTheSameBookingCanBeTheGuardianThenOnlyThePhoneIsAsked() {
+        tx(req("k-g", 0, 2, p(1, Gender.FEMALE), p(2, Gender.FEMALE, LocalDate.of(2015, 6, 1), null, "0532 111 22 33", 1)));
+        Ticket child = ticketStore.stream().filter(t -> t.seatNo == 2).findFirst().orElseThrow();
+        assertThat(child.guardianName).isEqualTo("Ayse Yilmaz");
+        assertThat(child.guardianPhone).isEqualTo("0532 111 22 33");
+        assertThat(child.birthDate).isEqualTo(LocalDate.of(2015, 6, 1));
+        Ticket adult = ticketStore.stream().filter(t -> t.seatNo == 1).findFirst().orElseThrow();
+        assertThat(adult.guardianName).isNull();
+        assertThat(adult.birthDate).isEqualTo(ADULT);
+    }
+
+    @Test
+    void missingOrFutureBirthDateIsInvalid() {
+        assertThatThrownBy(() -> tx(req("k-nb", 0, 2, p(1, Gender.FEMALE, null, null, null, null))))
+                .extracting(e -> ((BusinessRuleException) e).getRuleCode()).isEqualTo("INVALID_BIRTH_DATE");
+        assertThatThrownBy(() -> tx(req("k-fb", 0, 2, p(1, Gender.FEMALE, LocalDate.of(2027, 3, 1), null, null, null))))
+                .extracting(e -> ((BusinessRuleException) e).getRuleCode()).isEqualTo("INVALID_BIRTH_DATE");
+    }
+
+    @Test
+    void ageCountsOnTheIstanbulDepartureDayNotTheUtcDay() {
+        // 2027-02-02T22:30Z is 2027-02-03 01:30 in Istanbul: born 2009-02-03 is already 18 there
+        UUID t1 = UUID.randomUUID(), t2 = UUID.randomUUID(), t3 = UUID.randomUUID();
+        when(stops.findByTripIdOrderBySeq(trip.id)).thenReturn(List.of(stop(0, t1, "2027-02-02T22:30:00Z"),
+                stop(1, t2, "2027-02-03T01:00:00Z"), stop(2, t3, "2027-02-03T04:00:00Z")));
+        tx(req("k-tz", 0, 2, p(1, Gender.MALE, LocalDate.of(2009, 2, 3), null, null, null)));
+        assertThat(ticketStore).singleElement().satisfies(t -> assertThat(t.guardianName).isNull());
+    }
 
     /** Valid TCKN derived from the seat number (the check digits come from the algorithm). */
     static String tckn(int seed) {

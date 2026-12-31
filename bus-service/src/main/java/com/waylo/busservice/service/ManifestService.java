@@ -49,7 +49,8 @@ public class ManifestService {
         List<Booking> list = bookings.findByTripIdAndStatusIn(trip.id, LISTED).stream()
                 .filter(b -> b.organizationId.equals(orgId)).toList();
         Map<UUID, Booking> byId = list.stream().collect(Collectors.toMap(b -> b.id, Function.identity()));
-        Map<Integer, String> stopName = stopNames(trip.id);
+        List<TripStop> tripStops = stops.findByTripIdOrderBySeq(trip.id);
+        Map<Integer, String> stopName = stopNames(tripStops);
         List<ManifestRow> rows = list.isEmpty() ? List.of() : tickets.findByBookingIdIn(byId.keySet()).stream()
                 .filter(t -> LISTED.contains(t.status))
                 .sorted(Comparator.comparingInt((Ticket t) -> t.seatNo).thenComparing(t -> t.status))
@@ -57,13 +58,21 @@ public class ManifestService {
                     Booking b = byId.get(t.bookingId);
                     return new ManifestRow(t.id, b.id, t.seatNo, t.passengerName, t.gender, t.identityType,
                             t.identityNumber, t.nationality, t.disabled, b.contactPhone, b.contactEmail,
-                            stopName.get(b.fromSeq), stopName.get(b.toSeq), t.price, t.status, b.createdAt);
+                            stopName.get(b.fromSeq), stopName.get(b.toSeq), t.price, t.status, b.createdAt,
+                            age(t, tripStops, b.fromSeq), t.guardianName, t.guardianPhone);
                 }).toList();
         return new TripManifest(trip.id, trip.code, BusDtos.local(trip.departureAt), trip.status, rows);
     }
 
-    private Map<Integer, String> stopNames(UUID tripId) {
-        List<TripStop> ss = stops.findByTripIdOrderBySeq(tripId);
+    /** 3.1: age on the boarding day (Europe/Istanbul); null on old tickets without a birth date. */
+    static Integer age(Ticket t, List<TripStop> tripStops, int fromSeq) {
+        if (t.birthDate == null || fromSeq < 0 || fromSeq >= tripStops.size()) return null;
+        java.time.LocalDate day = java.time.LocalDate.ofInstant(tripStops.get(fromSeq).departureAt,
+                com.waylo.busservice.config.BusSettings.ZONE);
+        return com.waylo.busservice.rules.GuardianRule.ageOn(t.birthDate, day);
+    }
+
+    private Map<Integer, String> stopNames(List<TripStop> ss) {
         Map<UUID, Terminal> byId = terminals.findAllById(ss.stream().map(s -> s.terminalId).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(t -> t.id, Function.identity()));
         Map<Integer, String> out = new HashMap<>();

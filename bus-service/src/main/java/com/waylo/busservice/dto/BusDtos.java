@@ -71,10 +71,16 @@ public final class BusDtos {
     public record PassengerItem(@Min(1) int seatNo, @NotBlank @Size(min = 2, max = 150) String name,
                                 @NotNull Gender gender, @NotBlank @Size(max = 10) String identityType,
                                 @NotBlank @Size(max = 30) String identityNumber, @Size(max = 2) String nationality,
-                                Boolean disabled) {
+                                Boolean disabled, LocalDate birthDate, @Size(max = 150) String guardianName,
+                                @Size(max = 30) String guardianPhone, Integer guardianSeatNo) {
         public PassengerItem(int seatNo, String name, Gender gender, String identityType, String identityNumber,
                              String nationality) {
             this(seatNo, name, gender, identityType, identityNumber, nationality, null);
+        }
+
+        public PassengerItem(int seatNo, String name, Gender gender, String identityType, String identityNumber,
+                             String nationality, Boolean disabled) {
+            this(seatNo, name, gender, identityType, identityNumber, nationality, disabled, null, null, null, null);
         }
     }
 
@@ -157,10 +163,13 @@ public final class BusDtos {
 
     public record PartnerStatus(boolean sellable, List<DocumentType> missingOrgDocuments, boolean salesEnabled) { }
 
-    /** identityNumber is masked for customers and full for the partner manifest and admin. */
+    /**
+     * identityNumber is masked for customers and full for the partner manifest and admin. guardianName (3.1): the
+     * "Veli" line of the e-ticket, null for adults and old tickets. Birth date and guardian phone stay out on purpose.
+     */
     public record TicketResponse(UUID id, int seatNo, String passengerName, Gender gender, BigDecimal price,
                                  BookingStatus status, String identityType, String identityNumber, String nationality,
-                                 boolean disabled) { }
+                                 boolean disabled, String guardianName) { }
 
     /** contactPhone/contactEmail are null on bookings sold before BUS-COMPLIANCE section 3. */
     public record BookingResponse(UUID id, UUID organizationId, UUID customerId, UUID tripId, int fromSeq, int toSeq,
@@ -211,7 +220,8 @@ public final class BusDtos {
     public record ManifestRow(UUID ticketId, UUID bookingId, int seatNo, String passengerName, Gender gender,
                               String identityType, String identityNumber, String nationality, boolean disabled,
                               String contactPhone, String contactEmail, String boardingStop, String alightingStop,
-                              BigDecimal price, BookingStatus status, Instant bookedAt) { }
+                              BigDecimal price, BookingStatus status, Instant bookedAt,
+                              Integer age, String guardianName, String guardianPhone) { }
 
     public record TripManifest(UUID tripId, String code, LocalDateTime departureAt, TripStatus tripStatus,
                                List<ManifestRow> rows) { }

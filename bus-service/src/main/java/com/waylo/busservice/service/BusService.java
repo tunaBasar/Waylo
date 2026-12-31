@@ -342,7 +342,7 @@ public class BusService {
         List<TicketResponse> tr = ts.stream().sorted(Comparator.comparingInt(t -> t.seatNo))
                 .map(t -> new TicketResponse(t.id, t.seatNo, t.passengerName, t.gender, t.price, t.status, t.identityType,
                         fullIdentity ? t.identityNumber : PassengerIdentity.mask(t.identityType, t.identityNumber),
-                        t.nationality, t.disabled)).toList();
+                        t.nationality, t.disabled, t.guardianName)).toList();
         return new BookingResponse(b.id, b.organizationId, b.customerId, b.tripId, b.fromSeq, b.toSeq, b.currency,
                 b.totalAmount, b.status, b.holdExpiresAt, trip == null ? null : BusDtos.local(trip.departureAt),
                 tr, b.createdAt, b.contactPhone, b.contactEmail);

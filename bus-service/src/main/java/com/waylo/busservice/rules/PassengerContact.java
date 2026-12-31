@@ -18,8 +18,7 @@ public final class PassengerContact {
             throw new BusinessRuleException("KVKK_CONSENT_REQUIRED", "Passenger data consent (KVKK) is required");
         }
         String p = phone == null ? "" : phone.trim();
-        String digits = p.replaceAll("[\\s()+-]", "");
-        if (!p.matches("[0-9+()\\s-]{7,30}") || digits.length() < 7 || digits.length() > 15 || !digits.matches("[0-9]+")) {
+        if (!validPhone(p)) {
             throw new BusinessRuleException("INVALID_CONTACT", "A valid contact phone is required");
         }
         String e = email == null ? "" : email.trim();
@@ -27,5 +26,12 @@ public final class PassengerContact {
             throw new BusinessRuleException("INVALID_CONTACT", "A valid contact e-mail is required");
         }
         return new Contact(p, e);
+    }
+
+    /** 7 to 15 digits, with optional spaces, brackets, plus and dashes. Also used for the guardian phone (3.1). */
+    public static boolean validPhone(String phone) {
+        String p = phone == null ? "" : phone.trim();
+        String digits = p.replaceAll("[\\s()+-]", "");
+        return p.matches("[0-9+()\\s-]{7,30}") && digits.length() >= 7 && digits.length() <= 15 && digits.matches("[0-9]+");
     }
 }

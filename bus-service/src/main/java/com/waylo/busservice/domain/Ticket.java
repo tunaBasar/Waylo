@@ -23,6 +23,10 @@ public class Ticket extends Audited {
     @Column(name = "nationality") public String nationality;
     /** "Engelli yolcu" flag (BUS-COMPLIANCE section 3), for the carrier's U-ETDS list. */
     @Column(nullable = false) public boolean disabled;
+    /** DECISIONS-3112 3.1. Null on tickets sold before the rule; guardian only for a passenger under 18 on departure. */
+    @Column(name = "birth_date") public java.time.LocalDate birthDate;
+    @Column(name = "guardian_name") public String guardianName;
+    @Column(name = "guardian_phone") public String guardianPhone;
     @Column(nullable = false) public BigDecimal price;
     @Enumerated(EnumType.STRING) @Column(nullable = false) public BookingStatus status;
     @Column(name = "hold_expires_at", nullable = false) public Instant holdExpiresAt;
