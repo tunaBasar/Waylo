@@ -3,6 +3,7 @@ import { trT, type TFn } from '@/i18n/i18n';
 
 const t: TFn = trT;
 import { addDays, isoDate, parseIsoDate } from '@/features/dates';
+import { weekdayDayMonthText } from '@/features/shortDate';
 
 /** One entry of GET /api/flight-offers/calendar (SEARCH-DISCOVERY-CONTRACT.md section 10). */
 export interface FareDay { date: string; minPrice: number | null; currency: string | null; flights?: number; trips?: number }
@@ -22,10 +23,8 @@ export interface FareChip {
 
 export const FARE_STRIP_DAYS = 7;
 // Turkish source keys, translated where shown: t(DAYS_FULL[i]).
-const DAYS_SHORT = [t('Paz'), t('Pzt'), t('Sal'), t('Çar'), t('Per'), t('Cum'), t('Cmt')];
 const DAYS_FULL = [t('Pazar'), t('Pazartesi'), t('Salı'), t('Çarşamba'), t('Perşembe'), t('Cuma'), t('Cumartesi')];
 const MONTHS_TR = [t('Ocak'), t('Şubat'), t('Mart'), t('Nisan'), t('Mayıs'), t('Haziran'), t('Temmuz'), t('Ağustos'), t('Eylül'), t('Ekim'), t('Kasım'), t('Aralık')];
-const p2 = (n: number) => String(n).padStart(2, '0');
 
 /** "1.250" (rounded up so the strip never understates, dot thousands separator). */
 export function stripPrice(amount: number, locale = 'tr-TR'): string {
@@ -68,7 +67,8 @@ export function fareChips(days: FareDay[], selected: string, emptyText?: string,
     const dayText = `${t(DAYS_FULL[date.getDay()])} ${date.getDate()} ${t(MONTHS_TR[date.getMonth()])}`;
     chips.push({
       date: d.date,
-      title: `${t(DAYS_SHORT[date.getDay()])} ${p2(date.getDate())}.${p2(date.getMonth() + 1)}`,
+      // I18N-GLOSSARY dates: "Paz 17.01" in Turkish, "Sun 17 Jan" in English
+      title: weekdayDayMonthText(d.date, locale),
       priceText,
       label: hasPrice
         ? (fee > 0 ? t('{day}, en düşük {price}, hizmet bedeli dahil', { day: dayText, price: priceText }) : t('{day}, en düşük {price}', { day: dayText, price: priceText }))

@@ -18,9 +18,11 @@ function localTodayIso(now: Date): string {
 }
 
 /** Instant -> "dd.MM.yyyy HH:mm" in Europe/Istanbul (fixed UTC+3, no DST). */
-function fmtIstanbul(instant: string): string {
+function fmtIstanbul(instant: string, tr: TFn = trT): string {
   const t = new Date(new Date(instant).getTime() + 3 * 3_600_000);
-  return `${pad2(t.getUTCDate())}.${pad2(t.getUTCMonth() + 1)}.${t.getUTCFullYear()} ${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())}`;
+  // The date pattern comes from the dictionary: "17.01.2027" in Turkish, "17/01/2027" in English (as the app).
+  const date = tr('{day}.{month}.{year}', { day: pad2(t.getUTCDate()), month: pad2(t.getUTCMonth() + 1), year: t.getUTCFullYear() });
+  return `${date} ${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())}`;
 }
 
 /** "2026-12-05" -> day before as "04.12.2026". */
@@ -60,7 +62,7 @@ export function orderPolicyText(
   if (policy === 'NON_REFUNDABLE') return t('İade edilmez');
   if (freeCancellationUntil) {
     if (new Date(freeCancellationUntil).getTime() <= now.getTime()) return t('İade edilmez (ücretsiz iptal süresi geçti)');
-    const stamp = fmtIstanbul(freeCancellationUntil); // "dd.MM.yyyy HH:mm"
+    const stamp = fmtIstanbul(freeCancellationUntil, t); // "dd.MM.yyyy HH:mm"
     if (stamp.endsWith(' 00:00')) {
       const [d, m, y] = stamp.slice(0, 10).split('.');
       return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(`${y}-${m}-${d}`, t) });
@@ -131,7 +133,7 @@ export function platformPolicyText(
   if (!Number.isNaN(start)) {
     const deadline = start - rule.freeHoursBefore * 3_600_000;
     if (deadline <= now.getTime()) return t('İade edilmez (ücretsiz iptal süresi geçti)');
-    return t('{time} saatine kadar ücretsiz iptal', { time: fmtIstanbul(new Date(deadline).toISOString()) });
+    return t('{time} saatine kadar ücretsiz iptal', { time: fmtIstanbul(new Date(deadline).toISOString(), t) });
   }
   // Whole sentences per case: English cannot build "Araç alışından" / "Kalkıştan" + hours from parts.
   return vertical === 'CAR'
@@ -178,7 +180,7 @@ export function busPolicyText(rule: PlatformPolicy, startInstant?: string | null
     if (start <= now.getTime()) return t('Kalkış gerçekleşti, iptal yapılamaz');
     const deadline = hours == null ? start : start - hours * 3_600_000;
     if (deadline <= now.getTime()) return t('Tam iade süresi geçti: kalkışa kadar iptalde 6 ay geçerli açık bilet verilir');
-    return `${t('{time} saatine kadar tam iade.', { time: fmtIstanbul(new Date(deadline).toISOString()) })} ${t(OPEN_TICKET_SENTENCE)}`;
+    return `${t('{time} saatine kadar tam iade.', { time: fmtIstanbul(new Date(deadline).toISOString(), t) })} ${t(OPEN_TICKET_SENTENCE)}`;
   }
   return hours == null
     ? t('Kalkışa kadar tam iade')

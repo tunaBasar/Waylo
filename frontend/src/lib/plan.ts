@@ -3,6 +3,7 @@
  * wrappers at the bottom. The plan holds no personal data (city, adults, hotel id/name/city, dates, transport).
  */
 import { api } from './api';
+import { dayMonthText as shortDayMonth, dayMonthYearText } from './short-date';
 import { foldPlace } from './places';
 import type { CartItem } from './cart';
 import type { PackagePreset } from './curated-packages';
@@ -150,7 +151,7 @@ export function parseFrom(v: string | null | undefined, today: string): string {
 /** Results subtitle text of the window starting at `from`. */
 export function windowText(from: string, today: string, t: TFn = trT): string {
   const w = PLAN_WINDOWS.find(x => addDays(today, x.offset) === from);
-  return w ? t(w.label) : t('{from} itibarıyla 30 gün', { from: ddMMyyyy(from) });
+  return w ? t(w.label) : t('{from} itibarıyla 30 gün', { from: ddMMyyyy(from, tLocale(t)) });
 }
 
 /** Query of the existing flight / bus searches; `adults` (plan passengers) is added when given, the bus leg of the
@@ -233,14 +234,14 @@ export function arrivalNightText(checkIn: string, arriveAt: string | null | unde
   // The ablative suffix ("05:00'ten") is Turkish grammar: other languages get the plain clock.
   const clock = localClock(arriveAt);
   const at = t('Ocak') === 'Ocak' ? clockFrom(clock) : clock;
-  return t('Otele {day} saat {arriveAt} sonra varırsınız, {checkIn} gecesi yolda geçer.', { day: ddMM(day), arriveAt: at, checkIn: ddMM(checkIn) });
+  return t('Otele {day} saat {arriveAt} sonra varırsınız, {checkIn} gecesi yolda geçer.', { day: ddMM(day, tLocale(t)), arriveAt: at, checkIn: ddMM(checkIn, tLocale(t)) });
 }
 
 /** Return leg leaving (Istanbul local time) before the check-out day: the last night is not spent at the hotel. */
 export function returnNightText(checkOut: string, departAt: string | null | undefined, t: TFn = trT): string | null {
   const day = localDay(departAt);
   if (!day || day >= checkOut) return null;
-  return t('Dönüşünüz {day}, otel çıkışınız {checkOut}: son gece otelde kalmazsınız.', { day: ddMM(day), checkOut: ddMM(checkOut) });
+  return t('Dönüşünüz {day}, otel çıkışınız {checkOut}: son gece otelde kalmazsınız.', { day: ddMM(day, tLocale(t)), checkOut: ddMM(checkOut, tLocale(t)) });
 }
 
 export const BUS_NEXT_DAY_TEXT = 'Ertesi gün varır, ilk gece yolda geçer';
@@ -289,18 +290,19 @@ export function dayMonthText(iso: string, t: TFn = trT): string {
   const p = parts(iso);
   return p ? t('{day} {month}', { day: p[2], month: t(MONTHS[p[1] - 1]) }) : iso;
 }
-export function ddMM(iso: string): string {
-  const p = parts(iso);
-  return p ? `${p2(p[2])}.${p2(p[1])}` : iso;
+/** "17.01" (English "17 Jan") and "17.01.2027" (English "17/01/2027"), I18N-GLOSSARY dates. */
+export function ddMM(iso: string, locale = 'tr-TR'): string {
+  return parts(iso) ? shortDayMonth(iso, locale) : iso;
 }
-export function ddMMyyyy(iso: string): string {
-  const p = parts(iso);
-  return p ? `${p2(p[2])}.${p2(p[1])}.${p[0]}` : iso;
+export function ddMMyyyy(iso: string, locale = 'tr-TR'): string {
+  return parts(iso) ? dayMonthYearText(iso, locale) : iso;
 }
+/** The date locale of a text function: the dictionary answers "Ocak" in Turkish only. */
+const tLocale = (t: TFn): string => (t('Ocak') === 'Ocak' ? 'tr-TR' : 'en-GB');
 
 /** "dd.MM.yyyy - dd.MM.yyyy · N gece". */
 export function stayText(checkIn: string, checkOut: string, t: TFn = trT): string {
-  return `${ddMMyyyy(checkIn)} - ${ddMMyyyy(checkOut)} · ${t('{count} gece', { count: nightsBetween(checkIn, checkOut) })}`;
+  return `${ddMMyyyy(checkIn, tLocale(t))} - ${ddMMyyyy(checkOut, tLocale(t))} · ${t('{count} gece', { count: nightsBetween(checkIn, checkOut) })}`;
 }
 
 /** Moves a date by n days, null when that would be before today. */

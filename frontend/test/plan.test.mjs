@@ -11,8 +11,9 @@ const stripApi = src => apiStub + src.replace(/import \{[^}]+\} from '\.\/api';\
 const placesSrc = await readFile(new URL('../src/lib/places.ts', import.meta.url), 'utf8');
 const placesUrl = toUrl(transpile(stripApi(placesSrc)));
 const planSrc = await readFile(new URL('../src/lib/plan.ts', import.meta.url), 'utf8');
+const shortDateUrl = `data:text/javascript;base64,${Buffer.from(ts.transpileModule(await readFile(new URL('../src/lib/short-date.ts', import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText).toString('base64')}`;
 const roomsUrl = toUrl(transpile(await readFile(new URL('../src/lib/rooms.ts', import.meta.url), 'utf8')));
-const m = await import(toUrl(transpile(stripApi(planSrc).replace("from './places'", `from '${placesUrl}'`).replaceAll("from './rooms'", `from '${roomsUrl}'`))));
+const m = await import(toUrl(transpile(stripApi(planSrc).replace("from './places'", `from '${placesUrl}'`).replaceAll("from './rooms'", `from '${roomsUrl}'`).replace("from './short-date'", `from '${shortDateUrl}'`))));
 
 const day = (date, amount) => ({ date, available: amount != null, price: amount == null ? null : { amount, currency: 'TRY' } });
 

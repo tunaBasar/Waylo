@@ -5,7 +5,8 @@ import ts from 'typescript';
 
 const src = await readFile(new URL('../src/lib/upcoming-trips.ts', import.meta.url), 'utf8');
 const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
-const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
+const { rewireShortDate } = await import('./_i18n.mjs');
+const m = await import(`data:text/javascript;base64,${Buffer.from(await rewireShortDate(js)).toString('base64')}`);
 
 const now = new Date('2026-12-03T12:00:00Z');
 const hotel = (id, status, range, extra = {}) => ({

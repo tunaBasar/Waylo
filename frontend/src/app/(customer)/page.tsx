@@ -70,7 +70,7 @@ export default function CustomerHome() {
   const [dropoff, setDropoff] = useState('');
   const [location, setLocation] = useState('');
   const [orders, setOrders] = useState<TripOrder[]>([]);
-  const trips = upcomingTrips(orders);
+  const trips = upcomingTrips(orders, new Date(), 3, locale);
   const now = new Date();
   // NEXT-TRIP-CONTRACT 3: signed-in customers with a next trip see it above the search
   const next = user && (!user.role || user.role === 'CUSTOMER') ? nextTrip(orders, now) : null;

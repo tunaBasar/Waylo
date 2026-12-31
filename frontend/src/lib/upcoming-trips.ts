@@ -1,4 +1,5 @@
 /** Home block "Yaklaşan yolculukların": orders that still matter (UX-FIXES-CONTRACT section 2). Pure, no imports. */
+import { dayMonthYearText } from './short-date';
 
 export interface TripOrderItem {
   vertical?: string;
@@ -68,9 +69,8 @@ export function itemDays(item: TripOrderItem): { start: string | null; end: stri
   return { start: null, end: null };
 }
 
-export function ddMMyyyy(iso: string): string {
-  const m = ISO_DAY.exec(iso);
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
+export function ddMMyyyy(iso: string, locale = 'tr-TR'): string {
+  return ISO_DAY.exec(iso) ? dayMonthYearText(iso, locale) : iso;
 }
 
 /** Description without the leading ISO range ("2026-12-01-2026-12-04, 3 gece, 1 oda" -> "3 gece, 1 oda"). */
@@ -88,7 +88,7 @@ function summaryOf(items: TripOrderItem[]): string {
  * CONFIRMED orders, or PENDING orders with a valid hold, whose first item starts today (Istanbul) or later,
  * soonest first, at most `limit`. Cancelled, expired and past orders never appear.
  */
-export function upcomingTrips(orders: TripOrder[], now: Date = new Date(), limit = 3): UpcomingTrip[] {
+export function upcomingTrips(orders: TripOrder[], now: Date = new Date(), limit = 3, locale = 'tr-TR'): UpcomingTrip[] {
   const today = istanbulToday(now);
   const trips: UpcomingTrip[] = [];
   for (const o of orders) {
@@ -104,7 +104,7 @@ export function upcomingTrips(orders: TripOrder[], now: Date = new Date(), limit
       status: o.status,
       statusLabel: o.status === 'CONFIRMED' ? 'Onaylandı' : 'Ödeme bekliyor',
       startDate: firstStart,
-      dateText: lastEnd !== firstStart ? `${ddMMyyyy(firstStart)} - ${ddMMyyyy(lastEnd)}` : ddMMyyyy(firstStart),
+      dateText: lastEnd !== firstStart ? `${ddMMyyyy(firstStart, locale)} - ${ddMMyyyy(lastEnd, locale)}` : ddMMyyyy(firstStart, locale),
       summary: summaryOf(items),
       currency: o.currency,
       totalAmount: o.totalAmount,

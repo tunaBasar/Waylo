@@ -112,8 +112,9 @@ export function FlightGroupCard({ group, onSelect, children, feePerPax = 0, part
           <View style={{ flex: 1 }}>
             <Text style={[type.titleMd, { color: color.onSurface }]}>{optionLabel(o, t)}</Text>
             {optionDetail(o, t, locale) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{optionDetail(o, t, locale)}</Text> : null}
-            <Text style={[type.monoMd, { color: color.onSurface }]} numberOfLines={2}>{partyLine ? `${groupFromPrice(o, false, feePerPax, t)} ${priceNoteText(partyLine, feePerPax, o.currency, t)}` : `${fromPrice(o, false, feePerPax, t)} ${priceNoteText(t('kişi başı'), feePerPax, o.currency, t)}`}</Text>
+            <Text style={[type.monoMd, { color: color.onSurface }]} numberOfLines={1}>{partyLine ? groupFromPrice(o, false, feePerPax, t) : fromPrice(o, false, feePerPax, t)}</Text>
             {o.currency === 'TRY' ? <ApproxForeign amount={partyLine ? groupAmount(o, feePerPax) : withServiceFee(o.totalAmount, feePerPax, 1, o.currency)} /> : null}
+            <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{priceNoteText(partyLine ?? t('kişi başı'), feePerPax, o.currency, t)}</Text>
             {optionNote?.(o) ? <Text style={[type.labelSm, { color: color.onSurfaceVariant, fontVariant: ['tabular-nums'] }]}>{optionNote(o)}</Text> : null}
           </View>
           <Button title={t('Seç')} onPress={() => onSelect(o)} />

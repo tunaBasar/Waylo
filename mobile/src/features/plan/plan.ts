@@ -5,6 +5,8 @@ import { trT, type TFn } from '@/i18n/i18n';
 const t: TFn = trT;
 import type { AirportSuggestion, CalendarDay, CartItem } from '@/api';
 import { addDays, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate } from '@/features/dates';
+import { dayMonthText as shortDayMonth } from '@/features/shortDate';
+import { getActiveLocale } from '@/i18n/activeLocale';
 import { fold } from '@/features/places/fold';
 import { planFlightAdults } from '@/features/flights/passengers';
 
@@ -53,7 +55,6 @@ export const RANGE_UNAVAILABLE_TEXT = t('Seçtiğiniz aralıkta müsait olmayan 
 
 // Turkish source keys, translated where shown.
 const MONTHS_TR = [t('Ocak'), t('Şubat'), t('Mart'), t('Nisan'), t('Mayıs'), t('Haziran'), t('Temmuz'), t('Ağustos'), t('Eylül'), t('Ekim'), t('Kasım'), t('Aralık')];
-const p2 = (n: number) => String(n).padStart(2, '0');
 
 /** "1.250" (rounded, dot thousands separator, no currency). */
 export function compactPrice(amount: number, locale = 'tr-TR'): string {
@@ -72,10 +73,9 @@ export function dayMonthText(iso: string, t: TFn = trT): string {
 
 export const monthTitle = (year: number, month: number, t: TFn = trT) => `${t(MONTHS_TR[month])} ${year}`;
 
-/** "dd.MM" for an ISO date. */
-export function ddMM(iso: string): string {
-  const d = parseIsoDate(iso);
-  return d ? `${p2(d.getDate())}.${p2(d.getMonth() + 1)}` : iso;
+/** "17.01" for an ISO date, "17 Jan" in English (I18N-GLOSSARY dates, the active app language by default). */
+export function ddMM(iso: string, locale = getActiveLocale()): string {
+  return parseIsoDate(iso) ? shortDayMonth(iso, locale) : iso;
 }
 
 /** Screen reader text of a calendar cell: "12 Aralık, 1.250 TL" or "12 Aralık, dolu". */

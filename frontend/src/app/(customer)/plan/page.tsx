@@ -28,7 +28,7 @@ interface Results { key: string; items: DiscoverItem[]; total: number | null; pa
 
 function PlanResults() {
   const params = useSearchParams();
-  const { t } = useT();
+  const { t, locale } = useT();
   const { favouriteIds, busyIds, toggle: toggleFavourite, error: favouriteError, clearError: clearFavouriteError } = useFavourites();
   const city = (params.get('city') ?? '').trim();
   const area = (params.get('area') ?? '').trim() || null;
@@ -144,7 +144,7 @@ function PlanResults() {
                 averageScore={h.averageScore} reviewCount={h.reviewCount} starRating={h.starRating}
                 nightly={h.fromPrice ?? null} nightlyLabel={rooms >= 2 ? nightlyForText(rooms, t) : undefined} priceDecimals
                 detail={<>
-                  {h.fromDate && <p>{t('En uygun gece:')} <span className="num">{ddMM(h.fromDate)}</span></p>}
+                  {h.fromDate && <p>{t('En uygun gece:')} <span className="num">{ddMM(h.fromDate, locale)}</span></p>}
                   <p>{t('{count} müsait gece', { count: h.availableNights })}</p>
                 </>}
                 action={<FavouriteHeart hotelId={h.id} favourite={favouriteIds.includes(h.id)} busy={busyIds.includes(h.id)} onToggle={toggleFavourite} />} />

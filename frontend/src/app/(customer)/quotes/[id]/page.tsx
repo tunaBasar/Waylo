@@ -283,7 +283,7 @@ function QuoteContent() {
           <section aria-labelledby="route-title" className="relative overflow-hidden rounded-3xl bg-primary text-on-primary p-6 sm:p-10">
             <h2 id="route-title" className="font-display text-3xl sm:text-4xl leading-tight max-w-md">{t('{city} nasıl gideceksiniz?', { city: lang === 'tr' ? dative(city) : city })}</h2>
             <p className="mt-3 text-base opacity-90">
-              {t('Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan {date} için listeleriz.', { date: '{date}' }).split('{date}')[0]}<span className="num">{ddMMyyyy(quote.checkIn)}</span>{t('Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan {date} için listeleriz.', { date: '{date}' }).split('{date}')[1]}
+              {t('Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan {date} için listeleriz.', { date: '{date}' }).split('{date}')[0]}<span className="num">{ddMMyyyy(quote.checkIn, locale)}</span>{t('Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan {date} için listeleriz.', { date: '{date}' }).split('{date}')[1]}
             </p>
           </section>
         )}
@@ -313,8 +313,8 @@ function QuoteContent() {
           </div>
 
           <dl className="space-y-2 border-t border-outline-variant pt-3 text-sm">
-            <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Giriş')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkIn)}</dd></div>
-            <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Çıkış')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkOut)}</dd></div>
+            <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Giriş')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkIn, locale)}</dd></div>
+            <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Çıkış')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkOut, locale)}</dd></div>
             <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Süre')}</dt><dd className="num">{t('{count} gece', { count: quote.nights })}</dd></div>
             <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Misafir')}</dt><dd>{t('{rooms} oda, {adults} yetişkin', { rooms: quote.rooms, adults: quote.adults })}</dd></div>
             {roomSplitText(quote.roomGuests) && (
@@ -344,7 +344,7 @@ function QuoteContent() {
               <div className="space-y-1">
                 {quote.nightly.map((night, i) => (
                   <div key={i} className="flex justify-between text-xs text-on-surface-variant">
-                    <span className="num">{ddMMyyyy(night.stayDate)}</span>
+                    <span className="num">{ddMMyyyy(night.stayDate, locale)}</span>
                     <span className="num">{formatCurrency(night.amount, night.currency, locale)}</span>
                   </div>
                 ))}

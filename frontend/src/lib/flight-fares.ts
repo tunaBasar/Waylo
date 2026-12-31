@@ -79,7 +79,8 @@ export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş
     const shortDay = tr ? DAYS_SHORT[date.getDay()] : name(date, { weekday: 'short' });
     chips.push({
       date: d.date,
-      title: `${shortDay} ${p2(date.getDate())}.${p2(date.getMonth() + 1)}`,
+      // I18N-GLOSSARY dates: "Paz 17.01" in Turkish, "Sun 17 Jan" in English
+      title: tr ? `${shortDay} ${p2(date.getDate())}.${p2(date.getMonth() + 1)}` : name(date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''),
       priceText,
       label: hasPrice
         ? (fee > 0 ? t('{day}, en düşük {price}, hizmet bedeli dahil', { day: dayText, price: priceText }) : t('{day}, en düşük {price}', { day: dayText, price: priceText }))

@@ -124,7 +124,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
   return (
     <section className="space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="num text-xs text-on-surface-variant">{from} - {to}</span></h4>
+        <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date, locale)} <span className="num text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
       {ages && <LegStrip kind="flight" from={from} to={to} date={date} today={today} adults={adults} ages={ages} onSelect={setDate} />}
@@ -150,7 +150,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
 
 function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlights, onCars }: { title: string; from: string; to: string; initialDate: string; today: string; plan: PlanState; ret?: boolean; cart: CartItem[]; onFlights: () => void; onCars: () => void }) {
   const adults = plan.adults;
-  const { t: tx, lang } = useT();
+  const { t: tx, lang, locale } = useT();
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; trips: TripOffer[]; error: string | null } | null>(null);
   const key = `${from}|${to}|${date}`;
@@ -165,7 +165,7 @@ function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlight
   return (
     <section className="space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="text-xs text-on-surface-variant">{from} - {to}</span></h4>
+        <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date, locale)} <span className="text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
       <LegStrip kind="bus" from={from} to={to} date={date} today={today} adults={adults} onSelect={setDate} />
@@ -192,7 +192,7 @@ function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlight
 }
 
 export default function PlanTransportPage() {
-  const { t: tx } = useT();
+  const { t: tx, locale } = useT();
   const { plan, loaded, setPlan } = usePlan();
   const cart = useCartItems();
   const [today] = useState(todayIso);
@@ -349,7 +349,7 @@ export default function PlanTransportPage() {
             <>
               <p className="mt-2 text-base font-semibold text-on-surface">{tx(RETURN_PROMPT)}</p>
               <p className="text-sm text-on-surface-variant">
-                {tx('{city} şehrinden {date} tarihli dönüş seferlerini aşağıda bulabilirsiniz.', { city: hotel.city, date: ddMM(checkOut) })}
+                {tx('{city} şehrinden {date} tarihli dönüş seferlerini aşağıda bulabilirsiniz.', { city: hotel.city, date: ddMM(checkOut, locale) })}
               </p>
               <Link href={stepAfterTransport(preset)} data-testid="plan-return-later"
                 className="mt-1 inline-flex min-h-11 items-center text-sm text-on-surface-variant underline underline-offset-4 hover:text-on-surface active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">

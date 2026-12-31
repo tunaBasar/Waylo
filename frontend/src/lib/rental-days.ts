@@ -27,7 +27,9 @@ export function extraDayNote(pickupAt: Date, returnAt: Date, t: TFn = trT): stri
   const minutes = Math.round((returnAt.getTime() - pickupAt.getTime()) / 60000);
   if (days < 2 || minutes % 1440 === 0) return null;
   const latest = new Date(pickupAt.getTime() + (days - 1) * DAY_MS);
-  const date = `${p2(latest.getDate())}.${p2(latest.getMonth() + 1)}`;
+  // I18N-GLOSSARY dates: "30.01" in Turkish, "30 Jan" in English (the dictionary answers "Ocak" in Turkish only)
+  const date = t('Ocak') === 'Ocak' ? `${p2(latest.getDate())}.${p2(latest.getMonth() + 1)}`
+    : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(latest);
   const time = `${p2(latest.getHours())}:${p2(latest.getMinutes())}`;
   return t('{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.', { count: days, date, time, days: days - 1 });
 }
