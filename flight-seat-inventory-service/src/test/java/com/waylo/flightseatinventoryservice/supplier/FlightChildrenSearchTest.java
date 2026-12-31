@@ -37,7 +37,7 @@ class FlightChildrenSearchTest {
 
     @BeforeEach
     void setUp() {
-        supplier = new InternalFlightSupplier(seats, holds, client, codec, Clock.fixed(NOW, ZoneOffset.UTC), 10, 15, 120);
+        supplier = new InternalFlightSupplier(seats, holds, client, codec, Clock.fixed(NOW, ZoneOffset.UTC), 10, 15, 120, 75);
         when(client.getSummary("TK100")).thenReturn(ApiResponse.of(flight(NOW.plus(Duration.ofDays(3)), "SCHEDULED")));
         when(client.search("IST", "ESB", DAY.toString()))
                 .thenReturn(ApiResponse.of(List.of(flight(NOW.plus(Duration.ofDays(3)), "SCHEDULED"))));
@@ -72,13 +72,14 @@ class FlightChildrenSearchTest {
     }
 
     @Test
-    void childPaysTheAdultFareAndTakesASeatInfantPaysNothing() {
+    void childPaysTheChildFareAndTakesASeatInfantPaysNothing() {
         FlightOffer o = supplier.searchOffers(new OfferSearch("IST", "ESB", DAY, 1, null, List.of(8), List.of(1))).get(0);
         assertEquals(1, o.adults());
         assertEquals(1, o.children());
         assertEquals(1, o.infants());
         assertEquals(new BigDecimal("150.00"), o.totalAmount()); // the 2nd cheapest seat: 2 seats for 1 adult + 1 child
-        assertEquals(new BigDecimal("300.00"), o.groupTotal()); // the infant pays 0
+        assertEquals(new BigDecimal("112.50"), o.childFare()); // D124: 75 %
+        assertEquals(new BigDecimal("262.50"), o.groupTotal()); // 150.00 + 112.50, the infant pays 0
     }
 
     @Test
@@ -86,7 +87,8 @@ class FlightChildrenSearchTest {
         // 3 free seats: 2 adults + 1 child fit, the 2 infants take no seat
         FlightOffer o = supplier.searchOffers(new OfferSearch("IST", "ESB", DAY, 2, null, List.of(5), List.of(0, 1))).get(0);
         assertEquals(new BigDecimal("175.00"), o.totalAmount());
-        assertEquals(new BigDecimal("525.00"), o.groupTotal());
+        assertEquals(new BigDecimal("131.25"), o.childFare());
+        assertEquals(new BigDecimal("481.25"), o.groupTotal()); // 2 x 175.00 + 131.25
         assertTrue(supplier.searchOffers(new OfferSearch("IST", "ESB", DAY, 2, null, List.of(5, 6), null)).isEmpty());
     }
 
@@ -102,12 +104,12 @@ class FlightChildrenSearchTest {
     }
 
     @Test
-    void teenChildPaysTheAdultFareAndTakesASeat() {
+    void teenChildPaysTheChildFareAndTakesASeat() {
         FlightOffer o = supplier.searchOffers(new OfferSearch("IST", "ESB", DAY, 1, null, List.of(15), null)).get(0);
         assertEquals(1, o.adults());
         assertEquals(1, o.children());
         assertEquals(new BigDecimal("150.00"), o.totalAmount());
-        assertEquals(new BigDecimal("300.00"), o.groupTotal());
+        assertEquals(new BigDecimal("262.50"), o.groupTotal());
         // 3 free seats: 1 adult + 3 teens do not fit
         assertTrue(supplier.searchOffers(new OfferSearch("IST", "ESB", DAY, 1, null, List.of(13, 15, 17), null)).isEmpty());
     }
@@ -118,12 +120,14 @@ class FlightChildrenSearchTest {
         assertEquals(0, o.children());
         assertEquals(0, o.infants());
         assertEquals(new BigDecimal("300.00"), o.groupTotal());
+        assertEquals(new BigDecimal("112.50"), o.childFare()); // INTERNAL: always filled
     }
 
     @Test
     void repricingCountsChildrenAsSeats() {
         FlightOffer o = supplier.getOffer(offer("175.00"), 1, 2, 1);
-        assertEquals(new BigDecimal("525.00"), o.groupTotal());
+        assertEquals(new BigDecimal("437.50"), o.groupTotal()); // 175.00 + 2 x 131.25
+        assertEquals(new BigDecimal("175.00"), o.totalAmount());
         assertEquals(2, o.children());
         assertEquals(1, o.infants());
     }

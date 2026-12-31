@@ -375,9 +375,9 @@ stays 422 `PASSENGER_COUNT_UNSUPPORTED`). The search cache key includes the ages
 `{type: adult}`, then one `{age: a}` per child and per infant in that order (never type and age together; an infant
 comes back as `infant_without_seat`). Every offer carries `adults`, `children`, `infants` (0 for one-type parties) and
 `groupTotal` = the price for everyone; `totalAmount` stays groupTotal / adults for adult-only Duffel parties and is
-groupTotal / everyone for a mixed party (not shown, the app shows the group total). INTERNAL: a child pays the adult
-fare and takes a seat, an infant pays 0 and takes no seat; a cabin needs `adults + children` free seats, the fare is the
-(adults + children)-th cheapest seat and `groupTotal` = fare x (adults + children); the calendar counts the same seats.
+groupTotal / everyone for a mixed party (not shown, the app shows the group total). INTERNAL: a child pays the child
+fare (D124, below) and takes a seat, an infant pays 0 and takes no seat; a cabin needs `adults + children` free seats, the fare is the
+(adults + children)-th cheapest seat and `groupTotal` = adults x fare + children x `childFare`; the calendar counts the same seats.
 The offer GET with other counts than a Duffel offer's: 422 `PASSENGER_COUNT_MISMATCH`.
 
 Booking: every passenger (`passengers[]` of `/api/orders/flight`, `flightPassengers[]` of a package FLIGHT item, the
@@ -396,6 +396,23 @@ children). Hold answer `passengers[]` adds `type` and `infantOf`; `adults` count
 `flight.passengers[]` adds `type` (and `infantOf`); an INTERNAL adult item with an infant lists both (the infant with
 `identityType` and the masked `identityNumber`). Storage: inventory `passengers_json` and package-booking
 `duffel_passengers_json` entries gain `type` and `infantOf` (no migration).
+
+#### D124: child fare on Waylo's own flights (FLIGHT-CHILDREN-CONTRACT.md 8)
+
+INTERNAL offers carry `childFare` = `totalAmount` x `waylo.flight.child-fare-percent` / 100 (env
+`WAYLO_FLIGHT_CHILD_FARE_PERCENT`, default 75, allowed 1..100; the service does not start outside that range), rounded
+HALF_UP to the kuruş per child, always filled (also without children); DUFFEL offers: `childFare` null, the airline's
+prices. `groupTotal` = adults x `totalAmount` + children x `childFare` (infants 0). `totalAmount` stays the adult fare per
+seat (calendar, sorting, price alerts and the signed offer id unchanged). Example 1.699,00 TL: child 1.274,25 TL.
+Internal hold `POST /internal/flight-holds` takes `passengerType` ADULT | CHILD (null = ADULT, case-insensitive): a CHILD
+hold's `totalAmount` is the child fare of the signed adult fare (the seat rule still compares with the adult fare:
+a dearer seat is 409 `FARE_CHANGED`); `INFANT`: 422 `INFANT_TAKES_NO_SEAT`; anything else: 422 `INVALID_PASSENGER_TYPE`
+(never priced as a child). Only the type travels to the seat service, never a birth date. package-booking sends the
+type of every seated passenger of a package FLIGHT item (the flat single-passenger fields send none = ADULT) and checks
+the birth dates on the travel date before any order row is written: a CHILD who is not 2-17 (or has no birth date) is 422
+`PASSENGER_AGE_MISMATCH` and every hold of the order is released. One order item per seated passenger, its amount is the
+hold amount, so commission, taxes, promo, points, split shares and refunds follow it; the service fee per seated
+passenger is unchanged.
 
 
 ---

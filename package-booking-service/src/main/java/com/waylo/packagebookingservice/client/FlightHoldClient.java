@@ -37,7 +37,30 @@ public interface FlightHoldClient {
                        String passportCountry, LocalDate passportExpiry,
                        java.util.List<com.waylo.packagebookingservice.dto.SeatChoice> seats,
                        java.util.List<com.waylo.packagebookingservice.dto.DuffelPassenger> passengers,
-                       java.util.List<com.waylo.packagebookingservice.dto.BagChoice> bags) {
+                       java.util.List<com.waylo.packagebookingservice.dto.BagChoice> bags, String passengerType) {
+        /** Before D124: no passengerType (the seat service reads null as ADULT). */
+        public HoldRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
+                           UUID principalUserId, String idempotencyKey, String orderCorrelationId,
+                           String identityType, String identityNumber, String nationality, String passengerGender,
+                           LocalDate passengerBirthDate, String passengerEmail, String passengerPhone, String passportNumber,
+                           String passportCountry, LocalDate passportExpiry,
+                           java.util.List<com.waylo.packagebookingservice.dto.SeatChoice> seats,
+                           java.util.List<com.waylo.packagebookingservice.dto.DuffelPassenger> passengers,
+                           java.util.List<com.waylo.packagebookingservice.dto.BagChoice> bags) {
+            this(offerId, seatNumber, passengerFirstName, passengerLastName, principalUserId, idempotencyKey,
+                    orderCorrelationId, identityType, identityNumber, nationality, passengerGender, passengerBirthDate,
+                    passengerEmail, passengerPhone, passportNumber, passportCountry, passportExpiry, seats, passengers,
+                    bags, null);
+        }
+
+        /** FLIGHT-CHILDREN-CONTRACT.md 8: ADULT or CHILD of an INTERNAL passenger hold (only the type, no age). */
+        public HoldRequest withPassengerType(String type) {
+            return new HoldRequest(offerId, seatNumber, passengerFirstName, passengerLastName, principalUserId,
+                    idempotencyKey, orderCorrelationId, identityType, identityNumber, nationality, passengerGender,
+                    passengerBirthDate, passengerEmail, passengerPhone, passportNumber, passportCountry, passportExpiry,
+                    seats, passengers, bags, type);
+        }
+
         /** Without the D112 passengers list and bags. */
         public HoldRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
                            UUID principalUserId, String idempotencyKey, String orderCorrelationId,

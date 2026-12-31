@@ -102,7 +102,28 @@ public final class SupplierDtos {
                               String airlineLogoUrl, String conditionsOfCarriageUrl, Boolean international,
                               Baggage baggage, FareCondition refund, FareCondition change, String supplierCurrency,
                               BigDecimal supplierTotal, BigDecimal fxRate, LocalDate fxDate, Boolean testAirline,
-                              List<String> passengerFields, Boolean testMode, int children, int infants) {
+                              List<String> passengerFields, Boolean testMode, int children, int infants,
+                              BigDecimal childFare) {
+
+        /**
+         * Before D124 (FLIGHT-CHILDREN-CONTRACT.md 8): no child fare. childFare is the INTERNAL per-child fare
+         * (always filled), null for DUFFEL.
+         */
+        public FlightOffer(String offerId, String supplier, String flightNumber, String airline,
+                           String departureAirport, String arrivalAirport, Instant departureTime,
+                           Instant arrivalTime, String cabin, String currency, BigDecimal totalAmount,
+                           Integer availableSeats, Instant expiresAt, int adults, BigDecimal groupTotal,
+                           List<Segment> segments, Integer stops, Integer durationMinutes, String airlineIata,
+                           String airlineLogoUrl, String conditionsOfCarriageUrl, Boolean international,
+                           Baggage baggage, FareCondition refund, FareCondition change, String supplierCurrency,
+                           BigDecimal supplierTotal, BigDecimal fxRate, LocalDate fxDate, Boolean testAirline,
+                           List<String> passengerFields, Boolean testMode, int children, int infants) {
+            this(offerId, supplier, flightNumber, airline, departureAirport, arrivalAirport, departureTime, arrivalTime,
+                    cabin, currency, totalAmount, availableSeats, expiresAt, adults, groupTotal, segments, stops,
+                    durationMinutes, airlineIata, airlineLogoUrl, conditionsOfCarriageUrl, international, baggage, refund,
+                    change, supplierCurrency, supplierTotal, fxRate, fxDate, testAirline, passengerFields, testMode,
+                    children, infants, null);
+        }
 
         /** Adults only (before D115). */
         public FlightOffer(String offerId, String supplier, String flightNumber, String airline,
@@ -128,7 +149,36 @@ public final class SupplierDtos {
                               String nationality, String passengerGender, LocalDate passengerBirthDate,
                               String passengerEmail, String passengerPhone, String passportNumber,
                               String passportCountry, LocalDate passportExpiry, List<SeatChoice> seats,
-                              List<PassengerInput> passengers, List<BagChoice> bags) {
+                              List<PassengerInput> passengers, List<BagChoice> bags, String passengerType) {
+
+        public static final List<String> PASSENGER_TYPES = List.of("ADULT", "CHILD", "INFANT");
+
+        /** FLIGHT-CHILDREN-CONTRACT.md 8: null = ADULT (an old caller); an unknown type is 422, never a child. */
+        public HoldCommand {
+            if (passengerType == null || passengerType.isBlank()) {
+                passengerType = "ADULT";
+            } else {
+                passengerType = passengerType.trim().toUpperCase(java.util.Locale.ROOT);
+                if (!PASSENGER_TYPES.contains(passengerType)) {
+                    throw new com.waylo.flightseatinventoryservice.exception.BusinessRuleException(
+                            "INVALID_PASSENGER_TYPE", "passengerType must be one of " + PASSENGER_TYPES);
+                }
+            }
+        }
+
+        /** Before D124: no passengerType (ADULT). */
+        public HoldCommand(String offerId, String seatNumber, String passengerFirstName,
+                           String passengerLastName, UUID principalUserId, String idempotencyKey,
+                           String orderCorrelationId, String identityType, String identityNumber,
+                           String nationality, String passengerGender, LocalDate passengerBirthDate,
+                           String passengerEmail, String passengerPhone, String passportNumber,
+                           String passportCountry, LocalDate passportExpiry, List<SeatChoice> seats,
+                           List<PassengerInput> passengers, List<BagChoice> bags) {
+            this(offerId, seatNumber, passengerFirstName, passengerLastName, principalUserId, idempotencyKey,
+                    orderCorrelationId, identityType, identityNumber, nationality, passengerGender, passengerBirthDate,
+                    passengerEmail, passengerPhone, passportNumber, passportCountry, passportExpiry, seats, passengers,
+                    bags, null);
+        }
 
         /** With seats, without the D112 passengers list and bags. */
         public HoldCommand(String offerId, String seatNumber, String passengerFirstName,

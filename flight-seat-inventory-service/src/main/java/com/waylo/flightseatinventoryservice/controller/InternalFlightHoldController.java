@@ -26,7 +26,7 @@ public class InternalFlightHoldController {
                 r.passengerLastName(), r.principalUserId(), r.idempotencyKey(), r.orderCorrelationId(),
                 r.identityType(), r.identityNumber(), r.nationality(), r.passengerGender(), r.passengerBirthDate(),
                 r.passengerEmail(), r.passengerPhone(), r.passportNumber(), r.passportCountry(), r.passportExpiry(),
-                r.seats(), r.passengers(), r.bags())));
+                r.seats(), r.passengers(), r.bags(), r.passengerType())));
     }
 
     @GetMapping("/{id}")

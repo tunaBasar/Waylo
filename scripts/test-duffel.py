@@ -363,7 +363,7 @@ def born_aged(travel_iso, years):
 
 def family_on():
     """FLIGHT-CHILDREN-CONTRACT.md 6: Duffel Airways for 1 adult + a child (8) + an infant (1) on the adult's lap,
-    ordered, paid, ticketed; then an INTERNAL family package order (child = adult fare, infant free, no hold)."""
+    ordered, paid, ticketed; then an INTERNAL family package order (child = childFare 75 %, infant free, no hold)."""
     admin, cust, before = prepare()
     date = day(27)
 
@@ -442,8 +442,11 @@ def family_on():
     o = fam_int[0]
     fare = next((float(x['totalAmount']) for x in solo if x.get('flightNumber') == o.get('flightNumber')
                  and not x['offerId'].startswith('DFL.')), None)
-    check('INTERNAL group = 2 x the one-adult fare (infant free)', fare is not None and abs(float(o['groupTotal']) - 2 * fare) < 0.02,
-          (o.get('groupTotal'), fare))
+    child_fare = o.get('childFare')
+    check('INTERNAL offer has childFare (D124)', child_fare is not None, o.get('childFare'))
+    expected = float(o['totalAmount']) + float(child_fare or 0)
+    check('INTERNAL group = adult fare + childFare (infant free)', fare is not None and child_fare is not None
+          and abs(float(o['groupTotal']) - expected) < 0.005, (o.get('groupTotal'), fare, child_fare))
     who = [{'firstName': 'Ayşe', 'lastName': 'Kaya', 'type': 'ADULT', 'gender': 'FEMALE'},
            {'firstName': 'Can', 'lastName': 'Kaya', 'type': 'CHILD', 'gender': 'MALE', 'birthDate': born_aged(date, 8)},
            {'firstName': 'Ece', 'lastName': 'Kaya', 'type': 'INFANT', 'gender': 'FEMALE', 'birthDate': born_aged(date, 1), 'infantOf': 0}]
@@ -464,7 +467,7 @@ def family_on():
     check('two seated items (adult, child), the infant on the adult', len(items) == 2 and any(
         any(p.get('type') == 'INFANT' for p in ((i.get('flight') or {}).get('passengers') or [])) for i in items),
         [(i.get('description'), (i.get('flight') or {}).get('passengers')) for i in items])
-    check('items total = 2 x fare', abs(sum(float(i.get('subtotal') or 0) for i in items) - 2 * fare) < 0.05,
+    check('items total = adult fare + childFare', abs(sum(float(i.get('subtotal') or 0) for i in items) - expected) < 0.05,
           [i.get('subtotal') for i in items])
     print(f'  service fees: {[i.get("serviceFeeAmount") for i in items]}')
 

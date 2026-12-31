@@ -62,6 +62,8 @@ waylo:
     offer-ttl-minutes: 10
     hold-ttl-minutes: 15
     sales-cutoff-minutes: 120
+    # FLIGHT-CHILDREN-CONTRACT.md 8 (D124): an INTERNAL child pays this percent of the adult fare (1..100)
+    child-fare-percent: ${WAYLO_FLIGHT_CHILD_FARE_PERCENT:75}
     paid-supplier:
       enabled: true
     # DUFFEL-ADAPTER-CONTRACT.md section 1: the Duffel adapter exists only when the token is set (never logged)

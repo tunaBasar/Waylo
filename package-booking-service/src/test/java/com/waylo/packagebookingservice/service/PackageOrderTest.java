@@ -663,4 +663,101 @@ class PackageOrderTest {
         verify(flightHoldClient).release(f);
         verifyNoInteractions(orderRepository);
     }
+
+    // ---- child fare on INTERNAL flights (FLIGHT-CHILDREN-CONTRACT.md 8, D124) ----
+
+    private static com.waylo.packagebookingservice.dto.FlightPassenger typed(String first, String number, String type,
+                                                                           String born) {
+        return new com.waylo.packagebookingservice.dto.FlightPassenger(first, "Yilmaz", "PASSPORT", number, "DE", null,
+                null, null, born == null ? null : LocalDate.parse(born), null, null, null, null, null, type, null);
+    }
+
+    /** The seat service answer: a CHILD hold costs 75 % of 150.00. */
+    private FlightHoldClient.Envelope<FlightHoldClient.HoldDto> typedHold(FlightHoldClient.HoldRequest r, List<UUID> taken) {
+        var base = flightHold(r).data();
+        BigDecimal amount = "CHILD".equals(r.passengerType()) ? new BigDecimal("112.50") : new BigDecimal("150.00");
+        var d = new FlightHoldClient.HoldDto(base.holdId(), base.supplier(), base.flightNumber(), base.airline(),
+                base.departureAirport(), base.arrivalAirport(), base.departureTime(), base.arrivalTime(), base.cabin(),
+                base.seatNumber(), base.passengerFirstName(), base.passengerLastName(), base.currency(), amount,
+                base.supplierNetAmount(), base.status(), base.expiresAt(), null, null, base.identityType(),
+                base.identityNumber(), base.nationality());
+        taken.add(d.holdId());
+        return new FlightHoldClient.Envelope<>(true, d, null);
+    }
+
+    @Test
+    void familyParty_sendsTheTypeOfEverySeatedPassenger_oneItemEach_childAtTheChildFare() {
+        List<UUID> taken = new ArrayList<>();
+        when(flightHoldClient.hold(any())).thenAnswer(inv -> typedHold(inv.getArgument(0), taken));
+        stubSaves();
+        // travel 2026-12-01: child 8, teen 15, infant 1
+        var r = service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(groupItem("offer",
+                typed("Ali", "AB11111", "ADULT", null), typed("Ayse", "AB22222", null, null),
+                typed("Can", "AB33333", "CHILD", "2018-05-01"), typed("Ece", "AB44444", "CHILD", "2011-03-01"),
+                typed("Bebek", "AB55555", "INFANT", "2025-06-01"))), null, null));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(FlightHoldClient.HoldRequest.class);
+        verify(flightHoldClient, times(4)).hold(captor.capture()); // the infant takes no hold
+        assertThat(captor.getAllValues()).extracting(FlightHoldClient.HoldRequest::passengerType)
+                .containsExactly("ADULT", "ADULT", "CHILD", "CHILD");
+        // only the type travels to the seat service, never the birth date
+        assertThat(captor.getAllValues()).extracting(FlightHoldClient.HoldRequest::passengerBirthDate).containsOnlyNulls();
+        assertThat(r.items()).hasSize(4);
+        assertThat(r.items()).extracting(i -> i.grossAmount().toPlainString())
+                .containsExactly("150.00", "150.00", "112.50", "112.50");
+        assertThat(r.totalAmount()).isEqualByComparingTo("525.00");
+        verify(flightHoldClient, never()).release(any());
+    }
+
+    @Test
+    void adultTypedAsChild_422AgeMismatch_everyHoldReleased_noOrderRow() {
+        UUID h = UUID.randomUUID();
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, hotelHold(h), null));
+        List<UUID> taken = new ArrayList<>();
+        when(flightHoldClient.hold(any())).thenAnswer(inv -> typedHold(inv.getArgument(0), taken));
+
+        PackageItemFailedException e = failure(hotelItem(), groupItem("offer",
+                typed("Ali", "AB11111", "ADULT", null), typed("Can", "AB33333", "CHILD", "2018-05-01"),
+                typed("Veli", "AB66666", "CHILD", "1990-01-01"))); // 36 years old as a child
+
+        assertThat(e.getItemIndex()).isEqualTo(1);
+        assertThat(e.getCause()).isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.BusinessRuleException.class,
+                c -> assertThat(c.getRuleCode()).isEqualTo("PASSENGER_AGE_MISMATCH"));
+        assertThat(e.getCause().getMessage()).isEqualTo("Yolcunun yaşı seçtiğiniz yolcu türüne uymuyor.")
+                .doesNotContain("1990").doesNotContain("AB66666");
+        assertThat(taken).hasSize(3);
+        for (UUID id : taken) verify(flightHoldClient).release(id);
+        verify(hotelHoldClient).release(h);
+        verifyNoInteractions(orderRepository, orderItemRepository);
+    }
+
+    @Test
+    void childWithoutBirthDateOrTooYoung_422_everyHoldReleased() {
+        for (String born : new String[] {null, "2025-06-01", "2008-01-01"}) { // none, infant age, 18
+            org.mockito.Mockito.reset(flightHoldClient);
+            List<UUID> taken = new ArrayList<>();
+            when(flightHoldClient.hold(any())).thenAnswer(inv -> typedHold(inv.getArgument(0), taken));
+            PackageItemFailedException e = failure(groupItem("offer", typed("Ali", "AB11111", "ADULT", null),
+                    typed("Can", "AB33333", "CHILD", born)));
+            assertThat(((com.waylo.packagebookingservice.exception.BusinessRuleException) e.getCause()).getRuleCode()).isEqualTo("PASSENGER_AGE_MISMATCH");
+            assertThat(taken).hasSize(2);
+            for (UUID id : taken) verify(flightHoldClient).release(id);
+        }
+        verifyNoInteractions(orderRepository);
+    }
+
+    @Test
+    void adultsOnlyList_sendsAdult_flatFlightItemSendsNoType() {
+        List<UUID> taken = new ArrayList<>();
+        when(flightHoldClient.hold(any())).thenAnswer(inv -> typedHold(inv.getArgument(0), taken));
+        stubSaves();
+        service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(groupItem("offer",
+                passenger("Ali", "AB11111", null))), null, null));
+        service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(
+                flightItem("PASSPORT", "AB12345", "DE")), null, null));
+        var captor = org.mockito.ArgumentCaptor.forClass(FlightHoldClient.HoldRequest.class);
+        verify(flightHoldClient, times(2)).hold(captor.capture());
+        assertThat(captor.getAllValues()).extracting(FlightHoldClient.HoldRequest::passengerType)
+                .containsExactly("ADULT", null);
+    }
 }

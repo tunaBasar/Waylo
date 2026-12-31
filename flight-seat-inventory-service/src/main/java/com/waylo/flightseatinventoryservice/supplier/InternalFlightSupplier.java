@@ -54,12 +54,17 @@ public class InternalFlightSupplier implements FlightSupplier {
     private final long offerTtlMinutes;
     private final long holdTtlMinutes;
     private final long salesCutoffMinutes;
+    private final int childFarePercent;
 
     public InternalFlightSupplier(FlightSeatRepository seats, SeatHoldRepository holds, FlightClient flightClient,
                                   OfferCodec offerCodec, Clock clock,
                                   @Value("${waylo.flight.offer-ttl-minutes:10}") long offerTtlMinutes,
                                   @Value("${waylo.flight.hold-ttl-minutes:15}") long holdTtlMinutes,
-                                  @Value("${waylo.flight.sales-cutoff-minutes:120}") long salesCutoffMinutes) {
+                                  @Value("${waylo.flight.sales-cutoff-minutes:120}") long salesCutoffMinutes,
+                                  @Value("${waylo.flight.child-fare-percent:75}") int childFarePercent) {
+        if (childFarePercent < 1 || childFarePercent > 100) {
+            throw new IllegalStateException("waylo.flight.child-fare-percent must be between 1 and 100");
+        }
         this.seats = seats;
         this.holds = holds;
         this.flightClient = flightClient;
@@ -68,6 +73,16 @@ public class InternalFlightSupplier implements FlightSupplier {
         this.offerTtlMinutes = offerTtlMinutes;
         this.holdTtlMinutes = holdTtlMinutes;
         this.salesCutoffMinutes = salesCutoffMinutes;
+        this.childFarePercent = childFarePercent;
+    }
+
+    /**
+     * FLIGHT-CHILDREN-CONTRACT.md 8 (D124): a child pays adult fare x percent / 100, rounded HALF_UP to the kuruş per
+     * child (never on a sum). The only place that computes it.
+     */
+    BigDecimal childFare(BigDecimal adultFare) {
+        return adultFare.multiply(BigDecimal.valueOf(childFarePercent))
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
     @Override
@@ -124,7 +139,7 @@ public class InternalFlightSupplier implements FlightSupplier {
     }
 
     /**
-     * Re-prices for a party (FLIGHT-CHILDREN-CONTRACT.md 1): children take a seat at the adult fare, infants pay 0 and
+     * Re-prices for a party (FLIGHT-CHILDREN-CONTRACT.md 1, 8): children take a seat at the child fare, infants pay 0 and
      * take no seat, so the fare is the (adults + children)-th cheapest free seat.
      */
     @Transactional(readOnly = true)
@@ -151,14 +166,17 @@ public class InternalFlightSupplier implements FlightSupplier {
                                 int children, int infants, Instant now) {
         Instant expires = now.plus(Duration.ofMinutes(offerTtlMinutes));
         String id = offerCodec.encode(f.flightNumber(), cabin, price, CURRENCY, expires);
+        BigDecimal childFare = childFare(price);
+        BigDecimal groupTotal = money(price.multiply(BigDecimal.valueOf(adults))
+                .add(childFare.multiply(BigDecimal.valueOf(children))));
         Segment segment = new Segment(f.flightNumber(), f.airline(), null, null, f.departureAirportCode(),
                 f.arrivalAirportCode(), f.departureTime(), f.arrivalTime());
         Integer duration = f.departureTime() == null || f.arrivalTime() == null ? null
                 : (int) Duration.between(f.departureTime(), f.arrivalTime()).toMinutes();
         return new FlightOffer(id, CODE, f.flightNumber(), f.airline(), f.departureAirportCode(),
                 f.arrivalAirportCode(), f.departureTime(), f.arrivalTime(), cabin, CURRENCY, price, available, expires,
-                adults, money(price.multiply(BigDecimal.valueOf(adults + children))), List.of(segment), 0, duration, null, null,
-                null, false, null, null, null, null, null, null, null, false, null, false, children, infants);
+                adults, groupTotal, List.of(segment), 0, duration, null, null,
+                null, false, null, null, null, null, null, null, null, false, null, false, children, infants, childFare);
     }
 
     // ---------- hold ----------
@@ -168,6 +186,9 @@ public class InternalFlightSupplier implements FlightSupplier {
     public FlightHold hold(HoldCommand c) {
         if (c.idempotencyKey() == null || c.idempotencyKey().isBlank()) {
             throw new IllegalArgumentException("idempotencyKey is required");
+        }
+        if ("INFANT".equals(c.passengerType())) {
+            throw new BusinessRuleException("INFANT_TAKES_NO_SEAT", "An infant on a lap takes no seat and no hold");
         }
         var existing = holds.findByIdempotencyKey(c.idempotencyKey());
         if (existing.isPresent()) {
@@ -187,12 +208,13 @@ public class InternalFlightSupplier implements FlightSupplier {
         }
         holds.flush();
 
-        // group fare: a seat may be cheaper than the signed per-passenger price, never dearer; the hold is charged the signed price
+        // group fare: a seat may be cheaper than the signed per-passenger price, never dearer; the hold is charged the signed
+        // price, a CHILD hold the child fare of it (FLIGHT-CHILDREN-CONTRACT.md 8)
         BigDecimal seatPrice = money(seat.getPrice());
         if (seatPrice.compareTo(offer.price()) > 0) {
             throw new ConflictException("FARE_CHANGED", "Fare changed to " + seatPrice + " " + CURRENCY);
         }
-        BigDecimal price = money(offer.price());
+        BigDecimal price = "CHILD".equals(c.passengerType()) ? childFare(money(offer.price())) : money(offer.price());
         String reservationId = UUID.randomUUID().toString();
         Instant expires = now.plus(Duration.ofMinutes(holdTtlMinutes));
         seat.setAvailable(false);

@@ -32,5 +32,6 @@ public final class FlightDtos {
             java.time.LocalDate passportExpiry,
             @Size(max = 18) java.util.List<com.waylo.flightseatinventoryservice.supplier.SupplierDtos.SeatChoice> seats,
             @Size(max = 9) java.util.List<com.waylo.flightseatinventoryservice.supplier.SupplierDtos.PassengerInput> passengers,
-            @Size(max = 60) java.util.List<com.waylo.flightseatinventoryservice.supplier.SupplierDtos.BagChoice> bags) {}
+            @Size(max = 60) java.util.List<com.waylo.flightseatinventoryservice.supplier.SupplierDtos.BagChoice> bags,
+            String passengerType) {} // ADULT | CHILD, null = ADULT; checked in HoldCommand (422, D124)
 }

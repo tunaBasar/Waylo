@@ -55,7 +55,7 @@ class FareCalendarServiceTest {
 
     @BeforeEach
     void setUp() {
-        supplier = new InternalFlightSupplier(seats, holds, flightClient, new OfferCodec("test-secret"), clock, 10, 15, 120);
+        supplier = new InternalFlightSupplier(seats, holds, flightClient, new OfferCodec("test-secret"), clock, 10, 15, 120, 75);
         calendar = new FareCalendarService(supplier, flightClient, airportClient, seats, clock);
         when(airportClient.getByIata("IST")).thenReturn(ApiResponse.of(new AirportSummary("IST", "Europe/Istanbul")));
         // flight-service window search: departures in [from, to)

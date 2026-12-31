@@ -887,18 +887,26 @@ public class OrderServiceImpl implements OrderService {
         PassengerIdentity.Identity identity = PassengerIdentity.normalize("Item " + (index + 1) + " passenger " + (k + 1) + ": ",
                 p.identityType(), p.identityNumber(), p.nationality());
         return flightHeld(user, orderId, index, key, offerId, seat, p.firstName().trim(), p.lastName().trim(), identity,
-                FlightHoldClient.PassengerData.NONE, null);
+                FlightHoldClient.PassengerData.NONE, null, p.typeOrAdult());
     }
 
     private Held flightHeld(UUID user, UUID orderId, int index, String key, String offerId, String seat, String firstName,
                             String lastName, PassengerIdentity.Identity identity, FlightHoldClient.PassengerData passenger,
                             List<com.waylo.packagebookingservice.dto.SeatChoice> seats) {
+        return flightHeld(user, orderId, index, key, offerId, seat, firstName, lastName, identity, passenger, seats, null);
+    }
+
+    /** passengerType ADULT | CHILD of a passenger-list hold (FLIGHT-CHILDREN-CONTRACT.md 8), null for the flat fields. */
+    private Held flightHeld(UUID user, UUID orderId, int index, String key, String offerId, String seat, String firstName,
+                            String lastName, PassengerIdentity.Identity identity, FlightHoldClient.PassengerData passenger,
+                            List<com.waylo.packagebookingservice.dto.SeatChoice> seats, String passengerType) {
         if (flightSellerOrganizationId == null) {
             throw new BusinessRuleException("FLIGHT_SELLER_NOT_CONFIGURED",
                     "Flight sales are not open: no seller organization is configured");
         }
-        var hold = flightHoldClient.hold(new FlightHoldClient.HoldRequest(offerId, seat, firstName, lastName, user, key,
-                orderId.toString(), identity.type(), identity.number(), identity.nationality(), passenger, seats)).data();
+        var request = new FlightHoldClient.HoldRequest(offerId, seat, firstName, lastName, user, key,
+                orderId.toString(), identity.type(), identity.number(), identity.nationality(), passenger, seats);
+        var hold = flightHoldClient.hold(passengerType == null ? request : request.withPassengerType(passengerType)).data();
         return new Held(index, OrderItemVertical.FLIGHT, "UÇUŞ", flightSellerOrganizationId, hold.totalAmount(), hold.currency(),
                 hold.departureTime().atZone(java.time.ZoneId.of("Europe/Istanbul")).toLocalDate(),
                 hold.expiresAt(), hold.holdId(), item -> {

@@ -45,7 +45,7 @@ class InternalFlightSupplierTest {
 
     @BeforeEach
     void setUp() {
-        supplier = new InternalFlightSupplier(seats, holds, client, codec, clock, 10, 15, 120);
+        supplier = new InternalFlightSupplier(seats, holds, client, codec, clock, 10, 15, 120, 75);
         seat = seat("12A", "150.00");
         when(client.getSummary("TK100")).thenReturn(ApiResponse.of(flight(NOW.plus(Duration.ofDays(3)), "SCHEDULED")));
         when(holds.findByIdempotencyKey(anyString())).thenReturn(Optional.empty());
