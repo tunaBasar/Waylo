@@ -361,6 +361,7 @@ public class SplitService {
         OrderSplit split = splitRepository.findByIdForUpdate(orderId).orElseThrow(() -> new ResourceNotFoundException("OrderSplit", "orderId", orderId));
         if (!split.getOwnerId().equals(userId)) throw new AccessDeniedException("Only the order owner can cancel the split");
         if (split.getStatus() != SplitStatus.OPEN) throw notOpen();
+        CarPickupGuard.lockAndRequireNotPickedUp(orderItemRepository, orderItemRepository.findByOrderId(orderId)); // DECISIONS-3112 1.2
         List<OrderSplitShare> shares = terminate(split, SplitStatus.CANCELLED);
         return view(split, findOrder(orderId), shares, userId, null);
     }

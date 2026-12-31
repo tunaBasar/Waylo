@@ -1165,6 +1165,7 @@ public class OrderServiceImpl implements OrderService {
         if (order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.FAILED || order.getStatus() == OrderStatus.EXPIRED) {
             blocked = order.getStatus() == OrderStatus.CANCELLED ? "ALREADY_CANCELLED" : "TERMINAL_STATE";
         }
+        if (blocked == null && CarPickupGuard.anyPickedUp(items)) blocked = CarPickupGuard.CODE; // DECISIONS-3112 1.2
         for (OrderItem item : items) {
             BigDecimal charged = item.getNetAmount() != null ? item.getNetAmount() : item.getSubtotal();
             String outcome = "UNPAID";
@@ -1240,6 +1241,7 @@ public class OrderServiceImpl implements OrderService {
             throw new org.springframework.orm.ObjectOptimisticLockingFailureException(Order.class, order.getId().toString());
         }
         requireNoCompletedCheckin(order);
+        CarPickupGuard.lockAndRequireNotPickedUp(orderItemRepository, orderItemRepository.findByOrderId(orderId)); // DECISIONS-3112 1.2
 
         // Paid order (CONFIRMED): decide every item from its stored policy snapshot. Check first that no item has left escrow
         // (redeemed or no-show) so a rejected cancel never leaves some items already settled. If payment-service is down
@@ -1331,6 +1333,7 @@ public class OrderServiceImpl implements OrderService {
         if (splitOpen(orderId)) {
             throw new BusinessRuleException("SPLIT_OPEN", "Order is being split, cancel it with POST /api/orders/{id}/split/cancel");
         }
+        CarPickupGuard.requireNotPickedUp(List.of(item)); // DECISIONS-3112 1.2 (quote and cancel)
         return new ItemCtx(order, item);
     }
 

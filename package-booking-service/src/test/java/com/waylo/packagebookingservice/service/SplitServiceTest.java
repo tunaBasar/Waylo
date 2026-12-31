@@ -375,6 +375,15 @@ class SplitServiceTest {
         verify(orderService).cancelForSplit(orderId);
     }
 
+    @Test
+    void cancel_refusedForAPickedUpCar_3112() {
+        existingSplit();
+        item.setVertical(com.waylo.packagebookingservice.domain.OrderItemVertical.CAR);
+        item.setPickedUpAt(java.time.Instant.now());
+        assertCode(() -> service.cancel(owner, orderId), "RENTAL_PICKED_UP");
+        verify(orderService, never()).cancelForSplit(orderId);
+    }
+
     // ---------------------------------------------------------------- pay my share
 
     @Test

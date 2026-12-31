@@ -69,6 +69,7 @@ public class NoShowService {
         if (v == null || v.getStatus() != VoucherStatus.ACTIVE || !v.getValidUntil().isBefore(now)) return false;
         OrderItem item = orderItemRepository.findById(v.getOrderItemId()).orElse(null);
         if (item == null) return false;
+        if (CarPickupGuard.pickedUp(item)) return false; // DECISIONS-3112: a picked up car is never a no-show
         PaymentEscrowClient.CancellationDto r = paymentEscrowClient.noShow(item.getId()).data();
         v.setStatus(VoucherStatus.NO_SHOW);
         voucherRepository.save(v);

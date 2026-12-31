@@ -49,11 +49,17 @@ public class VoucherRedemptionService {
     private final TransactionTemplate tx;
     private final OrderRepository orderRepository;
     private final OrderEventPublisher eventPublisher;
+    private final com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient;
+
+    /** DECISIONS-3112 1.1: the scan answer of a CAR item, whose money opens with the return record. */
+    public static final String CAR_PICKUP_NOTICE = "Araç teslim edildi. Ödemeniz araç dönünce açılır.";
 
     public VoucherRedemptionService(VoucherRepository voucherRepository, OrderItemRepository orderItemRepository,
                                     PaymentEscrowClient paymentEscrowClient, AuthAccessClient authAccessClient,
                                     RedemptionAttemptLimiter limiter, PlatformTransactionManager txManager,
-                                    OrderRepository orderRepository, OrderEventPublisher eventPublisher) {
+                                    OrderRepository orderRepository, OrderEventPublisher eventPublisher,
+                                    com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient) {
+        this.carPickupClient = carPickupClient;
         this.voucherRepository = voucherRepository;
         this.orderItemRepository = orderItemRepository;
         this.paymentEscrowClient = paymentEscrowClient;
@@ -65,20 +71,25 @@ public class VoucherRedemptionService {
     }
 
     public RedeemResponse redeem(UUID userId, UUID orgId, String payload) {
+        return redeem(userId, orgId, payload, null, null);
+    }
+
+    /** pickupOdometer and pickupFuel are optional values a CAR pickup passes to car-rental-service. */
+    public RedeemResponse redeem(UUID userId, UUID orgId, String payload, Integer pickupOdometer, Integer pickupFuel) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
         requireRedeemPermission(userId, orgId);
         if (limiter.isBlocked(orgId)) {
             throw new VoucherException("TOO_MANY_ATTEMPTS", HttpStatus.TOO_MANY_REQUESTS);
         }
         try {
-            return tx.execute(status -> doRedeem(userId, orgId, payload));
+            return tx.execute(status -> doRedeem(userId, orgId, payload, pickupOdometer, pickupFuel));
         } catch (VoucherException e) {
             limiter.recordFailure(orgId);
             throw e;
         }
     }
 
-    private RedeemResponse doRedeem(UUID userId, UUID orgId, String payload) {
+    private RedeemResponse doRedeem(UUID userId, UUID orgId, String payload, Integer pickupOdometer, Integer pickupFuel) {
         Matcher m = payload == null ? null : PAYLOAD.matcher(payload.trim());
         if (m == null || !m.matches()) throw invalid();
         UUID voucherId;
@@ -108,6 +119,22 @@ public class VoucherRedemptionService {
         v.setRedeemedByUserId(userId);
         voucherRepository.saveAndFlush(v);
 
+        if (item.getVertical() == com.waylo.packagebookingservice.domain.OrderItemVertical.CAR && item.getFulfillmentRef() != null) {
+            // DECISIONS-3112 1.1: the car is handed over, the escrow stays HELD until the company records the return; no
+            // loyalty event now (RentalReturnReleaseService sends it with the release). A refusal of car-rental-service
+            // (CarRejectedException with its code) propagates and rolls the voucher back to ACTIVE. The item row is locked
+            // after the voucher (same order as every cancel path), so a cancel at the same moment waits or wins first.
+            orderItemRepository.lockItem(item.getId());
+            carPickupClient.pickup(item.getFulfillmentRef(),
+                    new com.waylo.packagebookingservice.client.CarRentalPickupClient.PickupRequest(pickupOdometer, pickupFuel));
+            item.setPickedUpAt(now);
+            orderItemRepository.save(item);
+            log.info("Voucher {} redeemed by org {}: car picked up, escrow stays held", v.getId(), orgId);
+            return new RedeemResponse(v.getId(), item.getId(), item.getDescription(), null, item.getCurrency(), now,
+                    item.getPassengerFirstName(), item.getPassengerLastName(), item.getAdults(), item.getChildrenCount(),
+                    CAR_PICKUP_NOTICE);
+        }
+
         // Outbox row joins this transaction: it commits with the redemption and rolls back with it. Written before the
         // remote escrow release so an outbox failure rolls back before money moves.
         publishRedeemed(item);
@@ -116,10 +143,11 @@ public class VoucherRedemptionService {
         log.info("Voucher {} redeemed by org {}", v.getId(), orgId);
         return new RedeemResponse(v.getId(), item.getId(), item.getDescription(),
                 escrow == null ? null : escrow.supplierAmount(), escrow == null ? item.getCurrency() : escrow.currency(), now,
-                item.getPassengerFirstName(), item.getPassengerLastName(), item.getAdults(), item.getChildrenCount());
+                item.getPassengerFirstName(), item.getPassengerLastName(), item.getAdults(), item.getChildrenCount(), null);
     }
 
-    private void publishRedeemed(OrderItem item) {
+    /** Package visible for the return release (DECISIONS-3112 1.4): the loyalty event the scan sent before. */
+    void publishRedeemed(OrderItem item) {
         var order = orderRepository.findById(item.getOrderId()).orElse(null);
         if (order == null) return;
         eventPublisher.publishOrderItemRedeemed(new OrderItemRedeemedEvent(

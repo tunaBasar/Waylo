@@ -31,6 +31,7 @@ public class PartnerVoucherController {
             @PathVariable UUID organizationId,
             @Valid @RequestBody RedeemRequest request) {
         return ResponseEntity.ok(ApiResponse.of(
-                redemptionService.redeem(userId, organizationId, request.payload()), "Voucher redeemed"));
+                redemptionService.redeem(userId, organizationId, request.payload(),
+                        request.pickupOdometer(), request.pickupFuel()), "Voucher redeemed"));
     }
 }

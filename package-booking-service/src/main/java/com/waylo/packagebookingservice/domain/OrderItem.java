@@ -125,6 +125,11 @@ public class OrderItem {
     @Column(name = "ticketing_status", length = 20) private String ticketingStatus;
     /** DUFFEL items have no voucher: when the loyalty earn (redeemed) event was published 24 h after departure. */
     @Column(name = "earn_event_published_at") private Instant earnEventPublishedAt;
+    /** DECISIONS-3112 1: CAR scanned at pickup (escrow stays HELD), return recorded by the company, escrow released. */
+    @Column(name = "picked_up_at") private Instant pickedUpAt;
+    @Column(name = "return_recorded_at") private Instant returnRecordedAt;
+    @Column(name = "return_released_at") private Instant returnReleasedAt;
+    @Column(name = "return_release_blocked", length = 60) private String returnReleaseBlocked;
     /** fox 08.12: DUFFEL item booked with a test key (no real ticket). */
     @Column(name = "test_mode", nullable = false) private boolean testMode;
     /** LOYALTY-CONTRACT.md 3.3: points spent on this item (TL value is inside discountAmount, PLATFORM funded). */
@@ -263,6 +268,14 @@ public class OrderItem {
     public void setTicketingStatus(String v) { this.ticketingStatus = v; }
     public Instant getEarnEventPublishedAt() { return earnEventPublishedAt; }
     public void setEarnEventPublishedAt(Instant v) { this.earnEventPublishedAt = v; }
+    public Instant getPickedUpAt() { return pickedUpAt; }
+    public void setPickedUpAt(Instant v) { this.pickedUpAt = v; }
+    public Instant getReturnRecordedAt() { return returnRecordedAt; }
+    public void setReturnRecordedAt(Instant v) { this.returnRecordedAt = v; }
+    public Instant getReturnReleasedAt() { return returnReleasedAt; }
+    public void setReturnReleasedAt(Instant v) { this.returnReleasedAt = v; }
+    public String getReturnReleaseBlocked() { return returnReleaseBlocked; }
+    public void setReturnReleaseBlocked(String v) { this.returnReleaseBlocked = v; }
     public BigDecimal getSeatRefundAmount() { return seatRefundAmount; }
     public void setSeatRefundAmount(BigDecimal v) { this.seatRefundAmount = v; }
     public boolean isTestMode() { return testMode; }

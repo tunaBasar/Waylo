@@ -1,0 +1,49 @@
+package com.waylo.packagebookingservice.config;
+
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.common.serialization.StringDeserializer;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
+import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
+import org.springframework.kafka.support.serializer.JsonDeserializer;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * DECISIONS-3112 1.4: car-rental-service "car-rental-events", only the carRentalReturned token is mapped here; other
+ * tokens (carLicenceDeadline of lane ehliyet) become SkipUnknownTypeJsonDeserializer.IGNORED and are skipped without an
+ * error and without a retry. Earliest offset: a return recorded while this service was down is still consumed.
+ */
+@Configuration
+public class CarReturnKafkaConfig {
+
+    public static final String TOPIC = "car-rental-events";
+    public static final String GROUP = "package-booking-service-car-return";
+    static final String TYPE_MAPPINGS = "carRentalReturned:com.waylo.packagebookingservice.event.CarRentalReturnedEvent";
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, Object> carReturnListenerContainerFactory(
+            @Value("${spring.kafka.bootstrap-servers}") String bootstrapServers) {
+        Map<String, Object> props = new HashMap<>();
+        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
+        props.put(ConsumerConfig.GROUP_ID_CONFIG, GROUP);
+        props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
+        props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
+        props.put(ErrorHandlingDeserializer.KEY_DESERIALIZER_CLASS, StringDeserializer.class);
+        props.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, SkipUnknownTypeJsonDeserializer.class);
+        props.put(JsonDeserializer.TRUSTED_PACKAGES, "com.waylo.*");
+        props.put(JsonDeserializer.TYPE_MAPPINGS, TYPE_MAPPINGS);
+        props.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, true);
+        props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        ConcurrentKafkaListenerContainerFactory<String, Object> factory = new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(new DefaultKafkaConsumerFactory<>(props));
+        factory.getContainerProperties().setAckMode(
+                org.springframework.kafka.listener.ContainerProperties.AckMode.MANUAL_IMMEDIATE);
+        return factory;
+    }
+}

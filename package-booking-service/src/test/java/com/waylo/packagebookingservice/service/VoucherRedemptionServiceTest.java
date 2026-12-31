@@ -53,6 +53,8 @@ class VoucherRedemptionServiceTest {
     com.waylo.packagebookingservice.repository.OrderRepository orderRepo = mock(com.waylo.packagebookingservice.repository.OrderRepository.class);
     com.waylo.packagebookingservice.event.OrderEventPublisher publisher = mock(com.waylo.packagebookingservice.event.OrderEventPublisher.class);
     VoucherService vouchers;
+    com.waylo.packagebookingservice.client.CarRentalPickupClient carPickup =
+            mock(com.waylo.packagebookingservice.client.CarRentalPickupClient.class);
     VoucherRedemptionService service;
 
     final ReentrantLock rowLock = new ReentrantLock();
@@ -81,7 +83,7 @@ class VoucherRedemptionServiceTest {
     @BeforeEach
     void setUp() {
         vouchers = new VoucherService(voucherRepo, itemRepo, SECRET);
-        service = new VoucherRedemptionService(voucherRepo, itemRepo, payment, auth, limiter, txm, orderRepo, publisher);
+        service = new VoucherRedemptionService(voucherRepo, itemRepo, payment, auth, limiter, txm, orderRepo, publisher, carPickup);
         item = new OrderItem();
         item.setId(UUID.randomUUID());
         item.setVertical(OrderItemVertical.HOTEL);
@@ -109,6 +111,46 @@ class VoucherRedemptionServiceTest {
         when(limiter.isBlocked(any())).thenReturn(false);
         when(payment.release(item.getId())).thenReturn(new PaymentEscrowClient.Envelope<>(true,
                 new PaymentEscrowClient.EscrowDto(item.getId(), new BigDecimal("90.00"), "USD", "RELEASED"), null));
+    }
+
+    // ---- DECISIONS-3112 1.1: a CAR scan marks the pickup and keeps the money held
+
+    private void asCar() {
+        item.setVertical(OrderItemVertical.CAR);
+        item.setFulfillmentRef(UUID.randomUUID());
+    }
+
+    @Test
+    void carScan_marksPickup_noRelease_noLoyalty_andSaysSo() {
+        asCar();
+        var r = service.redeem(user, org, payload, 12345, 8);
+        verify(carPickup).pickup(item.getFulfillmentRef(),
+                new com.waylo.packagebookingservice.client.CarRentalPickupClient.PickupRequest(12345, 8));
+        verify(payment, never()).release(any());
+        verify(publisher, never()).publishOrderItemRedeemed(any());
+        assertThat(r.amountReleased()).isNull();
+        assertThat(r.notice()).isEqualTo("Araç teslim edildi. Ödemeniz araç dönünce açılır.");
+        assertThat(item.getPickedUpAt()).isNotNull();
+        assertThat(voucher.getStatus()).isEqualTo(VoucherStatus.REDEEMED);
+    }
+
+    @Test
+    void carScan_refusedByCarRental_rollsTheVoucherBack() {
+        asCar();
+        when(carPickup.pickup(any(), any())).thenThrow(
+                new com.waylo.packagebookingservice.exception.CarRejectedException(422, "DRIVER_LICENCE_PENDING", "no"));
+        assertThatThrownBy(() -> service.redeem(user, org, payload))
+                .isInstanceOf(com.waylo.packagebookingservice.exception.CarRejectedException.class);
+        assertThat(voucher.getStatus()).isEqualTo(VoucherStatus.ACTIVE);
+        verify(payment, never()).release(any());
+    }
+
+    @Test
+    void hotelScan_stillReleasesAtTheScan() {
+        var r = service.redeem(user, org, payload);
+        verify(payment).release(item.getId());
+        verifyNoInteractions(carPickup);
+        assertThat(r.notice()).isNull();
     }
 
     private void assertCode(String code, HttpStatus status) {

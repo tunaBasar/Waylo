@@ -38,6 +38,10 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
     @Query(value = "SELECT CAST(id AS varchar) FROM order_items WHERE id = :itemId FOR UPDATE", nativeQuery = true)
     List<String> lockItem(@Param("itemId") UUID itemId);
 
+    /** DECISIONS-3112 1.2: the pickup of the item as stored now (a native read, never the persistence context's copy). */
+    @Query(value = "SELECT CASE WHEN picked_up_at IS NULL THEN 0 ELSE 1 END FROM order_items WHERE id = :itemId", nativeQuery = true)
+    Integer pickedUpFlag(@Param("itemId") UUID itemId);
+
 
     List<OrderItem> findByOrderId(UUID orderId);
 
