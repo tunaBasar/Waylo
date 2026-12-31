@@ -114,7 +114,6 @@ function GroupRequestView() {
               </span>
             )}
           </div>
-          {canAnswerOffer(r) && <p className="text-xs text-on-surface-variant">{t(GROUP_PAYMENT_NOTE)}</p>}
           {r.status === 'ACCEPTED' && <p role="status" className="text-sm text-on-surface" data-testid="offer-accepted">{t('Teklifi kabul ettiniz.')} {t(GROUP_PAYMENT_NOTE)}</p>}
           {msg && <p role="alert" className="text-sm text-error">{msg}</p>}
         </section>
