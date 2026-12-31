@@ -8,6 +8,8 @@ import { SurfaceGuard } from '@/components/SurfaceGuard';
 import { Notice } from '@/components/Notice';
 import { CustomerHeader } from '@/components/shell/CustomerHeader';
 import { CustomerBottomBar } from '@/components/shell/CustomerBottomBar';
+import { useT } from '@/lib/i18n-context';
+import { LanguageFooterLinks } from '@/components/i18n/LanguageChoice';
 
 const footerLink = 'flex min-h-11 items-center rounded-lg font-semibold hover:text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
@@ -27,6 +29,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
   }, [user]);
 
   const member = !!user && hasMembership;
+  const { t } = useT();
 
   return (
     <SurfaceGuard>
@@ -34,16 +37,17 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
       <div className="min-h-screen overflow-x-clip bg-surface [--customer-bottom-bar:calc(57px+env(safe-area-inset-bottom))] lg:[--customer-bottom-bar:0px]">
         <a href="#icerik"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-primary">
-          İçeriğe geç
+          {t('İçeriğe geç')}
         </a>
         <CustomerHeader hasMembership={member} />
         <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-[1200px] px-4 pb-28 pt-4 outline-none lg:px-6 lg:pb-10 lg:pt-6">
           <Suspense fallback={null}><Notice /></Suspense>
           {children}
           <footer className="mt-12 flex flex-wrap gap-x-6 border-t border-outline-variant pt-2 text-sm text-on-surface-variant">
-            <Link href="/yardim" className={footerLink}>Yardım</Link>
-            <Link href="/isletme" className={footerLink}>Waylo İşletme</Link>
-            {member && <Link href="/partner" className={`${footerLink} lg:hidden`}>İşletme Paneli</Link>}
+            <Link href="/yardim" className={footerLink}>{t('Yardım')}</Link>
+            <Link href="/isletme" className={footerLink}>{t('Waylo İşletme')}</Link>
+            {member && <Link href="/partner" className={`${footerLink} lg:hidden`}>{t('İşletme Paneli')}</Link>}
+            <LanguageFooterLinks className="ml-auto text-sm" />
           </footer>
         </main>
         <CustomerBottomBar />

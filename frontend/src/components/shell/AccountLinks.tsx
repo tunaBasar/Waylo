@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { partnerApi } from '@/lib/partner';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n-context';
 
 const row = cn(
   'flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left text-sm font-medium text-on-surface transition-colors',
@@ -42,15 +43,16 @@ export function useHasMembership(): boolean {
 export function AccountLinks() {
   const { logout } = useAuth();
   const member = useHasMembership();
+  const { t } = useT();
   const links = member ? [...LINKS, { href: '/partner', label: 'İşletme Paneli', icon: 'storefront' }] : LINKS;
   return (
-    <nav aria-label="Hesap" className="overflow-hidden rounded-photo border border-outline-variant bg-surface-container-lowest">
+    <nav aria-label={t('Hesap')} className="overflow-hidden rounded-photo border border-outline-variant bg-surface-container-lowest">
       <ul className="divide-y divide-outline-variant">
         {links.map(l => (
           <li key={l.href}>
             <Link href={l.href} className={row}>
               <span aria-hidden="true" className="material-symbols-outlined text-[22px] text-primary">{l.icon}</span>
-              <span className="flex-1">{l.label}</span>
+              <span className="flex-1">{t(l.label)}</span>
               <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-on-surface-variant">chevron_right</span>
             </Link>
           </li>
@@ -58,7 +60,7 @@ export function AccountLinks() {
         <li>
           <button type="button" onClick={() => logout()} className={cn(row, 'text-error')}>
             <span aria-hidden="true" className="material-symbols-outlined text-[22px]">logout</span>
-            <span className="flex-1">Çıkış yap</span>
+            <span className="flex-1">{t('Çıkış yap')}</span>
           </button>
         </li>
       </ul>

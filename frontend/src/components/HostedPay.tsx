@@ -7,6 +7,7 @@ import {
   BILLING_TITLE, HOSTED_PAY_BUTTON, HOSTED_PAY_NOTE, hostedErrorText, hostedPayApi, isBillingRequired, missingBillingFields,
   validateBilling, type BillingErrors, type BillingField,
 } from '@/lib/hosted-pay';
+import { LiraPaymentNote } from '@/components/i18n/ForeignPrice';
 
 /**
  * HOSTED_PAGE payment (IYZICO-CONTRACT 3.6): "Güvenli ödemeye geç" starts a checkout session for an intent and sends
@@ -94,6 +95,7 @@ export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2'
           className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{HOSTED_PAY_BUTTON}</button>
       )}
       <p className="text-xs text-on-surface-variant">{HOSTED_PAY_NOTE}</p>
+      <LiraPaymentNote className="mt-1" />
       {msg && <p className="text-xs text-error" role="alert" data-testid="hosted-pay-error">{msg}</p>}
     </div>
   );

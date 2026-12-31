@@ -9,6 +9,8 @@ import { cartBadge } from '@/lib/home';
 import { loginUrl } from '@/lib/surface';
 import { cn } from '@/lib/utils';
 import { NotificationBell } from '@/components/NotificationBell';
+import { useT } from '@/lib/i18n-context';
+import { LanguageToggle } from '@/components/i18n/LanguageChoice';
 
 export const FOCUS_RING = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
@@ -38,8 +40,9 @@ export function useCartCount(): number {
 }
 
 export function Wordmark() {
+  const { t } = useT();
   return (
-    <Link href="/" aria-label="Waylo, ana sayfa"
+    <Link href="/" aria-label={t('Waylo, ana sayfa')}
       className={cn('flex min-h-11 items-center rounded-lg px-1 font-display text-2xl font-extrabold tracking-tight text-primary', FOCUS_RING)}>
       Waylo
     </Link>
@@ -51,8 +54,9 @@ export function CartLink() {
   const badge = cartBadge(count);
   const pathname = usePathname();
   const active = isActivePath(pathname, '/cart');
+  const { t } = useT();
   return (
-    <Link href="/cart" aria-label={badge ? `Sepet, ${count} ürün` : 'Sepet'} aria-current={active ? 'page' : undefined}
+    <Link href="/cart" aria-label={badge ? t('Sepet, {count} ürün', { count }) : t('Sepet')} aria-current={active ? 'page' : undefined}
       className={cn('relative flex h-11 w-11 items-center justify-center rounded-full text-on-surface transition-colors hover:bg-surface-container-low active:bg-surface-container',
         active && 'text-primary', FOCUS_RING)}>
       <span aria-hidden="true" className="material-symbols-outlined text-[24px]">shopping_cart</span>
@@ -86,6 +90,7 @@ export function AccountMenu({ hasMembership }: { hasMembership: boolean }) {
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const { t } = useT();
 
   const items = (): HTMLElement[] => Array.from(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
   const focusAt = (i: number) => { const all = items(); if (all.length) all[(i + all.length) % all.length].focus(); };
@@ -101,7 +106,7 @@ export function AccountMenu({ hasMembership }: { hasMembership: boolean }) {
     return (
       <Link href={loginUrl(pathname)}
         className={cn('flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary/90 active:scale-[0.98]', FOCUS_RING)}>
-        Giriş yap
+        {t('Giriş yap')}
       </Link>
     );
   }
@@ -138,24 +143,24 @@ export function AccountMenu({ hasMembership }: { hasMembership: boolean }) {
         <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-xs font-bold text-on-primary-container">
           {`${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`}
         </span>
-        Hesap
+        {t('Hesap')}
         <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{open ? 'expand_less' : 'expand_more'}</span>
       </button>
       {open && (
-        <div ref={menu} id="account-menu" role="menu" aria-label="Hesap" onKeyDown={onMenuKey}
+        <div ref={menu} id="account-menu" role="menu" aria-label={t('Hesap')} onKeyDown={onMenuKey}
           className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest py-2 shadow-card">
           <p className="truncate px-4 pb-2 text-xs text-on-surface-variant" role="none">{user.firstName} {user.lastName}</p>
           {entries.map(item => (
             <Link key={item.href} href={item.href} role="menuitem" tabIndex={-1} onClick={() => setOpen(false)}
               aria-current={isActivePath(pathname, item.href) ? 'page' : undefined} className={itemClass}>
               <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-on-surface-variant">{item.icon}</span>
-              {item.label}
+              {t(item.label)}
             </Link>
           ))}
           <div role="separator" className="my-1 border-t border-outline-variant" />
           <button type="button" role="menuitem" tabIndex={-1} onClick={() => { setOpen(false); logout(); }} className={cn(itemClass, 'text-error')}>
             <span aria-hidden="true" className="material-symbols-outlined text-[20px]">logout</span>
-            Çıkış yap
+            {t('Çıkış yap')}
           </button>
         </div>
       )}
@@ -173,36 +178,38 @@ const topLink = (active: boolean) => cn(
 export function CustomerHeader({ hasMembership }: { hasMembership: boolean }) {
   const pathname = usePathname();
   const { user } = useAuth();
+  const { t } = useT();
   return (
     <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface-container-lowest">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-2 px-4 lg:px-6 xl:gap-4">
         <Wordmark />
-        <nav aria-label="Ürünler" className="hidden min-w-0 flex-1 items-center gap-0.5 whitespace-nowrap lg:flex xl:gap-1">
+        <nav aria-label={t('Ürünler')} className="hidden min-w-0 flex-1 items-center gap-0.5 whitespace-nowrap lg:flex xl:gap-1">
           {PRODUCT_LINKS.map(l => {
             const active = isActivePath(pathname, l.href);
             return (
               <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined} className={topLink(active)}>
                 <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{l.icon}</span>
-                {l.label}
+                {t(l.label)}
               </Link>
             );
           })}
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <nav aria-label="Seyahatleriniz" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label={t('Seyahatleriniz')} className="hidden items-center gap-1 lg:flex">
             {[{ href: '/orders', label: 'Seyahatlerim', icon: 'luggage' }, { href: '/favourites', label: 'Favoriler', icon: 'favorite' }].map(l => {
               const active = isActivePath(pathname, l.href);
               // below 1280 px icon only (aria-label + tooltip) so the header never wraps at 1024-1279 px
               return (
-                <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined} aria-label={l.label}
+                <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined} aria-label={t(l.label)}
                   className={cn(topLink(active), 'group relative w-11 justify-center px-0 xl:w-auto xl:px-3')}>
                   <span aria-hidden="true" className="material-symbols-outlined text-[22px] xl:hidden">{l.icon}</span>
-                  <span aria-hidden="true" className="hidden xl:inline">{l.label}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-inverse-surface px-2 py-1 text-xs text-inverse-on-surface opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 xl:hidden">{l.label}</span>
+                  <span aria-hidden="true" className="hidden xl:inline">{t(l.label)}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-inverse-surface px-2 py-1 text-xs text-inverse-on-surface opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 xl:hidden">{t(l.label)}</span>
                 </Link>
               );
             })}
           </nav>
+          <LanguageToggle />
           <CartLink />
           {user && <NotificationBell />}
           <div className="ml-1 hidden lg:block"><AccountMenu hasMembership={hasMembership} /></div>

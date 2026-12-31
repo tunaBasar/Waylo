@@ -1,0 +1,90 @@
+// DECISIONS-3112-CONTRACT 9.1: TR or EN. The key is the exact Turkish source text, locales/en.json holds the English.
+// Twin of mobile/src/i18n/i18n.ts: same names, same behaviour. Change both together.
+
+export type Lang = 'tr' | 'en';
+export const LANGS: readonly Lang[] = ['tr', 'en'];
+/** Cookie on the web, AsyncStorage key in the app. */
+export const LANG_COOKIE = 'waylo_lang';
+export const LANG_STORAGE_KEY = LANG_COOKIE;
+
+/** One English entry: a plain text, or a singular and plural form chosen by the `count` value. */
+export type Entry = string | { one: string; other: string };
+export type Dictionary = Readonly<Record<string, Entry>>;
+export type Values = Readonly<Record<string, string | number>>;
+
+/** A stored value; anything unknown gives null (then the browser or phone decides). */
+export function parseLang(raw: string | null | undefined): Lang | null {
+  const v = (raw ?? '').trim().toLowerCase();
+  return v === 'tr' || v === 'en' ? v : null;
+}
+
+/**
+ * First visit: the first known language of the browser or phone list ("en-GB,en;q=0.9,tr;q=0.8" or ['de-DE', 'en-US']).
+ * Turkish when no listed language is Turkish or English.
+ */
+export function langFromPreferred(list: string | readonly string[] | null | undefined): Lang {
+  const items = typeof list === 'string'
+    ? list.split(',').map(part => {
+        const [tag, ...params] = part.trim().split(';');
+        const q = params.map(p => p.trim()).find(p => p.startsWith('q='));
+        return { tag, q: q ? Number(q.slice(2)) : 1 };
+      }).filter(i => i.tag && Number.isFinite(i.q) && i.q > 0).sort((a, b) => b.q - a.q).map(i => i.tag)
+    : [...(list ?? [])];
+  for (const tag of items) {
+    const base = tag.trim().toLowerCase().split(/[-_]/)[0];
+    if (base === 'tr' || base === 'en') return base;
+  }
+  return 'tr';
+}
+
+/** The choice wins, otherwise the browser or phone. */
+export function resolveLang(stored: string | null | undefined, preferred: string | readonly string[] | null | undefined): Lang {
+  return parseLang(stored) ?? langFromPreferred(preferred);
+}
+
+/** Locale for dates and numbers. */
+export function localeOf(lang: Lang): string {
+  return lang === 'en' ? 'en-GB' : 'tr-TR';
+}
+
+/** Placeholder names in a text, sorted and unique: "{count} gece, {city}" gives ["city", "count"]. */
+export function placeholdersOf(text: string): string[] {
+  return [...new Set([...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]))].sort();
+}
+
+/** Fills {name} placeholders; an unknown placeholder stays as written so a missing value is visible, never invented. */
+export function interpolate(text: string, values?: Values): string {
+  if (!values) return text;
+  return text.replace(/\{(\w+)\}/g, (all, name: string) => (name in values ? String(values[name]) : all));
+}
+
+/**
+ * The text in the language. Turkish, a missing entry and an empty entry give the Turkish source text. A plural entry
+ * takes `one` when values.count is 1, otherwise `other`.
+ */
+export function translate(dict: Dictionary | null | undefined, lang: Lang, text: string, values?: Values): string {
+  if (lang === 'tr' || !dict) return interpolate(text, values);
+  const entry = Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] : undefined;
+  let chosen: string | undefined;
+  if (typeof entry === 'string') chosen = entry;
+  else if (entry && typeof entry === 'object') chosen = Number(values?.count) === 1 ? entry.one : entry.other;
+  return interpolate(chosen && chosen.trim() ? chosen : text, values);
+}
+
+/** Problems of a dictionary against its Turkish keys: placeholders that differ, empty or malformed entries. */
+export function dictionaryProblems(dict: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  for (const [key, entry] of Object.entries(dict)) {
+    const want = placeholdersOf(key).join(',');
+    const forms = typeof entry === 'string' ? [entry]
+      : entry && typeof entry === 'object' && typeof (entry as { one?: unknown }).one === 'string'
+        && typeof (entry as { other?: unknown }).other === 'string'
+        ? [(entry as { one: string }).one, (entry as { other: string }).other] : null;
+    if (!forms) { out.push(`malformed: ${key}`); continue; }
+    for (const f of forms) {
+      if (!f.trim()) out.push(`empty: ${key}`);
+      else if (placeholdersOf(f).join(',') !== want) out.push(`placeholders differ: ${key} -> ${f}`);
+    }
+  }
+  return out;
+}

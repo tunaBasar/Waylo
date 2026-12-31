@@ -7,6 +7,8 @@ import { useAuth } from '@/lib/auth';
 import CodeInput from '@/components/CodeInput';
 import { GoogleLinkSection } from '@/components/GoogleLinkSection';
 import { applyThemePreference, readThemePreference, type ThemePreference } from '@/lib/theme';
+import { useT } from '@/lib/i18n-context';
+import { LanguageSettings } from '@/components/i18n/LanguageChoice';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] = [
   { value: 'light', label: 'Açık', hint: 'Varsayılan' },
@@ -17,6 +19,7 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] =
 /** WEB-D101 1.3: Açık (default), Koyu or Sistem; applied at once and kept on this device. */
 function AppearanceSection() {
   const [theme, setTheme] = useState<ThemePreference>('light');
+  const { t } = useT();
   // Storage is only readable after hydration; the server renders the default (light).
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setTheme(readThemePreference()); }, []);
@@ -31,7 +34,7 @@ function AppearanceSection() {
       <fieldset>
         <legend className="flex items-center gap-2 mb-3 text-sm font-semibold text-on-surface">
           <span aria-hidden="true" className="material-symbols-outlined text-primary text-lg">contrast</span>
-          Görünüm
+          {t('Görünüm')}
         </legend>
         <div className="grid grid-cols-3 gap-2">
           {THEME_OPTIONS.map(option => (
@@ -47,8 +50,8 @@ function AppearanceSection() {
                 onChange={() => choose(option.value)}
                 className="sr-only"
               />
-              <span className="text-sm font-semibold">{option.label}</span>
-              <span className="text-xs opacity-80">{option.hint}</span>
+              <span className="text-sm font-semibold">{t(option.label)}</span>
+              <span className="text-xs opacity-80">{t(option.hint)}</span>
             </label>
           ))}
         </div>
@@ -59,6 +62,7 @@ function AppearanceSection() {
 
 export default function SettingsPage() {
   const { logout } = useAuth();
+  const { t } = useT();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [password, setPassword] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -78,9 +82,9 @@ export default function SettingsPage() {
     setConfirming(true);
     try {
       await api.post('/api/me/email/confirm', { code: codeBoxes.join('') });
-      logout(`/login?message=${encodeURIComponent('E-posta adresiniz güncellendi. Lütfen yeni adresinizle giriş yapın.')}`);
+      logout(`/login?message=${encodeURIComponent(t('E-posta adresiniz güncellendi. Lütfen yeni adresinizle giriş yapın.'))}`);
     } catch (error) {
-      setEmailError(error instanceof Error ? error.message : 'Kod doğrulanamadı');
+      setEmailError(error instanceof Error ? t(error.message) : t('Kod doğrulanamadı'));
     } finally {
       setConfirming(false);
     }
@@ -97,11 +101,11 @@ export default function SettingsPage() {
       setEmailPassword('');
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
-        setEmailError('Bu e-posta adresi zaten kullanılıyor');
+        setEmailError(t('Bu e-posta adresi zaten kullanılıyor'));
       } else if (error instanceof ApiError) {
-        setEmailError(error.message);
+        setEmailError(t(error.message));
       } else {
-        setEmailError('E-posta değiştirilirken bir hata oluştu');
+        setEmailError(t('E-posta değiştirilirken bir hata oluştu'));
       }
     } finally {
       setChangingEmail(false);
@@ -117,14 +121,14 @@ export default function SettingsPage() {
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 400) {
-          setDeleteError('Şifre hatalı');
+          setDeleteError(t('Şifre hatalı'));
         } else if (error.status === 422 && error.message.startsWith('SOLE_OWNER')) {
-          setDeleteError('Hesabınızı silmeden önce organizasyonunuzun sahipliğini devretmeli veya organizasyonunuza başka bir sahip eklemelisiniz.');
+          setDeleteError(t('Hesabınızı silmeden önce organizasyonunuzun sahipliğini devretmeli veya organizasyonunuza başka bir sahip eklemelisiniz.'));
         } else {
-          setDeleteError(error.message);
+          setDeleteError(t(error.message));
         }
       } else {
-        setDeleteError('Hesap silinirken bir hata oluştu');
+        setDeleteError(t('Hesap silinirken bir hata oluştu'));
       }
     } finally {
       setDeleting(false);
@@ -133,7 +137,9 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-space-md max-w-lg mx-auto">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Ayarlar</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Ayarlar')}</h2>
+
+      <LanguageSettings />
 
       <AppearanceSection />
 
@@ -142,43 +148,43 @@ export default function SettingsPage() {
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
         <div className="flex items-center gap-2 mb-3">
           <span aria-hidden="true" className="material-symbols-outlined text-primary text-lg">person</span>
-          <h4 className="text-sm font-semibold text-on-surface">Profil</h4>
+          <h4 className="text-sm font-semibold text-on-surface">{t('Profil')}</h4>
         </div>
-        <p className="text-xs text-on-surface-variant mb-4">Adınızı ve şifrenizi profil sayfasından değiştirebilirsiniz.</p>
+        <p className="text-xs text-on-surface-variant mb-4">{t('Adınızı ve şifrenizi profil sayfasından değiştirebilirsiniz.')}</p>
         <Link href="/profile" className="inline-flex min-h-11 items-center gap-1 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium">
-          Profile git <span aria-hidden="true" className="material-symbols-outlined text-[16px]">arrow_forward</span>
+          {t('Profile git')} <span aria-hidden="true" className="material-symbols-outlined text-[16px]">arrow_forward</span>
         </Link>
       </div>
 
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
         <div className="flex items-center gap-2 mb-3">
           <span aria-hidden="true" className="material-symbols-outlined text-primary text-lg">mail</span>
-          <h4 className="text-sm font-semibold text-on-surface">E-posta adresinizi değiştirin</h4>
+          <h4 className="text-sm font-semibold text-on-surface">{t('E-posta adresinizi değiştirin')}</h4>
         </div>
         {pendingEmail ? (
           <div className="space-y-3" role="status">
-            <p className="text-sm text-on-surface">Yeni gelen kutunuzu kontrol edin.</p>
+            <p className="text-sm text-on-surface">{t('Yeni gelen kutunuzu kontrol edin.')}</p>
             <p className="text-xs text-on-surface-variant">
-              <span className="font-medium">{pendingEmail}</span> adresine 6 haneli bir kod gönderdik (15 dakika geçerli). Kodu girene kadar mevcut adresinizle giriş yapmaya devam edebilirsiniz. Onaydan sonra tüm oturumlarınız kapanır ve yeni adresinizle giriş yapmanız gerekir.
+              {t('{email} adresine 6 haneli bir kod gönderdik (15 dakika geçerli). Kodu girene kadar mevcut adresinizle giriş yapmaya devam edebilirsiniz. Onaydan sonra tüm oturumlarınız kapanır ve yeni adresinizle giriş yapmanız gerekir.', { email: pendingEmail })}
             </p>
-            <CodeInput value={codeBoxes} onChange={setCodeBoxes} disabled={confirming} label="E-posta değişikliği kodu" />
+            <CodeInput value={codeBoxes} onChange={setCodeBoxes} disabled={confirming} label={t('E-posta değişikliği kodu')} />
             {emailError && <p className="text-xs text-error">{emailError}</p>}
             <button onClick={confirmEmailChange} disabled={confirming || codeBoxes.join('').length !== 6} className="min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium disabled:opacity-50">
-              {confirming ? 'Doğrulanıyor...' : 'Kodu onayla'}
+              {confirming ? t('Doğrulanıyor...') : t('Kodu onayla')}
             </button>
             <button onClick={() => { setPendingEmail(null); setEmailError(null); }} className="ml-2 px-4 py-2 rounded-xl bg-surface-container text-on-surface text-xs font-medium">
-              Başka bir adres gir
+              {t('Başka bir adres gir')}
             </button>
           </div>
         ) : (
           <div className="space-y-3">
-            <label className="block text-xs font-medium text-on-surface" htmlFor="new-email">Yeni e-posta</label>
+            <label className="block text-xs font-medium text-on-surface" htmlFor="new-email">{t('Yeni e-posta')}</label>
             <input id="new-email" type="email" value={newEmail} onChange={event => setNewEmail(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container text-sm text-on-surface outline-none" autoComplete="email" />
-            <label className="block text-xs font-medium text-on-surface" htmlFor="email-password">Mevcut şifreniz</label>
+            <label className="block text-xs font-medium text-on-surface" htmlFor="email-password">{t('Mevcut şifreniz')}</label>
             <input id="email-password" type="password" value={emailPassword} onChange={event => setEmailPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container text-sm text-on-surface outline-none" autoComplete="current-password" />
             {emailError && <p className="text-xs text-error">{emailError}</p>}
             <button onClick={requestEmailChange} disabled={changingEmail || !newEmail.trim() || !emailPassword} className="min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium disabled:opacity-50">
-              {changingEmail ? 'Gönderiliyor...' : 'Doğrulama kodu gönder'}
+              {changingEmail ? t('Gönderiliyor...') : t('Doğrulama kodu gönder')}
             </button>
           </div>
         )}
@@ -187,24 +193,24 @@ export default function SettingsPage() {
       <div className="bg-error-container/30 rounded-2xl p-5">
         <div className="flex items-center gap-2 mb-3">
           <span aria-hidden="true" className="material-symbols-outlined text-error text-lg">warning</span>
-          <h4 className="text-sm font-semibold text-error">Tehlikeli Bölge</h4>
+          <h4 className="text-sm font-semibold text-error">{t('Tehlikeli Bölge')}</h4>
         </div>
-        <p className="text-xs text-on-surface-variant mb-3">Hesabınızı silmek geri alınamaz bir işlemdir.</p>
+        <p className="text-xs text-on-surface-variant mb-3">{t('Hesabınızı silmek geri alınamaz bir işlemdir.')}</p>
         {!confirmingDelete ? (
           <button onClick={() => setConfirmingDelete(true)} className="px-4 py-2 rounded-xl bg-error text-on-error text-xs font-medium shadow-sm active:scale-95 transition-all">
-            Hesabı Sil
+            {t('Hesabı Sil')}
           </button>
         ) : (
           <div className="space-y-3">
-            <label className="block text-xs font-medium text-on-surface" htmlFor="delete-password">Mevcut şifreniz</label>
+            <label className="block text-xs font-medium text-on-surface" htmlFor="delete-password">{t('Mevcut şifreniz')}</label>
             <input id="delete-password" type="password" value={password} onChange={event => setPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest text-sm text-on-surface outline-none" autoComplete="current-password" />
             {deleteError && <p className="text-xs text-error">{deleteError}</p>}
             <div className="flex gap-2">
               <button onClick={deleteAccount} disabled={deleting || !password} className="px-4 py-2 rounded-xl bg-error text-on-error text-xs font-medium disabled:opacity-50">
-                {deleting ? 'Siliniyor...' : 'Silmeyi onayla'}
+                {deleting ? t('Siliniyor...') : t('Silmeyi onayla')}
               </button>
               <button onClick={() => { setConfirmingDelete(false); setPassword(''); setDeleteError(null); }} disabled={deleting} className="px-4 py-2 rounded-xl bg-surface-container text-on-surface text-xs font-medium">
-                Vazgeç
+                {t('Vazgeç')}
               </button>
             </div>
           </div>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { isActivePath } from './CustomerHeader';
+import { useT } from '@/lib/i18n-context';
 
 const TABS = [
   { href: '/', label: 'Ana Sayfa', icon: 'home', exact: true },
@@ -16,8 +17,9 @@ const TABS = [
 /** Fixed bottom bar below 1024 px, like the app's BottomBar (PHOTO-LED-DESIGN-CONTRACT 6.1). */
 export function CustomerBottomBar() {
   const pathname = usePathname();
+  const { t: tr } = useT();
   return (
-    <nav aria-label="Ana menü"
+    <nav aria-label={tr('Ana menü')}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-surface-container-lowest safe-area-bottom lg:hidden">
       <ul className="mx-auto flex max-w-xl items-stretch justify-around px-1">
         {TABS.map(t => {
@@ -35,7 +37,7 @@ export function CustomerBottomBar() {
                   style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}>
                   {t.icon}
                 </span>
-                {t.label}
+                {tr(t.label)}
               </Link>
             </li>
           );
