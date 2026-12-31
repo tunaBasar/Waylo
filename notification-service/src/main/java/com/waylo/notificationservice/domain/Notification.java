@@ -58,6 +58,10 @@ public class Notification {
     @Column(name = "last_error", length = 300)
     private String lastError;
 
+    /** DECISIONS-3112 9.3: "en" or "tr" for customer notifications, null = Turkish. */
+    @Column(name = "language", length = 2)
+    private String language;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -101,6 +105,8 @@ public class Notification {
     public Instant getNextAttemptAt() { return nextAttemptAt; }
     public void setNextAttemptAt(Instant nextAttemptAt) { this.nextAttemptAt = nextAttemptAt; }
 
+    public String getLanguage() { return language; }
+    public void setLanguage(String language) { this.language = language; }
     public String getLastError() { return lastError; }
     public void setLastError(String lastError) {
         this.lastError = lastError == null ? null : (lastError.length() > 300 ? lastError.substring(0, 300) : lastError);

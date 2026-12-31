@@ -8,6 +8,8 @@ public class AuthEvent extends BaseEvent {
     private String email;
     private String name;
     private String token;
+    /** DECISIONS-3112 9.3: "tr", "en" or null (Turkish). */
+    private String language;
 
     public AuthEvent() {}
 
@@ -21,4 +23,6 @@ public class AuthEvent extends BaseEvent {
     public void setName(String name) { this.name = name; }
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }
+    public String getLanguage() { return language; }
+    public void setLanguage(String language) { this.language = language; }
 }
