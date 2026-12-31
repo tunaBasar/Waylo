@@ -272,6 +272,14 @@ export interface OrderItem {
   /** NEXT-TRIP-CONTRACT 1: hotel stay dates (yyyy-MM-dd), null for other verticals */
   checkIn?: string | null;
   checkOut?: string | null;
+  /** D120: structured hotel and car facts (null on old orders and other verticals) */
+  hotelId?: string | null;
+  pickupBranchId?: string | null;
+  returnBranchId?: string | null;
+  adults?: number | null;
+  childrenCount?: number | null;
+  guestFirstName?: string | null;
+  guestLastName?: string | null;
   /** Id of the booking in the vertical service (bus: bus booking id, used for GET /api/bus-bookings/{id}/e-ticket) */
   fulfillmentRef?: string | null;
   /** DUFFEL-ADAPTER-CONTRACT 6: international items carry taxNote instead of tax lines */

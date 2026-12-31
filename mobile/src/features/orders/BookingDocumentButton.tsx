@@ -3,17 +3,47 @@ import { View } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import QRCode from 'qrcode';
-import type { Order } from '@/api';
+import type { Order, OrderItem } from '@/api';
 import { Button, Muted } from '@/components/ui';
 import { space } from '@/theme/theme';
 import { ordersApi } from '@/features/orders/api';
 import { useAuth } from '@/features/auth/AuthContext';
+import { hotelsApi } from '@/features/hotels/api';
+import { carsApi } from '@/features/cars/api';
 import { loadPackageTitle, packageIdOf } from '@/features/orders/OrderPackageTag';
 import {
-  BOOKING_DOC_BUSY, BOOKING_DOC_ERROR, BOOKING_DOC_SHARE_TITLE, BOOKING_DOC_TITLE, bookingDocumentHtml, canShowBookingDocument, qrSvgFromModules,
+  BOOKING_DOC_BUSY, BOOKING_DOC_ERROR, BOOKING_DOC_SHARE_TITLE, BOOKING_DOC_TITLE, bookingDocumentHtml, canShowBookingDocument, qrSvgFromModules, type DocItem,
 } from '@/features/orders/bookingDocument';
 
 const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorCorrectionLevel: 'M' }).modules);
+
+const settled = <T,>(r: PromiseSettledResult<T>): T | null => (r.status === 'fulfilled' ? r.value : null);
+
+/** D120: hotel and branch facts, best effort in parallel; a failed fetch only leaves its rows out. */
+export async function withPlaces(items: OrderItem[]): Promise<DocItem[]> {
+  return Promise.all(items.map(async (i) => {
+    if (i.vertical === 'HOTEL' && i.hotelId) {
+      const [h] = await Promise.allSettled([hotelsApi.get(i.hotelId)]);
+      const hotel = settled(h);
+      return { ...i, hotel: hotel ? { name: hotel.name, address: hotel.address, city: hotel.city } : null };
+    }
+    if (i.vertical === 'CAR' && (i.pickupBranchId || i.returnBranchId)) {
+      const same = i.pickupBranchId === i.returnBranchId;
+      const [p, r] = await Promise.allSettled([
+        i.pickupBranchId ? carsApi.branch(i.pickupBranchId) : Promise.reject(new Error('none')),
+        i.returnBranchId && !same ? carsApi.branch(i.returnBranchId) : Promise.reject(new Error('none')),
+      ]);
+      const pickup = settled(p);
+      const ret = same ? pickup : settled(r);
+      return {
+        ...i,
+        pickupBranch: pickup ? { name: pickup.name, address: pickup.address } : null,
+        returnBranch: ret ? { name: ret.name, address: ret.address } : null,
+      };
+    }
+    return i;
+  }));
+}
 
 /** D116: "Rezervasyon belgesi" builds the A4 HTML, prints it to a PDF and opens the share sheet. Paid orders only. */
 export function BookingDocumentButton({ order }: { order: Order }) {
@@ -29,7 +59,8 @@ export function BookingDocumentButton({ order }: { order: Order }) {
       const owner = user ? { customerName: `${user.firstName} ${user.lastName}`.trim(), customerEmail: user.email } : {};
       const pkgId = packageIdOf(order);
       const packageTitle = pkgId ? await loadPackageTitle(pkgId) : null;
-      const html = bookingDocumentHtml({ ...order, ...owner, packageTitle }, vouchers, new Date(), qr);
+      const items = await withPlaces(order.items ?? []);
+      const html = bookingDocumentHtml({ ...order, ...owner, items, packageTitle }, vouchers, new Date(), qr);
       const { uri } = await Print.printToFileAsync({ html });
       await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: BOOKING_DOC_SHARE_TITLE });
     } catch { setFailed(true); }

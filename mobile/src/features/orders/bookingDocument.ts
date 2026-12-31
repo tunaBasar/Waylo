@@ -14,6 +14,15 @@ export interface DocItem {
   id: string; vertical: string; description: string; subtotal: number; currency: string;
   grossAmount?: number | null; discountAmount?: number | null; serviceFeeAmount?: number | null;
   cancelOutcome?: string | null; pickupAt?: string | null; returnAt?: string | null;
+  /** D120: structured hotel and car facts from the order API (null on old orders). */
+  checkIn?: string | null; checkOut?: string | null; adults?: number | null; childrenCount?: number | null;
+  guestFirstName?: string | null; guestLastName?: string | null;
+  hotelId?: string | null; pickupBranchId?: string | null; returnBranchId?: string | null;
+  /** D120: resolved by the caller from GET /api/hotels/{hotelId}; a failed fetch leaves it out. */
+  hotel?: { name?: string | null; address?: string | null; city?: string | null } | null;
+  /** D120: resolved by the caller from GET /api/car-branches/{id}. */
+  pickupBranch?: { name?: string | null; address?: string | null } | null;
+  returnBranch?: { name?: string | null; address?: string | null } | null;
   flight?: {
     airline?: string | null; flightNumber?: string | null; departureAt?: string | null; arrivalAt?: string | null;
     passengerFirstName?: string | null; passengerLastName?: string | null; pnr?: string | null;
@@ -109,6 +118,14 @@ export function qrSvgFromModules(m: QrModules, sizePx = 132): string {
 const row = (label: string, value: string | null | undefined) =>
   value ? `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>` : '';
 
+const joinNonEmpty = (parts: (string | null | undefined)[], sep: string) => parts.filter((x) => !!x && x.trim()).join(sep);
+const dateOnly = (d: string | null | undefined) => {
+  const m = d?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
+};
+const guestCounts = (adults: number | null | undefined, children: number | null | undefined) =>
+  joinNonEmpty([adults != null && adults > 0 ? `${adults} yetişkin` : '', children != null && children > 0 ? `${children} çocuk` : ''], ', ');
+
 function itemRows(i: DocItem): string {
   const out: string[] = [];
   const text = docItemText(i.description);
@@ -131,14 +148,24 @@ function itemRows(i: DocItem): string {
     }
   } else if (i.vertical === 'CAR') {
     out.push(row('Araç', text));
+    out.push(row('Alış yeri', joinNonEmpty([i.pickupBranch?.name, i.pickupBranch?.address], ', ')));
     out.push(row('Alış', docDateTime(i.pickupAt)));
+    out.push(row('Teslim yeri', joinNonEmpty([i.returnBranch?.name, i.returnBranch?.address], ', ')));
     out.push(row('Teslim', docDateTime(i.returnAt)));
   } else if (i.vertical === 'BUS') {
     out.push(row('Sefer', text));
     out.push(row('Kalkış', docDateTime(i.pickupAt)));
     out.push(row('Varış', docDateTime(i.returnAt)));
+  } else if (i.vertical === 'HOTEL') {
+    out.push(row('Otel', i.hotel?.name));
+    out.push(row('Adres', joinNonEmpty([i.hotel?.address, i.hotel?.city], ', ')));
+    out.push(row('Konaklama', text));
+    out.push(row('Giriş', dateOnly(i.checkIn)));
+    out.push(row('Çıkış', dateOnly(i.checkOut)));
+    out.push(row('Misafirler', guestCounts(i.adults, i.childrenCount)));
+    out.push(row('Misafir adı', joinNonEmpty([i.guestFirstName, i.guestLastName], ' ')));
   } else {
-    out.push(row(i.vertical === 'HOTEL' ? 'Konaklama' : 'Hizmet', text));
+    out.push(row('Hizmet', text));
   }
   if (i.discountAmount != null && i.discountAmount > 0 && i.grossAmount != null) {
     out.push(row('Fiyat', docMoney(i.grossAmount, i.currency)));

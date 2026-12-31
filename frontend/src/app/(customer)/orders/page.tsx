@@ -64,6 +64,14 @@ interface OrderItem {
   freeCancellationUntil?: string | null;
   taxLines?: Array<{ type: string; rate: number; amount: number }> | null;
   cancelOutcome?: string | null;
+  /** D120: structured hotel and car facts (null on old orders) */
+  hotelId?: string | null;
+  pickupBranchId?: string | null;
+  returnBranchId?: string | null;
+  adults?: number | null;
+  childrenCount?: number | null;
+  guestFirstName?: string | null;
+  guestLastName?: string | null;
   refundAmount?: number | null;
   /** DUFFEL ticketing: PENDING | TICKETED | FAILED, with the airline's Turkish reason on FAILED */
   ticketingStatus?: 'PENDING' | 'TICKETED' | 'FAILED' | null;

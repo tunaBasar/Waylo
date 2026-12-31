@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { act, create } from 'react-test-renderer';
 import { FavouritesProvider, useFavourites } from '@/features/favourites/FavouritesContext';
 import { setPendingFavourite } from '@/features/favourites/api';
@@ -17,7 +18,11 @@ jest.mock('@/api', () => ({
 }));
 
 let ctx: ReturnType<typeof useFavourites>;
-function Probe() { ctx = useFavourites(); return null; }
+function Probe() {
+  const value = useFavourites();
+  useEffect(() => { ctx = value; });
+  return null;
+}
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 async function mount() {

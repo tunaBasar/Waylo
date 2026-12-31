@@ -114,6 +114,39 @@ describe('bookingDocumentHtml (D116)', () => {
     expect(canShowBookingDocument(null)).toBe(false);
   });
 
+  it('D120 hotel rows: name, address, stay, dates, guests and lead guest', () => {
+    const h = bookingDocumentHtml({ ...order, items: [{
+      id: 'h9', vertical: 'HOTEL', description: '2026-12-20-2026-12-23 Standart oda', subtotal: 6000, currency: 'TRY',
+      checkIn: '2026-12-20', checkOut: '2026-12-23', adults: 2, childrenCount: 1, guestFirstName: 'Ayşe', guestLastName: 'Yılmaz',
+      hotelId: 'hid', hotel: { name: 'Deniz <Otel> & Spa', address: 'Sahil Cd. 5', city: 'Antalya' },
+    }] }, [], NOW, qr);
+    expect(h).toContain('<th scope="row">Otel</th><td>Deniz &lt;Otel&gt; &amp; Spa</td>');
+    expect(h).toContain('<th scope="row">Adres</th><td>Sahil Cd. 5, Antalya</td>');
+    expect(h).toContain('<th scope="row">Giriş</th><td>20.12.2026</td>');
+    expect(h).toContain('<th scope="row">Çıkış</th><td>23.12.2026</td>');
+    expect(h).toContain('<td>2 yetişkin, 1 çocuk</td>');
+    expect(h).toContain('<th scope="row">Misafir adı</th><td>Ayşe Yılmaz</td>');
+  });
+
+  it('D120 leaves rows out when data is missing or a fetch failed', () => {
+    const h = bookingDocumentHtml({ ...order, items: [
+      { id: 'h8', vertical: 'HOTEL', description: 'Oda', subtotal: 1, currency: 'TRY', hotelId: 'hid', hotel: null, adults: 2 },
+      { id: 'c9', vertical: 'CAR', description: 'Fiat Egea', subtotal: 1, currency: 'TRY', pickupAt: '2026-12-20T10:00:00', returnAt: '2026-12-23T10:00:00',
+        pickupBranch: { name: 'Havalimanı <A>', address: 'Terminal 1' }, returnBranch: null },
+    ] }, [], NOW, qr);
+    for (const l of ['Adres', 'Giriş', 'Çıkış', 'Misafir adı', 'Teslim yeri']) expect(h).not.toContain(l);
+    expect(h).toContain('<td>2 yetişkin</td>');
+    expect(h).toContain('<th scope="row">Alış yeri</th><td>Havalimanı &lt;A&gt;, Terminal 1</td>');
+    expect(h).toContain('<th scope="row">Teslim</th><td>23.12.2026 10:00</td>');
+    expect(h).not.toContain('undefined');
+  });
+
+  it('D120 an old order without the ids keeps the description row only', () => {
+    const h = bookingDocumentHtml({ ...order, items: [{ id: 'h7', vertical: 'HOTEL', description: 'Eski oda', subtotal: 1, currency: 'TRY' }] }, [], NOW, qr);
+    expect(h).toContain('<th scope="row">Konaklama</th><td>Eski oda</td>');
+    for (const l of ['Adres', 'Giriş', 'Misafir']) expect(h).not.toContain(l);
+  });
+
   it('draws a QR SVG from a module matrix', () => {
     const svg = qrSvgFromModules({ size: 2, get: (r, c) => r === c });
     expect(svg).toContain('viewBox="0 0 10 10"');

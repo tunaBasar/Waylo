@@ -9,9 +9,15 @@ import { useAuth } from '@/lib/auth';
 import {
   BOOKING_DOC_CSS, BOOKING_DOC_PRINT, BOOKING_DOC_TITLE, bookingDocumentBody, canShowBookingDocument, qrSvgFromModules, type DocOrder, type DocVoucher,
 } from '@/lib/booking-document';
+import { withPlaces, type PlacesFetchers } from '@/lib/booking-document-places';
 import { curatedPackagePaths, type CuratedPackage } from '@/lib/curated-packages';
 
 const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorCorrectionLevel: 'M' }).modules);
+
+const placeFetchers: PlacesFetchers = {
+  hotel: (id) => api.get<{ name: string; address: string; city: string }>(`/api/hotels/${encodeURIComponent(id)}`).then((r) => r.data),
+  branch: (id) => api.get<{ name: string; address: string }>(`/api/car-branches/${encodeURIComponent(id)}`).then((r) => r.data),
+};
 
 // The app chrome stays on screen but only the document prints (A4, black on white).
 const PAGE_CSS = `${BOOKING_DOC_CSS}
@@ -47,7 +53,8 @@ export default function BookingDocumentPage() {
         const packageTitle = pkgId
           ? await api.get<CuratedPackage>(curatedPackagePaths.get(pkgId)).then(p => p.data?.title ?? null).catch(() => null)
           : null;
-        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, packageTitle }, vouchers, new Date(), qr) });
+        const items = await withPlaces(order.items ?? [], placeFetchers);
+        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, items, packageTitle }, vouchers, new Date(), qr) });
       })
       .catch((err: unknown) => {
         if (!alive) return;

@@ -127,6 +127,47 @@ test('package title row only when resolved (D118)', () => {
   assert.ok(!m.bookingDocumentBody({ ...order, packageTitle: null }, [], NOW, qr).includes('Hazır paket'));
 });
 
+const d120 = (items) => m.bookingDocumentHtml({ ...order, items }, [], NOW, qr);
+const hotelItem = {
+  id: 'h9', vertical: 'HOTEL', description: '2026-12-20-2026-12-23 Standart oda, 3 gece', subtotal: 6000, currency: 'TRY',
+  checkIn: '2026-12-20', checkOut: '2026-12-23', adults: 2, childrenCount: 1, guestFirstName: 'Ayşe', guestLastName: 'Yılmaz',
+  hotelId: 'hid', hotel: { name: 'Deniz <Otel> & Spa', address: 'Sahil Cd. 5', city: 'Antalya' },
+};
+
+test('D120 hotel rows: name, address, stay, dates, guests and lead guest', () => {
+  const h = d120([hotelItem]);
+  assert.ok(h.includes('<th scope="row">Otel</th><td>Deniz &lt;Otel&gt; &amp; Spa</td>'));
+  assert.ok(h.includes('<th scope="row">Adres</th><td>Sahil Cd. 5, Antalya</td>'));
+  assert.ok(h.includes('<th scope="row">Konaklama</th>'));
+  assert.ok(h.includes('<th scope="row">Giriş</th><td>20.12.2026</td>'));
+  assert.ok(h.includes('<th scope="row">Çıkış</th><td>23.12.2026</td>'));
+  assert.ok(h.includes('<td>2 yetişkin, 1 çocuk</td>'));
+  assert.ok(h.includes('<th scope="row">Misafir adı</th><td>Ayşe Yılmaz</td>'));
+});
+
+test('D120 hotel rows are left out when data is missing or the fetch failed', () => {
+  const h = d120([{ id: 'h8', vertical: 'HOTEL', description: 'Oda', subtotal: 1, currency: 'TRY', hotelId: 'hid', hotel: null, adults: 2 }]);
+  for (const l of ['Otel</th>', 'Adres', 'Giriş', 'Çıkış', 'Misafir adı']) assert.ok(!h.includes(l), l);
+  assert.ok(h.includes('<td>2 yetişkin</td>'));
+  assert.ok(!h.includes('undefined'));
+});
+
+test('D120 an old order without the ids keeps the description row only', () => {
+  const h = d120([{ id: 'h7', vertical: 'HOTEL', description: 'Eski oda', subtotal: 1, currency: 'TRY' }]);
+  assert.ok(h.includes('<th scope="row">Konaklama</th><td>Eski oda</td>'));
+  for (const l of ['Otel</th>', 'Adres', 'Giriş', 'Misafir']) assert.ok(!h.includes(l), l);
+});
+
+test('D120 car rows: branches with address and times; a failed branch only drops its row', () => {
+  const car = { id: 'c9', vertical: 'CAR', description: 'Fiat Egea', subtotal: 1, currency: 'TRY', pickupAt: '2026-12-20T10:00:00', returnAt: '2026-12-23T10:00:00',
+    pickupBranch: { name: 'Havalimanı <A>', address: 'Terminal 1' }, returnBranch: null };
+  const h = d120([car]);
+  assert.ok(h.includes('<th scope="row">Alış yeri</th><td>Havalimanı &lt;A&gt;, Terminal 1</td>'));
+  assert.ok(h.includes('<th scope="row">Alış</th><td>20.12.2026 10:00</td>'));
+  assert.ok(!h.includes('Teslim yeri'));
+  assert.ok(h.includes('<th scope="row">Teslim</th><td>23.12.2026 10:00</td>'));
+});
+
 test('both client copies of the builder are identical', async () => {
   const app = await readFile(new URL('../../mobile/src/features/orders/bookingDocument.ts', import.meta.url), 'utf8');
   assert.equal(app, source);
