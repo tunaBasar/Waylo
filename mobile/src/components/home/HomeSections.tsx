@@ -10,6 +10,7 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
 import type { TFn } from '@/i18n/i18n';
+import { tNode } from '@/i18n/node';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const products = (t: TFn): { key: Mode; label: string; icon: IconName }[] => [
@@ -53,7 +54,7 @@ export function FeaturedCity({ city, onPress }: { city: CityCard; onPress: () =>
         <View style={s.tag}><Text style={s.tagText}>{t('Öne çıkan')}</Text></View>
         <Text numberOfLines={1} style={[type.headlineLg, s.onPhoto]}>{city.title}</Text>
         <Text numberOfLines={1} style={[type.bodyLg, s.onPhoto]}>
-          {t("Gecelik {price}'den", { price: city.price })}
+          {tNode(t, "Gecelik {price}'den", 'price', <Text style={{ fontFamily: type.titleMd.fontFamily }}>{city.price}</Text>)}
         </Text>
       </View>
     </Pressable>
