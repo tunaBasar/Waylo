@@ -46,8 +46,10 @@ public class DriverLicenceService {
     }
 
     @Transactional(readOnly = true)
+    /** The caller's licence, or null when none is uploaded (200 with empty data: no 404 noise on every cart and car page). */
     public LicenceResponse mine(UUID userId) {
-        return withWaiting(LicenceResponse.of(own(userId)), userId);
+        return licences.findByUserId(userId).filter(l -> userId.equals(l.userId))
+                .map(l -> withWaiting(LicenceResponse.of(l), userId)).orElse(null);
     }
 
     /** DECISIONS-3112 2.2: how many rentals wait for this licence and the nearest deadline (warning before delete). */

@@ -174,11 +174,7 @@ class DriverLicenceServiceTest {
         DriverLicence other = new DriverLicence();
         other.userId = UUID.randomUUID();
         when(licences.findByUserId(other.userId)).thenReturn(Optional.of(other));
-        assertThatThrownBy(() -> s.mine(user))
-                .isInstanceOfSatisfying(ApiException.class, e -> {
-                    assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
-                    assertThat(e.getCode()).isEqualTo("DRIVER_LICENCE_NOT_FOUND");
-                });
+        assertThat(s.mine(user)).isNull();
         assertThatThrownBy(() -> s.ownFile(user, "front")).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> s.delete(user)).isInstanceOf(ApiException.class);
         verify(licences, never()).delete(any());
