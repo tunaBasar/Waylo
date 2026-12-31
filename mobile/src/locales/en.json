@@ -2462,5 +2462,6 @@
     "other": "· {count} rooms"
   },
   "Çocuk {index} yaşı": "Child {index} age",
-  "Şu tarihleri göster: {date}": "Show these dates: {date}"
+  "Şu tarihleri göster: {date}": "Show these dates: {date}",
+  "Konu: {topic}": "Topic: {topic}"
 }
