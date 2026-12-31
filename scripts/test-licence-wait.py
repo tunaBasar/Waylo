@@ -141,7 +141,7 @@ def part_pending_order(f):
           and got.startswith(deadline.strftime('%Y-%m-%dT%H:%M')), (view.get('licencePending'), got, deadline.isoformat()))
     s, b, _ = f.order('new', within_24h())
     check('2.2 pickup within 24 h without approval: DRIVER_LICENCE_PENDING', s == 422 and err(b) == 'DRIVER_LICENCE_PENDING', (s, err(b)))
-    check('2.2 the answer says why', 'Teslime 24 saatten az kaldı' in str((b or {}).get('message', '')), (b or {}).get('message'))
+    check('2.2 the answer says why', 'Araç alışına 24 saatten az kaldı' in str((b or {}).get('message', '')), (b or {}).get('message'))
     vs = data(call('GET', f"/api/orders/{o['id']}/vouchers", token=f.tok['new'])[1]) or []
     if vs:
         psql('package_booking_db', f"UPDATE vouchers SET valid_from = now() - interval '1 hour' WHERE id='{vs[0]['voucherId']}'")

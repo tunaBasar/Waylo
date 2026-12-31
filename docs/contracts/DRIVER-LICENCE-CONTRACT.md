@@ -59,7 +59,7 @@ licence screen.
 ## 3. Order while the licence is under review, foreign licences (DECISIONS-3112 section 2, 31.12.2026)
 This section changes section 1 where they differ.
 - Hold gate: PENDING passes when the pickup is more than 24 h away (`LicenceRules.checkForHold`); expiry, class, licence
-  years and age run on the uploaded data. Within 24 h: 422 `DRIVER_LICENCE_PENDING` ("Teslime 24 saatten az kaldı.
+  years and age run on the uploaded data. Within 24 h: 422 `DRIVER_LICENCE_PENDING` ("Araç alışına 24 saatten az kaldı.
   Ehliyetiniz onaylanmadan bu araç ayrılamaz."). The rental (V14) stores `licence_pending`, `licence_deadline_at` (pickup
   minus 24 h), the rate's `min_license_years` / `min_driver_age`, and no licence snapshot.
 - Approval re-checks every waiting rental with the approved data and writes the snapshot; a paid rental that fails is

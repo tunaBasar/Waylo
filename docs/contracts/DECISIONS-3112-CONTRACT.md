@@ -41,7 +41,7 @@ the rental, summary before saving). Earnings show such items as "Araç dönünce
 ## 2. Car: order while the licence is under review (2b), foreign licences (8a)
 2.1 The hold gate accepts a licence with status PENDING when the pickup is more than 24 hours away. All other checks (expiry,
 class, licence years, age) run on the uploaded data. No licence or a rejected one: as today. Pickup within 24 hours without an
-approval: `DRIVER_LICENCE_PENDING` with "Teslime 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.".
+approval: `DRIVER_LICENCE_PENDING` with "Araç alışına 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.".
 2.2 The rental (V14) remembers that the licence is pending and the deadline (pickup minus 24 hours). An approval runs the checks
 again with the approved data and fills the licence fields. A rejection mails the customer the reason and the deadline: "...
 tarihine kadar yeniden yükleyin, yoksa araç ücretsiz iptal edilir.".
