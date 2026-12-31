@@ -74,6 +74,23 @@ public final class RoomGroupSplit {
     }
 
     /**
+     * Adds the ages to a split: the rooms take the children's ages in the given order, room by room, as many as the
+     * split put into each room. Null when the counts do not match the ages (nothing is guessed then).
+     */
+    public static List<com.waylo.hotelservice.dto.RoomGuestAgesResponse> withAges(List<RoomGuestsResponse> split, List<Integer> ages) {
+        if (split == null || ages == null) return null;
+        int total = split.stream().mapToInt(RoomGuestsResponse::children).sum();
+        if (total != ages.size()) return null;
+        List<com.waylo.hotelservice.dto.RoomGuestAgesResponse> out = new ArrayList<>(split.size());
+        int next = 0;
+        for (RoomGuestsResponse r : split) {
+            out.add(new com.waylo.hotelservice.dto.RoomGuestAgesResponse(r.adults(), List.copyOf(ages.subList(next, next + r.children()))));
+            next += r.children();
+        }
+        return out;
+    }
+
+    /**
      * Same spread without capacity limits: used only to describe an already stored quote whose room type can no
      * longer be loaded. Children go to the emptiest room, first on a tie.
      */

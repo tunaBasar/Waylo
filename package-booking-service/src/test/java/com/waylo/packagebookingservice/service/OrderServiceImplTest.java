@@ -674,6 +674,37 @@ class OrderServiceImplTest {
     }
 
     @Test
+    void createHotelOrder_keepsTheRoomSplitOfTheHold_andOldHoldsShowNone() {
+        // D121: the hotel split 3 adults and 3 children over 2 rooms with its child limit; the order keeps exactly that
+        when(orderRepository.findByCustomerIdAndQuoteId(customerId, quoteId)).thenReturn(List.of());
+        var h = hold();
+        var split = new HotelHoldClient.HoldDto(h.holdId(), h.quoteId(), h.hotelId(), h.organizationId(), h.roomTypeId(), h.ratePlanId(),
+                h.checkIn(), h.checkOut(), h.nights(), 2, h.status(), h.currency(), h.totalAmount(), h.expiresAt(),
+                h.cancellationPolicy(), h.freeCancellationDaysBefore(), h.hotelName(), h.roomTypeName(), 3, List.of(7, 3, 12),
+                List.of(new HotelHoldClient.RoomGuest(2, List.of(7)), new HotelHoldClient.RoomGuest(1, List.of(3, 12))));
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, split, null));
+        stubSaves();
+
+        var item = service.createHotelOrder(customerId, new HotelOrderCreateRequest(quoteId, null, null, null, null)).items().get(0);
+
+        assertThat(item.roomGuests()).isNotNull();
+        assertThat(item.roomGuests().size()).isEqualTo(2);
+        assertThat(item.roomGuests().get(0).get("adults").asInt()).isEqualTo(2);
+        assertThat(item.roomGuests().get(1).get("childrenAges").get(1).asInt()).isEqualTo(12);
+    }
+
+    @Test
+    void createHotelOrder_withoutRoomSplitFromTheHotel_storesNothing() {
+        when(orderRepository.findByCustomerIdAndQuoteId(customerId, quoteId)).thenReturn(List.of());
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, hold(), null));
+        stubSaves();
+
+        var item = service.createHotelOrder(customerId, new HotelOrderCreateRequest(quoteId, null, null, null, null)).items().get(0);
+
+        assertThat(item.roomGuests()).isNull();
+    }
+
+    @Test
     void createHotelOrder_setsHotelIdFromHold_inItemAndResponse() {
         when(orderRepository.findByCustomerIdAndQuoteId(customerId, quoteId)).thenReturn(List.of());
         var h = hold();

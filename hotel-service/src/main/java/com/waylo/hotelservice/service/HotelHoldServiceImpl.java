@@ -45,6 +45,10 @@ public class HotelHoldServiceImpl implements HotelHoldService {
     private final HotelRepository hotelRepository;
     private final Clock clock;
     private final int holdTtlMinutes;
+    private com.waylo.hotelservice.repository.HotelRoomTypeRepository roomTypeRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setRoomTypeRepository(com.waylo.hotelservice.repository.HotelRoomTypeRepository r) { this.roomTypeRepository = r; }
 
     public HotelHoldServiceImpl(HotelQuoteRepository quoteRepository,
                                 HotelHoldRepository holdRepository,
@@ -455,7 +459,20 @@ public class HotelHoldServiceImpl implements HotelHoldService {
                 quote.map(q -> q.getRoomTypeName()).orElse(null),
                 quote.map(q -> q.getAdults()).orElse(0),
                 quote.map(q -> com.waylo.hotelservice.domain.HotelQuote.decodeChildrenAges(q.getChildrenAges()))
-                        .orElse(java.util.List.of())
+                        .orElse(java.util.List.of()),
+                quote.map(this::roomGuestsOf).orElse(null)
         );
+    }
+
+    /** D121: the split with the room type's limits (RoomGroupSplit), ages handed out room by room; null without the room type. */
+    private java.util.List<com.waylo.hotelservice.dto.RoomGuestAgesResponse> roomGuestsOf(com.waylo.hotelservice.domain.HotelQuote q) {
+        if (roomTypeRepository == null || q.getRoomTypeId() == null) return null;
+        var roomType = roomTypeRepository.findById(q.getRoomTypeId()).orElse(null);
+        if (roomType == null) return null;
+        java.util.List<Integer> ages = com.waylo.hotelservice.domain.HotelQuote.decodeChildrenAges(q.getChildrenAges());
+        int rooms = Math.max(1, q.getRooms());
+        var split = RoomGroupSplit.split(rooms, Math.max(rooms, q.getAdults()), ages.size(),
+                roomType.getMaxAdults(), roomType.getMaxChildren(), roomType.getMaxOccupancy());
+        return RoomGroupSplit.withAges(split, ages);
     }
 }

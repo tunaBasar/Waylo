@@ -96,6 +96,8 @@ public class OrderItem {
     @Column(name = "net_amount", precision = 12, scale = 2) private BigDecimal netAmount;
     @Column(name = "tax_amount", precision = 12, scale = 2) private BigDecimal taxAmount;
     @Column(name = "tax_lines_json") private String taxLinesJson;
+    /** D121: [{adults, childrenAges}] per room as the hotel split the group at the hold; null on old rows and other verticals. */
+    @Column(name = "room_guests_json") private String roomGuestsJson;
     @Column(name = "promo_code", length = 50) private String promoCode;
 
     /** Policy snapshot taken at order creation, never re-read (CANCELLATION-CONTRACT.md). */
@@ -172,6 +174,8 @@ public class OrderItem {
     public void setTaxAmount(BigDecimal v) { this.taxAmount = v; }
     public String getTaxLinesJson() { return taxLinesJson; }
     public void setTaxLinesJson(String v) { this.taxLinesJson = v; }
+    public String getRoomGuestsJson() { return roomGuestsJson; }
+    public void setRoomGuestsJson(String v) { this.roomGuestsJson = v; }
     public String getPromoCode() { return promoCode; }
     public void setPromoCode(String v) { this.promoCode = v; }
 

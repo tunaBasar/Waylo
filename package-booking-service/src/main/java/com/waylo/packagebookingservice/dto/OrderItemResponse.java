@@ -75,7 +75,9 @@ public record OrderItemResponse(
         String tursabNumber,
         /** TOUR (V38): travellers [{name, type ADULT|CHILD}], no identity. V40: meeting point snapshot, may be null. */
         JsonNode tourTravellers,
-        String tourMeetingPoint
+        String tourMeetingPoint,
+        /** D121 (V41): who sleeps in which room of a HOTEL item, [{adults, childrenAges}] as the hotel split it at the hold; null elsewhere and on old rows. */
+        JsonNode roomGuests
 ) {
     /** Before the tour travellers and meeting point (V40). */
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
@@ -94,7 +96,7 @@ public record OrderItemResponse(
                 netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
                 freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
                 serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, testMode,
-                checkIn, checkOut, hotelId, pickupBranchId, returnBranchId, tourId, agencyName, tursabNumber, null, null);
+                checkIn, checkOut, hotelId, pickupBranchId, returnBranchId, tourId, agencyName, tursabNumber, null, null, null);
     }
 
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
@@ -113,7 +115,7 @@ public record OrderItemResponse(
                 netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
                 freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
                 serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, testMode,
-                checkIn, checkOut, hotelId, pickupBranchId, returnBranchId, null, null, null, null, null);
+                checkIn, checkOut, hotelId, pickupBranchId, returnBranchId, null, null, null, null, null, null);
     }
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
                              UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,

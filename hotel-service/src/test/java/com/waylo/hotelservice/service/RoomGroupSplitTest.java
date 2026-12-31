@@ -165,4 +165,22 @@ class RoomGroupSplitTest {
         List<DailyRate> mixed = List.of(rate(2, "100", "TRY"), rate(3, "140", "EUR"));
         assertThat(RoomGroupSplit.priceNight(g(3, 0, 2, 0), 4, mixed, resolver).mixedCurrency()).isTrue();
     }
+
+    @Test
+    void withAgesHandsTheAgesOutRoomByRoomAsTheLimitedSplitPlacedTheChildren() {
+        // a room takes at most one child: the second child goes into the second room, the ages follow in the given order
+        List<RoomGuestsResponse> split = RoomGroupSplit.split(2, 2, 2, 2, 1, 3);
+        assertThat(split).isEqualTo(g(1, 1, 1, 1));
+        var rooms = RoomGroupSplit.withAges(split, List.of(4, 9));
+        assertThat(rooms).extracting(com.waylo.hotelservice.dto.RoomGuestAgesResponse::childrenAges)
+                .containsExactly(List.of(4), List.of(9));
+        // 3 adults, 3 children, at most 2 children a room: 1. oda 2+1 (age 7), 2. oda 1+2 (ages 3, 12)
+        var three = RoomGroupSplit.withAges(RoomGroupSplit.split(2, 3, 3, 3, 2, 4), List.of(7, 3, 12));
+        assertThat(three).extracting(com.waylo.hotelservice.dto.RoomGuestAgesResponse::adults).containsExactly(2, 1);
+        assertThat(three).extracting(com.waylo.hotelservice.dto.RoomGuestAgesResponse::childrenAges)
+                .containsExactly(List.of(7), List.of(3, 12));
+        // nothing is guessed when the counts and the ages do not match or the room type cannot take the group
+        assertThat(RoomGroupSplit.withAges(split, List.of(4))).isNull();
+        assertThat(RoomGroupSplit.withAges(RoomGroupSplit.split(2, 2, 3, 2, 1, 3), List.of(1, 2, 3))).isNull();
+    }
 }

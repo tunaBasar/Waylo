@@ -38,5 +38,7 @@ public record HotelHoldResponse(
         String roomTypeName,
         /** Guests of the quote (0 / empty when the quote is gone). */
         int adults,
-        List<Integer> childrenAges
+        List<Integer> childrenAges,
+        /** D121: who sleeps in which room, from the room type's limits at hold time; null when the room type is gone. */
+        List<RoomGuestAgesResponse> roomGuests
 ) {}

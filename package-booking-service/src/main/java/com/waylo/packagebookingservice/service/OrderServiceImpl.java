@@ -2070,6 +2070,8 @@ public class OrderServiceImpl implements OrderService {
     private static void applyGuests(OrderItem item, HotelHoldClient.HoldDto hold, String first, String last) {
         item.setAdults(hold.adults());
         item.setChildrenCount(hold.childrenAges() == null ? null : hold.childrenAges().size());
+        item.setRoomGuestsJson(hold.roomGuests() == null || hold.roomGuests().isEmpty() ? null
+                : TAX_MAPPER.writeValueAsString(hold.roomGuests()));
         item.setPassengerFirstName(first);
         item.setPassengerLastName(last);
     }
@@ -2150,7 +2152,8 @@ public class OrderServiceImpl implements OrderService {
                 item.getVertical() == OrderItemVertical.CAR ? item.getProductRef() : null,
                 item.getVertical() == OrderItemVertical.CAR ? item.getReturnBranchId() : null,
                 item.getTourId(), item.getTourAgencyName(), item.getTourTursabNumber(),
-                item.getVertical() == OrderItemVertical.TOUR ? tourTravellers(item) : null, item.getTourMeetingPoint()
+                item.getVertical() == OrderItemVertical.TOUR ? tourTravellers(item) : null, item.getTourMeetingPoint(),
+                item.getVertical() == OrderItemVertical.HOTEL ? taxLines(item.getRoomGuestsJson()) : null
         );
     }
 

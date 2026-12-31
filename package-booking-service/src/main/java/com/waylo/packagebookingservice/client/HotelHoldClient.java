@@ -55,6 +55,20 @@ public interface HotelHoldClient {
             String hotelName,
             String roomTypeName,
             Integer adults,
-            List<Integer> childrenAges
-    ) {}
+            List<Integer> childrenAges,
+            /** D121: who sleeps in which room, from hotel-service RoomGroupSplit at the hold; null when the hotel did not say. */
+            List<RoomGuest> roomGuests
+    ) {
+        public HoldDto(UUID holdId, UUID quoteId, UUID hotelId, UUID organizationId, UUID roomTypeId, UUID ratePlanId,
+                       LocalDate checkIn, LocalDate checkOut, int nights, int rooms, String status, String currency,
+                       BigDecimal totalAmount, Instant expiresAt, String cancellationPolicy, Integer freeCancellationDaysBefore,
+                       String hotelName, String roomTypeName, Integer adults, List<Integer> childrenAges) {
+            this(holdId, quoteId, hotelId, organizationId, roomTypeId, ratePlanId, checkIn, checkOut, nights, rooms, status,
+                    currency, totalAmount, expiresAt, cancellationPolicy, freeCancellationDaysBefore, hotelName, roomTypeName,
+                    adults, childrenAges, null);
+        }
+    }
+
+    /** One room of a held stay: adults and the ages of the children in it. */
+    public record RoomGuest(int adults, List<Integer> childrenAges) {}
 }
