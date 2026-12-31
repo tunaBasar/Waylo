@@ -268,6 +268,9 @@ class RentalReturnServiceTest {
         assertThat(d.current().byOperations()).isTrue();
         assertThat(d.current().operationsReason()).isEqualTo("Firma telefonda onayladı");
         assertThatThrownBy(() -> service.adminRecord(user, rental.id, withReason)).isInstanceOf(ConflictException.class);
+        // the company cannot correct an operations record, not even inside the 24 hours
+        assertThatThrownBy(() -> service.record(user, orgId, rental.id, req(ReturnCondition.NO_DAMAGE, null, List.of())))
+                .isInstanceOfSatisfying(ConflictException.class, e -> assertThat(e.getCode()).isEqualTo("RETURN_ALREADY_RECORDED"));
     }
 
     @Test

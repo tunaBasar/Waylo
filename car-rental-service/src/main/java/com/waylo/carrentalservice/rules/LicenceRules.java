@@ -85,7 +85,7 @@ public final class LicenceRules {
         }
         if (!now.isBefore(pickupAt.minus(PENDING_LEAD))) {
             throw new BusinessRuleException("DRIVER_LICENCE_PENDING",
-                    "Pickup is less than 24 hours away and the driving licence is not approved yet");
+                    "Araç alışına 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.");
         }
         checkData(licence, true, minLicenseYears, minDriverAge, pickupDate, returnDate);
         return true;

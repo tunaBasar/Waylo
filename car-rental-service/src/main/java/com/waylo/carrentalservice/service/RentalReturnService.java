@@ -269,7 +269,10 @@ public class RentalReturnService {
         validate(r, req, now);
         List<RentalReturn> versions = returns.findByRentalIdOrderByVersionAsc(r.id);
         if (!versions.isEmpty()) {
-            if (byOps) throw new ConflictException("RETURN_ALREADY_RECORDED", "Bu kiralamanın dönüşü zaten kaydedildi.");
+            // operations recorded the return (1.6): only operations change it, the company cannot correct it
+            if (byOps || versions.get(0).byOperations) {
+                throw new ConflictException("RETURN_ALREADY_RECORDED", "Bu kiralamanın dönüşü zaten kaydedildi.");
+            }
             if (now.isAfter(versions.get(0).createdAt.plus(CORRECTION_WINDOW))) {
                 throw new BusinessRuleException("RETURN_CORRECTION_CLOSED", "Dönüş kaydı 24 saat içinde düzeltilebilir. Bu süre doldu.");
             }

@@ -14,7 +14,8 @@ V35 (7), V36 to V39 (8). payment V24 (8), V25 (10). crm V12 (7). auth V16 (8), V
 escrow item stays HELD and no loyalty event is sent. All other verticals keep today's release at the scan. The scan answer says
 so: "Araç teslim edildi. Ödemeniz araç dönünce açılır.".
 1.2 A picked up rental can no longer be cancelled by anybody through a cancel path (customer item cancel, order cancel, split
-cancel, preview): 422 `RENTAL_PICKED_UP` "Araç teslim alındı, kiralama iptal edilemez.". Until now the released escrow stopped
+cancel): 422 `RENTAL_PICKED_UP` "Araç teslim alındı, kiralama iptal edilemez.". The cancellation preview answers 200
+`{cancellable: false, blockedReason: "RENTAL_PICKED_UP"}` like its other blocked cases (ALREADY_CANCELLED). Until now the released escrow stopped
 this, so every cancel path needs the new check with a test. Waylo's own staff refund stays possible as today.
 1.3 car-rental-service owns the return (V13): one record per rental with actual return time, odometer at pickup and return, fuel
 at pickup and return (eighths, 0 to 8), condition NO_DAMAGE or DAMAGE, note, up to 8 photos (stored and checked like car
