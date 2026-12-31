@@ -211,14 +211,20 @@ export function istanbulToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-export function peopleText(r: Pick<GroupRequest, 'adults' | 'childrenAges'>): string {
+/** Default translator of the helpers: Turkish, placeholders filled (components pass useT's t). */
+export type GroupTFn = (text: string, values?: Record<string, string | number>) => string;
+const fill: GroupTFn = (s, v) => s.replace(/\{(\w+)\}/g, (m, k: string) => (v && k in v ? String(v[k]) : m));
+
+export function peopleText(r: Pick<GroupRequest, 'adults' | 'childrenAges'>, t: GroupTFn = fill): string {
   const kids = r.childrenAges.length;
-  return kids > 0 ? `${r.adults} yetişkin, ${kids} çocuk (${r.childrenAges.join(', ')} yaş)` : `${r.adults} yetişkin`;
+  return kids > 0
+    ? t('{adults} yetişkin, {count} çocuk ({ages} yaş)', { adults: r.adults, count: kids, ages: r.childrenAges.join(', ') })
+    : t('{count} yetişkin', { count: r.adults });
 }
 
-export function passengerLine(p: PassengerView): string {
-  const id = p.maskedIdentity ? `${p.identityType === 'PASSPORT' ? 'Pasaport' : 'T.C.'} ${p.maskedIdentity}` : '';
-  return [`${p.firstName} ${p.lastInitial}`, p.birthYear ? String(p.birthYear) : '', p.gender === 'FEMALE' ? 'Kadın' : 'Erkek', id, p.nationality]
+export function passengerLine(p: PassengerView, t: GroupTFn = fill): string {
+  const id = p.maskedIdentity ? `${p.identityType === 'PASSPORT' ? t('Pasaport') : t('T.C.')} ${p.maskedIdentity}` : '';
+  return [`${p.firstName} ${p.lastInitial}`, p.birthYear ? String(p.birthYear) : '', p.gender === 'FEMALE' ? t('Kadın') : t('Erkek'), id, p.nationality]
     .filter(Boolean).join(', ');
 }
 

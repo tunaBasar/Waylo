@@ -9,6 +9,8 @@ import {
   shareStatusLabel, splitApi, splitStatusLabel, type SplitShare, type SplitView,
 } from '@/lib/split';
 import { HostedPay } from '@/components/HostedPay';
+import { ensureInvoiceSaved } from '@/lib/invoice-gate';
+import { InvoicePayLabel } from '@/components/InvoicePayLabel';
 import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 
@@ -111,7 +113,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
     try { await fn(); after?.(); onChanged(); } catch (err) { setMsg(err instanceof ApiError ? splitErrorText(err) : fail); } finally { setBusy(false); inFlight.current = false; }
   };
 
-  const payShare = (share: SplitShare, consentCode?: string) => run(async () => {
+  const payShare = async (share: SplitShare, consentCode?: string) => (await ensureInvoiceSaved(orderId)) && run(async () => {
     const intent = (await splitApi.shareIntent(orderId, share.shareId, consentCode)).data;
     if (intent.checkoutMode === 'HOSTED_PAGE') {
       setHostedFor({ shareId: share.shareId, intentId: intent.intentId });
@@ -148,7 +150,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
               <div className="flex flex-wrap gap-2">
                 {mine && s.status === 'ACCEPTED' && <div className="basis-full"><LegalAcceptBox orderId={orderId} shareId={s.shareId} onChange={acceptFor(s.shareId)} /></div>}
                 {mine && s.status === 'ACCEPTED' && (
-                  <button type="button" disabled={busy || !accepted[s.shareId]} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}>{`Payımı öde${testLabel}`}</button>
+                  <button type="button" disabled={busy || !accepted[s.shareId]} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}><InvoicePayLabel orderId={orderId} suffix={testLabel}>{`Payımı öde${testLabel}`}</InvoicePayLabel></button>
                 )}
                 {!mine && (s.status === 'ACCEPTED' || s.status === 'INVITED') && (
                   <button type="button" disabled={busy} onClick={() => { setConsentFor(s.shareId); setCodeSent(false); setCode(''); setMsg(null); }}

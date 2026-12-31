@@ -1,3 +1,4 @@
+import { useT } from '@/i18n/LanguageContext';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -18,6 +19,7 @@ const TONE = { NEW: 'warning', IN_REVIEW: 'neutral', OFFERED: 'warning', ACCEPTE
 
 /** DECISIONS-3112-CONTRACT 7.3/7.4 app: one group request, the offer with accept or decline, the passenger list (pasted rows). */
 export default function GroupRequestScreen() {
+  const { t } = useT();
   const { id, sent } = useLocalSearchParams<{ id: string; sent?: string }>();
   const state = useAsync(() => api.get<GroupRequest>(groupPaths.one(id)), [id]);
   const [override, setOverride] = useState<GroupRequest | null>(null);
@@ -32,52 +34,52 @@ export default function GroupRequestScreen() {
       setOverride(await api.post<GroupRequest>(accept ? groupPaths.accept(id) : groupPaths.decline(id), { offerId: r.offer.id }));
       setAskDecline(false);
     } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : 'Yanıtınız gönderilemedi.');
+      setMsg(e instanceof ApiError ? t(e.message) : t('Yanıtınız gönderilemedi.'));
       if (e instanceof ApiError && e.status === 409) state.reload();
     } finally { setBusy(false); }
   }
 
   return (
-    <StackScreen title="Grup talebi">
-      <AsyncView state={state} emptyText="Talep bulunamadı.">
+    <StackScreen title={t('Grup talebi')}>
+      <AsyncView state={state} emptyText={t('Talep bulunamadı.')}>
         {(loaded) => {
           const r = override ?? loaded;
           return (
             <View style={{ gap: space.md }}>
-              {sent === '1' && r.status === 'NEW' ? <SuccessNote text={GROUP_SENT_TEXT} /> : null}
+              {sent === '1' && r.status === 'NEW' ? <SuccessNote text={t(GROUP_SENT_TEXT)} /> : null}
               <Section title={r.organizationName}>
-                <StatusPill tone={TONE[r.status]} text={STATUS_LABEL[r.status]} />
+                <StatusPill tone={TONE[r.status]} text={t(STATUS_LABEL[r.status])} />
                 <Muted>{`${r.origin ? `${r.origin} - ` : ''}${r.destination}, ${formatDay(r.startDate)} - ${formatDay(r.endDate)}`}</Muted>
-                <Muted>{`${peopleText(r)}, ${r.needs.map((n) => NEED_LABEL[n]).join(', ')}`}</Muted>
+                <Muted>{`${peopleText(r, t)}, ${r.needs.map((n) => t(NEED_LABEL[n])).join(', ')}`}</Muted>
               </Section>
               {r.offer && r.offer.status !== 'SUPERSEDED' ? (
-                <Section title="Teklif">
+                <Section title={t('Teklif')}>
                   {r.offer.lines.map((l) => (
-                    <Muted key={l.position}>{`${l.description}: ${l.quantity} x ${formatTry(l.unitPrice)} (KDV %${l.vatRate} dahil) = ${formatTry(l.amount)}`}</Muted>
+                    <Muted key={l.position}>{t('{description}: {count} x {price} (KDV %{rate} dahil) = {amount}', { description: l.description, count: l.quantity, price: formatTry(l.unitPrice), rate: l.vatRate, amount: formatTry(l.amount) })}</Muted>
                   ))}
-                  <OfferTotal text={`Toplam (KDV dahil): ${formatTry(r.offer.total)}`} />
-                  <Muted>{`Son geçerlilik günü: ${formatDay(r.offer.validUntil)}`}</Muted>
-                  {r.offer.conditions ? <Muted>{`Koşullar: ${r.offer.conditions}`}</Muted> : null}
-                  <Muted>{GROUP_PAYMENT_NOTE}</Muted>
-                  {r.offer.expired && r.status === 'OFFERED' ? <Muted>Teklifin geçerlilik süresi doldu. Yeni teklif için bizimle iletişime geçin.</Muted> : null}
+                  <OfferTotal text={t('Toplam (KDV dahil): {amount}', { amount: formatTry(r.offer.total) })} />
+                  <Muted>{t('Son geçerlilik günü: {date}', { date: formatDay(r.offer.validUntil) })}</Muted>
+                  {r.offer.conditions ? <Muted>{t('Koşullar: {text}', { text: r.offer.conditions })}</Muted> : null}
+                  <Muted>{t(GROUP_PAYMENT_NOTE)}</Muted>
+                  {r.offer.expired && r.status === 'OFFERED' ? <Muted>{t('Teklifin geçerlilik süresi doldu. Yeni teklif için bizimle iletişime geçin.')}</Muted> : null}
                   {canAnswerOffer(r) && !askDecline ? (
                     <>
-                      <Button title="Teklifi kabul et" disabled={busy} onPress={() => answer(r, true)} />
-                      <Button kind="secondary" title="Reddet" disabled={busy} onPress={() => setAskDecline(true)} />
+                      <Button title={t('Teklifi kabul et')} disabled={busy} onPress={() => answer(r, true)} />
+                      <Button kind="secondary" title={t('Reddet')} disabled={busy} onPress={() => setAskDecline(true)} />
                     </>
                   ) : null}
                   {askDecline ? (
                     <>
-                      <Muted>Teklifi reddetmek istediğinize emin misiniz?</Muted>
-                      <Button kind="danger" title="Evet, reddet" disabled={busy} onPress={() => answer(r, false)} />
-                      <Button kind="secondary" title="Vazgeç" onPress={() => setAskDecline(false)} />
+                      <Muted>{t('Teklifi reddetmek istediğinize emin misiniz?')}</Muted>
+                      <Button kind="danger" title={t('Evet, reddet')} disabled={busy} onPress={() => answer(r, false)} />
+                      <Button kind="secondary" title={t('Vazgeç')} onPress={() => setAskDecline(false)} />
                     </>
                   ) : null}
-                  {r.status === 'ACCEPTED' ? <SuccessNote text="Teklifi kabul ettiniz. Operasyon ekibimiz ödeme için sizinle iletişime geçecek." /> : null}
+                  {r.status === 'ACCEPTED' ? <SuccessNote text={t('Teklifi kabul ettiniz. Operasyon ekibimiz ödeme için sizinle iletişime geçecek.')} /> : null}
                   <ErrorBanner message={msg} />
                 </Section>
               ) : (
-                <Muted>Operasyon ekibimiz talebinizi inceliyor. Teklif hazır olduğunda e-posta ile haber vereceğiz.</Muted>
+                <Muted>{t('Operasyon ekibimiz talebinizi inceliyor. Teklif hazır olduğunda e-posta ile haber vereceğiz.')}</Muted>
               )}
               {canUploadPassengers(r) ? <Passengers id={id} /> : null}
             </View>
@@ -94,6 +96,7 @@ function OfferTotal({ text }: { text: string }) {
 }
 
 function Passengers({ id }: { id: string }) {
+  const { t } = useT();
   const list = useAsync(() => api.get<PassengerView[]>(groupPaths.passengers(id)), [id]);
   const [text, setText] = useState('');
   const [check, setCheck] = useState<PassengerCheck | null>(null);
@@ -101,32 +104,32 @@ function Passengers({ id }: { id: string }) {
   const [msg, setMsg] = useState<string | null>(null);
 
   async function send(dryRun: boolean) {
-    if (!text.trim()) { setMsg('Satırları başlık satırıyla birlikte yapıştırın.'); return; }
+    if (!text.trim()) { setMsg(t('Satırları başlık satırıyla birlikte yapıştırın.')); return; }
     setBusy(true); setMsg(null);
     try {
       const r = await api.post<PassengerCheck>(groupPaths.passengers(id), { text, dryRun });
       setCheck(r);
       if (r.saved) { setText(''); list.reload(); }
-    } catch (e) { setMsg(e instanceof ApiError ? e.message : 'Liste gönderilemedi.'); }
+    } catch (e) { setMsg(e instanceof ApiError ? t(e.message) : t('Liste gönderilemedi.')); }
     finally { setBusy(false); }
   }
 
   const wrong = check ? check.rows.filter((x) => !x.ok) : [];
   return (
-    <Section title="Yolcu listesi">
-      <Muted>{PASSENGER_LIST_NOTE}</Muted>
-      <AsyncView state={list} emptyText="Henüz yolcu listesi yüklenmedi.">
-        {(rows) => <View style={{ gap: space.xs }}>{rows.map((p) => <Muted key={p.position}>{`${p.position}. ${passengerLine(p)}`}</Muted>)}</View>}
+    <Section title={t('Yolcu listesi')}>
+      <Muted>{t(PASSENGER_LIST_NOTE)}</Muted>
+      <AsyncView state={list} emptyText={t('Henüz yolcu listesi yüklenmedi.')}>
+        {(rows) => <View style={{ gap: space.xs }}>{rows.map((p) => <Muted key={p.position}>{`${p.position}. ${passengerLine(p, t)}`}</Muted>)}</View>}
       </AsyncView>
-      <Muted>{PASSENGER_COLUMNS_TEXT}</Muted>
-      <Field label="Satırları yapıştırın" value={text} onChangeText={(v) => { setText(v); setCheck(null); }} multiline autoCorrect={false} />
-      {wrong.map((w) => <ErrorBanner key={w.line} message={`${w.line}. satır: ${w.errors.join(' ')}`} />)}
-      {check?.fileErrors.map((t) => <ErrorBanner key={t} message={t} />)}
-      {check && !check.saved && wrong.length === 0 && check.fileErrors.length === 0 ? <Muted>{`${check.count} yolcu kontrol edildi, hata yok.`}</Muted> : null}
-      {check?.saved ? <SuccessNote text={`${check.count} yolcu kaydedildi.`} /> : null}
+      <Muted>{t(PASSENGER_COLUMNS_TEXT)}</Muted>
+      <Field label={t('Satırları yapıştırın')} value={text} onChangeText={(v) => { setText(v); setCheck(null); }} multiline autoCorrect={false} />
+      {wrong.map((w) => <ErrorBanner key={w.line} message={t('{line}. satır: {errors}', { line: w.line, errors: w.errors.map((x) => t(x)).join(' ') })} />)}
+      {check?.fileErrors.map((x) => <ErrorBanner key={x} message={t(x)} />)}
+      {check && !check.saved && wrong.length === 0 && check.fileErrors.length === 0 ? <Muted>{t('{count} yolcu kontrol edildi, hata yok. Kaydedebilirsiniz.', { count: check.count })}</Muted> : null}
+      {check?.saved ? <SuccessNote text={t('{count} yolcu kaydedildi.', { count: check.count })} /> : null}
       <ErrorBanner message={msg} />
-      <Button kind="secondary" title="Kontrol et" disabled={busy} onPress={() => send(true)} />
-      <Button title="Listeyi kaydet" disabled={busy} onPress={() => send(false)} />
+      <Button kind="secondary" title={t('Kontrol et')} disabled={busy} onPress={() => send(true)} />
+      <Button title={t('Listeyi kaydet')} disabled={busy} onPress={() => send(false)} />
     </Section>
   );
 }

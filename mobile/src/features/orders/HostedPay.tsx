@@ -10,6 +10,8 @@ import { space } from '@/theme/tokens';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import type { Theme } from '@/theme/theme';
 import { ordersApi } from './api';
+import { useInvoicePayTitle } from './OrderInvoiceBlock';
+import { ensureInvoiceSaved } from './invoiceGate';
 import {
   BILLING_TITLE, HOSTED_PAY_BUTTON, HOSTED_PAY_NOTE, MAX_RESULT_POLLS, RESULT_POLL_MS, RETURN_PATH, hostedApi, hostedErrorText,
   isBillingRequired, leftEarly, missingBillingFields, resultKind, resultText, snapshotOf, statusPath, validateBilling,
@@ -64,9 +66,11 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
   const [returned, setReturned] = useState(false);
   const [paidIntent, setPaidIntent] = useState<string | null>(null);
   const result = usePaymentResult(orderId, returned, onDone, paidIntent);
+  const payTitle = useInvoicePayTitle(orderId, HOSTED_PAY_BUTTON); // DECISIONS-3112 7.1
 
   async function checkout(before?: () => Promise<void>) {
     if (busy) return;
+    if (!before && !(await ensureInvoiceSaved(orderId))) return; // DECISIONS-3112 7.1
     setBusy(true); setMsg(null);
     try {
       if (before) await before();
@@ -109,7 +113,7 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
           <Button title={busy ? 'İşleniyor...' : 'Kaydet ve ödemeye geç'} disabled={busy || disabled} onPress={submitBilling} />
         </View>
       ) : (
-        <Button title={busy ? 'İşleniyor...' : HOSTED_PAY_BUTTON} disabled={busy || disabled} onPress={() => void checkout()} />
+        <Button title={busy ? 'İşleniyor...' : payTitle} disabled={busy || disabled} onPress={() => void checkout()} />
       )}
       <Muted>{HOSTED_PAY_NOTE}</Muted>
       <LiraPaymentNote />

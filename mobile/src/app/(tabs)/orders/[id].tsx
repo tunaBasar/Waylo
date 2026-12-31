@@ -10,7 +10,8 @@ import { ApiError, type CancellationPreview, type Order, type OrderItem, type Vo
 import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/api';
 import { OrderPayMode } from '@/features/orders/HostedPay';
 import { LegalAcceptBox, OrderItemSellerBox } from '@/features/legal/LegalAcceptBox';
-import { OrderInvoiceBlock } from '@/features/orders/OrderInvoiceBlock';
+import { OrderInvoiceBlock, useInvoicePayTitle } from '@/features/orders/OrderInvoiceBlock';
+import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
 import { CarReturnPanel } from '@/features/orders/CarReturnPanel';
 import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
@@ -261,10 +262,12 @@ export default function OrderDetail() {
   const split = useAsync(() => splitApi.get(id), [id], isSplit);
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false); // DECISIONS-3112 6.3, stored by LegalAcceptBox
+  const payTitle = useInvoicePayTitle(id, 'Öde (TEST ÖDEME)', ' (TEST ÖDEME)'); // DECISIONS-3112 7.1
   const [msg, setMsg] = useState<string | null>(null);
   const [preview, setPreview] = useState<CancellationPreview | null>(null);
 
   async function pay(token: 'TEST_OK' | 'TEST_DECLINE') {
+    if (!(await ensureInvoiceSaved(id))) return; // DECISIONS-3112 7.1: unsaved Kurumsal data is saved first
     setBusy(true); setMsg(null);
     try {
       const o = await paySandbox(id, token);
@@ -349,11 +352,11 @@ export default function OrderDetail() {
             {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} onChanged={() => { state.reload(); split.reload(); }} /> : null}
             {o.status === 'PENDING' && !o.shared && !o.split && !split.data && !split.loading && !split.error ? <SplitGate order={o}><StartSplit order={o} onStarted={() => { state.reload(); split.reload(); }} /></SplitGate> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && <LegalAcceptBox orderId={o.id} onChange={setAccepted} />}
-            {!o.shared && (o.status === 'PENDING' || o.status === 'CONFIRMED') ? <OrderInvoiceBlock orderId={o.id} /> : null}
+            {(o.status === 'PENDING' || o.status === 'CONFIRMED') ? <OrderInvoiceBlock orderId={o.id} owner={!o.shared} /> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && (
               <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online || !accepted}>
                 <TestBanner />
-                <Button title={busy ? 'İşleniyor...' : 'Öde (TEST ÖDEME)'} disabled={busy || !online || !accepted} onPress={() => pay('TEST_OK')} />
+                <Button title={busy ? 'İşleniyor...' : payTitle} disabled={busy || !online || !accepted} onPress={() => pay('TEST_OK')} />
                 <Button kind="secondary" title="Reddedilen test ödemesi" disabled={busy || !online || !accepted} onPress={() => pay('TEST_DECLINE')} />
               </OrderPayMode>
             )}

@@ -146,9 +146,54 @@ export function invoiceErrorField(details: unknown): InvoiceField | null {
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 /** Invoice section appended to the booking document HTML (web print page and app PDF). Empty without a snapshot. */
-export function invoiceDocHtml(i: OrderInvoice | null | undefined): string {
+export function invoiceDocHtml(i: OrderInvoice | null | undefined, t: (text: string) => string = s => s): string {
   if (!i) return '';
-  const rows = invoiceLines(i).map(l => `<tr><th>${escapeHtml(l.label)}</th><td>${escapeHtml(l.value)}</td></tr>`).join('');
-  return `<section class="doc-invoice"><h2>${INVOICE_TITLE}: ${INVOICE_KIND_LABEL[i.kind]}</h2>${rows ? `<table>${rows}</table>` : ''}`
-    + `<p>${escapeHtml(INVOICE_ISSUER_NOTE)}</p></section>`;
+  const rows = invoiceLines(i).map(l => `<tr><th>${escapeHtml(t(l.label))}</th><td>${escapeHtml(l.value)}</td></tr>`).join('');
+  return `<section class="doc-invoice"><h2>${t(INVOICE_TITLE)}: ${t(INVOICE_KIND_LABEL[i.kind])}</h2>${rows ? `<table>${rows}</table>` : ''}`
+    + `<p>${escapeHtml(t(INVOICE_ISSUER_NOTE))}</p></section>`;
+}
+
+export const INVOICE_EMPTY_COMPANY = 'Fatura bilgilerini doldurun veya Bireysel seçin.';
+export const INVOICE_CHECK = 'Fatura bilgilerini kontrol edin.';
+export const INVOICE_SAVE_FAILED = 'Fatura bilgisi kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.';
+/** Pay buttons while Kurumsal data is not saved yet: the press saves it, then starts the payment. */
+export const INVOICE_SAVE_AND_PAY = 'Fatura bilgisini kaydet ve öde';
+/** Split: the invoice belongs to the whole order, only the organizer enters it. */
+export const INVOICE_ORGANIZER_NOTE = 'Fatura bilgisini siparişi oluşturan kişi girer, fatura tüm sipariş için düzenlenir.';
+
+export function isInvoiceFormEmpty(f: InvoiceForm): boolean {
+  return (['title', 'taxOffice', 'taxNumber', 'address', 'email'] as InvoiceField[]).every(k => f[k].trim() === '');
+}
+
+/** What the block holds right now. storedKind: the kind saved on the order (null before the first load). */
+export interface InvoiceGateState { kind: InvoiceKind; storedKind: InvoiceKind | null; saved: boolean; form: InvoiceForm; saveNext: boolean }
+export type InvoiceGateOutcome = { ok: true } | { ok: false; message: string; errors: InvoiceErrors };
+
+/** Kurumsal chosen and not saved, or Bireysel chosen while the order still holds Kurumsal: a pay press must save first. */
+export function invoiceNeedsSave(s: InvoiceGateState): boolean {
+  if (s.kind === 'PERSONAL') return s.storedKind === 'COMPANY';
+  return !s.saved;
+}
+
+/**
+ * Runs before every payment start (TEST, hosted page, own split share). Saves unsaved data through put; any problem stops
+ * the payment and says why. errorOf maps a failed put to its message and the wrong field (server details.field).
+ */
+export async function runInvoiceGate(s: InvoiceGateState, put: (body: Record<string, unknown>) => Promise<unknown>,
+  errorOf: (e: unknown) => { message: string | null; field: InvoiceField | null }): Promise<InvoiceGateOutcome> {
+  if (!invoiceNeedsSave(s)) return { ok: true };
+  let body: Record<string, unknown> = { kind: 'PERSONAL' };
+  if (s.kind === 'COMPANY') {
+    if (isInvoiceFormEmpty(s.form)) return { ok: false, message: INVOICE_EMPTY_COMPANY, errors: {} };
+    const { values, errors } = validateInvoice(s.form);
+    if (!values) return { ok: false, message: INVOICE_CHECK, errors };
+    body = { kind: 'COMPANY', ...values, saveForNext: s.saveNext };
+  }
+  try {
+    await put(body);
+    return { ok: true };
+  } catch (e) {
+    const { message, field } = errorOf(e);
+    return { ok: false, message: message ?? INVOICE_SAVE_FAILED, errors: field ? { [field]: invoiceFieldMessage(field) } : {} };
+  }
 }

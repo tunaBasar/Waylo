@@ -47,3 +47,54 @@ test('lines list only company data, the server field from details maps back', as
   assert.equal(invoiceErrorField({ field: 'other' }), null);
   assert.equal(invoiceErrorField(null), null);
 });
+
+const VALID = { title: 'Örnek A.Ş.', taxOffice: 'Kadıköy', taxNumber: '1234567890', address: 'Moda Cad. 1', email: 'a@b.co' };
+const EMPTY = { title: '', taxOffice: '', taxNumber: '', address: '', email: '' };
+const noErr = () => ({ message: null, field: null });
+
+test('pay gate: unsaved and valid Kurumsal data is saved before the payment', async () => {
+  const { runInvoiceGate, invoiceNeedsSave } = await load();
+  const sent = [];
+  const s = { kind: 'COMPANY', storedKind: 'PERSONAL', saved: false, form: VALID, saveNext: true };
+  assert.equal(invoiceNeedsSave(s), true);
+  const out = await runInvoiceGate(s, async b => { sent.push(b); }, noErr);
+  assert.deepEqual(out, { ok: true });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].kind, 'COMPANY');
+  assert.equal(sent[0].taxNumber, '1234567890');
+  assert.equal(sent[0].saveForNext, true);
+});
+
+test('pay gate: unsaved and a wrong tax number stops the payment with the field error, nothing is sent', async () => {
+  const { runInvoiceGate } = await load();
+  let calls = 0;
+  const out = await runInvoiceGate({ kind: 'COMPANY', storedKind: 'PERSONAL', saved: false, form: { ...VALID, taxNumber: '1234567891' }, saveNext: false },
+    async () => { calls++; }, noErr);
+  assert.equal(out.ok, false);
+  assert.match(out.errors.taxNumber, /10 haneli/);
+  assert.equal(calls, 0);
+});
+
+test('pay gate: an empty Kurumsal form stops with the choose-or-fill text; a failed save stops too', async () => {
+  const { runInvoiceGate, INVOICE_EMPTY_COMPANY } = await load();
+  const empty = await runInvoiceGate({ kind: 'COMPANY', storedKind: null, saved: false, form: EMPTY, saveNext: true }, async () => {}, noErr);
+  assert.deepEqual(empty, { ok: false, message: INVOICE_EMPTY_COMPANY, errors: {} });
+  assert.equal(INVOICE_EMPTY_COMPANY, 'Fatura bilgilerini doldurun veya Bireysel seçin.');
+  const failed = await runInvoiceGate({ kind: 'COMPANY', storedKind: null, saved: false, form: VALID, saveNext: true },
+    async () => { throw new Error('x'); }, () => ({ message: 'Sunucu hatası', field: 'taxNumber' }));
+  assert.equal(failed.ok, false);
+  assert.equal(failed.message, 'Sunucu hatası');
+  assert.ok(failed.errors.taxNumber);
+});
+
+test('pay gate: saved data and Bireysel pass without a request; Bireysel over a stored Kurumsal saves Bireysel', async () => {
+  const { runInvoiceGate } = await load();
+  let calls = 0;
+  const put = async () => { calls++; };
+  assert.deepEqual(await runInvoiceGate({ kind: 'COMPANY', storedKind: 'COMPANY', saved: true, form: VALID, saveNext: true }, put, noErr), { ok: true });
+  assert.deepEqual(await runInvoiceGate({ kind: 'PERSONAL', storedKind: 'PERSONAL', saved: false, form: EMPTY, saveNext: true }, put, noErr), { ok: true });
+  assert.equal(calls, 0);
+  const sent = [];
+  assert.deepEqual(await runInvoiceGate({ kind: 'PERSONAL', storedKind: 'COMPANY', saved: false, form: VALID, saveNext: true }, async b => { sent.push(b); }, noErr), { ok: true });
+  assert.deepEqual(sent, [{ kind: 'PERSONAL' }]);
+});

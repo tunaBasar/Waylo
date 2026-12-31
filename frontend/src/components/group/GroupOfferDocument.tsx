@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/i18n-context';
 import { Fragment } from 'react';
 import { GROUP_PAYMENT_NOTE, formatDay, formatTry, type GroupOffer, type GroupRequest } from '@/lib/group-request';
 
@@ -8,23 +9,24 @@ import { GROUP_PAYMENT_NOTE, formatDay, formatTry, type GroupOffer, type GroupRe
  * rate, amount), total, valid until, conditions and the payment note. Printed alone with the .group-offer-print rules.
  */
 export function GroupOfferDocument({ request, offer }: { request: GroupRequest; offer: GroupOffer }) {
+  const { t } = useT();
   return (
     <article id="group-offer" className="space-y-3 rounded-xl bg-white p-4 text-sm text-neutral-900 shadow-sm sm:p-6" data-testid="group-offer">
       <header className="space-y-1">
-        <h3 className="text-lg font-semibold">Grup teklifi</h3>
+        <h3 className="text-lg font-semibold">{t('Grup teklifi')}</h3>
         <p>{request.organizationName}, {request.destination}, {formatDay(request.startDate)} - {formatDay(request.endDate)}</p>
-        <p className="text-neutral-600">Teklif tarihi {formatDay(offer.createdAt)}, son geçerlilik günü {formatDay(offer.validUntil)}</p>
+        <p className="text-neutral-600">{t('Teklif tarihi {date}, son geçerlilik günü {until}', { date: formatDay(offer.createdAt), until: formatDay(offer.validUntil) })}</p>
       </header>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[480px] border-collapse text-left">
-          <caption className="sr-only">Teklif satırları</caption>
+          <caption className="sr-only">{t('Teklif satırları')}</caption>
           <thead>
             <tr className="border-b border-neutral-300">
-              <th scope="col" className="py-2 pr-2 font-semibold">Açıklama</th>
-              <th scope="col" className="py-2 pr-2 text-right font-semibold">Adet</th>
-              <th scope="col" className="py-2 pr-2 text-right font-semibold">Birim fiyat (KDV dahil)</th>
-              <th scope="col" className="py-2 pr-2 text-right font-semibold">KDV</th>
-              <th scope="col" className="py-2 text-right font-semibold">Tutar</th>
+              <th scope="col" className="py-2 pr-2 font-semibold">{t('Açıklama')}</th>
+              <th scope="col" className="py-2 pr-2 text-right font-semibold">{t('Adet')}</th>
+              <th scope="col" className="py-2 pr-2 text-right font-semibold">{t('Birim fiyat (KDV dahil)')}</th>
+              <th scope="col" className="py-2 pr-2 text-right font-semibold">{t('KDV')}</th>
+              <th scope="col" className="py-2 text-right font-semibold">{t('Tutar')}</th>
             </tr>
           </thead>
           <tbody>
@@ -42,7 +44,7 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" colSpan={4} className="py-2 pr-2 text-right font-semibold">Toplam (KDV dahil)</th>
+              <th scope="row" colSpan={4} className="py-2 pr-2 text-right font-semibold">{t('Toplam (KDV dahil)')}</th>
               <td className="num-strong py-2 text-right font-semibold" data-testid="group-offer-total">{formatTry(offer.total)}</td>
             </tr>
           </tfoot>
@@ -50,11 +52,11 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
       </div>
       {offer.conditions && (
         <section>
-          <h4 className="font-semibold">Koşullar</h4>
+          <h4 className="font-semibold">{t('Koşullar')}</h4>
           <p className="whitespace-pre-line">{offer.conditions}</p>
         </section>
       )}
-      <p className="text-neutral-700">{GROUP_PAYMENT_NOTE}</p>
+      <p className="text-neutral-700">{t(GROUP_PAYMENT_NOTE)}</p>
     </article>
   );
 }

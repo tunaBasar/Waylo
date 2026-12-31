@@ -44,6 +44,8 @@ import { HostedPay } from '@/components/HostedPay';
 import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
 import { OrderItemSeller } from '@/components/legal/OrderItemSeller';
 import { OrderInvoiceBlock } from '@/components/OrderInvoiceBlock';
+import { InvoicePayLabel } from '@/components/InvoicePayLabel';
+import { ensureInvoiceSaved } from '@/lib/invoice-gate';
 import { type CheckoutMode } from '@/lib/hosted-pay';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { TripPlanCard } from '@/components/trip/TripPlanEntry';
@@ -259,6 +261,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
     payInFlight.current = true;
     setBusy(true);
     setMsg(null);
+    if (!(await ensureInvoiceSaved(order.id))) { setBusy(false); payInFlight.current = false; return; } // DECISIONS-3112 7.1
     try {
       const intent = (await api.post<Intent>(`/api/payments/orders/${encodeURIComponent(order.id)}/intent`, {})).data;
       const confirmed = (await api.post<Intent>(`/api/payments/intents/${encodeURIComponent(intent.id)}/confirm`, { paymentToken: token })).data;
@@ -276,7 +279,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
 
   if (mode === null) return <p className="mt-3 text-xs text-on-surface-variant">Ödeme seçenekleri hazırlanıyor…</p>;
   const legalBox = <LegalAcceptBox orderId={order.id} onChange={setAccepted} />;
-  if (mode === 'HOSTED_PAGE') return <div className="mt-3 space-y-2">{legalBox}<HostedPay disabled={!accepted} createIntent={async () => (await intentCreate()).id} /></div>;
+  if (mode === 'HOSTED_PAGE') return <div className="mt-3 space-y-2">{legalBox}<HostedPay disabled={!accepted} invoiceOrderId={order.id} createIntent={async () => (await intentCreate()).id} /></div>;
 
   return (
     <div className="mt-3 space-y-2">
@@ -284,7 +287,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
       <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.</p>
       <div className="flex flex-wrap gap-2">
         <button disabled={busy || !accepted} onClick={() => void pay('TEST_OK')}
-          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Ödeme yap (TEST ÖDEME)</button>
+          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50"><InvoicePayLabel orderId={order.id} suffix=" (TEST ÖDEME)">Ödeme yap (TEST ÖDEME)</InvoicePayLabel></button>
         <button disabled={busy || !accepted} onClick={() => void pay('TEST_DECLINE')}
           className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">Reddedilen test ödemesi</button>
       </div>
@@ -761,7 +764,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (
         <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} items={order.items} onCreated={refreshAll} />
       )}
-      {isOwner && (order.status === 'PENDING' || order.status === 'CONFIRMED') && <OrderInvoiceBlock orderId={order.id} />}
+      {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <OrderInvoiceBlock orderId={order.id} owner={isOwner} />}
       {order.status === 'PENDING' && isOwner && split === null && <PayPanel order={order} onPaid={onChanged} />}
       {isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins) && (
         <p className="mt-3 text-sm text-on-surface-variant" data-testid="checked-in-no-cancel">{CHECKED_IN_NO_CANCEL_TEXT}</p>

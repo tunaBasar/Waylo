@@ -2,6 +2,8 @@
 
 import { useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
+import { ensureInvoiceSaved } from '@/lib/invoice-gate';
+import { InvoicePayLabel } from '@/components/InvoicePayLabel';
 import { Field, inputClass } from '@/components/partner/ui';
 import {
   BILLING_TITLE, HOSTED_PAY_BUTTON, HOSTED_PAY_NOTE, hostedErrorText, hostedPayApi, isBillingRequired, missingBillingFields,
@@ -14,11 +16,13 @@ import { LiraPaymentNote } from '@/components/i18n/ForeignPrice';
  * the browser to the payment page. A 422 BILLING_INFO_REQUIRED asks for the billing info once, saves it and retries.
  * `createIntent` returns the intent id; it is called once and the same intent is reused for the retry.
  */
-export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2', onBusy }: {
+export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2', onBusy, invoiceOrderId }: {
   createIntent: () => Promise<string>;
   disabled?: boolean;
   className?: string;
   onBusy?: (busy: boolean) => void;
+  /** DECISIONS-3112 7.1: the order whose unsaved Kurumsal invoice is saved before the payment starts. */
+  invoiceOrderId?: string;
 }) {
   const [busy, setBusyState] = useState(false);
   const inFlight = useRef(false);
@@ -35,6 +39,7 @@ export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2'
     inFlight.current = true;
     setBusy(true);
     setMsg(null);
+    if (invoiceOrderId && !(await ensureInvoiceSaved(invoiceOrderId))) { inFlight.current = false; setBusy(false); return; }
     try {
       if (beforeCheckout) await beforeCheckout();
       if (!intentId.current) intentId.current = await createIntent();
@@ -92,7 +97,7 @@ export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2'
         </form>
       ) : (
         <button type="button" disabled={busy || disabled} onClick={() => void checkout()} data-testid="hosted-pay-button"
-          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{HOSTED_PAY_BUTTON}</button>
+          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{invoiceOrderId ? <InvoicePayLabel orderId={invoiceOrderId}>{HOSTED_PAY_BUTTON}</InvoicePayLabel> : HOSTED_PAY_BUTTON}</button>
       )}
       <p className="text-xs text-on-surface-variant">{HOSTED_PAY_NOTE}</p>
       <LiraPaymentNote className="mt-1" />

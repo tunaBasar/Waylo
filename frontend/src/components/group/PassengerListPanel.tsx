@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/i18n-context';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { FormError, useFormError } from '@/lib/form-errors';
@@ -23,6 +24,7 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
   importPath?: string;
   onSaved?: () => void;
 }) {
+  const { t } = useT();
   const [list, setList] = useState<PassengerView[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -35,8 +37,8 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
 
   const load = useCallback(() => {
     api.get<PassengerView[]>(path).then(r => { setList(r.data ?? []); setListError(null); })
-      .catch(e => setListError(e instanceof ApiError ? e.message : 'Yolcu listesi yüklenemedi.'));
-  }, [path]);
+      .catch(e => setListError(e instanceof ApiError ? t(e.message) : t('Yolcu listesi yüklenemedi.')));
+  }, [path, t]);
   useEffect(() => { load(); }, [load]);
 
   const body = (dryRun: boolean) => (file ? { contentBase64: file.base64, dryRun } : { text, dryRun });
@@ -44,22 +46,22 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
   const pick = async (f: File | undefined) => {
     setCheck(null);
     if (!f) { setFile(null); return; }
-    if (f.size > 1_000_000) { setError('Dosya en fazla 1 MB olabilir.'); return; }
+    if (f.size > 1_000_000) { setError(t('Dosya en fazla 1 MB olabilir.')); return; }
     setFile({ name: f.name, base64: bytesToBase64(new Uint8Array(await f.arrayBuffer())) });
   };
 
   const send = async (dryRun: boolean) => {
     if (busy) return;
-    if (!file && !text.trim()) { setError('Bir dosya seçin ya da satırları yapıştırın.'); return; }
+    if (!file && !text.trim()) { setError(t('Bir dosya seçin ya da satırları yapıştırın.')); return; }
     setBusy(true);
     setError(null);
     try {
       const r = (await api.post<PassengerCheck>(path, body(dryRun))).data;
       setCheck(r);
       if (r.saved) { setText(''); setFile(null); if (fileRef.current) fileRef.current.value = ''; load(); onSaved?.(); }
-      else if (r.fileErrors.length > 0 || r.rows.some(x => !x.ok)) setError('Listede hatalı satırlar var. Düzeltip yeniden yükleyin, hiçbir yolcu kaydedilmedi.');
+      else if (r.fileErrors.length > 0 || r.rows.some(x => !x.ok)) setError(t('Listede hatalı satırlar var. Düzeltip yeniden yükleyin, hiçbir yolcu kaydedilmedi.'));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Liste gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.');
+      setError(e instanceof ApiError ? t(e.message) : t('Liste gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.'));
     } finally {
       setBusy(false);
     }
@@ -67,13 +69,13 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
 
   const importTravellers = async () => {
     if (!importPath || busy) return;
-    if (!file && !text.trim()) { setError('Bir dosya seçin ya da satırları yapıştırın.'); return; }
+    if (!file && !text.trim()) { setError(t('Bir dosya seçin ya da satırları yapıştırın.')); return; }
     setBusy(true);
     setError(null);
     try {
       setImported((await api.post<TravellerImport>(importPath, body(false))).data);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Yolcularım güncellenemedi.');
+      setError(e instanceof ApiError ? t(e.message) : t('Yolcularım güncellenemedi.'));
     } finally {
       setBusy(false);
     }
@@ -89,7 +91,7 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Dosya indirilemedi.');
+      setError(e instanceof ApiError ? t(e.message) : t('Dosya indirilemedi.'));
     }
   };
 
@@ -97,15 +99,15 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
 
   return (
     <section className="space-y-3" aria-labelledby="passenger-list-title" data-testid="passenger-list">
-      <h3 id="passenger-list-title" className="text-base font-semibold text-on-surface">Yolcu listesi</h3>
-      <p className="text-sm text-on-surface-variant">{PASSENGER_LIST_NOTE}</p>
+      <h3 id="passenger-list-title" className="text-base font-semibold text-on-surface">{t('Yolcu listesi')}</h3>
+      <p className="text-sm text-on-surface-variant">{t(PASSENGER_LIST_NOTE)}</p>
       {listError && <p role="alert" className="text-sm text-error">{listError}</p>}
       {list && list.length > 0 && (
         <ol className="list-decimal space-y-1 rounded-xl bg-surface-container p-3 pl-8 text-sm text-on-surface" data-testid="passenger-rows">
-          {list.map(p => <li key={p.position}>{passengerLine(p)}</li>)}
+          {list.map(p => <li key={p.position}>{passengerLine(p, t)}</li>)}
         </ol>
       )}
-      {list && list.length === 0 && <p className="text-sm text-on-surface-variant">Henüz yolcu listesi yüklenmedi.</p>}
+      {list && list.length === 0 && <p className="text-sm text-on-surface-variant">{t('Henüz yolcu listesi yüklenmedi.')}</p>}
       <div className="flex flex-wrap gap-2">
         {templatePath && (
           <button type="button" onClick={() => void download(templatePath, 'yolcu-listesi-sablonu.csv')}
@@ -122,34 +124,34 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
       </div>
       {canUpload && (
         <form onSubmit={e => { e.preventDefault(); void send(false); }} className="space-y-2 rounded-xl border border-outline-variant/60 p-3">
-          <p className="text-xs text-on-surface-variant">{PASSENGER_COLUMNS_TEXT}</p>
+          <p className="text-xs text-on-surface-variant">{t(PASSENGER_COLUMNS_TEXT)}</p>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-on-surface-variant">CSV dosyası</span>
+            <span className="text-xs font-medium text-on-surface-variant">{t('CSV dosyası')}</span>
             <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,text/plain" onChange={e => void pick(e.target.files?.[0])}
               className="block min-h-11 w-full text-sm" data-testid="passenger-file" />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-on-surface-variant">ya da satırları yapıştırın (başlık satırıyla)</span>
+            <span className="text-xs font-medium text-on-surface-variant">{t('ya da satırları yapıştırın (başlık satırıyla)')}</span>
             <textarea value={text} onChange={e => { setText(e.target.value); setCheck(null); }} rows={5} disabled={!!file}
               className={`${inputClass} font-mono`} data-testid="passenger-text" spellCheck={false} />
           </label>
           {check && wrong.length > 0 && (
             <ul className="space-y-1 rounded-lg bg-error-container p-2 text-xs text-on-error-container" data-testid="passenger-row-errors">
-              {wrong.map(r => <li key={r.line}>{r.line}. satır: {r.errors.join(' ')}</li>)}
+              {wrong.map(r => <li key={r.line}>{t('{line}. satır: {errors}', { line: r.line, errors: r.errors.map(x => t(x)).join(' ') })}</li>)}
             </ul>
           )}
           {check && check.fileErrors.length > 0 && (
             <ul className="space-y-1 rounded-lg bg-error-container p-2 text-xs text-on-error-container">
-              {check.fileErrors.map(t => <li key={t}>{t}</li>)}
+              {check.fileErrors.map(x => <li key={x}>{t(x)}</li>)}
             </ul>
           )}
           {check && !check.saved && wrong.length === 0 && check.fileErrors.length === 0 && (
-            <p role="status" className="text-xs text-on-surface-variant">{check.count} yolcu kontrol edildi, hata yok. Kaydedebilirsiniz.</p>
+            <p role="status" className="text-xs text-on-surface-variant">{t('{count} yolcu kontrol edildi, hata yok. Kaydedebilirsiniz.', { count: check.count })}</p>
           )}
-          {check?.saved && <p role="status" className="text-xs text-on-surface-variant" data-testid="passenger-saved">{check.count} yolcu kaydedildi.</p>}
+          {check?.saved && <p role="status" className="text-xs text-on-surface-variant" data-testid="passenger-saved">{t('{count} yolcu kaydedildi.', { count: check.count })}</p>}
           {imported && (
             <p role="status" className="text-xs text-on-surface-variant">
-              Yolcularım: {imported.added} kişi eklendi{imported.duplicates ? `, ${imported.duplicates} kişi zaten kayıtlıydı` : ''}{imported.overLimit ? `, ${imported.overLimit} kişi 20 kişilik sınır nedeniyle eklenmedi` : ''}.
+              {t('Yolcularım: {count} kişi eklendi.', { count: imported.added })}{imported.duplicates ? ` ${t('{count} kişi zaten kayıtlıydı.', { count: imported.duplicates })}` : ''}{imported.overLimit ? ` ${t('{count} kişi 20 kişilik sınır nedeniyle eklenmedi.', { count: imported.overLimit })}` : ''}
             </p>
           )}
           <FormError message={error} attempt={attempt} className="text-xs text-error" />
@@ -160,7 +162,7 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
             </button>
             <button type="submit" disabled={busy} data-testid="passenger-save"
               className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary active:opacity-90 disabled:opacity-50">
-              {list && list.length > 0 ? 'Listeyi değiştir' : 'Listeyi kaydet'}
+              {list && list.length > 0 ? t('Listeyi değiştir') : t('Listeyi kaydet')}
             </button>
             {importPath && (
               <button type="button" disabled={busy} onClick={() => void importTravellers()}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/i18n-context';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -8,6 +9,7 @@ import { STATUS_LABEL, STATUS_TONE, formatDay, groupPaths, peopleText, type Grou
 
 /** DECISIONS-3112-CONTRACT 7.3: the customer's group requests, newest first. */
 export default function MyGroupRequestsPage() {
+  const { t } = useT();
   const [rows, setRows] = useState<GroupRequest[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -20,16 +22,16 @@ export default function MyGroupRequestsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-space-md">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight text-on-surface">Grup taleplerim</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-on-surface">{t('Grup taleplerim')}</h2>
         <Link href="/kurumsal" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary active:opacity-90">
           Yeni grup talebi
         </Link>
       </header>
-      {failed && <p role="alert" className="text-sm text-error">Talepler yüklenemedi. Sayfayı yenileyin.</p>}
-      {!failed && rows === null && <p role="status" className="text-sm text-on-surface-variant">Yükleniyor...</p>}
+      {failed && <p role="alert" className="text-sm text-error">{t('Talepler yüklenemedi. Sayfayı yenileyin.')}</p>}
+      {!failed && rows === null && <p role="status" className="text-sm text-on-surface-variant">{t('Yükleniyor...')}</p>}
       {rows && rows.length === 0 && (
         <p className="rounded-xl bg-surface-container p-4 text-sm text-on-surface-variant">
-          Henüz grup talebiniz yok. Kalabalık bir grupla seyahat ediyorsanız <Link href="/kurumsal" className="font-medium text-primary underline">teklif isteyin</Link>.
+          {t('Henüz grup talebiniz yok.')} <Link href="/kurumsal" className="font-medium text-primary underline">{t('Daha kalabalık mısınız? Grup teklifi isteyin.')}</Link>
         </p>
       )}
       {rows && rows.length > 0 && (
@@ -40,9 +42,9 @@ export default function MyGroupRequestsPage() {
                 className="flex min-h-11 flex-col gap-1 px-4 py-3 hover:bg-surface-container active:bg-surface-container-high">
                 <span className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-on-surface">{r.organizationName}, {r.destination}</span>
-                  <StatusChip tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</StatusChip>
+                  <StatusChip tone={STATUS_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</StatusChip>
                 </span>
-                <span className="text-sm text-on-surface-variant">{formatDay(r.startDate)} - {formatDay(r.endDate)}, {peopleText(r)}</span>
+                <span className="text-sm text-on-surface-variant">{formatDay(r.startDate)} - {formatDay(r.endDate)}, {peopleText(r, t)}</span>
               </Link>
             </li>
           ))}

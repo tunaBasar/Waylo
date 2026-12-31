@@ -1,3 +1,4 @@
+import { useT } from '@/i18n/LanguageContext';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
@@ -23,6 +24,7 @@ const TONE = { NEW: 'warning', IN_REVIEW: 'neutral', OFFERED: 'warning', ACCEPTE
 
 /** DECISIONS-3112-CONTRACT 7.2 app screen under Hesap: the group request form and the customer's requests. */
 export default function CorporateScreen() {
+  const { t } = useT();
   const { user } = useAuth();
   const router = useRouter();
   const s = useStyles(makeStyles);
@@ -39,7 +41,7 @@ export default function CorporateScreen() {
   async function submit() {
     const { body, errors: errs } = validateGroupForm(form, today);
     setErrors(errs);
-    if (!body) { setMsg('Formdaki işaretli alanları düzeltin.'); return; }
+    if (!body) { setMsg(t('Formdaki işaretli alanları düzeltin.')); return; }
     setBusy(true); setMsg(null);
     try {
       const created = await api.post<GroupRequest>(groupPaths.mine, body);
@@ -47,7 +49,7 @@ export default function CorporateScreen() {
     } catch (e) {
       const field = e instanceof ApiError ? (e.details?.field as GroupField | undefined) : undefined;
       if (field && e instanceof ApiError) setErrors({ [field]: e.message });
-      setMsg(e instanceof ApiError ? e.message : 'Talep gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.');
+      setMsg(e instanceof ApiError ? t(e.message) : t('Talep gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.'));
     } finally { setBusy(false); }
   }
 
@@ -59,88 +61,88 @@ export default function CorporateScreen() {
   );
 
   return (
-    <StackScreen title="Kurumsal ve grup" subtitle={GROUP_PAGE_INTRO}>
-      <Muted>{GROUP_PAYMENT_NOTE}</Muted>
+    <StackScreen title={t('Kurumsal ve grup')} subtitle={t(GROUP_PAGE_INTRO)}>
+      <Muted>{t(GROUP_PAYMENT_NOTE)}</Muted>
       {!user ? (
         <Section>
-          <Muted>{GROUP_SIGN_IN_TEXT}</Muted>
-          <Button title="Giriş yapın" onPress={() => router.push('/login' as Href)} />
+          <Muted>{t(GROUP_SIGN_IN_TEXT)}</Muted>
+          <Button title={t('Giriş yapın')} onPress={() => router.push('/login' as Href)} />
         </Section>
       ) : (
         <>
-          <AsyncView state={mine} emptyText="Henüz grup talebiniz yok.">
+          <AsyncView state={mine} emptyText={t('Henüz grup talebiniz yok.')}>
             {(rows) => rows.length > 0 ? (
-              <Section title="Grup taleplerim">
+              <Section title={t('Grup taleplerim')}>
                 {rows.map((r, i) => (
                   <View key={r.id} style={s.rowWrap}>
                     <NavRow icon="domain" label={`${r.organizationName}, ${r.destination}, ${formatDay(r.startDate)}`}
                       onPress={() => router.push(`/kurumsal/${r.id}` as Href)} last={i === rows.length - 1} />
-                    <StatusPill tone={TONE[r.status]} text={STATUS_LABEL[r.status]} />
+                    <StatusPill tone={TONE[r.status]} text={t(STATUS_LABEL[r.status])} />
                   </View>
                 ))}
               </Section>
             ) : null}
           </AsyncView>
 
-          <Section title="Kurum">
+          <Section title={t('Kurum')}>
             <View style={s.wrap} accessibilityRole="radiogroup">
-              {ORG_KINDS.map((k) => choice(form.organizationKind === k, ORG_KIND_LABEL[k], () => set('organizationKind', k), 'radio', k))}
+              {ORG_KINDS.map((k) => choice(form.organizationKind === k, t(ORG_KIND_LABEL[k]), () => set('organizationKind', k), 'radio', k))}
             </View>
-            <FieldError message={errors.organizationKind} />
-            <Field label="Kurum adı" value={form.organizationName} onChangeText={(v) => set('organizationName', v)} autoCapitalize="words" maxLength={150} />
-            <FieldError message={errors.organizationName} />
+            <FieldError message={errors.organizationKind ? t(errors.organizationKind) : null} />
+            <Field label={t('Kurum adı')} value={form.organizationName} onChangeText={(v) => set('organizationName', v)} autoCapitalize="words" maxLength={150} />
+            <FieldError message={errors.organizationName ? t(errors.organizationName) : null} />
           </Section>
 
-          <Section title="Ne gerekiyor?">
+          <Section title={t('Ne gerekiyor?')}>
             <View style={s.wrap}>
-              {NEEDS.map((n) => choice(form.needs.includes(n), NEED_LABEL[n],
+              {NEEDS.map((n) => choice(form.needs.includes(n), t(NEED_LABEL[n]),
                 () => set('needs', form.needs.includes(n) ? form.needs.filter((x) => x !== n) : [...form.needs, n]), 'checkbox', n))}
             </View>
-            <FieldError message={errors.needs} />
-            <Field label="Nereden (isteğe bağlı)" value={form.origin} onChangeText={(v) => set('origin', v)} autoCapitalize="words" maxLength={100} />
-            <FieldError message={errors.origin} />
-            <Field label="Nereye" value={form.destination} onChangeText={(v) => set('destination', v)} autoCapitalize="words" maxLength={100} />
-            <FieldError message={errors.destination} />
-            <DateField label="Gidiş" value={dateOf(form.startDate)} minimumDate={dateOf(today)} onChange={(d) => set('startDate', isoOf(d))} />
-            <FieldError message={errors.startDate} />
-            <DateField label="Dönüş" value={dateOf(form.endDate)} minimumDate={dateOf(form.startDate)} onChange={(d) => set('endDate', isoOf(d))} />
-            <FieldError message={errors.endDate} />
+            <FieldError message={errors.needs ? t(errors.needs) : null} />
+            <Field label={t('Nereden (isteğe bağlı)')} value={form.origin} onChangeText={(v) => set('origin', v)} autoCapitalize="words" maxLength={100} />
+            <FieldError message={errors.origin ? t(errors.origin) : null} />
+            <Field label={t('Nereye')} value={form.destination} onChangeText={(v) => set('destination', v)} autoCapitalize="words" maxLength={100} />
+            <FieldError message={errors.destination ? t(errors.destination) : null} />
+            <DateField label={t('Gidiş')} value={dateOf(form.startDate)} minimumDate={dateOf(today)} onChange={(d) => set('startDate', isoOf(d))} />
+            <FieldError message={errors.startDate ? t(errors.startDate) : null} />
+            <DateField label={t('Dönüş')} value={dateOf(form.endDate)} minimumDate={dateOf(form.startDate)} onChange={(d) => set('endDate', isoOf(d))} />
+            <FieldError message={errors.endDate ? t(errors.endDate) : null} />
             <View style={s.wrap} accessibilityRole="radiogroup">
-              {FLEXIBILITIES.map((f) => choice(form.flexibility === f, FLEX_LABEL[f], () => set('flexibility', f), 'radio', f))}
+              {FLEXIBILITIES.map((f) => choice(form.flexibility === f, t(FLEX_LABEL[f]), () => set('flexibility', f), 'radio', f))}
             </View>
           </Section>
 
-          <Section title="Kişiler">
-            <Field label="Yetişkin" value={form.adults} onChangeText={(v) => set('adults', v)} keyboardType="number-pad" />
-            <FieldError message={errors.adults} />
-            <Field label="Çocukların yaşları (ör. 8, 12)" value={form.childrenAges} onChangeText={(v) => set('childrenAges', v)} keyboardType="numbers-and-punctuation" />
-            <FieldError message={errors.childrenAges} />
-            <Field label="Tekerlekli sandalye kullanan kişi" value={form.wheelchairUsers} onChangeText={(v) => set('wheelchairUsers', v)} keyboardType="number-pad" />
-            <FieldError message={errors.wheelchairUsers} />
-            <Field label="Oda sayısı (isteğe bağlı)" value={form.rooms} onChangeText={(v) => set('rooms', v)} keyboardType="number-pad" />
-            <FieldError message={errors.rooms} />
-            <Field label="Diğer ihtiyaçlar" value={form.specialNeeds} onChangeText={(v) => set('specialNeeds', v)} multiline autoCapitalize="sentences" maxLength={1000} />
-            <FieldError message={errors.specialNeeds} />
+          <Section title={t('Kişiler')}>
+            <Field label={t('Yetişkin')} value={form.adults} onChangeText={(v) => set('adults', v)} keyboardType="number-pad" />
+            <FieldError message={errors.adults ? t(errors.adults) : null} />
+            <Field label={t('Çocukların yaşları (ör. 8, 12)')} value={form.childrenAges} onChangeText={(v) => set('childrenAges', v)} keyboardType="numbers-and-punctuation" />
+            <FieldError message={errors.childrenAges ? t(errors.childrenAges) : null} />
+            <Field label={t('Tekerlekli sandalye kullanan kişi')} value={form.wheelchairUsers} onChangeText={(v) => set('wheelchairUsers', v)} keyboardType="number-pad" />
+            <FieldError message={errors.wheelchairUsers ? t(errors.wheelchairUsers) : null} />
+            <Field label={t('Oda sayısı (isteğe bağlı)')} value={form.rooms} onChangeText={(v) => set('rooms', v)} keyboardType="number-pad" />
+            <FieldError message={errors.rooms ? t(errors.rooms) : null} />
+            <Field label={t('Diğer ihtiyaçlar')} value={form.specialNeeds} onChangeText={(v) => set('specialNeeds', v)} multiline autoCapitalize="sentences" maxLength={1000} />
+            <FieldError message={errors.specialNeeds ? t(errors.specialNeeds) : null} />
           </Section>
 
-          <Section title="Bütçe ve not">
-            <Field label="Bütçe (isteğe bağlı)" value={form.budget} onChangeText={(v) => set('budget', v)} maxLength={100} />
-            <Field label="Not (isteğe bağlı)" value={form.note} onChangeText={(v) => set('note', v)} multiline autoCapitalize="sentences" maxLength={2000} />
-            <FieldError message={errors.note} />
+          <Section title={t('Bütçe ve not')}>
+            <Field label={t('Bütçe (isteğe bağlı)')} value={form.budget} onChangeText={(v) => set('budget', v)} maxLength={100} />
+            <Field label={t('Not (isteğe bağlı)')} value={form.note} onChangeText={(v) => set('note', v)} multiline autoCapitalize="sentences" maxLength={2000} />
+            <FieldError message={errors.note ? t(errors.note) : null} />
           </Section>
 
-          <Section title="İletişim">
-            <Field label="Ad soyad" value={form.contactName} onChangeText={(v) => set('contactName', v)} autoCapitalize="words" autoComplete="name" />
-            <FieldError message={errors.contactName} />
-            <Field label="Telefon" value={form.contactPhone} onChangeText={(v) => set('contactPhone', v)} keyboardType="phone-pad" autoComplete="tel" />
-            <FieldError message={errors.contactPhone} />
-            <Field label="E-posta" value={form.contactEmail} onChangeText={(v) => set('contactEmail', v)} keyboardType="email-address" autoComplete="email" />
-            <FieldError message={errors.contactEmail} />
+          <Section title={t('İletişim')}>
+            <Field label={t('Ad soyad')} value={form.contactName} onChangeText={(v) => set('contactName', v)} autoCapitalize="words" autoComplete="name" />
+            <FieldError message={errors.contactName ? t(errors.contactName) : null} />
+            <Field label={t('Telefon')} value={form.contactPhone} onChangeText={(v) => set('contactPhone', v)} keyboardType="phone-pad" autoComplete="tel" />
+            <FieldError message={errors.contactPhone ? t(errors.contactPhone) : null} />
+            <Field label={t('E-posta')} value={form.contactEmail} onChangeText={(v) => set('contactEmail', v)} keyboardType="email-address" autoComplete="email" />
+            <FieldError message={errors.contactEmail ? t(errors.contactEmail) : null} />
           </Section>
 
           <ErrorBanner message={msg} />
-          <Button title={busy ? 'Gönderiliyor...' : 'Teklif iste'} disabled={busy} onPress={submit} />
-          <View style={s.hint}><Icon name="information-outline" /><Muted>Teklifiniz hazır olduğunda e-posta ile haber veririz.</Muted></View>
+          <Button title={busy ? t('Gönderiliyor...') : t('Teklif iste')} disabled={busy} onPress={submit} />
+          <View style={s.hint}><Icon name="information-outline" /><Muted>{t('Teklifiniz hazır olduğunda e-posta ile haber veririz.')}</Muted></View>
         </>
       )}
     </StackScreen>
