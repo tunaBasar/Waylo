@@ -146,7 +146,7 @@ export function AccountMenu({ hasMembership }: { hasMembership: boolean }) {
           {`${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`}
         </span>
         <span aria-hidden="true" className="hidden min-[1440px]:inline">{t('Hesap')}</span>
-        <span aria-hidden="true" className="hidden min-[1440px]:inline-flex"><span aria-hidden="true" className="material-symbols-outlined text-[20px]">{open ? 'expand_less' : 'expand_more'}</span></span>
+        <span aria-hidden="true" className="hidden min-[1600px]:inline-flex"><span aria-hidden="true" className="material-symbols-outlined text-[20px]">{open ? 'expand_less' : 'expand_more'}</span></span>
       </button>
       {open && (
         <div ref={menu} id="account-menu" role="menu" aria-label={t('Hesap')} onKeyDown={onMenuKey}
@@ -190,8 +190,7 @@ export function CustomerHeader({ hasMembership }: { hasMembership: boolean }) {
             const active = isActivePath(pathname, l.href);
             return (
               <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined} className={topLink(active)} data-header-entry>
-                {/* 1024-1279 px: words only, so seven entries (with Tur) and the account fit on one line */}
-                <span aria-hidden="true" className="hidden xl:inline-flex"><span aria-hidden="true" className="material-symbols-outlined text-[20px]">{l.icon}</span></span>
+                {/* words only: with Tur seven entries plus the signed-in account no longer fit with icons, not even at 1920 (e2e 26) */}
                 {t(l.label)}
               </Link>
             );

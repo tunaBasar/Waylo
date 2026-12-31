@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, createTrackedUser, expectNoRawIcons, friendDisplayName, loadState, login, patchState, psql, signIn } from './helpers';
+import { api, createTrackedUser, expectNoRawIcons, friendDisplayName, loadState, login, patchState, psql, signIn, payOwnShare } from './helpers';
 
 // Sources: frontend/src/app/(customer)/friends/page.tsx (testids friend-email, friend-add, friend-incoming, friend-list),
 // frontend/src/app/(customer)/orders/SplitPanel.tsx (split-open, split-create, split-confirm, split-panel, split-share,
@@ -83,13 +83,13 @@ test('split bill: friends -> owner splits a hotel order -> friend accepts and pa
     const friendCard = fp.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
     await expect(friendCard).toBeVisible();
     await expect(friendCard.getByTestId('shared-badge')).toBeVisible();
-    await friendCard.getByTestId('split-pay-mine').click();
+    await payOwnShare(friendCard);
     await expect(friendCard.getByTestId('split-share').filter({ hasText: 'Siz' })).toContainText('Ödendi');
 
     // owner pays the own share, order becomes confirmed (payment events can take a moment: reload until it shows)
     await op.reload();
     const ownerCard2 = op.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
-    await ownerCard2.getByTestId('split-pay-mine').click();
+    await payOwnShare(ownerCard2);
     await expect(ownerCard2.getByTestId('split-share').filter({ hasText: 'Siz' })).toContainText('Ödendi');
     await expect(async () => {
       await op.reload();

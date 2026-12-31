@@ -79,7 +79,7 @@ export default function CorporatePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-space-md">
       <header className="space-y-2">
-        <h2 className="text-2xl font-semibold tracking-tight text-on-surface">{t(GROUP_PAGE_TITLE)}</h2>
+        <h1 className="text-2xl font-semibold tracking-tight text-on-surface">{t(GROUP_PAGE_TITLE)}</h1>
         <p className="max-w-[65ch] text-sm leading-relaxed text-on-surface-variant">{t(GROUP_PAGE_INTRO)}</p>
         <ul className="max-w-[65ch] list-disc space-y-1 pl-5 text-sm text-on-surface-variant">
           <li>{t('Kurumsal fatura: sepette ya da satın alırken Fatura bölümünden Kurumsal seçin.')}</li>

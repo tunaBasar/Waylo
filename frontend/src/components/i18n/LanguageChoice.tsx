@@ -39,10 +39,10 @@ export function LanguageToggle({ className }: { className?: string }) {
     <>
     {live}
     <button ref={ref} type="button" onClick={() => chooseLang(other, 'header')} lang={other}
-      aria-label={other === 'en' ? 'English' : 'Türkçe'}
       className={cn('flex h-11 min-w-11 items-center justify-center gap-1 rounded-full px-2 text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface active:bg-surface-container', FOCUS, className)}>
       <span aria-hidden="true" className="material-symbols-outlined text-[22px]">language</span>
-      <span aria-hidden="true">{other.toUpperCase()}</span>
+      {/* WCAG 2.5.3: the spoken name starts with the visible "EN" (axe label-content-name-mismatch) */}
+      <span>{other.toUpperCase()}</span><span className="sr-only"> {other === 'en' ? 'English' : 'Türkçe'}</span>
     </button>
     </>
   );

@@ -301,3 +301,14 @@ export async function payTestOrder(card: Locator): Promise<void> {
   await expect(pay).toBeEnabled();
   await pay.click();
 }
+
+/** A split share: like payTestOrder, the own share's acceptance box (only for that share) comes before "Payımı öde". */
+export async function payOwnShare(card: Locator): Promise<void> {
+  const pay = card.getByTestId('split-pay-mine');
+  await expect(pay).toBeDisabled();
+  const box = card.getByTestId('legal-accept-box');
+  await box.click();
+  await expect(box).toBeChecked();
+  await expect(pay).toBeEnabled();
+  await pay.click();
+}

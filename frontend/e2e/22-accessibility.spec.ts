@@ -77,3 +77,40 @@ test('login: a failed submit is announced as an alert and the focus moves to the
   await page.getByRole('button', { name: /^Giriş/ }).first().click();
   await expect(page.locator('input[type="email"]')).toBeFocused();
 });
+
+// Known and reported (cricket to fish/hog 31.12): the calendar field buttons speak "Gidiş: 5 Ocak 2027" while they
+// show "05.01.2027" (axe label-content-name-mismatch); they are left out here until the DateField name is reworked.
+// New pages of 31.12 (tours, group requests, business landing, legal texts): axe-core (WCAG 2.1 A/AA rules) finds no
+// serious or critical violation, there is one h1 and the skip link leads to main. axe-core comes with the dev tooling.
+const AXE = require.resolve('axe-core/axe.min.js');
+for (const path of ['/turlar', '/kurumsal', '/isletme', '/yasal/gizlilik', '/yasal/paket-tur']) {
+  test(`axe: ${path} has no serious or critical violations`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('main').first()).toBeVisible();
+    await expect(page.locator('h1')).toHaveCount(1);
+    await page.addScriptTag({ path: AXE });
+    const found = await page.evaluate(async () => {
+      const r = await (window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<{ violations: { id: string; impact: string; nodes: { target: string[] }[] }[] }> } })
+        .axe.run({ exclude: [['button[aria-haspopup="dialog"][aria-expanded]']] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+      return r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
+        .map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+    });
+    expect(found, found.join('\n')).toEqual([]);
+  });
+}
+
+test('axe: a tour detail page has no serious or critical violations', async ({ page }) => {
+  const res = await fetch(`${process.env.E2E_API_URL || 'http://localhost:8080'}/api/tours?page=0`);
+  const id = ((await res.json()).data?.items ?? [])[0]?.id as string | undefined;
+  test.skip(!id, 'no published tour');
+  await page.goto(`/turlar/${id}`);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await page.addScriptTag({ path: AXE });
+  const found = await page.evaluate(async () => {
+    const r = await (window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<{ violations: { id: string; impact: string; nodes: { target: string[] }[] }[] }> } })
+      .axe.run({ exclude: [['button[aria-haspopup="dialog"][aria-expanded]']] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+    return r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
+      .map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+  });
+  expect(found, found.join('\n')).toEqual([]);
+});

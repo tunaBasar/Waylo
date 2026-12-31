@@ -28,7 +28,7 @@ test('licence: customer uploads on the profile, admin approves in the UI, custom
 
   await expect(section.getByText('Ehliyetiniz yüklendi ve incelemeye alındı.')).toBeVisible();
   await expect(section.getByText('Onay bekliyor', { exact: true })).toBeVisible();
-  await expect(section.getByText('Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.')).toBeVisible();
+  await expect(section.getByText('Ehliyetiniz inceleniyor. Alışına 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.')).toBeVisible();
   await expectNoRawIcons(page);
 
   // admin approves in a separate browser context

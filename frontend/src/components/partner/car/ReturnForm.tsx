@@ -95,7 +95,16 @@ export function ReturnForm({ detail, upload, submit, withReason, onSaved }: {
 
   const onSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    if (!validate()) { setError('Lütfen işaretli alanları düzeltin.'); return; }
+    if (!validate()) {
+      setError('Lütfen işaretli alanları düzeltin.');
+      // the first marked field may be far above the button: move the focus there (a radio group gets its first radio)
+      requestAnimationFrame(() => {
+        const bad = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        const target = bad && bad.matches('input, select, textarea, button') ? bad : bad?.querySelector<HTMLElement>('input, select, textarea, button');
+        target?.focus();
+      });
+      return;
+    }
     if (!summary) { setSummary(true); setError(null); return; }
     setBusy(true);
     setError(null);
