@@ -25,7 +25,7 @@ import type { BusRecent } from '@/lib/recent-searches';
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart } from '@/lib/flight-fares';
 import type { FareDay } from '@/lib/flight-fares';
-import { AddToCartButton, OUTLINE_BUTTON } from '@/components/AddToCartButton';
+import { AddToCartButton, OUTLINE_BUTTON, PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { nextAfterAdd } from '@/lib/cart-add';
 import { PriceAlertButton } from '@/components/PriceAlertButton';
 import { alertRequestFromBusSearch } from '@/lib/price-alerts';
@@ -440,13 +440,13 @@ function BusContent() {
               <p className="text-xs text-on-surface-variant">{o.busBrand} {o.busModel}, {LAYOUT_LABEL[o.layout]}</p>
             </div>
             <div>
-              <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title={t('ertesi gün')} aria-label={t('ertesi gün')} className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt), t)}</p>
+              <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title={t('ertesi gün')} aria-label={t('ertesi gün')} className="ml-0.5 text-xs font-semibold text-on-surface-variant">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt), t)}</p>
               {terminalsLine(o) && <p className="text-xs text-on-surface-variant" data-testid="bus-terminals">{terminalsLine(o)}</p>}
             </div>
             <p className="text-xs text-on-surface-variant">{t('{count} boş koltuk', { count: o.availableSeats })}</p>
             {fromPlanner && arrivesAfterCheckIn(plan?.checkIn, o.departureAt, o.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="bus-next-day-night">{BUS_NEXT_DAY_TEXT}</p>}
             <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency, lang)} <ApproxForeign amount={o.currency === 'TRY' ? o.price : null} /></p>
-            <button onClick={() => choose(o)} className="min-h-11 rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-on-secondary">{t('Koltuk seç')}</button>
+            <button onClick={() => choose(o)} className={PRIMARY_BUTTON}>{t('Koltuk seç')}</button>
             <BusRoute stops={o.stops} fromSeq={o.fromSeq} toSeq={o.toSeq} />
           </div>
         ))}

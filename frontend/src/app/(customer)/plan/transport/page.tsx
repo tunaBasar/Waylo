@@ -177,7 +177,7 @@ function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlight
       {cur?.trips.map(t => (
         <div key={`${t.tripId}-${t.fromSeq}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
           <div>
-            <p className="num text-sm text-on-surface">{formatClock(t.departureAt)} - {formatClock(t.arrivalAt)}{arrivalDayOffset(t.departureAt, t.arrivalAt) > 0 && <sup title={tx('ertesi gün')} aria-label={tx('ertesi gün')} className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(t.departureAt, t.arrivalAt)}</sup>} · {durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)} · {t.companyName ?? t.code}</p>
+            <p className="num text-sm text-on-surface">{formatClock(t.departureAt)} - {formatClock(t.arrivalAt)}{arrivalDayOffset(t.departureAt, t.arrivalAt) > 0 && <sup title={tx('ertesi gün')} aria-label={tx('ertesi gün')} className="ml-0.5 text-xs font-semibold text-on-surface-variant">+{arrivalDayOffset(t.departureAt, t.arrivalAt)}</sup>} · {durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)} · {t.companyName ?? t.code}</p>
             <p className="text-xs text-on-surface-variant">{tx('{count} boş koltuk', { count: t.availableSeats })}</p>
             {!ret && arrivesAfterCheckIn(plan.checkIn, t.departureAt, t.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="plan-bus-next-day">{tx(BUS_NEXT_DAY_TEXT)}</p>}
           </div>
