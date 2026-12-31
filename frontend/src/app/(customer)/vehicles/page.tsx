@@ -250,11 +250,12 @@ function VehiclesContent() {
     setMessage('');
     const tripCity = q_city || branches.find(b => b.id === q_pickupBranchId)?.city;
     saveTrip({ ...(tripCity ? { city: tripCity } : {}), start: q_pickupDate, end: q_returnDate }, 'CAR');
-    // A new search starts with the default sort and filters.
-    router.replace(searchAddress({
+    // A new search starts with the default sort and filters; the search a shared or reloaded address starts keeps its filters.
+    const address = searchAddress({
       city: q_city, pickupBranchId: q_city ? '' : q_pickupBranchId, returnBranchId: q_city ? '' : q_returnBranchId,
       pickupDate: q_pickupDate, pickupTime: q_pickupTime, returnDate: q_returnDate, returnTime: q_returnTime, driverAge,
-    }), { scroll: false });
+    });
+    router.replace(!event && !fromRecent ? `/vehicles?${encodeCarFilters(new URLSearchParams(address.split('?')[1] ?? ''), filters)}` : address, { scroll: false });
     if (q_city) {
       try {
         const res = await getCityCarOffers({ city: q_city, pickupAt, returnAt, driverAge: age });
