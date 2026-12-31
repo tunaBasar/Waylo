@@ -56,6 +56,9 @@ public class HotelSearchService {
                 || ages.stream().anyMatch(age -> age < 0 || age > 17)) {
             throw new IllegalArgumentException("Invalid room count, adults or children ages");
         }
+        if (rooms > adults) {
+            throw new com.waylo.hotelservice.exception.RoomsExceedAdultsException();
+        }
         List<Hit> hits = new ArrayList<>();
         for (HotelResponse hotel : hotels.search(city, country, minStars)) {
             List<AvailableOfferResponse> offers = availability

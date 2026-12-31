@@ -32,6 +32,7 @@ public record QuoteResponse(
         int adults,
         List<Integer> childrenAges,
         int occupancy,
+        List<RoomGuestsResponse> roomGuests,
         String currency,
         BigDecimal totalAmount,
         List<NightlyRateResponse> nightly,

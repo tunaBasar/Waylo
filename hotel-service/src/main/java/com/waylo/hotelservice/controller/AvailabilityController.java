@@ -38,11 +38,11 @@ public class AvailabilityController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
             @RequestParam(defaultValue = "1") int rooms,
-            @RequestParam(defaultValue = "1") int adults,
+            @RequestParam(required = false) Integer adults,
             @RequestParam(required = false) List<Integer> childrenAges) {
 
         AvailabilityResponse response = availabilityService.getAvailability(
-                hotelId, checkIn, checkOut, rooms, adults, childrenAges);
+                hotelId, checkIn, checkOut, rooms, adults == null ? rooms : adults, childrenAges);
         return ResponseEntity.ok(ApiResponse.of(response));
     }
 }

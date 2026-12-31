@@ -14,6 +14,8 @@ import com.waylo.hotelservice.domain.RatePlan;
 import com.waylo.hotelservice.dto.NightlyRateResponse;
 import com.waylo.hotelservice.dto.QuoteCreateRequest;
 import com.waylo.hotelservice.dto.QuoteResponse;
+import com.waylo.hotelservice.dto.RoomGuestsResponse;
+import com.waylo.hotelservice.exception.RoomsExceedAdultsException;
 import com.waylo.hotelservice.exception.BusinessRuleException;
 import com.waylo.hotelservice.exception.ResourceNotFoundException;
 import com.waylo.hotelservice.repository.DailyInventoryRepository;
@@ -83,7 +85,7 @@ public class QuoteServiceImpl implements QuoteService {
         validateStayRange(request.checkIn(), request.checkOut());
 
         int rooms = request.rooms();
-        int adults = request.adults();
+        int adults = request.adults() == null ? rooms : request.adults();
         List<Integer> childrenAges = request.childrenAges() != null ? request.childrenAges() : List.of();
 
         // 1a. Validate rooms and adults ranges
@@ -92,6 +94,9 @@ public class QuoteServiceImpl implements QuoteService {
         }
         if (adults < 1 || adults > 20) {
             throw new IllegalArgumentException("adults must be between 1 and 20");
+        }
+        if (rooms > adults) {
+            throw new RoomsExceedAdultsException();
         }
 
         // 1b. Validate children ages
@@ -134,20 +139,27 @@ public class QuoteServiceImpl implements QuoteService {
             throw new BusinessRuleException("ROOM_TYPE_MISMATCH", "Room type does not belong to the hotel");
         }
 
-        // Validate room type capacity
-        if (adults > roomType.getMaxAdults()) {
+        // Validate room type capacity: the whole group is spread over the rooms (13.1), one room = old check
+        List<RoomGuestsResponse> roomGuests = RoomGroupSplit.split(rooms, adults, childrenAges.size(),
+                roomType.getMaxAdults(), roomType.getMaxChildren(), roomType.getMaxOccupancy());
+        if (roomGuests == null) {
+            int adultsPerRoom = (adults + rooms - 1) / rooms;
+            if (adultsPerRoom > roomType.getMaxAdults()) {
+                throw new BusinessRuleException("ROOM_CAPACITY_EXCEEDED",
+                        "Adults (" + adultsPerRoom + (rooms > 1 ? " per room" : "")
+                                + ") exceeds room max (" + roomType.getMaxAdults() + ")");
+            }
+            if ((long) occupancy > (long) rooms * roomType.getMaxOccupancy()) {
+                throw new BusinessRuleException("ROOM_CAPACITY_EXCEEDED",
+                        "Occupancy (" + occupancy + ") exceeds room max (" + rooms * roomType.getMaxOccupancy() + ")");
+            }
+            if (childrenAges.size() > (long) rooms * roomType.getMaxChildren()) {
+                throw new BusinessRuleException("OCCUPANCY_EXCEEDED",
+                        "Children count (" + childrenAges.size() + ") exceeds room max ("
+                                + rooms * roomType.getMaxChildren() + ")");
+            }
             throw new BusinessRuleException("ROOM_CAPACITY_EXCEEDED",
-                    "Adults (" + adults + ") exceeds room max (" + roomType.getMaxAdults() + ")");
-        }
-        if (occupancy > roomType.getMaxOccupancy()) {
-            throw new BusinessRuleException("ROOM_CAPACITY_EXCEEDED",
-                    "Occupancy (" + occupancy + ") exceeds room max (" + roomType.getMaxOccupancy() + ")");
-        }
-
-        // Validate max children
-        if (childrenAges.size() > roomType.getMaxChildren()) {
-            throw new BusinessRuleException("OCCUPANCY_EXCEEDED",
-                    "Children count (" + childrenAges.size() + ") exceeds room max (" + roomType.getMaxChildren() + ")");
+                    "The group does not fit " + rooms + " rooms of this room type");
         }
 
         // 5. Fetch rate plan
@@ -211,8 +223,10 @@ public class QuoteServiceImpl implements QuoteService {
         String currency = null;
 
         for (LocalDate date = request.checkIn(); !date.isAfter(lastNight); date = date.plusDays(1)) {
-            DailyRate dr = rateResolver.resolve(rateByDate.get(date), occupancy, roomType.getMaxOccupancy());
-            if (dr == null) {
+            // 13.2: the night is the sum over the rooms of the rate for the people in each room
+            RoomGroupSplit.NightPrice night = RoomGroupSplit.priceNight(roomGuests, roomType.getMaxOccupancy(),
+                    rateByDate.get(date), rateResolver);
+            if (night == null) {
                 throw new BusinessRuleException("RATE_NOT_FOUND",
                         "No rate found for room " + request.roomTypeId()
                                 + ", rate plan " + request.ratePlanId()
@@ -220,19 +234,18 @@ public class QuoteServiceImpl implements QuoteService {
                                 + ", occupancy " + occupancy);
             }
 
-            if (currency == null) {
-                currency = dr.getCurrency();
-            } else if (!currency.equals(dr.getCurrency())) {
+            if (night.mixedCurrency()
+                    || (currency != null && !currency.equals(night.currency()))) {
                 throw new BusinessRuleException("CURRENCY_MISMATCH",
                         "Nights of quote have different currencies");
             }
 
-            nightlyRates.add(new NightlyRateResponse(date, dr.getAmount(), dr.getCurrency()));
-            totalAmount = totalAmount.add(dr.getAmount());
+            currency = night.currency();
+            nightlyRates.add(new NightlyRateResponse(date, night.amount(), night.currency()));
+            totalAmount = totalAmount.add(night.amount());
         }
 
-        // 9. Multiply total by number of rooms (server computed, never trust client)
-        totalAmount = totalAmount.multiply(BigDecimal.valueOf(request.rooms()));
+        // 9. Nightly amounts are already for ALL rooms: the total is their sum (server computed, never trust client)
 
         int nights = (int) ChronoUnit.DAYS.between(request.checkIn(), request.checkOut());
 
@@ -243,8 +256,8 @@ public class QuoteServiceImpl implements QuoteService {
         quote.setRatePlanId(request.ratePlanId());
         quote.setCheckIn(request.checkIn());
         quote.setCheckOut(request.checkOut());
-        quote.setRooms(request.rooms());
-        quote.setAdults(request.adults());
+        quote.setRooms(rooms);
+        quote.setAdults(adults);
         quote.setChildrenAges(HotelQuote.encodeChildrenAges(request.childrenAges()));
         quote.setOccupancy(occupancy);
         quote.setCurrency(currency);
@@ -303,6 +316,8 @@ public class QuoteServiceImpl implements QuoteService {
         }
 
         List<Integer> childrenAges = HotelQuote.decodeChildrenAges(quote.getChildrenAges());
+        // 13.2: not stored, recomputed from the stored numbers with the same class
+        List<RoomGuestsResponse> roomGuests = roomGuestsOf(quote, childrenAges.size());
 
         return new QuoteResponse(
                 quote.getId(),
@@ -323,12 +338,26 @@ public class QuoteServiceImpl implements QuoteService {
                 quote.getAdults(),
                 childrenAges,
                 quote.getOccupancy(),
+                roomGuests,
                 quote.getCurrency(),
                 quote.getTotalAmount(),
                 nightly,
                 quote.getCreatedAt(),
                 quote.getExpiresAt(),
                 expired);
+    }
+
+    private List<RoomGuestsResponse> roomGuestsOf(HotelQuote quote, int children) {
+        int rooms = Math.max(1, quote.getRooms());
+        int adults = Math.max(rooms, quote.getAdults());
+        List<RoomGuestsResponse> split = null;
+        HotelRoomType roomType = quote.getRoomTypeId() == null ? null
+                : roomTypeRepository.findById(quote.getRoomTypeId()).orElse(null);
+        if (roomType != null) {
+            split = RoomGroupSplit.split(rooms, adults, children,
+                    roomType.getMaxAdults(), roomType.getMaxChildren(), roomType.getMaxOccupancy());
+        }
+        return split != null ? split : RoomGroupSplit.splitUnbounded(rooms, adults, children);
     }
 
     private void validateStayRange(LocalDate checkIn, LocalDate checkOut) {

@@ -27,6 +27,7 @@ public record AvailableOfferResponse(
         int nights,
         int rooms,
         int occupancy,
+        List<RoomGuestsResponse> roomGuests,
         String currency,
         BigDecimal totalAmount,
         List<NightlyRateResponse> nightly

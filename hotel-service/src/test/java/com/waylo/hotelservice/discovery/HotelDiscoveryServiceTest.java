@@ -488,9 +488,9 @@ class HotelDiscoveryServiceTest {
         when(hotelService.getById(h.id())).thenReturn(h);
         when(hotelService.search("istanbul", null, null)).thenReturn(List.of(h));
 
-        for (int adults = 1; adults <= 3; adults++) {
-            for (List<Integer> ages : List.of(List.<Integer>of(), List.of(4))) {
-                for (int rooms = 1; rooms <= 2; rooms++) {
+        for (int adults = 1; adults <= 6; adults++) {
+            for (List<Integer> ages : List.of(List.<Integer>of(), List.of(4), List.of(4, 9))) {
+                for (int rooms = 1; rooms <= Math.min(3, adults); rooms++) {
                     List<CalendarDay> calendar = service.calendar(h.id(), TODAY, days, adults, rooms, ages);
                     for (CalendarDay day : calendar) {
                         AvailabilityResponse r = availability.getAvailability(
@@ -502,23 +502,169 @@ class HotelDiscoveryServiceTest {
                         cheapest.ifPresent(o -> {
                             assertThat(day.price().amount()).as(ctx).isEqualByComparingTo(o.totalAmount());
                             assertThat(day.price().currency()).as(ctx).isEqualTo(o.currency());
+                            assertThat(o.nightly().stream().map(n -> n.amount())
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add)).as(ctx)
+                                    .isEqualByComparingTo(o.totalAmount());
                         });
                     }
                 }
             }
-            DiscoveryPage page = service.discover("istanbul", adults, TODAY, days, 0, 10, "price", null);
-            List<CalendarDay> one = service.calendar(h.id(), TODAY, days, adults, 1, List.of());
-            List<CalendarDay> bookable = one.stream().filter(CalendarDay::available).toList();
-            if (bookable.isEmpty()) {
-                assertThat(page.items()).isEmpty();
-                continue;
+            for (int rooms = 1; rooms <= Math.min(3, adults); rooms++) {
+                DiscoveryPage page = service.discover("istanbul", adults, TODAY, days, 0, 10, "price", null, null,
+                        null, rooms);
+                List<CalendarDay> one = service.calendar(h.id(), TODAY, days, adults, rooms, List.of());
+                List<CalendarDay> bookable = one.stream().filter(CalendarDay::available).toList();
+                if (bookable.isEmpty()) {
+                    assertThat(page.items()).isEmpty();
+                    continue;
+                }
+                CalendarDay min = bookable.stream().min(Comparator.comparing(d -> d.price().amount())).orElseThrow();
+                HotelDiscoveryItem item = page.items().get(0);
+                assertThat(item.availableNights()).isEqualTo(bookable.size());
+                assertThat(item.fromPrice().amount()).isEqualByComparingTo(min.price().amount());
+                assertThat(item.fromDate()).isEqualTo(min.date());
             }
-            CalendarDay min = bookable.stream().min(Comparator.comparing(d -> d.price().amount())).orElseThrow();
-            HotelDiscoveryItem item = page.items().get(0);
-            assertThat(item.availableNights()).isEqualTo(bookable.size());
-            assertThat(item.fromPrice().amount()).isEqualByComparingTo(min.price().amount());
-            assertThat(item.fromDate()).isEqualTo(min.date());
         }
+    }
+
+    // ---- PERSONA-FIXES 13: rooms in discover and calendar ---------------------------------------------------
+
+    @Test
+    void discoverTakesRoomsAndPricesTheWholeGroupOverTheRooms() {
+        HotelResponse h = hotel("Two rooms", 4, orgId);
+        HotelRoomType rt = roomType(h.id(), 2, 0, 4);
+        RatePlan rp = ratePlan(h.id(), CatalogStatus.ACTIVE);
+        stock(rt, TODAY, 5, 0, false);
+        rate(rt, rp, TODAY, 2, "100.00", "TRY");
+        rate(rt, rp, TODAY, 4, "181.00", "TRY");
+        when(hotelService.search("istanbul", null, null)).thenReturn(List.of(h));
+
+        // 4 adults in ONE room do not fit (maxAdults 2): the hotel is not bookable
+        assertThat(service.discover("istanbul", 4, TODAY, 1, null, null, null, null, null, null, 1).total()).isZero();
+        // 4 adults in 2 rooms: 2 x the two-person rate, never 2 x the four-person rate
+        assertThat(service.discover("istanbul", 4, TODAY, 1, null, null, null, null, null, null, 2).items().get(0)
+                .fromPrice().amount()).isEqualByComparingTo("200.00");
+        // 6 adults need 3 rooms (default rooms = 1 finds nothing)
+        assertThat(service.discover("istanbul", 6, TODAY, 1, null, null, null, null, null, null, 3).items().get(0)
+                .fromPrice().amount()).isEqualByComparingTo("300.00");
+        // missing adults count one adult per room, at least the old default of 2
+        assertThat(service.discover("istanbul", null, TODAY, 1, null, null, null, null, null, null, 3).total())
+                .isEqualTo(1);
+    }
+
+    @Test
+    void discoverAndCalendarRefuseBadRoomsAndMoreRoomsThanAdults() {
+        assertThatThrownBy(() -> service.discover("x", 2, null, null, null, null, null, null, null, null, 0))
+                .isInstanceOf(DiscoveryValidationException.class);
+        assertThatThrownBy(() -> service.discover("x", 2, null, null, null, null, null, null, null, null, 11))
+                .isInstanceOf(DiscoveryValidationException.class);
+        assertThatThrownBy(() -> service.discover("x", 2, null, null, null, null, null, null, null, null, 3))
+                .isInstanceOf(com.waylo.hotelservice.exception.RoomsExceedAdultsException.class)
+                .hasMessage("Her odada en az bir yetişkin olmalı.")
+                .extracting("code", "status").containsExactly("ROOMS_EXCEED_ADULTS", 400);
+        assertThatThrownBy(() -> service.calendar(UUID.randomUUID(), TODAY, 3, 2, 3, List.of()))
+                .isInstanceOf(com.waylo.hotelservice.exception.RoomsExceedAdultsException.class);
+    }
+
+    /** 13.2: the quote total, the availability total and the calendar price are one number for the same night. */
+    @Test
+    void quoteAvailabilityAndCalendarAgreeForSeveralRooms() {
+        HotelResponse h = hotel("Three way", 4, orgId);
+        HotelRoomType rt = roomType(h.id(), 3, 2, 4);
+        RatePlan rp = ratePlan(h.id(), CatalogStatus.ACTIVE);
+        stock(rt, TODAY, 4, 0, false);
+        stock(rt, TODAY.plusDays(1), 4, 0, false);
+        for (LocalDate d : List.of(TODAY, TODAY.plusDays(1))) {
+            String bump = d.equals(TODAY) ? "0" : "7";
+            rate(rt, rp, d, 1, "70." + bump, "TRY");
+            rate(rt, rp, d, 2, "100." + bump, "TRY");
+            rate(rt, rp, d, 3, "140." + bump, "TRY");
+            rate(rt, rp, d, 4, "181." + bump, "TRY");
+        }
+        when(hotelService.isPublic(h.id())).thenReturn(true);
+        when(hotelService.getById(h.id())).thenReturn(h);
+        AvailabilityServiceImpl availability = availabilityOver(h);
+        com.waylo.hotelservice.service.QuoteServiceImpl quotes = quoteOver(h, rt, rp);
+
+        int compared = 0;
+        for (int adults = 1; adults <= 8; adults++) {
+            for (List<Integer> ages : List.of(List.<Integer>of(), List.of(4), List.of(4, 9))) {
+                for (int rooms = 1; rooms <= Math.min(4, adults); rooms++) {
+                    String ctx = "adults=" + adults + " ages=" + ages + " rooms=" + rooms;
+                    AvailabilityResponse r = availability.getAvailability(
+                            h.id(), TODAY, TODAY.plusDays(2), rooms, adults, ages);
+                    CalendarDay cal = service.calendar(h.id(), TODAY, 1, adults, rooms, ages).get(0);
+                    if (r.offers().isEmpty()) {
+                        assertThat(quoteFails(quotes, h, rt, rp, rooms, adults, ages)).as(ctx).isTrue();
+                        continue;
+                    }
+                    AvailableOfferResponse o = r.offers().get(0);
+                    com.waylo.hotelservice.dto.QuoteResponse q = quotes.createQuote(
+                            new com.waylo.hotelservice.dto.QuoteCreateRequest(h.id(), rt.getId(), rp.getId(),
+                                    TODAY, TODAY.plusDays(2), rooms, adults, ages), UUID.randomUUID());
+                    assertThat(q.totalAmount()).as(ctx).isEqualByComparingTo(o.totalAmount());
+                    assertThat(q.roomGuests()).as(ctx).isEqualTo(o.roomGuests());
+                    assertThat(q.nightly().stream().map(n -> n.amount()).reduce(BigDecimal.ZERO, BigDecimal::add))
+                            .as(ctx).isEqualByComparingTo(q.totalAmount());
+                    assertThat(o.nightly().stream().map(n -> n.amount()).reduce(BigDecimal.ZERO, BigDecimal::add))
+                            .as(ctx).isEqualByComparingTo(o.totalAmount());
+                    // the first night of the offer is the calendar price of that night
+                    assertThat(cal.available()).as(ctx).isTrue();
+                    assertThat(cal.price().amount()).as(ctx).isEqualByComparingTo(o.nightly().get(0).amount());
+                    assertThat(q.nightly().get(0).amount()).as(ctx).isEqualByComparingTo(cal.price().amount());
+                    compared++;
+                }
+            }
+        }
+        assertThat(compared).isGreaterThan(20);
+    }
+
+    private boolean quoteFails(com.waylo.hotelservice.service.QuoteServiceImpl quotes, HotelResponse h, HotelRoomType rt,
+                               RatePlan rp, int rooms, int adults, List<Integer> ages) {
+        try {
+            quotes.createQuote(new com.waylo.hotelservice.dto.QuoteCreateRequest(h.id(), rt.getId(), rp.getId(),
+                    TODAY, TODAY.plusDays(2), rooms, adults, ages), UUID.randomUUID());
+            return false;
+        } catch (com.waylo.hotelservice.exception.BusinessRuleException e) {
+            return true;
+        }
+    }
+
+    private com.waylo.hotelservice.service.QuoteServiceImpl quoteOver(HotelResponse h, HotelRoomType rt, RatePlan rp) {
+        HotelRepository hotels = mock(HotelRepository.class);
+        HotelRoomTypeRepository rtRepo = mock(HotelRoomTypeRepository.class);
+        RatePlanRepository rpRepo = mock(RatePlanRepository.class);
+        DailyInventoryRepository invRepo = mock(DailyInventoryRepository.class);
+        DailyRateRepository rateRepo = mock(DailyRateRepository.class);
+        com.waylo.hotelservice.repository.HotelQuoteRepository quoteRepo =
+                mock(com.waylo.hotelservice.repository.HotelQuoteRepository.class);
+        AuthAccessClient auth = mock(AuthAccessClient.class);
+        Hotel entity = new Hotel();
+        entity.setId(h.id());
+        entity.setOrganizationId(orgId);
+        entity.setActive(true);
+        entity.setPublicationStatus(PublicationStatus.PUBLISHED);
+        when(hotels.findById(h.id())).thenReturn(Optional.of(entity));
+        when(auth.activeOrganizationIds()).thenReturn(List.of(orgId));
+        when(rtRepo.findById(rt.getId())).thenReturn(Optional.of(rt));
+        when(rpRepo.findById(rp.getId())).thenReturn(Optional.of(rp));
+        when(invRepo.findByHotelIdAndRoomTypeIdAndStayDateBetween(eq(h.id()), eq(rt.getId()), any(), any()))
+                .thenAnswer(inv -> {
+                    LocalDate a = inv.getArgument(2), b = inv.getArgument(3);
+                    return inventory.stream().filter(d -> !d.getStayDate().isBefore(a) && !d.getStayDate().isAfter(b)).toList();
+                });
+        when(rateRepo.findByHotelIdAndDateRange(eq(h.id()), any(), any(), eq(rt.getId()), eq(rp.getId())))
+                .thenAnswer(inv -> {
+                    LocalDate a = inv.getArgument(1), b = inv.getArgument(2);
+                    return rates.stream().filter(d -> !d.getStayDate().isBefore(a) && !d.getStayDate().isAfter(b)).toList();
+                });
+        when(quoteRepo.save(any())).thenAnswer(inv -> {
+            com.waylo.hotelservice.domain.HotelQuote q = inv.getArgument(0);
+            q.setId(UUID.randomUUID());
+            return q;
+        });
+        return new com.waylo.hotelservice.service.QuoteServiceImpl(hotels, rtRepo, rpRepo, rateRepo, invRepo, quoteRepo,
+                auth, CLOCK, resolver, mock(com.waylo.hotelservice.documents.ExpiredCertificateHotelIdsCache.class));
     }
 
     /** A real AvailabilityServiceImpl whose repositories answer from the same in-memory rows. */

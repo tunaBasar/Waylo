@@ -97,13 +97,13 @@ public class HotelController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
             @RequestParam(defaultValue = "1") int rooms,
-            @RequestParam(defaultValue = "1") int adults,
+            @RequestParam(required = false) Integer adults,
             @RequestParam(required = false) List<Integer> childrenAges) {
         if (checkIn == null && checkOut == null) {
             return ResponseEntity.ok(ApiResponse.of(withCovers(reviewService.enrich(hotelService.search(city, country, minStars)))));
         }
         List<HotelSearchService.Hit> hits = hotelSearchService.searchWithOffers(
-                city, country, minStars, checkIn, checkOut, rooms, adults, childrenAges);
+                city, country, minStars, checkIn, checkOut, rooms, adults == null ? rooms : adults, childrenAges);
         List<HotelResponse> enriched = withCovers(reviewService.enrich(
                 hits.stream().map(HotelSearchService.Hit::hotel).toList()));
         List<HotelSearchItem> items = new java.util.ArrayList<>();

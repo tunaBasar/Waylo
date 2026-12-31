@@ -6,6 +6,7 @@ import com.waylo.hotelservice.discovery.DiscoveryDtos.HotelDiscoveryItem;
 import com.waylo.hotelservice.discovery.DiscoveryDtos.Money;
 import com.waylo.hotelservice.dto.HotelResponse;
 import com.waylo.hotelservice.exception.ResourceNotFoundException;
+import com.waylo.hotelservice.exception.RoomsExceedAdultsException;
 import com.waylo.hotelservice.media.HotelMediaService;
 import com.waylo.hotelservice.service.HotelService;
 import com.waylo.hotelservice.service.OccupancyRateResolver;
@@ -72,9 +73,24 @@ public class HotelDiscoveryService {
     public DiscoveryPage discover(String city, Integer adultsParam, LocalDate fromParam, Integer daysParam,
                                   Integer pageParam, Integer sizeParam, String sortParam, Integer minStars,
                                   String maxPriceParam, List<Integer> childrenAges) {
-        int adults = adultsParam == null ? 2 : adultsParam;
+        return discover(city, adultsParam, fromParam, daysParam, pageParam, sizeParam, sortParam, minStars,
+                maxPriceParam, childrenAges, null);
+    }
+
+    /** PERSONA-FIXES 13.4: rooms (1..10, default 1) with the same group rule as availability and the calendar. */
+    public DiscoveryPage discover(String city, Integer adultsParam, LocalDate fromParam, Integer daysParam,
+                                  Integer pageParam, Integer sizeParam, String sortParam, Integer minStars,
+                                  String maxPriceParam, List<Integer> childrenAges, Integer roomsParam) {
+        int rooms = roomsParam == null ? 1 : roomsParam;
+        if (rooms < 1 || rooms > 10) {
+            throw new DiscoveryValidationException("INVALID_GUESTS", "rooms must be between 1 and 10");
+        }
+        int adults = adultsParam == null ? Math.max(2, rooms) : adultsParam;
         if (adults < 1 || adults > 10) {
             throw new DiscoveryValidationException("INVALID_GUESTS", "adults must be between 1 and 10");
+        }
+        if (rooms > adults) {
+            throw new RoomsExceedAdultsException();
         }
         List<Integer> ages = childrenAges == null ? List.of() : childrenAges;
         if (ages.size() > 10 || ages.stream().anyMatch(a -> a == null || a < 0 || a > 17)) {
@@ -96,7 +112,7 @@ public class HotelDiscoveryService {
         List<HotelResponse> candidates = hotelService.search(city, null, minStars);
         Map<UUID, OneNightPricer> pricers = OneNightPricer.perHotel(
                 repository.load(candidates.stream().map(HotelResponse::id).toList(), from, from.plusDays(days - 1L)),
-                resolver, 1, adults, ages.size());
+                resolver, rooms, adults, ages.size());
 
         List<HotelResponse> bookable = new ArrayList<>();
         List<Window> stats = new ArrayList<>();
@@ -151,13 +167,16 @@ public class HotelDiscoveryService {
             throw new DiscoveryValidationException("INVALID_DATES", "days must be between 1 and 120");
         }
         // Same guest bounds as AvailabilityServiceImpl, so a calendar night never claims what availability refuses.
-        int adults = adultsParam == null ? 2 : adultsParam;
         int rooms = roomsParam == null ? 1 : roomsParam;
+        int adults = adultsParam == null ? Math.max(2, rooms) : adultsParam;
         List<Integer> ages = childrenAges == null ? List.of() : childrenAges;
         if (adults < 1 || adults > 20 || rooms < 1 || rooms > 10 || ages.size() > 10
                 || ages.stream().anyMatch(a -> a == null || a < 0 || a > 17)) {
             throw new DiscoveryValidationException("INVALID_GUESTS",
                     "adults 1..20, rooms 1..10, up to 10 children aged 0..17");
+        }
+        if (rooms > adults) {
+            throw new RoomsExceedAdultsException();
         }
         if (!hotelService.isPublic(hotelId)) {
             throw new ResourceNotFoundException("Hotel", "id", hotelId);

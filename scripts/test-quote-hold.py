@@ -172,6 +172,17 @@ try:
     offers = data('GET', availability_path)['offers']
     check(len(offers) == 1 and offers[0]['totalAmount'] == Decimal('210.75'), 'whole-stay offer total uses both nightly rates')
     check(len(offers[0]['nightly']) == 2, 'checkout date is excluded from nightly prices')
+    check(offers[0]['roomGuests'] == [{'adults': 2, 'children': 0}], 'offer says who sleeps in the room (13.2)')
+    two_rooms_one_adult = urlencode({'checkIn': nights[0], 'checkOut': check_out, 'rooms': 2, 'adults': 1})
+    status, result = request('GET', f'/api/hotels/{hotel_id}/availability?{two_rooms_one_adult}')
+    check(status == 400 and (result or {}).get('error') == 'ROOMS_EXCEED_ADULTS', 'more rooms than adults is 400 ROOMS_EXCEED_ADULTS (13.1)')
+    two_rooms_four_adults = urlencode({'checkIn': nights[0], 'checkOut': check_out, 'rooms': 2, 'adults': 4})
+    group = data('GET', f'/api/hotels/{hotel_id}/availability?{two_rooms_four_adults}')
+    check(group['offers'] == [] and group['emptyReason']['code'] == 'NO_STOCK', '2 rooms need 2 units of stock per night (13.1)')
+    one_room_four_adults = urlencode({'checkIn': nights[0], 'checkOut': check_out, 'rooms': 1, 'adults': 4})
+    group = data('GET', f'/api/hotels/{hotel_id}/availability?{one_room_four_adults}')
+    check(group['emptyReason']['code'] == 'NO_ROOM_TYPE_FOR_GROUP' and group['emptyReason']['roomsNeeded'] == 2,
+          '4 adults in a double room: roomsNeeded 2 (13.3)')
     too_long = urlencode({'checkIn': nights[0], 'checkOut': (check_in + timedelta(days=3)).isoformat(), 'adults': 2})
     check(data('GET', f'/api/hotels/{hotel_id}/availability?{too_long}')['offers'] == [], 'missing night excludes entire offer')
     search = data('GET', '/api/hotels/search?' + query + '&' + urlencode({'city': hotel['city']}))

@@ -5,9 +5,10 @@ import com.waylo.hotelservice.domain.DailyInventory;
 import com.waylo.hotelservice.domain.DailyRate;
 import com.waylo.hotelservice.domain.HotelRoomType;
 import com.waylo.hotelservice.domain.RatePlan;
+import com.waylo.hotelservice.dto.RoomGuestsResponse;
 import com.waylo.hotelservice.service.OccupancyRateResolver;
+import com.waylo.hotelservice.service.RoomGroupSplit;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -21,7 +22,7 @@ import java.util.UUID;
  * AvailabilityServiceImpl.buildOffers applies to a 1-night stay: room type fits the group
  * (maxAdults, maxOccupancy, maxChildren), an inventory row exists, is not stop-sell and has
  * available >= rooms, OccupancyRateResolver finds a rate row for that (room type, active rate plan),
- * total = amount x rooms. The cheapest such offer is returned.
+ * total = sum over the rooms of the rate for the people in each room (RoomGroupSplit, PERSONA-FIXES 13). The cheapest such offer is returned.
  */
 final class OneNightPricer {
 
@@ -29,22 +30,24 @@ final class OneNightPricer {
             Comparator.comparing(Money::amount).thenComparing(Money::currency);
 
     private final List<HotelRoomType> fitting = new ArrayList<>();
+    private final Map<UUID, List<RoomGuestsResponse>> splits = new HashMap<>();
     private final List<RatePlan> ratePlans;
     private final Map<String, DailyInventory> inventory = new HashMap<>();
     private final Map<String, List<DailyRate>> rates = new HashMap<>();
     private final OccupancyRateResolver resolver;
     private final int rooms;
-    private final int occupancy;
 
     OneNightPricer(List<HotelRoomType> roomTypes, List<RatePlan> ratePlans, List<DailyInventory> inv,
                    List<DailyRate> rateRows, OccupancyRateResolver resolver, int rooms, int adults, int children) {
         this.ratePlans = ratePlans;
         this.resolver = resolver;
         this.rooms = rooms;
-        this.occupancy = adults + children;
         for (HotelRoomType rt : roomTypes) {
-            if (adults <= rt.getMaxAdults() && occupancy <= rt.getMaxOccupancy() && children <= rt.getMaxChildren()) {
+            List<RoomGuestsResponse> split = RoomGroupSplit.split(rooms, adults, children,
+                    rt.getMaxAdults(), rt.getMaxChildren(), rt.getMaxOccupancy());
+            if (split != null) {
                 fitting.add(rt);
+                splits.put(rt.getId(), split);
             }
         }
         for (DailyInventory di : inv) {
@@ -65,12 +68,12 @@ final class OneNightPricer {
                 continue;
             }
             for (RatePlan rp : ratePlans) {
-                DailyRate rate = resolver.resolve(rates.get(rt.getId() + "|" + rp.getId() + "|" + night),
-                        occupancy, rt.getMaxOccupancy());
-                if (rate == null) {
+                RoomGroupSplit.NightPrice price = RoomGroupSplit.priceNight(splits.get(rt.getId()),
+                        rt.getMaxOccupancy(), rates.get(rt.getId() + "|" + rp.getId() + "|" + night), resolver);
+                if (price == null || price.mixedCurrency()) {
                     continue;
                 }
-                Money total = new Money(rate.getAmount().multiply(BigDecimal.valueOf(rooms)), rate.getCurrency());
+                Money total = new Money(price.amount(), price.currency());
                 if (best == null || CHEAPEST.compare(total, best) < 0) {
                     best = total;
                 }

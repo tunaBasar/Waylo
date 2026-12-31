@@ -514,7 +514,7 @@ class AvailabilityServiceImplTest {
     }
 
     @Test
-    void roomsGreaterThan1_multipliesTotal() {
+    void roomsGreaterThan1_oneAdultPerRoom_sumsTheRooms() {
         Hotel hotel = buildHotel(hotelId, true);
         HotelRoomType rt = buildRoomType(roomTypeId, 2, 4, 2);
         RatePlan rp = buildRatePlan(ratePlanId);
@@ -537,9 +537,9 @@ class AvailabilityServiceImplTest {
                         buildDailyRate(hotelId, roomTypeId, ratePlanId, lastNight, 2, BigDecimal.valueOf(100))
                 ));
 
-        AvailabilityResponse response = availabilityService.getAvailability(hotelId, checkIn, checkOut, 3, 2, List.of());
+        AvailabilityResponse response = availabilityService.getAvailability(hotelId, checkIn, checkOut, 3, 3, List.of());
 
-        // 3 rooms * 2 nights * 100 = 600
+        // 3 rooms (1 adult each, priced with the 2-person row) * 2 nights * 100 = 600
         assertThat(response.offers()).hasSize(1);
         assertThat(response.offers().get(0).totalAmount()).isEqualByComparingTo(BigDecimal.valueOf(600));
         assertThat(response.offers().get(0).rooms()).isEqualTo(3);
@@ -752,9 +752,10 @@ class AvailabilityServiceImplTest {
                         buildDailyInventory(hotelId, roomTypeId, checkIn, 5, false),
                         buildDailyInventory(hotelId, roomTypeId, lastNight, 2, false)));
 
-        AvailabilityResponse r = availabilityService.getAvailability(hotelId, checkIn, checkOut, 10, 20, List.of());
+        AvailabilityResponse r = availabilityService.getAvailability(hotelId, checkIn, checkOut, 1, 20, List.of());
 
         assertThat(r.emptyReason().code()).isEqualTo("NO_ROOM_TYPE_FOR_GROUP");
+        assertThat(r.emptyReason().roomsNeeded()).isEqualTo(10);
         assertThat(r.emptyReason().largestRoomGuests()).isEqualTo(3);
         assertThat(r.emptyReason().freeRooms()).isEqualTo(2);
     }
@@ -793,5 +794,150 @@ class AvailabilityServiceImplTest {
         AvailabilityResponse r = availabilityService.getAvailability(hotelId, checkIn, checkOut, 1, 2, List.of());
 
         assertThat(r.nextAvailableCheckIn()).isNull();
+    }
+
+    // === PERSONA-FIXES 13: several rooms, the group is spread over the rooms ===
+
+    private void stubTwoNightStay(HotelRoomType rt, RatePlan rp, int stock, DailyRate... ratesPerNight) {
+        stubCatalog(rt, rp);
+        LocalDate lastNight = checkOut.minusDays(1);
+        when(dailyInventoryRepository.findByHotelIdAndStayDateBetween(hotelId, checkIn, lastNight))
+                .thenReturn(List.of(buildDailyInventory(hotelId, rt.getId(), checkIn, stock, false),
+                        buildDailyInventory(hotelId, rt.getId(), lastNight, stock, false)));
+        List<DailyRate> all = new java.util.ArrayList<>();
+        for (DailyRate r : ratesPerNight) {
+            all.add(buildDailyRate(hotelId, rt.getId(), rp.getId(), checkIn, r.getOccupancy(), r.getAmount()));
+            all.add(buildDailyRate(hotelId, rt.getId(), rp.getId(), lastNight, r.getOccupancy(), r.getAmount()));
+        }
+        when(dailyRateRepository.findByHotelIdAndDateRange(hotelId, checkIn, lastNight, null, null)).thenReturn(all);
+    }
+
+    private static DailyRate row(int occupancy, int amount) {
+        DailyRate r = new DailyRate();
+        r.setOccupancy(occupancy);
+        r.setAmount(BigDecimal.valueOf(amount));
+        return r;
+    }
+
+    @Test
+    void twoRoomsFourAdults_isTwoTimesTheTwoPersonRate_notTwoTimesTheFourPersonRate() {
+        HotelRoomType rt = buildRoomType(roomTypeId, 4, 4, 2);
+        stubTwoNightStay(rt, buildRatePlan(ratePlanId), 5, row(2, 100), row(3, 140), row(4, 181));
+
+        AvailabilityResponse r = availabilityService.getAvailability(hotelId, checkIn, checkOut, 2, 4, List.of());
+
+        var offer = r.offers().get(0);
+        assertThat(offer.roomGuests()).containsExactly(
+                new com.waylo.hotelservice.dto.RoomGuestsResponse(2, 0), new com.waylo.hotelservice.dto.RoomGuestsResponse(2, 0));
+        assertThat(offer.occupancy()).isEqualTo(4);
+        assertThat(offer.nightly()).hasSize(2);
+        assertThat(offer.nightly().get(0).amount()).isEqualByComparingTo("200");
+        assertThat(offer.nightly().get(1).amount()).isEqualByComparingTo("200");
+        assertThat(offer.totalAmount()).isEqualByComparingTo("400");
+        assertThat(offer.nightly().stream().map(n -> n.amount()).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .isEqualByComparingTo(offer.totalAmount());
+    }
+
+    @Test
+    void twoRoomsFiveAdults_isRateOfThreePlusRateOfTwo() {
+        HotelRoomType rt = buildRoomType(roomTypeId, 4, 4, 2);
+        stubTwoNightStay(rt, buildRatePlan(ratePlanId), 5, row(2, 100), row(3, 140), row(4, 181));
+
+        var offer = availabilityService.getAvailability(hotelId, checkIn, checkOut, 2, 5, List.of()).offers().get(0);
+
+        assertThat(offer.roomGuests()).containsExactly(
+                new com.waylo.hotelservice.dto.RoomGuestsResponse(3, 0), new com.waylo.hotelservice.dto.RoomGuestsResponse(2, 0));
+        assertThat(offer.totalAmount()).isEqualByComparingTo("480");
+        assertThat(offer.nightly().get(0).amount()).isEqualByComparingTo("240");
+    }
+
+    @Test
+    void threeRoomsSixAdults_findsRoomsOfTwo() {
+        HotelRoomType rt = buildRoomType(roomTypeId, 2, 2, 0);
+        stubTwoNightStay(rt, buildRatePlan(ratePlanId), 5, row(2, 100));
+
+        AvailabilityResponse r = availabilityService.getAvailability(hotelId, checkIn, checkOut, 3, 6, List.of());
+
+        assertThat(r.offers()).hasSize(1);
+        assertThat(r.offers().get(0).totalAmount()).isEqualByComparingTo("600");
+        assertThat(r.offers().get(0).rooms()).isEqualTo(3);
+    }
+
+    @Test
+    void childrenAreSpreadOverTheRooms() {
+        HotelRoomType rt = buildRoomType(roomTypeId, 2, 3, 1);
+        stubTwoNightStay(rt, buildRatePlan(ratePlanId), 5, row(2, 100), row(3, 130));
+
+        var offer = availabilityService.getAvailability(hotelId, checkIn, checkOut, 2, 3, List.of(4, 9)).offers().get(0);
+
+        // 3 adults (2,1), the children go to the emptiest rooms: (2,0)+(1,1) then (2,1)+(1,1)
+        assertThat(offer.roomGuests()).containsExactly(
+                new com.waylo.hotelservice.dto.RoomGuestsResponse(2, 1), new com.waylo.hotelservice.dto.RoomGuestsResponse(1, 1));
+        assertThat(offer.occupancy()).isEqualTo(5);
+        assertThat(offer.nightly().get(0).amount()).isEqualByComparingTo("230");
+    }
+
+    @Test
+    void oneRoomStaysExactlyAsBefore() {
+        HotelRoomType rt = buildRoomType(roomTypeId, 2, 4, 2);
+        stubTwoNightStay(rt, buildRatePlan(ratePlanId), 5, row(2, 100), row(4, 181));
+
+        var offer = availabilityService.getAvailability(hotelId, checkIn, checkOut, 1, 2, List.of(3, 5)).offers().get(0);
+
+        assertThat(offer.roomGuests()).containsExactly(new com.waylo.hotelservice.dto.RoomGuestsResponse(2, 2));
+        assertThat(offer.nightly().get(0).amount()).isEqualByComparingTo("181");
+        assertThat(offer.totalAmount()).isEqualByComparingTo("362");
+    }
+
+    @Test
+    void moreRoomsThanAdults_isRefusedWithCodeAndTurkishText() {
+        assertThatThrownBy(() -> availabilityService.getAvailability(hotelId, checkIn, checkOut, 3, 2, List.of()))
+                .isInstanceOf(com.waylo.hotelservice.exception.RoomsExceedAdultsException.class)
+                .hasMessage("Her odada en az bir yetişkin olmalı.")
+                .extracting("code", "status").containsExactly("ROOMS_EXCEED_ADULTS", 400);
+    }
+
+    @Test
+    void holdTakesRoomsUnitsOfStock_oneUnitLeftIsNotEnoughForTwoRooms() {
+        HotelRoomType rt = buildRoomType(roomTypeId, 2, 2, 0);
+        stubTwoNightStay(rt, buildRatePlan(ratePlanId), 1, row(2, 100));
+
+        AvailabilityResponse r = availabilityService.getAvailability(hotelId, checkIn, checkOut, 2, 4, List.of());
+
+        assertThat(r.offers()).isEmpty();
+        assertThat(r.emptyReason().code()).isEqualTo("NO_STOCK");
+    }
+
+    @Test
+    void roomsNeeded_isTheSmallestNumberOverTheHotelsRoomTypes() {
+        HotelRoomType twin = buildRoomType(roomTypeId, 2, 2, 0);
+        HotelRoomType family = buildRoomType(UUID.randomUUID(), 3, 4, 1);
+        family.setName("Family");
+        when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(buildHotel(hotelId, true)));
+        when(roomTypeRepository.findByHotelIdAndStatusOrderByNameAsc(eq(hotelId), eq(CatalogStatus.ACTIVE)))
+                .thenReturn(List.of(twin, family));
+        when(ratePlanRepository.findByHotelIdAndStatusOrderByNameAsc(eq(hotelId), eq(CatalogStatus.ACTIVE)))
+                .thenReturn(List.of(buildRatePlan(ratePlanId)));
+
+        var reason = availabilityService.getAvailability(hotelId, checkIn, checkOut, 1, 7, List.of()).emptyReason();
+
+        assertThat(reason.code()).isEqualTo("NO_ROOM_TYPE_FOR_GROUP");
+        assertThat(reason.roomsNeeded()).isEqualTo(3);
+        // 5 adults and 3 children do not fit 2 rooms, the family room takes them in 3
+        var more = availabilityService.getAvailability(hotelId, checkIn, checkOut, 2, 5, List.of(3, 3, 3)).emptyReason();
+        assertThat(more.code()).isEqualTo("NO_ROOM_TYPE_FOR_GROUP");
+        assertThat(more.roomsNeeded()).isEqualTo(3);
+    }
+
+    @Test
+    void roomsNeeded_isNullWhenNoNumberHelps() {
+        HotelRoomType twin = buildRoomType(roomTypeId, 2, 2, 0);
+        stubCatalog(twin, buildRatePlan(ratePlanId));
+
+        var reason = availabilityService.getAvailability(hotelId, checkIn, checkOut, 1, 2, List.of(5)).emptyReason();
+
+        assertThat(reason.code()).isEqualTo("NO_ROOM_TYPE_FOR_GROUP");
+        assertThat(reason.roomsNeeded()).isNull();
+        assertThat(reason.largestRoomGuests()).isEqualTo(2);
     }
 }

@@ -13,6 +13,8 @@ import com.waylo.hotelservice.dto.AvailableOfferResponse;
 import com.waylo.hotelservice.dto.AvailabilityResponse;
 import com.waylo.hotelservice.dto.EmptyReason;
 import com.waylo.hotelservice.dto.NightlyRateResponse;
+import com.waylo.hotelservice.dto.RoomGuestsResponse;
+import com.waylo.hotelservice.exception.RoomsExceedAdultsException;
 import com.waylo.hotelservice.exception.BusinessRuleException;
 import com.waylo.hotelservice.exception.ResourceNotFoundException;
 import com.waylo.hotelservice.repository.DailyInventoryRepository;
@@ -85,6 +87,9 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         if (adults < 1 || adults > 20) {
             throw new IllegalArgumentException("adults must be between 1 and 20");
         }
+        if (rooms > adults) {
+            throw new RoomsExceedAdultsException();
+        }
 
         List<Integer> ages = childrenAges != null ? childrenAges : List.of();
         if (ages.size() > 10) {
@@ -133,9 +138,13 @@ public class AvailabilityServiceImpl implements AvailabilityService {
 
         int nights = (int) java.time.temporal.ChronoUnit.DAYS.between(checkIn, checkOut);
         List<HotelRoomType> fitting = new ArrayList<>();
+        Map<UUID, List<RoomGuestsResponse>> splits = new HashMap<>();
         for (HotelRoomType roomType : roomTypes) {
-            if (fitsGroup(roomType, adults, occupancy, ages.size())) {
+            List<RoomGuestsResponse> split = RoomGroupSplit.split(rooms, adults, ages.size(),
+                    roomType.getMaxAdults(), roomType.getMaxChildren(), roomType.getMaxOccupancy());
+            if (split != null) {
                 fitting.add(roomType);
+                splits.put(roomType.getId(), split);
             }
         }
 
@@ -145,13 +154,13 @@ public class AvailabilityServiceImpl implements AvailabilityService {
                 dailyInventoryRepository.findByHotelIdAndStayDateBetween(hotelId, checkIn, lastNight),
                 dailyRateRepository.findByHotelIdAndDateRange(hotelId, checkIn, lastNight, null, null));
 
-        List<AvailableOfferResponse> offers = buildOffers(fitting, ratePlans, index, checkIn, checkOut, rooms, occupancy);
+        List<AvailableOfferResponse> offers = buildOffers(fitting, splits, ratePlans, index, checkIn, checkOut, rooms, occupancy);
         if (!offers.isEmpty()) {
             return new AvailabilityResponse(hotelId, checkIn, checkOut, nights, rooms, adults, ages, occupancy, offers);
         }
 
         // 7. No offers: explain why and look for the next workable check-in date
-        EmptyReason reason = explainEmpty(roomTypes, fitting, ratePlans, index, checkIn, checkOut, rooms, occupancy);
+        EmptyReason reason = explainEmpty(roomTypes, fitting, splits, ratePlans, index, checkIn, checkOut, rooms, adults, ages.size());
         LocalDate next = null;
         if (!fitting.isEmpty()) {
             LocalDate searchEnd = checkIn.plusDays(NEXT_AVAILABLE_WINDOW_DAYS);
@@ -160,14 +169,10 @@ public class AvailabilityServiceImpl implements AvailabilityService {
                             hotelId, checkIn, searchEnd.plusDays(nights - 1L)),
                     dailyRateRepository.findByHotelIdAndDateRange(
                             hotelId, checkIn, searchEnd.plusDays(nights - 1L), null, null));
-            next = findNextCheckIn(fitting, ratePlans, wide, checkIn, nights, rooms, occupancy);
+            next = findNextCheckIn(fitting, splits, ratePlans, wide, checkIn, nights, rooms, occupancy);
         }
         return new AvailabilityResponse(hotelId, checkIn, checkOut, nights, rooms, adults, ages, occupancy,
                 List.of(), reason, next);
-    }
-
-    private static boolean fitsGroup(HotelRoomType rt, int adults, int occupancy, int children) {
-        return adults <= rt.getMaxAdults() && occupancy <= rt.getMaxOccupancy() && children <= rt.getMaxChildren();
     }
 
     /** Inventory and rate lookups keyed for quick per-night access. */
@@ -200,7 +205,8 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         }
     }
 
-    private List<AvailableOfferResponse> buildOffers(List<HotelRoomType> roomTypes, List<RatePlan> ratePlans,
+    private List<AvailableOfferResponse> buildOffers(List<HotelRoomType> roomTypes,
+                                                      Map<UUID, List<RoomGuestsResponse>> splits, List<RatePlan> ratePlans,
                                                       Index index, LocalDate checkIn, LocalDate checkOut,
                                                       int rooms, int occupancy) {
         List<AvailableOfferResponse> offers = new ArrayList<>();
@@ -219,40 +225,42 @@ public class AvailabilityServiceImpl implements AvailabilityService {
                         sellable = false;
                         break;
                     }
-                    DailyRate rate = rateResolver.resolve(
-                            index.rates(roomType.getId(), ratePlan.getId(), date), occupancy, roomType.getMaxOccupancy());
-                    if (rate == null) {
+                    // 13.2: the night is the sum over the rooms, nightly[].amount is for ALL rooms
+                    RoomGroupSplit.NightPrice night = RoomGroupSplit.priceNight(splits.get(roomType.getId()),
+                            roomType.getMaxOccupancy(), index.rates(roomType.getId(), ratePlan.getId(), date), rateResolver);
+                    if (night == null || night.mixedCurrency()) {
                         sellable = false;
                         break;
                     }
-                    // Mixed currency marks the offer unsellable instead of throwing
+                    // Mixed currency across nights marks the offer unsellable instead of throwing
                     if (currency == null) {
-                        currency = rate.getCurrency();
-                    } else if (!currency.equals(rate.getCurrency())) {
+                        currency = night.currency();
+                    } else if (!currency.equals(night.currency())) {
                         sellable = false;
                         break;
                     }
-                    nightlyRates.add(new NightlyRateResponse(date, rate.getAmount(), rate.getCurrency()));
-                    totalAmount = totalAmount.add(rate.getAmount());
+                    nightlyRates.add(new NightlyRateResponse(date, night.amount(), night.currency()));
+                    totalAmount = totalAmount.add(night.amount());
                 }
 
                 if (sellable) {
-                    totalAmount = totalAmount.multiply(BigDecimal.valueOf(rooms));
                     offers.add(new AvailableOfferResponse(
                             roomType.getId(), roomType.getCode(), roomType.getName(),
                             roomType.getMaxAdults(), roomType.getMaxChildren(), roomType.getMaxOccupancy(),
                             ratePlan.getId(), ratePlan.getCode(), ratePlan.getName(),
                             ratePlan.getMealPlan(), ratePlan.getCancellationPolicy(),
                             ratePlan.getFreeCancellationDaysBefore(),
-                            nights, rooms, occupancy, currency, totalAmount, nightlyRates));
+                            nights, rooms, occupancy, splits.get(roomType.getId()), currency, totalAmount, nightlyRates));
                 }
             }
         }
         return offers;
     }
 
-    private EmptyReason explainEmpty(List<HotelRoomType> roomTypes, List<HotelRoomType> fitting, List<RatePlan> ratePlans,
-                                     Index index, LocalDate checkIn, LocalDate checkOut, int rooms, int occupancy) {
+    private EmptyReason explainEmpty(List<HotelRoomType> roomTypes, List<HotelRoomType> fitting,
+                                     Map<UUID, List<RoomGuestsResponse>> splits, List<RatePlan> ratePlans,
+                                     Index index, LocalDate checkIn, LocalDate checkOut, int rooms,
+                                     int adults, int children) {
         LocalDate lastNight = checkOut.minusDays(1);
         if (fitting.isEmpty()) {
             // PERSONA-FIXES 9.2: say why, the largest room and how many rooms are free on every night
@@ -268,8 +276,14 @@ public class AvailabilityServiceImpl implements AvailabilityService {
                 }
                 freeRooms = Math.min(freeRooms, night);
             }
+            // PERSONA-FIXES 13.3: the fewest rooms with which an active room type fits the group
+            List<int[]> limits = new ArrayList<>();
+            for (HotelRoomType rt : roomTypes) {
+                limits.add(new int[] {rt.getMaxAdults(), rt.getMaxChildren(), rt.getMaxOccupancy()});
+            }
             return new EmptyReason(EmptyReason.NO_ROOM_TYPE_FOR_GROUP, null, largest,
-                    freeRooms == Integer.MAX_VALUE ? 0 : freeRooms);
+                    freeRooms == Integer.MAX_VALUE ? 0 : freeRooms,
+                    RoomGroupSplit.roomsNeeded(limits, adults, children));
         }
         for (LocalDate date = checkIn; !date.isAfter(lastNight); date = date.plusDays(1)) {
             boolean stocked = false;
@@ -284,7 +298,7 @@ public class AvailabilityServiceImpl implements AvailabilityService {
             }
         }
         for (LocalDate date = checkIn; !date.isAfter(lastNight); date = date.plusDays(1)) {
-            if (!anyPricedAndStocked(fitting, ratePlans, index, date, rooms, occupancy)) {
+            if (!anyPricedAndStocked(fitting, splits, ratePlans, index, date, rooms)) {
                 return new EmptyReason(EmptyReason.NO_PRICE_FOR_OCCUPANCY, date);
             }
         }
@@ -292,14 +306,16 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         return new EmptyReason(EmptyReason.NO_PRICE_FOR_OCCUPANCY, checkIn);
     }
 
-    private boolean anyPricedAndStocked(List<HotelRoomType> fitting, List<RatePlan> ratePlans, Index index,
-                                        LocalDate date, int rooms, int occupancy) {
+    private boolean anyPricedAndStocked(List<HotelRoomType> fitting, Map<UUID, List<RoomGuestsResponse>> splits,
+                                        List<RatePlan> ratePlans, Index index, LocalDate date, int rooms) {
         for (HotelRoomType rt : fitting) {
             if (!index.hasStock(rt.getId(), date, rooms)) {
                 continue;
             }
             for (RatePlan rp : ratePlans) {
-                if (rateResolver.resolve(index.rates(rt.getId(), rp.getId(), date), occupancy, rt.getMaxOccupancy()) != null) {
+                RoomGroupSplit.NightPrice price = RoomGroupSplit.priceNight(splits.get(rt.getId()),
+                        rt.getMaxOccupancy(), index.rates(rt.getId(), rp.getId(), date), rateResolver);
+                if (price != null && !price.mixedCurrency()) {
                     return true;
                 }
             }
@@ -307,11 +323,12 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         return false;
     }
 
-    private LocalDate findNextCheckIn(List<HotelRoomType> fitting, List<RatePlan> ratePlans, Index index,
+    private LocalDate findNextCheckIn(List<HotelRoomType> fitting, Map<UUID, List<RoomGuestsResponse>> splits,
+                                      List<RatePlan> ratePlans, Index index,
                                       LocalDate checkIn, int nights, int rooms, int occupancy) {
         for (int offset = 1; offset <= NEXT_AVAILABLE_WINDOW_DAYS; offset++) {
             LocalDate candidate = checkIn.plusDays(offset);
-            if (!buildOffers(fitting, ratePlans, index, candidate, candidate.plusDays(nights), rooms, occupancy).isEmpty()) {
+            if (!buildOffers(fitting, splits, ratePlans, index, candidate, candidate.plusDays(nights), rooms, occupancy).isEmpty()) {
                 return candidate;
             }
         }

@@ -11,6 +11,7 @@ import com.waylo.hotelservice.domain.MealPlan;
 import com.waylo.hotelservice.domain.RatePlan;
 import com.waylo.hotelservice.dto.QuoteCreateRequest;
 import com.waylo.hotelservice.dto.QuoteResponse;
+import com.waylo.hotelservice.dto.RoomGuestsResponse;
 import com.waylo.hotelservice.exception.BusinessRuleException;
 import com.waylo.hotelservice.exception.ResourceNotFoundException;
 import com.waylo.hotelservice.repository.DailyInventoryRepository;
@@ -522,10 +523,10 @@ class QuoteServiceImplTest {
             return q;
         });
 
-        QuoteCreateRequest request = buildRequest(3, 2, List.of());
+        QuoteCreateRequest request = buildRequest(3, 3, List.of());
         QuoteResponse response = service.createQuote(request, principalUserId);
 
-        // total = (100 + 100) * 3 = 600
+        // 3 rooms, 1 adult each priced with the 2-person row: (100 * 3) * 2 nights = 600
         assertThat(response.totalAmount()).isEqualByComparingTo(BigDecimal.valueOf(600));
         assertThat(response.rooms()).isEqualTo(3);
     }
@@ -566,5 +567,136 @@ class QuoteServiceImplTest {
                     .extracting("ruleCode").isEqualTo("HOTEL_NOT_BOOKABLE");
         }
         verify(authAccessClient, never()).activeOrganizationIds();
+    }
+
+    // ===== PERSONA-FIXES 13: several rooms =====
+
+    private void stubQuote(HotelRoomType rt, DailyRate... perNight) {
+        LocalDate lastNight = checkOut.minusDays(1);
+        when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(buildHotel(true)));
+        when(roomTypeRepository.findById(roomTypeId)).thenReturn(Optional.of(rt));
+        when(ratePlanRepository.findById(ratePlanId)).thenReturn(Optional.of(buildRatePlan()));
+        when(dailyInventoryRepository.findByHotelIdAndRoomTypeIdAndStayDateBetween(
+                eq(hotelId), eq(roomTypeId), eq(checkIn), eq(lastNight)))
+                .thenReturn(List.of(buildInventory(checkIn, 5), buildInventory(lastNight, 5)));
+        List<DailyRate> all = new java.util.ArrayList<>();
+        for (DailyRate r : perNight) {
+            all.add(buildRate(checkIn, r.getOccupancy(), r.getAmount()));
+            all.add(buildRate(lastNight, r.getOccupancy(), r.getAmount()));
+        }
+        when(dailyRateRepository.findByHotelIdAndDateRange(
+                eq(hotelId), eq(checkIn), eq(lastNight), eq(roomTypeId), eq(ratePlanId))).thenReturn(all);
+        when(authAccessClient.activeOrganizationIds()).thenReturn(List.of(orgId));
+        when(hotelQuoteRepository.save(any())).thenAnswer(inv -> {
+            com.waylo.hotelservice.domain.HotelQuote q = inv.getArgument(0);
+            q.setId(UUID.randomUUID());
+            return q;
+        });
+    }
+
+    private static DailyRate row(int occupancy, int amount) {
+        DailyRate r = new DailyRate();
+        r.setOccupancy(occupancy);
+        r.setAmount(BigDecimal.valueOf(amount));
+        return r;
+    }
+
+    @Test
+    void twoRoomsFourAdults_quoteIsTwoTimesTheTwoPersonRate_nightsAddUpToTheTotal() {
+        stubQuote(buildRoomType(4, 4, 2), row(2, 100), row(4, 181));
+
+        QuoteResponse r = service.createQuote(buildRequest(2, 4, List.of()), principalUserId);
+
+        assertThat(r.totalAmount()).isEqualByComparingTo("400");
+        assertThat(r.nightly()).hasSize(2);
+        assertThat(r.nightly().get(0).amount()).isEqualByComparingTo("200");
+        assertThat(r.nightly().stream().map(n -> n.amount()).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .isEqualByComparingTo(r.totalAmount());
+        assertThat(r.roomGuests()).containsExactly(new RoomGuestsResponse(2, 0), new RoomGuestsResponse(2, 0));
+        assertThat(r.occupancy()).isEqualTo(4);
+        assertThat(r.rooms()).isEqualTo(2);
+        verify(hotelQuoteRepository).save(quoteCaptor.capture());
+        assertThat(quoteCaptor.getValue().getTotalAmount()).isEqualByComparingTo("400");
+        assertThat(quoteCaptor.getValue().getNights()).extracting("amount").allSatisfy(
+                a -> assertThat((BigDecimal) a).isEqualByComparingTo("200"));
+    }
+
+    @Test
+    void twoRoomsFiveAdultsWithChild_quoteSpreadsTheGroup() {
+        stubQuote(buildRoomType(3, 4, 1), row(2, 100), row(3, 140), row(4, 181));
+
+        QuoteResponse r = service.createQuote(buildRequest(2, 5, List.of(7)), principalUserId);
+
+        // adults (3,2), the child joins the room with fewer people: (3,0) + (2,1) = rate(3) + rate(3)
+        assertThat(r.roomGuests()).containsExactly(new RoomGuestsResponse(3, 0), new RoomGuestsResponse(2, 1));
+        assertThat(r.totalAmount()).isEqualByComparingTo("560");
+        assertThat(r.occupancy()).isEqualTo(6);
+    }
+
+    @Test
+    void quoteOneRoomIsExactlyAsBefore() {
+        stubQuote(buildRoomType(2, 4, 2), row(4, 181));
+
+        QuoteResponse r = service.createQuote(buildRequest(1, 2, List.of(3, 5)), principalUserId);
+
+        assertThat(r.totalAmount()).isEqualByComparingTo("362");
+        assertThat(r.roomGuests()).containsExactly(new RoomGuestsResponse(2, 2));
+    }
+
+    @Test
+    void missingAdultsCountsOneAdultPerRoom() {
+        stubQuote(buildRoomType(2, 2, 0), row(2, 100));
+
+        QuoteResponse r = service.createQuote(new QuoteCreateRequest(hotelId, roomTypeId, ratePlanId,
+                checkIn, checkOut, 3, null, null), principalUserId);
+
+        assertThat(r.adults()).isEqualTo(3);
+        assertThat(r.totalAmount()).isEqualByComparingTo("600");
+    }
+
+    @Test
+    void moreRoomsThanAdults_quoteIsRefusedWithCodeAndTurkishText() {
+        assertThatThrownBy(() -> service.createQuote(buildRequest(3, 2, List.of()), principalUserId))
+                .isInstanceOf(com.waylo.hotelservice.exception.RoomsExceedAdultsException.class)
+                .hasMessage("Her odada en az bir yetişkin olmalı.")
+                .extracting("code", "status").containsExactly("ROOMS_EXCEED_ADULTS", 400);
+        verify(hotelQuoteRepository, never()).save(any());
+    }
+
+    @Test
+    void groupThatDoesNotFitTheRoomsIsRefused() {
+        stubQuote(buildRoomType(2, 2, 0), row(2, 100));
+        // 5 adults in 2 rooms: 3 adults in one room, maxAdults 2
+        assertThatThrownBy(() -> service.createQuote(buildRequest(2, 5, List.of()), principalUserId))
+                .isInstanceOf(BusinessRuleException.class)
+                .extracting("ruleCode").isEqualTo("ROOM_CAPACITY_EXCEEDED");
+        // children do not fit a room type without children
+        assertThatThrownBy(() -> service.createQuote(buildRequest(2, 4, List.of(5)), principalUserId))
+                .isInstanceOf(BusinessRuleException.class)
+                .extracting("ruleCode").isEqualTo("ROOM_CAPACITY_EXCEEDED");
+    }
+
+    @Test
+    void storedQuoteGivesTheSameRoomGuestsBack() {
+        HotelRoomType rt = buildRoomType(3, 4, 1);
+        when(roomTypeRepository.findById(roomTypeId)).thenReturn(Optional.of(rt));
+        com.waylo.hotelservice.domain.HotelQuote q = new com.waylo.hotelservice.domain.HotelQuote();
+        q.setId(UUID.randomUUID());
+        q.setHotelId(hotelId);
+        q.setRoomTypeId(roomTypeId);
+        q.setRatePlanId(ratePlanId);
+        q.setCheckIn(checkIn);
+        q.setCheckOut(checkOut);
+        q.setRooms(2);
+        q.setAdults(5);
+        q.setChildrenAges(com.waylo.hotelservice.domain.HotelQuote.encodeChildrenAges(List.of(7)));
+        q.setOccupancy(6);
+        q.setPrincipalUserId(principalUserId);
+        q.setExpiresAt(now.plusSeconds(600));
+        when(hotelQuoteRepository.findByIdWithNights(q.getId())).thenReturn(Optional.of(q));
+
+        QuoteResponse r = service.getQuote(q.getId(), principalUserId);
+
+        assertThat(r.roomGuests()).containsExactly(new RoomGuestsResponse(3, 0), new RoomGuestsResponse(2, 1));
     }
 }
