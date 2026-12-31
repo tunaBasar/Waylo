@@ -368,6 +368,7 @@ services:
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/bus_db"
       SPRING_DATASOURCE_USERNAME: waylo
       SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       # Signed service identity (service-auth-common); keys from scripts/gen-service-keys.py (signed tokens only: no key = no service calls)
       WAYLO_SERVICE_PRIVATE_KEY: "${WAYLO_SERVICE_PRIVATE_KEY_BUS_SERVICE:-}"
       WAYLO_SERVICE_KEYS_PACKAGE_BOOKING_SERVICE: "${WAYLO_SERVICE_KEYS_PACKAGE_BOOKING_SERVICE:-}"
@@ -378,6 +379,8 @@ services:
       discovery-service:
         condition: service_healthy
       postgres:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
       auth-service:
         condition: service_healthy

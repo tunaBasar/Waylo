@@ -21,6 +21,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class DocumentServiceAdminTest {
@@ -31,9 +32,35 @@ class DocumentServiceAdminTest {
     private final BranchRepository branches = mock(BranchRepository.class);
     private final Clock clock = Clock.fixed(Instant.parse("2027-02-01T00:00:00Z"), ZoneOffset.UTC);
     private final CarSettings settings = mock(CarSettings.class);
+    private final com.waylo.carrentalservice.event.OutboxWriter outbox = mock(com.waylo.carrentalservice.event.OutboxWriter.class);
+
+    @Test
+    void approveThenRejectWritesTwoDecisions_theSecondIsARevocationWithTheReason(@TempDir Path dir) {
+        CarDocument d = new CarDocument();
+        d.id = UUID.randomUUID();
+        d.organizationId = UUID.randomUUID();
+        d.type = DocumentType.RENTAL_AUTHORIZATION;
+        d.status = DocumentStatus.PENDING;
+        when(documents.findById(d.id)).thenReturn(java.util.Optional.of(d));
+        when(documents.save(any(CarDocument.class))).thenAnswer(i -> i.getArgument(0));
+        DocumentService svc = service(dir);
+
+        svc.approve(UUID.randomUUID(), d.id);
+        svc.reject(UUID.randomUUID(), d.id, " Süresi dolmuş ");
+
+        org.mockito.ArgumentCaptor<Object> c = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(outbox, times(2)).write(eq("ORGANIZATION"), eq(d.organizationId.toString()), eq("partner-events"), any(), c.capture());
+        var approved = (com.waylo.carrentalservice.event.PartnerDecisionEvent) c.getAllValues().get(0);
+        var revoked = (com.waylo.carrentalservice.event.PartnerDecisionEvent) c.getAllValues().get(1);
+        assertThat(approved.getDecision()).isEqualTo("APPROVED");
+        assertThat(approved.getSubjectName()).isEqualTo("Araç kiralama yetki belgesi");
+        assertThat(revoked.getDecision()).isEqualTo("REJECTED");
+        assertThat(revoked.getRevoked()).isTrue();
+        assertThat(revoked.getReason()).isEqualTo("Süresi dolmuş");
+    }
 
     private DocumentService service(Path dir) {
-        return new DocumentService(auth, documents, vehicles, branches, clock, settings, dir.toString());
+        return new DocumentService(auth, documents, vehicles, branches, clock, settings, dir.toString(), outbox);
     }
 
     @Test

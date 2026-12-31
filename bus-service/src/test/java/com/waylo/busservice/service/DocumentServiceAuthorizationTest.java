@@ -39,7 +39,8 @@ class DocumentServiceAuthorizationTest {
 
     @BeforeEach
     void setUp() {
-        service = new DocumentService(auth, documents, mock(BusRepository.class), Clock.systemUTC(), dir.toString());
+        service = new DocumentService(auth, documents, mock(BusRepository.class), Clock.systemUTC(), dir.toString(),
+                mock(com.waylo.busservice.event.OutboxWriter.class));
         when(auth.requireBusManager(user, org)).thenReturn(new OrgInfo(org, "Acme", "ACTIVE", "BUS", "COMPANY"));
         when(documents.save(any(BusDocument.class))).thenAnswer(inv -> inv.getArgument(0));
     }

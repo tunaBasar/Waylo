@@ -37,9 +37,12 @@ public class BankAccountService {
     private final BankAccountChangeRepository changes;
     private final PartnerPayoutRepository payouts;
     private final IbanCrypto crypto;
+    private final com.waylo.paymentservice.event.PaymentEventPublisher events;
 
     public BankAccountService(PayoutAccess access, PartnerBankAccountRepository accounts, BankAccountChangeRepository changes,
-                              PartnerPayoutRepository payouts, IbanCrypto crypto) {
+                              PartnerPayoutRepository payouts, IbanCrypto crypto,
+                              com.waylo.paymentservice.event.PaymentEventPublisher events) {
+        this.events = events;
         this.access = access;
         this.accounts = accounts;
         this.changes = changes;
@@ -151,6 +154,7 @@ public class BankAccountService {
         accounts.saveAndFlush(a);
         changes.save(new BankAccountChange(a.getId(), a.getOrganizationId(), BankAccountChangeType.VERIFIED, a.getIbanLast4(), a.getIbanLast4(),
                 a.getIbanHash(), a.getIbanHash(), adminId, PayoutActorType.ADMIN, null, now));
+        events.publishPartnerDecision(a.getOrganizationId(), "BANK_ACCOUNT", "APPROVED", null);
         return toAdminResponse(a);
     }
 
@@ -169,6 +173,7 @@ public class BankAccountService {
         accounts.saveAndFlush(a);
         changes.save(new BankAccountChange(a.getId(), a.getOrganizationId(), BankAccountChangeType.REJECTED, a.getIbanLast4(), a.getIbanLast4(),
                 a.getIbanHash(), a.getIbanHash(), adminId, PayoutActorType.ADMIN, why, now));
+        events.publishPartnerDecision(a.getOrganizationId(), "BANK_ACCOUNT", "REJECTED", why);
         return toAdminResponse(a);
     }
 

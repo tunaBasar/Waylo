@@ -52,11 +52,13 @@ public class PayoutProfileService {
     private final PaymentProvider provider;
     private final Set<UUID> platformOrganizations;
     private final Clock clock;
+    private final com.waylo.paymentservice.event.PaymentEventPublisher events;
 
     public PayoutProfileService(PayoutAccess access, PayoutProfileRepository profiles, PartnerBankAccountRepository bankAccounts,
                                 SupplierPayoutAccountRepository payoutAccounts, IbanCrypto crypto, PaymentProvider provider,
                                 @Value("${waylo.payments.platform-organization-ids:}") String platformOrganizationIds,
-                                Clock clock) {
+                                Clock clock, com.waylo.paymentservice.event.PaymentEventPublisher events) {
+        this.events = events;
         this.access = access;
         this.profiles = profiles;
         this.bankAccounts = bankAccounts;
@@ -183,6 +185,7 @@ public class PayoutProfileService {
         p.setLastSyncError(null);
         p.setRejectReason(null);
         log.info("Sub-merchant ready for organization {} provider {}", p.getOrganizationId(), provider.name());
+        events.publishPartnerDecision(p.getOrganizationId(), "PAYOUT_PROFILE", "APPROVED", null);
         return toResponse(profiles.saveAndFlush(p));
     }
 
@@ -202,6 +205,7 @@ public class PayoutProfileService {
         p.setReviewedBy(adminId);
         p.setReviewedAt(now);
         p.setUpdatedAt(now);
+        events.publishPartnerDecision(p.getOrganizationId(), "PAYOUT_PROFILE", "REJECTED", why);
         return toResponse(profiles.saveAndFlush(p));
     }
 

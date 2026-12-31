@@ -28,7 +28,7 @@ class SplitNotificationTest {
     private final UUID recipient = UUID.randomUUID();
     private final UUID orderId = UUID.randomUUID();
 
-    private OrderEventListener orders() { return new OrderEventListener(processed, crm, notifications, "https://waylo.test/"); }
+    private OrderEventListener orders() { return new OrderEventListener(processed, crm, notifications, null, "https://waylo.test/"); }
     private FriendEventListener friends() { return new FriendEventListener(processed, crm, notifications, "https://waylo.test/"); }
 
     private static ConsumerRecord<String, Object> rec(String topic, Object v) { return new ConsumerRecord<>(topic, 0, 0L, "k", v); }

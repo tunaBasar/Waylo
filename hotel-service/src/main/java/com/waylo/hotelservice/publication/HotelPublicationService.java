@@ -71,6 +71,7 @@ public class HotelPublicationService {
     private final PublicationMediaLinks mediaLinks;
     private final HotelDocumentRequirements documentRequirements;
     private final Clock clock;
+    private final com.waylo.hotelservice.event.OutboxWriter outbox;
 
     public HotelPublicationService(HotelRepository hotelRepository,
                                    HotelPublicationRequestRepository requestRepository,
@@ -84,7 +85,9 @@ public class HotelPublicationService {
                                    HotelMapper hotelMapper,
                                    PublicationMediaLinks mediaLinks,
                                    HotelDocumentRequirements documentRequirements,
-                                   Clock clock) {
+                                   Clock clock,
+                                   com.waylo.hotelservice.event.OutboxWriter outbox) {
+        this.outbox = outbox;
         this.hotelRepository = hotelRepository;
         this.requestRepository = requestRepository;
         this.decisionRepository = decisionRepository;
@@ -464,6 +467,11 @@ public class HotelPublicationService {
         request.setDecidedAt(now);
         hotelRepository.save(hotel);
         request = requestRepository.saveAndFlush(request);
+        // PERSONA-FIXES 6.1: "Oteliniz yayında" once the hotel went live, "Yayın isteğiniz geri çevrildi" on a reject
+        if (command == Command.REJECT || (request.getKind() == Kind.INITIAL && end == PUBLISHED)) {
+            new com.waylo.hotelservice.event.PartnerDecisionEvent(request.getOrganizationId(), "PUBLICATION", hotel.getName(),
+                    command == Command.REJECT ? "REJECTED" : "APPROVED", reason, "/partner").writeTo(outbox);
+        }
         return requestView(request, end);
     }
 

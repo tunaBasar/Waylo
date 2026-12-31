@@ -60,7 +60,10 @@ public class KafkaConsumerConfig {
           + "payoutPaid:com.waylo.notificationservice.event.PayoutPaidEvent,"
           + "payoutFailed:com.waylo.notificationservice.event.PayoutFailedEvent,"
           + "payoutRequested:com.waylo.notificationservice.event.PayoutRequestedEvent,"
-          + "curatedPackageReviewed:com.waylo.notificationservice.event.CuratedPackageReviewedEvent";
+          + "curatedPackageReviewed:com.waylo.notificationservice.event.CuratedPackageReviewedEvent,"
+          // PERSONA-FIXES 6.2: partner-events of auth, hotel, car-rental, bus and payment (one consumer class)
+          + "partnerDecision:com.waylo.notificationservice.event.PartnerEvent,"
+          + "licenceDecided:com.waylo.notificationservice.event.PartnerEvent";
 
     @Bean
     public ConsumerFactory<String, Object> consumerFactory() {

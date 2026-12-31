@@ -34,6 +34,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import org.mockito.ArgumentCaptor;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -58,11 +61,19 @@ class HotelDocumentServiceTest {
     UUID admin = UUID.randomUUID();
     Hotel hotel;
     final List<HotelDocument> saved = new ArrayList<>();
+    final com.waylo.hotelservice.event.OutboxWriter outbox = mock(com.waylo.hotelservice.event.OutboxWriter.class);
+
+    /** PERSONA-FIXES 6.1: the one decision event written by the call under test. */
+    private com.waylo.hotelservice.event.PartnerDecisionEvent writtenDecision() {
+        ArgumentCaptor<Object> c = ArgumentCaptor.forClass(Object.class);
+        verify(outbox, times(1)).write(eq("ORGANIZATION"), any(), eq("partner-events"), any(), c.capture());
+        return (com.waylo.hotelservice.event.PartnerDecisionEvent) c.getValue();
+    }
 
     @BeforeEach
     void setUp() {
         service = new HotelDocumentService(documents, hotels, auth, new HotelDocumentRequirements(documents, clock), clock,
-                dir.toString());
+                dir.toString(), outbox);
         hotel = hotel(org, "Grand", PublicationStatus.DRAFT);
         when(hotels.findById(hotel.getId())).thenReturn(Optional.of(hotel));
         when(documents.saveAndFlush(any(HotelDocument.class))).thenAnswer(i -> {
@@ -264,7 +275,7 @@ class HotelDocumentServiceTest {
     void storageFailure_503StorageUnavailable() throws IOException {
         Path blocker = Files.createFile(dir.resolve("not-a-dir"));
         HotelDocumentService broken = new HotelDocumentService(documents, hotels, auth,
-                new HotelDocumentRequirements(documents, clock), clock, blocker.resolve("sub").toString());
+                new HotelDocumentRequirements(documents, clock), clock, blocker.resolve("sub").toString(), outbox);
         assertThatThrownBy(() -> broken.upload(user, org, file(PDF), "TAX_CERTIFICATE", "1234567890", null, null))
                 .isInstanceOfSatisfying(PublicationException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(503);
@@ -388,6 +399,10 @@ class HotelDocumentServiceTest {
         assertThatThrownBy(() -> service.approve(admin, d.id)).isInstanceOfSatisfying(ConflictException.class,
                 e -> assertThat(e.getCode()).isEqualTo("DOCUMENT_ALREADY_REVIEWED"));
         assertThat(d.approvalRevokedAt).isNull();
+        var e = writtenDecision();
+        assertThat(e.getDecision()).isEqualTo("APPROVED");
+        assertThat(e.getSubjectName()).isEqualTo("Vergi levhası");
+        assertThat(e.getRevoked()).isNull();
     }
 
     @Test
@@ -404,6 +419,10 @@ class HotelDocumentServiceTest {
         assertThat(d.reviewedAt).isEqualTo(NOW);
         assertThatThrownBy(() -> service.reject(admin, d.id, "tekrar")).isInstanceOfSatisfying(ConflictException.class,
                 e -> assertThat(e.getCode()).isEqualTo("DOCUMENT_ALREADY_REVIEWED"));
+        var ev = writtenDecision();
+        assertThat(ev.getDecision()).isEqualTo("REJECTED");
+        assertThat(ev.getRevoked()).isTrue();
+        assertThat(ev.getReason()).isEqualTo("Sahte belge");
     }
 
     @Test

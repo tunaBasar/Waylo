@@ -39,4 +39,11 @@ public class PaymentEventPublisher {
         log.info("Queueing PayoutFailedEvent: {}", event.getPayoutId());
         outbox.write("PAYOUT", event.getPayoutId().toString(), KafkaTopics.PAYMENT_EVENTS, event.getOrganizationId().toString(), event);
     }
+
+    /** PERSONA-FIXES 6.1: payout profile or bank account decision (PAYOUT_PROFILE | BANK_ACCOUNT) for the owners' e-mail. */
+    public void publishPartnerDecision(java.util.UUID organizationId, String subjectType, String decision, String reason) {
+        log.info("Queueing PartnerDecisionEvent {} {} for organization {}", subjectType, decision, organizationId);
+        PartnerDecisionEvent e = new PartnerDecisionEvent(organizationId, subjectType, null, decision, reason, "/partner/earnings");
+        outbox.write(subjectType, organizationId.toString(), PartnerDecisionEvent.TOPIC, organizationId.toString(), e);
+    }
 }

@@ -184,9 +184,11 @@ public class PartnerEventListener {
     }
 
     static String supportBody(SupportCaseUpdatedEvent e, boolean created, String appBaseUrl) {
-        return (created ? "Siparişinizle ilgili yeni bir destek talebi açıldı." : "Destek talebine müşteri yeni bir mesaj ekledi.")
+        return (created ? (e.getOrderId() == null ? "Yeni bir destek talebi açıldı." : "Siparişinizle ilgili yeni bir destek talebi açıldı.") : "Destek talebine müşteri yeni bir mesaj ekledi.")
                 + "\n" + (e.getSubject() == null ? "" : "Konu: " + e.getSubject() + "\n")
-                + (e.getOrderId() == null ? "" : "Sipariş no: " + e.getOrderId() + "\n")
+                + (e.getOrderId() != null ? "Sipariş no: " + e.getOrderId() + "\n"
+                    : SupportEventListener.topicLabel(e.getTopic()) == null ? ""
+                    : "Talep türü: " + SupportEventListener.topicLabel(e.getTopic()) + "\n")
                 + "Yanıtlamak için: " + base(appBaseUrl) + "/partner/support";
     }
 }

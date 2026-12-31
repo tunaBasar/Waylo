@@ -60,6 +60,14 @@ class TripCancellationServiceTest {
     }
 
     @Test
+    void theCompanysReasonGoesToThePassengersOnItsOwnLine() {
+        assertThat(TripCancellationService.message("Acme Turizm", Instant.parse("2027-03-10T17:30:00Z"), "  Araç \n arızası "))
+                .isEqualTo("Acme Turizm 10.03.2027 20:30 seferini iptal etti, ödemeniz iade edildi.\nFirmanın açıklaması: Araç arızası");
+        assertThat(TripCancellationService.message("Acme Turizm", Instant.parse("2027-03-10T17:30:00Z"), " "))
+                .doesNotContain("Firmanın açıklaması");
+    }
+
+    @Test
     void withoutSoldTicketsTheOldPathIsUsed() {
         when(bookings.findByTripIdAndStatusIn(eq(trip.id), eq(List.of(BookingStatus.CONFIRMED)))).thenReturn(List.of());
         service.cancel(user, orgId, trip.id, null);
@@ -93,7 +101,8 @@ class TripCancellationServiceTest {
         ArgumentCaptor<OrderClient.CarrierCancel> req = ArgumentCaptor.forClass(OrderClient.CarrierCancel.class);
         verify(orders).busCarrierCancel(eq(order), req.capture());
         assertThat(req.getValue().busHoldIds()).containsExactly(a.id, b.id);
-        assertThat(req.getValue().message()).startsWith("Acme Turizm ").endsWith(" seferini iptal etti, ödemeniz iade edildi.");
+        assertThat(req.getValue().message()).startsWith("Acme Turizm ")
+                .endsWith(" seferini iptal etti, ödemeniz iade edildi.\nFirmanın açıklaması: Araç arızası");
         verify(orders, times(2)).busCarrierCancel(any(), any());
     }
 

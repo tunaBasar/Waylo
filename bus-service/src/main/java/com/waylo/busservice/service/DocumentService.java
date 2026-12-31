@@ -46,10 +46,13 @@ public class DocumentService {
     private final BusRepository buses;
         private final Clock clock;
         private final Path baseDir;
+    private final com.waylo.busservice.event.OutboxWriter outbox;
 
     public DocumentService(AuthGateway auth, BusDocumentRepository documents, BusRepository buses,
                            Clock clock,
-                           @Value("${waylo.bus.documents-dir:/data/bus-documents}") String baseDir) {
+                           @Value("${waylo.bus.documents-dir:/data/bus-documents}") String baseDir,
+                           com.waylo.busservice.event.OutboxWriter outbox) {
+        this.outbox = outbox;
         this.auth = auth;
         this.documents = documents;
         this.buses = buses;
@@ -237,16 +240,40 @@ public class DocumentService {
         d.status = DocumentStatus.APPROVED;
         d.rejectReason = null;
         stamp(d, adminId);
-        return DocumentResponse.of(documents.save(d));
+        DocumentResponse r = DocumentResponse.of(documents.save(d));
+        decided(d, true, false, null);
+        return r;
     }
 
     @Transactional
     public DocumentResponse reject(UUID adminId, UUID id, String reason) {
         BusDocument d = reviewable(id, DocumentStatus.REJECTED);
+        boolean revoked = d.status == DocumentStatus.APPROVED;
         d.status = DocumentStatus.REJECTED;
         d.rejectReason = reason.trim();
         stamp(d, adminId);
-        return DocumentResponse.of(documents.save(d));
+        DocumentResponse r = DocumentResponse.of(documents.save(d));
+        decided(d, false, revoked, d.rejectReason);
+        return r;
+    }
+
+    /** PERSONA-FIXES 6.1: the owners' mail, written in this decision's transaction; a reject after approval is "onayı geri alındı". */
+    private void decided(BusDocument d, boolean approved, boolean revoked, String reason) {
+        com.waylo.busservice.event.PartnerDecisionEvent.document(d.organizationId, documentLabel(d.type), approved, revoked, reason,
+                "/partner/bus/documents").writeTo(outbox);
+    }
+
+    /** Labels as in frontend lib/bus.ts BUS_DOC_LABEL. */
+    static String documentLabel(DocumentType type) {
+        return switch (type) {
+            case TRANSPORT_AUTHORIZATION -> "Yetki belgesi (D1/B1)";
+            case TAX_CERTIFICATE -> "Vergi levhası";
+            case AGENCY_CONTRACT -> "Acentelik sözleşmesi";
+            case VEHICLE_REGISTRATION -> "Araç ruhsatı";
+            case VEHICLE_CARD -> "Taşıt kartı";
+            case TRAFFIC_INSURANCE -> "Zorunlu trafik sigortası";
+            case SEAT_ACCIDENT_INSURANCE -> "Zorunlu koltuk ferdi kaza sigortası";
+        };
     }
 
     private BusDocument reviewable(UUID id, DocumentStatus target) {

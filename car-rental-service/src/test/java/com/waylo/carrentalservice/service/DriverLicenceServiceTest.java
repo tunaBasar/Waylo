@@ -37,8 +37,10 @@ class DriverLicenceServiceTest {
     private DriverLicenceService service(Path dir) {
         when(licences.save(any(DriverLicence.class))).thenAnswer(i -> i.getArgument(0));
         when(licences.findByUserId(any())).thenReturn(Optional.empty());
-        return new DriverLicenceService(licences, clock, dir.toString());
+        return new DriverLicenceService(licences, clock, dir.toString(), outbox);
     }
+
+    private final com.waylo.carrentalservice.event.OutboxWriter outbox = mock(com.waylo.carrentalservice.event.OutboxWriter.class);
 
     private static MockMultipartFile file(String name, byte[] content) {
         return new MockMultipartFile(name, name + ".jpg", "image/jpeg", content);
@@ -207,6 +209,21 @@ class DriverLicenceServiceTest {
         assertThat(res.rejectReason()).isEqualTo("Fotograf okunmuyor");
         assertThat(l.reviewedBy).isEqualTo(admin);
         assertThat(l.reviewedAt).isEqualTo(clock.instant());
+        // PERSONA-FIXES 6.1: LICENCE_DECIDED {userId, decision, reason} in the same transaction, nothing else of the licence
+        org.mockito.ArgumentCaptor<Object> c = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(outbox).write(eq("USER"), eq(l.userId.toString()), eq("partner-events"), eq(l.userId.toString()), c.capture());
+        var e = (com.waylo.carrentalservice.event.LicenceDecidedEvent) c.getValue();
+        assertThat(e.getEventType()).isEqualTo("LICENCE_DECIDED");
+        assertThat(e.getDecision()).isEqualTo("REJECTED");
+        assertThat(e.getReason()).isEqualTo("Fotograf okunmuyor");
+    }
+
+    @Test
+    void reject_tooShortReason_writesNoEvent(@TempDir Path dir) {
+        DriverLicenceService s = service(dir);
+        DriverLicence l = pending();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> s.reject(admin, l.id, "x"));
+        verifyNoInteractions(outbox);
     }
 
     @Test

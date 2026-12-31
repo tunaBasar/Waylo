@@ -25,6 +25,9 @@ public class OutboxWriter {
 
     public OutboxWriter(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+        // PERSONA-FIXES 6.2: partner-events token; auth-events (JSON strings) keep their java.lang.String header
+        serializer.configure(java.util.Map.of(JsonSerializer.TYPE_MAPPINGS,
+                PartnerDecisionEvent.TYPE_TOKEN + ":" + PartnerDecisionEvent.class.getName()), false);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

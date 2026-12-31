@@ -34,9 +34,12 @@ public class AdminOrganizationService {
 
     private final OrganizationRepository organizationRepository;
     private final RoleAssignmentRepository roleAssignmentRepository;
+    private final com.waylo.authservice.event.OutboxWriter outbox;
 
     public AdminOrganizationService(OrganizationRepository organizationRepository,
-                                    RoleAssignmentRepository roleAssignmentRepository) {
+                                    RoleAssignmentRepository roleAssignmentRepository,
+                                    com.waylo.authservice.event.OutboxWriter outbox) {
+        this.outbox = outbox;
         this.organizationRepository = organizationRepository;
         this.roleAssignmentRepository = roleAssignmentRepository;
     }
@@ -85,6 +88,7 @@ public class AdminOrganizationService {
         org.setStatus(OrganizationStatus.ACTIVE);
         org.recordDecision(null, adminId, now());
         organizationRepository.save(org);
+        com.waylo.authservice.event.PartnerDecisionEvent.write(outbox, organizationId, org.getName(), "APPROVED", null);
         log.info("Organization {} approved by admin {}", organizationId, adminId);
     }
 
@@ -102,6 +106,7 @@ public class AdminOrganizationService {
         org.setSubmittedAt(null);
         org.recordDecision(cleaned, adminId, now());
         Organization saved = organizationRepository.save(org);
+        com.waylo.authservice.event.PartnerDecisionEvent.write(outbox, organizationId, org.getName(), "RETURNED", cleaned);
         log.info("Organization {} application returned by admin {}", organizationId, adminId);
         return OrganizationResponse.from(saved);
     }
@@ -117,6 +122,7 @@ public class AdminOrganizationService {
         org.setStatus(OrganizationStatus.SUSPENDED);
         org.recordDecision(reason == null ? null : reason.trim(), adminId, now());
         organizationRepository.save(org);
+        com.waylo.authservice.event.PartnerDecisionEvent.write(outbox, organizationId, org.getName(), "SUSPENDED", reason == null ? null : reason.trim());
         log.info("Organization {} suspended by admin {}", organizationId, adminId);
     }
 

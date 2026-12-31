@@ -93,7 +93,7 @@ public class TripCancellationService {
             Booking first = e.getValue().get(0);
             Instant at = boarding.getOrDefault(first.fromSeq, trip.departureAt);
             orders.busCarrierCancel(e.getKey(), new OrderClient.CarrierCancel(
-                    e.getValue().stream().map(b -> b.id).toList(), message(org.name(), at)));
+                    e.getValue().stream().map(b -> b.id).toList(), message(org.name(), at, reason)));
         }
         log.info("Trip {} of org {} cancelled by {} with {} paid bookings, reason: {}", tripId, orgId, userId, paid.size(), reason);
         return busService.tripResponse(trip, buses.findById(trip.busId).orElseThrow());
@@ -101,8 +101,15 @@ public class TripCancellationService {
 
     /** Customer text of section 5.4 (Istanbul time of the passenger's boarding stop). */
     static String message(String company, Instant boardingAt) {
+        return message(company, boardingAt, null);
+    }
+
+    /** PERSONA-FIXES 6.5: the company's own reason goes to the passengers as a second line "Firmanın açıklaması: ...". */
+    static String message(String company, Instant boardingAt, String reason) {
         var local = BusDtos.local(boardingAt);
-        return (company == null || company.isBlank() ? "Otobüs firması" : company) + " " + DATE.format(local) + " "
+        String head = (company == null || company.isBlank() ? "Otobüs firması" : company) + " " + DATE.format(local) + " "
                 + TIME.format(local) + " seferini iptal etti, ödemeniz iade edildi.";
+        String why = reason == null ? "" : reason.strip().replaceAll("\\s+", " ");
+        return why.isEmpty() ? head : head + "\nFirmanın açıklaması: " + why;
     }
 }

@@ -28,7 +28,15 @@ public class OrderPaidEvent extends BaseEvent {
     public record Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                        UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
                        Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
-                       BigDecimal seatRefundAmount) {
+                       BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText) {
+        /** PERSONA-FIXES 6.4: passengers (names and seat only, never an identity number) and the cancellation line of the order page. */
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                    Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
+                    BigDecimal seatRefundAmount) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee,
+                    ticketingPending, pnr, ticketNumbers, testMode, seatRefundAmount, null, null);
+        }
         /** seatRefundAmount: a ticketed DUFFEL item whose seat the airline refused, the amount refunded (SEAT-MAP 6.3). */
         public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                     UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
@@ -36,7 +44,7 @@ public class OrderPaidEvent extends BaseEvent {
             this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee,
                     ticketingPending, pnr, ticketNumbers, testMode, null);
         }
-        /** pnr/ticketNumbers/testMode: only a DUFFEL flight item (confirmation mail shows them), null otherwise. */
+        /** pnr: booking code of a ticketed flight or a BUS item (6.4); ticketNumbers/testMode: only a DUFFEL flight item, null otherwise. */
         public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                     UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
                     Boolean ticketingPending) {
@@ -56,6 +64,10 @@ public class OrderPaidEvent extends BaseEvent {
                     UUID supplierOrganizationId, BigDecimal refundAmount) {
             this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, null);
         }
+    }
+
+    /** A passenger or the lead guest of an item: name and seat only (KVKK, PERSONA-FIXES 6.4). seat null when none. */
+    public record Passenger(String name, String seat) {
     }
 
     /** Tax inside the paid price of an item (type KDV or KONAKLAMA_VERGISI), for the confirmation e-mail. */

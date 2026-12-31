@@ -32,9 +32,12 @@ public class DriverLicenceService {
     private final DriverLicenceRepository licences;
     private final Clock clock;
     private final Path baseDir;
+    private final com.waylo.carrentalservice.event.OutboxWriter outbox;
 
     public DriverLicenceService(DriverLicenceRepository licences, Clock clock,
-                                @Value("${waylo.car.documents-dir:/data/car-documents}") String baseDir) {
+                                @Value("${waylo.car.documents-dir:/data/car-documents}") String baseDir,
+                                com.waylo.carrentalservice.event.OutboxWriter outbox) {
+        this.outbox = outbox;
         this.licences = licences;
         this.clock = clock;
         this.baseDir = Path.of(baseDir).resolve("driver-licences");
@@ -116,7 +119,9 @@ public class DriverLicenceService {
         l.status = LicenceStatus.APPROVED;
         l.rejectReason = null;
         stamp(l, adminId);
-        return AdminLicenceResponse.of(licences.save(l));
+        AdminLicenceResponse r = AdminLicenceResponse.of(licences.save(l));
+        decided(l, "APPROVED", null);
+        return r;
     }
 
     @Transactional
@@ -129,7 +134,16 @@ public class DriverLicenceService {
         l.status = LicenceStatus.REJECTED;
         l.rejectReason = trimmed;
         stamp(l, adminId);
-        return AdminLicenceResponse.of(licences.save(l));
+        AdminLicenceResponse r = AdminLicenceResponse.of(licences.save(l));
+        decided(l, "REJECTED", trimmed);
+        return r;
+    }
+
+    /** PERSONA-FIXES 6.1: the customer's app list and mail, written in this decision's transaction (no licence data). */
+    private void decided(DriverLicence l, String decision, String reason) {
+        com.waylo.carrentalservice.event.LicenceDecidedEvent e =
+                new com.waylo.carrentalservice.event.LicenceDecidedEvent(l.userId, decision, reason);
+        outbox.write("USER", l.userId.toString(), com.waylo.carrentalservice.event.PartnerDecisionEvent.TOPIC, l.userId.toString(), e);
     }
 
     private DriverLicence reviewable(UUID id, LicenceStatus target) {

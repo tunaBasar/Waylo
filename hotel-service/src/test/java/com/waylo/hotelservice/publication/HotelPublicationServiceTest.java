@@ -81,13 +81,14 @@ class HotelPublicationServiceTest {
     private final UUID adminId = UUID.randomUUID();
 
     private HotelPublicationService service;
+    private final com.waylo.hotelservice.event.OutboxWriter outbox = org.mockito.Mockito.mock(com.waylo.hotelservice.event.OutboxWriter.class);
     private Hotel hotel;
 
     @BeforeEach
     void setUp() {
         service = new HotelPublicationService(hotelRepository, requestRepository, decisionRepository, revisionRepository,
                 roomTypeRepository, ratePlanRepository, inventoryRepository, rateRepository, authAccessClient,
-                hotelMapper, new PublicationMediaLinks(linkRepository, mediaRepository, mediaDecisionRepository), documentRequirements, clock);
+                hotelMapper, new PublicationMediaLinks(linkRepository, mediaRepository, mediaDecisionRepository), documentRequirements, clock, outbox);
         hotel = hotel(PublicationStatus.DRAFT);
         when(hotelRepository.findById(hotelId)).thenAnswer(i -> Optional.of(hotel));
         when(hotelRepository.findByIdForUpdate(hotelId)).thenAnswer(i -> Optional.of(hotel));

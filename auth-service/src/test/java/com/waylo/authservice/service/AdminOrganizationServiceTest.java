@@ -35,6 +35,9 @@ class AdminOrganizationServiceTest {
     @Mock
     private RoleAssignmentRepository roleAssignmentRepository;
 
+    @Mock
+    private com.waylo.authservice.event.OutboxWriter outbox;
+
     @InjectMocks
     private AdminOrganizationService adminOrganizationService;
 
@@ -66,6 +69,27 @@ class AdminOrganizationServiceTest {
         // Assert
         assertEquals(OrganizationStatus.ACTIVE, pendingOrg.getStatus());
         verify(organizationRepository).save(pendingOrg);
+        // PERSONA-FIXES 6.1: one outbox row in the same transaction, "Başvurunuz onaylandı"
+        org.mockito.ArgumentCaptor<Object> ev = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(outbox).write(eq("ORGANIZATION"), eq(ORG_ID.toString()), eq("partner-events"), eq(ORG_ID.toString()), ev.capture());
+        var e = (com.waylo.authservice.event.PartnerDecisionEvent) ev.getValue();
+        assertEquals("APPROVED", e.getDecision());
+        assertEquals("ORGANIZATION", e.getSubjectType());
+    }
+
+    @Test
+    void returnAndSuspend_writeTheirDecisionWithTheReason_refusedCallsWriteNothing() {
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(activeOrg));
+        assertThrows(ResponseStatusException.class, () -> adminOrganizationService.approve(ORG_ID, ADMIN_ID));
+        verifyNoInteractions(outbox);
+
+        when(organizationRepository.save(any(Organization.class))).thenReturn(activeOrg);
+        adminOrganizationService.suspend(ORG_ID, ADMIN_ID, " Belge süresi doldu ");
+        org.mockito.ArgumentCaptor<Object> ev = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(outbox).write(any(), any(), eq("partner-events"), any(), ev.capture());
+        var e = (com.waylo.authservice.event.PartnerDecisionEvent) ev.getValue();
+        assertEquals("SUSPENDED", e.getDecision());
+        assertEquals("Belge süresi doldu", e.getReason());
     }
 
     @Test
@@ -126,6 +150,11 @@ class AdminOrganizationServiceTest {
         assertNotNull(pendingOrg.getStatusChangedAt());
         assertEquals("Vergi levhası okunmuyor", r.statusReason());
         assertNull(r.submittedAt());
+        org.mockito.ArgumentCaptor<Object> ev = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(outbox).write(any(), any(), eq("partner-events"), any(), ev.capture());
+        var e = (com.waylo.authservice.event.PartnerDecisionEvent) ev.getValue();
+        assertEquals("RETURNED", e.getDecision());
+        assertEquals("Vergi levhası okunmuyor", e.getReason());
     }
 
     @Test

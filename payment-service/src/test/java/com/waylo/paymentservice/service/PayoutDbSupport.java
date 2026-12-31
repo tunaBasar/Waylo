@@ -100,8 +100,9 @@ public abstract class PayoutDbSupport {
         }
         @Bean BankAccountService bankAccountService(PayoutAccess a, com.waylo.paymentservice.repository.PartnerBankAccountRepository b,
                                                     com.waylo.paymentservice.repository.BankAccountChangeRepository c,
-                                                    com.waylo.paymentservice.repository.PartnerPayoutRepository p, IbanCrypto k) {
-            return new BankAccountService(a, b, c, p, k);
+                                                    com.waylo.paymentservice.repository.PartnerPayoutRepository p, IbanCrypto k,
+                                                    PaymentEventPublisher pub) {
+            return new BankAccountService(a, b, c, p, k, pub);
         }
         @Bean com.waylo.paymentservice.repository.PayoutWalletRepository payoutWalletRepository(jakarta.persistence.EntityManager em) {
             return new com.waylo.paymentservice.repository.PayoutWalletRepository(em);

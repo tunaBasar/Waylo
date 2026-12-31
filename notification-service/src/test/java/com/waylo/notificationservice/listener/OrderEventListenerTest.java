@@ -32,7 +32,7 @@ class OrderEventListenerTest {
     private final UUID customerId = UUID.randomUUID();
     private final UUID orderId = UUID.randomUUID();
 
-    private OrderEventListener listener() { return new OrderEventListener(processed, crm, notifications, "https://waylo.test/"); }
+    private OrderEventListener listener() { return new OrderEventListener(processed, crm, notifications, null, "https://waylo.test/"); }
 
     private static ConsumerRecord<String, Object> rec(Object v) { return new ConsumerRecord<>("order-events", 0, 0L, "k", v); }
 

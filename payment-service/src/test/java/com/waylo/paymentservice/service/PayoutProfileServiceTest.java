@@ -51,8 +51,10 @@ class PayoutProfileServiceTest {
     private final IbanCrypto crypto = new IbanCrypto(Base64.getEncoder().encodeToString(new byte[32]));
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-08T10:00:00Z"), ZoneOffset.UTC);
 
+    final com.waylo.paymentservice.event.PaymentEventPublisher events = mock(com.waylo.paymentservice.event.PaymentEventPublisher.class);
+
     private PayoutProfileService service(PaymentProvider provider, String platformIds) {
-        return new PayoutProfileService(new PayoutAccess(auth), profiles, banks, accounts, crypto, provider, platformIds, clock);
+        return new PayoutProfileService(new PayoutAccess(auth), profiles, banks, accounts, crypto, provider, platformIds, clock, events);
     }
 
     @BeforeEach
@@ -237,6 +239,23 @@ class PayoutProfileServiceTest {
         PayoutProfileDtos.PayoutProfileResponse r = s.reject(ADMIN, "ADMIN", p.getId(), "Vergi levhası eksik");
         assertThat(r.status()).isEqualTo(PayoutProfile.Status.REJECTED);
         assertThat(r.rejectReason()).isEqualTo("Vergi levhası eksik");
+        // PERSONA-FIXES 6.1: the owners hear about it, only after the valid reject (not the two refused calls)
+        verify(events, org.mockito.Mockito.times(1)).publishPartnerDecision(any(), anyString(), anyString(), any());
+        verify(events).publishPartnerDecision(ORG, "PAYOUT_PROFILE", "REJECTED", "Vergi levhası eksik");
+    }
+
+    @Test
+    void approvePublishesTheDecisionButASyncFailureDoesNot() {
+        PayoutProfile p = submitted();
+        when(banks.findByOrganizationId(ORG)).thenReturn(Optional.of(bank("Demo Turizm Ltd. Şti.", BankAccountStatus.VERIFIED)));
+        PaymentProvider iyzico = mock(PaymentProvider.class);
+        when(iyzico.name()).thenReturn("IYZICO");
+        when(iyzico.upsertSubMerchant(any(), any())).thenThrow(ProviderException.rejected("2009", "Vergi dairesi geçersiz"));
+        service(iyzico, "").approve(ADMIN, "ADMIN", p.getId());
+        verify(events, never()).publishPartnerDecision(any(), anyString(), anyString(), any());
+
+        service(new TestPaymentProvider(), "").approve(ADMIN, "ADMIN", p.getId());
+        verify(events).publishPartnerDecision(ORG, "PAYOUT_PROFILE", "APPROVED", null);
     }
 
     @Test

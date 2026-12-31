@@ -67,7 +67,7 @@ public class SupportEventListener {
             return;
         }
         String subject = "CLOSED".equals(e.getKind()) ? CLOSED_SUBJECT : ANSWERED_SUBJECT;
-        String body = body(e.getSubject(), appBaseUrl);
+        String body = body(e.getSubject(), e.getOrderId() == null ? topicLabel(e.getTopic()) : null, appBaseUrl);
         sendCustomerEmail(e, subject, body);
         processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
     }
@@ -77,8 +77,26 @@ public class SupportEventListener {
      * Destek page but gave no link). The reply text itself stays out of the mail on purpose (contract section 1).
      */
     static String body(String caseSubject, String appBaseUrl) {
+        return body(caseSubject, null, appBaseUrl);
+    }
+
+    /** Turkish label of a case topic (crm SupportCaseUpdatedEvent.topic), null for none or an unknown one. */
+    static String topicLabel(String topic) {
+        if (topic == null) return null;
+        return switch (topic) {
+            case "GENERAL" -> "Genel soru";
+            case "BEFORE_ORDER" -> "Satın almadan önce bir soru";
+            case "ACCESSIBILITY" -> "Erişilebilirlik ve özel ihtiyaç";
+            case "BUSINESS" -> "İşletme başvurusu ve panel";
+            default -> null;
+        };
+    }
+
+    /** topic: the label of a case without an order, printed as "Talep türü: ..."; null leaves the line out. */
+    static String body(String caseSubject, String topic, String appBaseUrl) {
         StringBuilder sb = new StringBuilder();
         if (caseSubject != null && !caseSubject.isBlank()) sb.append(caseSubject).append("\n\n");
+        if (topic != null) sb.append("Talep türü: ").append(topic).append("\n\n");
         sb.append(HINT);
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);

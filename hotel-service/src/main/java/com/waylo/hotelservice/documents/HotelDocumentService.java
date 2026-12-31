@@ -44,10 +44,13 @@ public class HotelDocumentService {
     private final HotelDocumentRequirements requirements;
     private final Clock clock;
     private final Path baseDir;
+    private final com.waylo.hotelservice.event.OutboxWriter outbox;
 
     public HotelDocumentService(HotelDocumentRepository documents, HotelRepository hotels, AuthAccessClient auth,
                                 HotelDocumentRequirements requirements, Clock clock,
-                                @Value("${waylo.hotel.documents-dir:${HOTEL_DOCUMENTS_DIR:/data/hotel-documents}}") String baseDir) {
+                                @Value("${waylo.hotel.documents-dir:${HOTEL_DOCUMENTS_DIR:/data/hotel-documents}}") String baseDir,
+                                com.waylo.hotelservice.event.OutboxWriter outbox) {
+        this.outbox = outbox;
         this.documents = documents;
         this.hotels = hotels;
         this.auth = auth;
@@ -263,7 +266,9 @@ public class HotelDocumentService {
         d.status = HotelDocumentStatus.APPROVED;
         d.rejectReason = null;
         stamp(d, adminId);
-        return view(documents.saveAndFlush(d));
+        DocumentView v = view(documents.saveAndFlush(d));
+        decided(d, true, false, null);
+        return v;
     }
 
     @Transactional
@@ -274,7 +279,8 @@ public class HotelDocumentService {
         }
         // contract 5.7: an APPROVED document can be taken back, the catalogue then treats it as never approved
         HotelDocument d = documents.findById(id).orElseThrow(() -> notFound(id));
-        if (d.status == HotelDocumentStatus.APPROVED) {
+        boolean revoked = d.status == HotelDocumentStatus.APPROVED;
+        if (revoked) {
             d.approvalRevokedAt = clock.instant();
         } else if (d.status != HotelDocumentStatus.PENDING) {
             throw new ConflictException("DOCUMENT_ALREADY_REVIEWED", "Document was already reviewed");
@@ -282,7 +288,16 @@ public class HotelDocumentService {
         d.status = HotelDocumentStatus.REJECTED;
         d.rejectReason = cleaned;
         stamp(d, adminId);
-        return view(documents.saveAndFlush(d));
+        DocumentView v = view(documents.saveAndFlush(d));
+        decided(d, false, revoked, cleaned);
+        return v;
+    }
+
+    /** PERSONA-FIXES 6.1: the owners' mail, written in this decision's transaction. Labels as in frontend lib/hotel-documents.ts. */
+    private void decided(HotelDocument d, boolean approved, boolean revoked, String reason) {
+        String name = d.type == HotelDocumentType.TOURISM_CERTIFICATE ? "Turizm işletmesi belgesi" : "Vergi levhası";
+        com.waylo.hotelservice.event.PartnerDecisionEvent.document(d.organizationId, name, approved, revoked, reason,
+                "/partner/documents").writeTo(outbox);
     }
 
     // ---- helpers

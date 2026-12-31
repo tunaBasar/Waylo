@@ -227,6 +227,7 @@ export default function TripsPage() {
                       <input className={inputClass} value={cancelling.reason} maxLength={500}
                         placeholder={t.soldSeats > 0 ? 'İptal nedeni (ör. araç arızası)' : 'İptal nedeni (isteğe bağlı)'}
                         aria-label="İptal nedeni" onChange={e => setCancelling({ id: t.id, reason: e.target.value })} />
+                      {t.soldSeats > 0 && <p className="text-xs text-on-surface-variant">Bu açıklama yolculara gönderilir.</p>}
                       <div className="flex flex-wrap gap-2">
                         <Button variant="danger" icon="cancel" disabled={t.soldSeats > 0 && !cancelling.reason.trim()}
                           onClick={() => cancel(t, cancelling.reason.trim())}>{t.soldSeats > 0 ? 'Seferi iptal et ve iade et' : 'Seferi iptal et'}</Button>

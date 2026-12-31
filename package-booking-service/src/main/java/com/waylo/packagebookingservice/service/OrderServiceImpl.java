@@ -221,10 +221,22 @@ public class OrderServiceImpl implements OrderService {
             order = orderRepository.saveAndFlush(order);
             OrderItem item = new OrderItem(); item.setOrderId(order.getId()); item.setVertical(OrderItemVertical.BUS); item.setSupplierOrganizationId(hold.organizationId()); item.setProductRef(hold.tripId()); item.setFulfillmentRef(hold.holdId());
             item.setDescription(busDescription(hold)); priced.applyTo(item); item.setQuantity(1); item.setCurrency(hold.currency()); item.setPickupAt(hold.boardingAt()); item.setReturnAt(hold.arrivalAt()); policyResolver.applyConfigured(item);
+            item.setBusPassengersJson(busPassengersJson(passengers));
             OrderItem saved = orderItemRepository.saveAndFlush(item);
             eventPublisher.publishOrderCreated(new OrderCreatedEvent(order.getId(), order.getCustomerId(), order.getCurrency(), order.getTotalAmount()));
             return toResponse(order, List.of(saved));
         } catch (RuntimeException e) { pricingApplier.release(orderId); try { busHoldClient.release(hold.holdId()); } catch (RuntimeException releaseFailure) { log.error("Could not release bus hold {}", hold.holdId(), releaseFailure); } throw e; }
+    }
+
+    /** PERSONA-FIXES 6.4: [{name, seat}] of the bus passengers for the confirmation mail; identity, gender and phone are left out. */
+    static String busPassengersJson(List<BusHoldClient.Passenger> passengers) {
+        if (passengers == null || passengers.isEmpty()) return null;
+        tools.jackson.databind.node.ArrayNode out = PASSENGERS_MAPPER.createArrayNode();
+        for (BusHoldClient.Passenger p : passengers) {
+            if (p == null || p.name() == null || p.name().isBlank()) continue;
+            out.addObject().put("name", p.name().trim()).put("seat", String.valueOf(p.seatNo()));
+        }
+        return out.isEmpty() ? null : PASSENGERS_MAPPER.writeValueAsString(out);
     }
 
     static String busDescription(BusHoldClient.HoldDto hold) {
@@ -970,6 +982,7 @@ public class OrderServiceImpl implements OrderService {
                             item.setPickupAt(hold.boardingAt());
                             item.setReturnAt(hold.arrivalAt());
                             policyResolver.applyConfigured(item);
+                            item.setBusPassengersJson(busPassengersJson(passengers));
                         });
             }
             case FLIGHT -> {
@@ -1627,11 +1640,80 @@ public class OrderServiceImpl implements OrderService {
                     i.getSupplierOrganizationId(), refund, paidTaxLines(i.getTaxLinesJson()),
                     i.getVertical() == OrderItemVertical.FLIGHT ? i.getAirlineName() : null, i.getServiceFeeAmount(),
                     pending ? Boolean.TRUE : null,
-                    duffel && !pending && i.getPnr() != null && !i.getPnr().isBlank() ? i.getPnr().trim() : null,
+                    pending ? null : bookingCode(i),
                     tickets == null || tickets.isEmpty() ? null : tickets,
-                    duffel && i.isTestMode() ? Boolean.TRUE : null,
-                    duffel && !pending ? seatCustomerRefund(i) : null);
+                    duffel ? Boolean.valueOf(i.isTestMode()) : null, // FALSE = live DUFFEL (some airlines issue no e-ticket numbers)
+                    duffel && !pending ? seatCustomerRefund(i) : null,
+                    mailPassengers(i), cancelRuleText(i, java.time.Instant.now()));
         }
+    }
+
+    /**
+     * PERSONA-FIXES 6.4: the booking code the order page shows. A flight's PNR (DUFFEL or INTERNAL), a BUS item's code as the
+     * e-ticket prints it (bus-service ETicketService.pnr: first 8 hex digits of the booking id = the hold id); else null.
+     */
+    static String bookingCode(OrderItem i) {
+        if (i.getVertical() == OrderItemVertical.FLIGHT) return i.getPnr() == null || i.getPnr().isBlank() ? null : i.getPnr().trim();
+        if (i.getVertical() == OrderItemVertical.BUS && i.getFulfillmentRef() != null) {
+            return i.getFulfillmentRef().toString().replace("-", "").substring(0, 8).toUpperCase(java.util.Locale.ROOT);
+        }
+        return null;
+    }
+
+    /** PERSONA-FIXES 6.4: names and seats only (KVKK, never identity number, gender or phone); null when the item has none. */
+    static java.util.List<OrderPaidEvent.Passenger> mailPassengers(OrderItem i) {
+        java.util.List<OrderPaidEvent.Passenger> out = new java.util.ArrayList<>();
+        String json = i.getVertical() == OrderItemVertical.BUS ? i.getBusPassengersJson()
+                : i.getVertical() == OrderItemVertical.FLIGHT ? i.getDuffelPassengersJson() : null;
+        if (json != null && !json.isBlank()) {
+            try {
+                for (tools.jackson.databind.JsonNode p : PASSENGERS_MAPPER.readTree(json)) {
+                    String name = p.has("name") ? p.path("name").asString("")
+                            : (p.path("firstName").asString("") + " " + p.path("lastName").asString(""));
+                    String seat = p.path("seat").isMissingNode() || p.path("seat").isNull() ? null : p.path("seat").asString();
+                    if (seat == null && p.path("seats").isArray() && !p.path("seats").isEmpty()) {
+                        java.util.List<String> seats = new java.util.ArrayList<>();
+                        p.path("seats").forEach(s -> seats.add(s.asString()));
+                        seat = String.join(", ", seats);
+                    }
+                    if (!name.isBlank()) out.add(new OrderPaidEvent.Passenger(name.trim(), seat));
+                }
+            } catch (RuntimeException e) {
+                out.clear();
+            }
+        }
+        if (out.isEmpty() && i.getVertical() != OrderItemVertical.BUS) {
+            String name = ((i.getPassengerFirstName() == null ? "" : i.getPassengerFirstName().trim()) + " "
+                    + (i.getPassengerLastName() == null ? "" : i.getPassengerLastName().trim())).trim();
+            String seat = i.getVertical() == OrderItemVertical.FLIGHT && i.getSeatNumber() != null && !i.getSeatNumber().isBlank()
+                    ? i.getSeatNumber().trim() : null;
+            if (!name.isEmpty()) out.add(new OrderPaidEvent.Passenger(name, seat));
+        }
+        return out.isEmpty() ? null : out;
+    }
+
+    private static final java.time.format.DateTimeFormatter DMY_HM = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+
+    /**
+     * PERSONA-FIXES 6.4: the cancellation line of the order card, same texts as frontend lib/cancellation.ts orderPolicyText.
+     * A DUFFEL item follows the airline's fare rules (DUFFEL-ADAPTER 3.5), not the stored NON_REFUNDABLE snapshot.
+     */
+    static String cancelRuleText(OrderItem item, java.time.Instant now) {
+        if (item.getVertical() == OrderItemVertical.FLIGHT && DUFFEL.equals(item.getSupplier())) {
+            return "Havayolunun ücret kurallarına göre iptal ve iade";
+        }
+        if ("NON_REFUNDABLE".equals(item.getCancellationPolicy())) return "İade edilmez";
+        java.time.Instant until = freeCancellationUntil(item);
+        if (until != null) {
+            if (!until.isAfter(now)) return "İade edilmez (ücretsiz iptal süresi geçti)";
+            java.time.ZonedDateTime z = until.atZone(java.time.ZoneId.of("Europe/Istanbul"));
+            if (z.getHour() == 0 && z.getMinute() == 0) return z.minusDays(1).format(DMY) + " gün sonuna kadar ücretsiz iptal";
+            return z.format(DMY_HM) + " saatine kadar ücretsiz iptal";
+        }
+        if ("FREE_UNTIL".equals(item.getCancellationPolicy()) && item.getCancelFreeHoursBefore() != null) {
+            return "Başlangıca " + item.getCancelFreeHoursBefore() + " saat kalaya kadar ücretsiz iptal";
+        }
+        return "Hizmet başlangıcına kadar ücretsiz iptal";
     }
 
     private void confirmHold(OrderItem item) {

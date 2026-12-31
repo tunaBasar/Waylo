@@ -42,11 +42,14 @@ public class OrderEventListener {
     private final CrmServiceClient crmServiceClient;
     private final NotificationService notificationService;
     private final String appBaseUrl;
+    private final com.waylo.notificationservice.client.AuthOrganizationClient organizationClient;
 
     public OrderEventListener(ProcessedEventRepository processedEventRepository,
                               CrmServiceClient crmServiceClient,
                               NotificationService notificationService,
+                              com.waylo.notificationservice.client.AuthOrganizationClient organizationClient,
                               @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl) {
+        this.organizationClient = organizationClient;
         this.appBaseUrl = appBaseUrl;
         this.processedEventRepository = processedEventRepository;
         this.crmServiceClient = crmServiceClient;
@@ -88,7 +91,7 @@ public class OrderEventListener {
         try {
             if (record.value() instanceof OrderEvent e) {
                 if ("ORDER_PAID".equals(e.getEventType())) {
-                    handle(e, "Siparişiniz onaylandı", confirmationBody(e, appBaseUrl));
+                    handle(e, "Siparişiniz onaylandı", confirmationBody(e, appBaseUrl, sellerNames(e)));
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
                     handle(e, cancelSubject(e), refundBody(e));
                 } else if ("FLIGHT_TICKETED".equals(e.getEventType())) {
@@ -105,6 +108,28 @@ public class OrderEventListener {
             throw ex;
         }
         ack.acknowledge();
+    }
+
+    /**
+     * PERSONA-FIXES 6.4: names of the non-flight sellers for the "Satıcı" line. Skipped for an already processed event; a failed
+     * lookup leaves the line out (fails soft, the confirmation is never held back).
+     */
+    private java.util.Map<UUID, String> sellerNames(OrderEvent e) {
+        java.util.Map<UUID, String> out = new java.util.HashMap<>();
+        if (e.getItems() == null || organizationClient == null
+                || processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) return out;
+        for (OrderEvent.Item i : e.getItems()) {
+            UUID org = i.supplierOrganizationId();
+            if (org == null || "FLIGHT".equals(i.vertical()) || out.containsKey(org)) continue;
+            try {
+                var d = organizationClient.organization(org);
+                out.put(org, d == null ? null : d.name());
+            } catch (RuntimeException ex) {
+                log.warn("Seller name lookup failed for organizationId={}: {}", org, ex.getMessage());
+                out.put(org, null);
+            }
+        }
+        return out;
     }
 
     private void handle(OrderEvent e, String subject, String body) {
@@ -207,6 +232,28 @@ public class OrderEventListener {
     }
 
     static String confirmationBody(OrderEvent e, String appBaseUrl) {
+        return confirmationBody(e, appBaseUrl, java.util.Map.of());
+    }
+
+    /** PERSONA-FIXES 6.4: one passenger line (name and seat), "Yolcu" or "Misafir" for a hotel; null without passengers. */
+    static String passengerLine(OrderEvent.Item i) {
+        if (i.passengers() == null || i.passengers().isEmpty()) return null;
+        StringBuilder sb = new StringBuilder();
+        for (OrderEvent.Passenger p : i.passengers()) {
+            if (p == null || p.name() == null || p.name().isBlank()) continue;
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(p.name().trim());
+            if (p.seat() != null && !p.seat().isBlank()) sb.append(" (koltuk ").append(p.seat().trim()).append(")");
+        }
+        if (sb.length() == 0) return null;
+        return ("HOTEL".equals(i.vertical()) ? "Misafir: " : "Yolcu: ") + sb;
+    }
+
+    /**
+     * sellers: supplier organization id to its name (looked up by the listener, may miss ids). Lines per item as on the order
+     * page (PERSONA-FIXES 6.4): passengers or guest, booking code, cancellation condition and the seller or provider.
+     */
+    static String confirmationBody(OrderEvent e, String appBaseUrl, java.util.Map<UUID, String> sellers) {
         StringBuilder sb = new StringBuilder("Siparişiniz onaylandı. Sipariş no: ").append(e.getOrderId()).append("\n");
         if (e.getItems() != null) {
             for (OrderEvent.Item i : e.getItems()) {
@@ -219,6 +266,18 @@ public class OrderEventListener {
                 sb.append(": ").append(money(i.amount(), e.getCurrency())).append("\n");
                 String taxes = taxText(i.taxLines(), e.getCurrency());
                 if (!taxes.isEmpty()) sb.append("  Vergiler dahil: ").append(taxes).append("\n");
+                String people = passengerLine(i);
+                if (people != null) sb.append("  ").append(people).append("\n");
+                if ("BUS".equals(i.vertical()) && i.pnr() != null && !i.pnr().isBlank()) {
+                    sb.append("  Bilet kodu (PNR): ").append(i.pnr().trim()).append("\n");
+                }
+                if (i.cancelRuleText() != null && !i.cancelRuleText().isBlank()) {
+                    sb.append("  İptal koşulu: ").append(i.cancelRuleText().trim()).append("\n");
+                }
+                String seller = sellers == null || i.supplierOrganizationId() == null ? null : sellers.get(i.supplierOrganizationId());
+                if (!"FLIGHT".equals(i.vertical()) && seller != null && !seller.isBlank()) {
+                    sb.append("  Satıcı: ").append(seller.trim()).append("\n");
+                }
                 if ("FLIGHT".equals(i.vertical())) {
                     // FLIGHT-AGENT-CONTRACT.md 2: Waylo sells as the airline's agent, the airline carries
                     sb.append("  Taşıyıcı: ").append(i.airline() == null || i.airline().isBlank() ? "Havayolu" : i.airline().trim()).append("\n");
@@ -244,7 +303,8 @@ public class OrderEventListener {
         boolean qr = false, eTicket = false;
         if (e.getItems() != null) {
             for (OrderEvent.Item i : e.getItems()) {
-                boolean duffel = "FLIGHT".equals(i.vertical()) && (i.pnr() != null || Boolean.TRUE.equals(i.testMode())
+                // a DUFFEL ticket (e-ticket, no QR): testMode is set (TRUE or FALSE) only for DUFFEL items; INTERNAL flights send null
+                boolean duffel = "FLIGHT".equals(i.vertical()) && (i.testMode() != null
                         || Boolean.TRUE.equals(i.ticketingPending()) || (i.ticketNumbers() != null && !i.ticketNumbers().isEmpty()));
                 if (duffel) eTicket = true; else qr = true;
             }

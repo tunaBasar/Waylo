@@ -31,7 +31,8 @@ public class KafkaProducerConfig {
           + "paymentRefunded:com.waylo.paymentservice.event.PaymentRefundedEvent,"
           + "payoutPaid:com.waylo.paymentservice.event.PayoutPaidEvent,"
           + "payoutFailed:com.waylo.paymentservice.event.PayoutFailedEvent,"
-          + "payoutRequested:com.waylo.paymentservice.event.PayoutRequestedEvent";
+          + "payoutRequested:com.waylo.paymentservice.event.PayoutRequestedEvent,"
+          + "partnerDecision:com.waylo.paymentservice.event.PartnerDecisionEvent";
 
     @Bean
     public ProducerFactory<String, Object> producerFactory() {

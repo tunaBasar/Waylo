@@ -45,7 +45,8 @@ class DocumentServiceTest {
                 .thenReturn(new OrgInfo(orgId, "Acme", "ACTIVE", "CAR_RENTAL", "COMPANY"));
         when(documents.save(any(CarDocument.class))).thenAnswer(i -> i.getArgument(0));
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        return new DocumentService(auth, documents, vehicles, branches, clock, settings, dir.toString());
+        return new DocumentService(auth, documents, vehicles, branches, clock, settings, dir.toString(),
+                org.mockito.Mockito.mock(com.waylo.carrentalservice.event.OutboxWriter.class));
     }
 
     @Test
@@ -169,7 +170,8 @@ class DocumentServiceTest {
     @Test
     void upload_withoutFleetManage_isDenied(@TempDir Path dir) {
         when(auth.requireFleetManager(user, orgId)).thenThrow(new ForbiddenException("denied"));
-        DocumentService service = new DocumentService(auth, documents, vehicles, branches, clock, settings, dir.toString());
+        DocumentService service = new DocumentService(auth, documents, vehicles, branches, clock, settings, dir.toString(),
+                org.mockito.Mockito.mock(com.waylo.carrentalservice.event.OutboxWriter.class));
         MockMultipartFile file = new MockMultipartFile("file", "r.pdf", "application/pdf", "%PDF-1".getBytes());
         assertThatThrownBy(() -> service.upload(user, orgId, file, DocumentType.TAX_CERTIFICATE, "1", null, null))
                 .isInstanceOf(ForbiddenException.class);

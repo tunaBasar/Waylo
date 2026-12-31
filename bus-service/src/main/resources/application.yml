@@ -25,6 +25,9 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  # PERSONA-FIXES 6.2: OutboxRelay publishes partner-events (decision mails)
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
   # F77: fail fast when auth-service is down or restarting (default connect timeout is 10 s). Same values as
   # hotel-service -> auth-service.
   cloud:

@@ -51,7 +51,8 @@ class ControllerAuthTest {
                 mock(com.waylo.paymentservice.event.PaymentEventPublisher.class));
         var bankService = new com.waylo.paymentservice.service.BankAccountService(access, accountRepo,
                 mock(com.waylo.paymentservice.repository.BankAccountChangeRepository.class), payoutRepo,
-                new com.waylo.paymentservice.service.IbanCrypto(java.util.Base64.getEncoder().encodeToString(new byte[32])));
+                new com.waylo.paymentservice.service.IbanCrypto(java.util.Base64.getEncoder().encodeToString(new byte[32])),
+                mock(com.waylo.paymentservice.event.PaymentEventPublisher.class));
         var controller = new AdminPayoutController(payoutService, bankService);
         UUID id = UUID.randomUUID();
         var paid = new com.waylo.paymentservice.dto.PayoutDtos.PaidRequest("REF-1234", null, null);

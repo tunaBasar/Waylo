@@ -46,10 +46,13 @@ public class DocumentService {
     private final Clock clock;
     private final CarSettings settings;
     private final Path baseDir;
+    private final com.waylo.carrentalservice.event.OutboxWriter outbox;
 
     public DocumentService(AuthGateway auth, CarDocumentRepository documents, VehicleRepository vehicles,
                            BranchRepository branches, Clock clock, CarSettings settings,
-                           @Value("${waylo.car.documents-dir:/data/car-documents}") String baseDir) {
+                           @Value("${waylo.car.documents-dir:/data/car-documents}") String baseDir,
+                           com.waylo.carrentalservice.event.OutboxWriter outbox) {
+        this.outbox = outbox;
         this.auth = auth;
         this.documents = documents;
         this.vehicles = vehicles;
@@ -225,16 +228,39 @@ public class DocumentService {
         d.status = DocumentStatus.APPROVED;
         d.rejectReason = null;
         stamp(d, adminId);
-        return DocumentResponse.of(documents.save(d));
+        DocumentResponse r = DocumentResponse.of(documents.save(d));
+        decided(d, true, false, null);
+        return r;
     }
 
     @Transactional
     public DocumentResponse reject(UUID adminId, UUID id, String reason) {
         CarDocument d = reviewable(id, DocumentStatus.REJECTED);
+        boolean revoked = d.status == DocumentStatus.APPROVED;
         d.status = DocumentStatus.REJECTED;
         d.rejectReason = reason.trim();
         stamp(d, adminId);
-        return DocumentResponse.of(documents.save(d));
+        DocumentResponse r = DocumentResponse.of(documents.save(d));
+        decided(d, false, revoked, d.rejectReason);
+        return r;
+    }
+
+    /** PERSONA-FIXES 6.1: the owners' mail, written in this decision's transaction; a reject after approval is "onayı geri alındı". */
+    private void decided(CarDocument d, boolean approved, boolean revoked, String reason) {
+        com.waylo.carrentalservice.event.PartnerDecisionEvent.document(d.organizationId, documentLabel(d.type), approved, revoked, reason,
+                "/partner/car/documents").writeTo(outbox);
+    }
+
+    /** Labels as in frontend lib/partner-car.ts. */
+    static String documentLabel(DocumentType type) {
+        return switch (type) {
+            case RENTAL_AUTHORIZATION -> "Araç kiralama yetki belgesi";
+            case TAX_CERTIFICATE -> "Vergi levhası";
+            case IDENTITY_DOCUMENT -> "Nüfus cüzdanı / kimlik";
+            case VEHICLE_REGISTRATION -> "Araç ruhsatı";
+            case RENTAL_INSURANCE -> "Araç kiralama sigortası (kasko)";
+            case TRAFFIC_INSURANCE -> "Zorunlu trafik sigortası";
+        };
     }
 
     private CarDocument reviewable(UUID id, DocumentStatus target) {

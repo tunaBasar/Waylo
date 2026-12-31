@@ -118,6 +118,8 @@ public class OrderItem {
     @Column(name = "flight_segments_json") private String flightSegmentsJson;
     /** D112 (V27): Duffel passengers with their seats and bags, JSON; null for older items and INTERNAL. */
     @Column(name = "duffel_passengers_json", columnDefinition = "TEXT") private String duffelPassengersJson;
+    /** PERSONA-FIXES 6.4 (V31): BUS passengers [{name, seat}] for the confirmation mail, no identity data; null for old rows. */
+    @Column(name = "bus_passengers_json", columnDefinition = "TEXT") private String busPassengersJson;
     @Column(name = "conditions_of_carriage_url", length = 500) private String conditionsOfCarriageUrl;
     /** fox 08.12: PENDING while a DUFFEL ticket's outcome is unknown, then TICKETED or FAILED; null otherwise. */
     @Column(name = "ticketing_status", length = 20) private String ticketingStatus;
@@ -253,6 +255,8 @@ public class OrderItem {
     public void setFlightSegmentsJson(String v) { this.flightSegmentsJson = v; }
     public String getDuffelPassengersJson() { return duffelPassengersJson; }
     public void setDuffelPassengersJson(String v) { this.duffelPassengersJson = v; }
+    public String getBusPassengersJson() { return busPassengersJson; }
+    public void setBusPassengersJson(String v) { this.busPassengersJson = v; }
     public String getConditionsOfCarriageUrl() { return conditionsOfCarriageUrl; }
     public void setConditionsOfCarriageUrl(String v) { this.conditionsOfCarriageUrl = v; }
     public String getTicketingStatus() { return ticketingStatus; }

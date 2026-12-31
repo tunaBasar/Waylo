@@ -1,0 +1,43 @@
+package com.waylo.notificationservice.event;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+import java.util.UUID;
+
+/**
+ * partner-events (PERSONA-FIXES 6.2), tokens partnerDecision and licenceDecided. PARTNER_DECISION: organizationId,
+ * subjectType (ORGANIZATION, DOCUMENT, PUBLICATION, PAYOUT_PROFILE, BANK_ACCOUNT), subjectName, decision
+ * (APPROVED, REJECTED, RETURNED, SUSPENDED), reason, link. LICENCE_DECIDED: userId, decision, reason.
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class PartnerEvent extends BaseEvent {
+
+    private UUID organizationId;
+    private String subjectType;
+    private String subjectName;
+    private String decision;
+    private String reason;
+    private String link;
+    private UUID userId;
+    /** PARTNER_DECISION DOCUMENT REJECTED after an approval. */
+    private Boolean revoked;
+
+    public PartnerEvent() { super(); }
+
+    public UUID getOrganizationId() { return organizationId; }
+    public void setOrganizationId(UUID v) { this.organizationId = v; }
+    public String getSubjectType() { return subjectType; }
+    public void setSubjectType(String v) { this.subjectType = v; }
+    public String getSubjectName() { return subjectName; }
+    public void setSubjectName(String v) { this.subjectName = v; }
+    public String getDecision() { return decision; }
+    public void setDecision(String v) { this.decision = v; }
+    public String getReason() { return reason; }
+    public void setReason(String v) { this.reason = v; }
+    public String getLink() { return link; }
+    public void setLink(String v) { this.link = v; }
+    public Boolean getRevoked() { return revoked; }
+    public void setRevoked(Boolean v) { this.revoked = v; }
+    public UUID getUserId() { return userId; }
+    public void setUserId(UUID v) { this.userId = v; }
+}

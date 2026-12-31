@@ -134,6 +134,25 @@ class InternalOrganizationControllerTest {
         org.junit.jupiter.api.Assertions.assertTrue(line.contains("payment-service"));
     }
 
+    /**
+     * PERSONA-FIXES 6.1: decision mails go to owners of PENDING (returned application, rejected document) and SUSPENDED
+     * organizations too, so the recipient queries filter on the membership only, never on the organization's status.
+     */
+    @Test
+    void contactsQueriesDoNotFilterOnOrganizationStatus() throws Exception {
+        for (String name : new String[]{"findOwnerEmails", "findOwnerAndManagerEmails"}) {
+            String q = com.waylo.authservice.repository.RoleAssignmentRepository.class.getMethod(name, UUID.class)
+                    .getAnnotation(org.springframework.data.jpa.repository.Query.class).value();
+            org.junit.jupiter.api.Assertions.assertFalse(q.contains("OrganizationStatus"), name);
+            org.junit.jupiter.api.Assertions.assertFalse(q.contains("Organization o"), name);
+            org.junit.jupiter.api.Assertions.assertTrue(q.contains("MembershipStatus.ACTIVE"), name);
+        }
+        UUID id = UUID.randomUUID();
+        when(roleAssignmentRepository.findOwnerEmails(id)).thenReturn(java.util.List.of("o@x.test"));
+        assertEquals(java.util.List.of("o@x.test"), controller.contacts(id, false).emails());
+        org.mockito.Mockito.verifyNoInteractions(organizationRepository);
+    }
+
     /** Organization's constructor and ID are package-private/generated; set the id via reflection for this test double. */
     private Organization buildOrganization(UUID id) throws Exception {
         Constructor<Organization> ctor = Organization.class.getDeclaredConstructor(String.class);
