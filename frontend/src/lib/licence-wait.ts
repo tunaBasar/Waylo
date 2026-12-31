@@ -71,16 +71,17 @@ export function istanbulLocalToMs(local: string | null | undefined): number {
   return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]) - 3, Number(m[5]));
 }
 
-/** "dd.MM.yyyy HH:mm" in Europe/Istanbul. */
-export function formatIstanbul(ms: number): string {
+/** "dd.MM.yyyy HH:mm" in Europe/Istanbul; the date pattern of the page language comes from the dictionary (dd/MM/yyyy). */
+export function formatIstanbul(ms: number, t: TFn = trT): string {
   if (!Number.isFinite(ms)) return '';
   const d = new Date(ms + 3 * 3600 * 1000);
-  return `${pad(d.getUTCDate())}.${pad(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  const date = t('{day}.{month}.{year}', { day: pad(d.getUTCDate()), month: pad(d.getUTCMonth() + 1), year: d.getUTCFullYear() });
+  return `${date} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 
 /** Deadline (pickup minus 24 h) of a pickup given as Istanbul local time, formatted. */
-export function licenceDeadlineText(pickupLocal: string | null | undefined): string {
-  return formatIstanbul(istanbulLocalToMs(pickupLocal) - LICENCE_LEAD_HOURS * 3600 * 1000);
+export function licenceDeadlineText(pickupLocal: string | null | undefined, t: TFn = trT): string {
+  return formatIstanbul(istanbulLocalToMs(pickupLocal) - LICENCE_LEAD_HOURS * 3600 * 1000, t);
 }
 
 /** True when the pickup is 24 hours away or less, so a pending licence cannot order. */
@@ -111,7 +112,7 @@ export function licenceOrderNote(licence: LicenceLike | null | undefined, pickup
   if (licence.status === 'REJECTED') return { text: rejectedLine(licence.rejectReason, t), blocked: true };
   if (licence.status === 'PENDING') {
     if (pendingTooLate(pickupLocal, nowMs)) return { text: t(LICENCE_PENDING_LATE_TEXT), blocked: true };
-    return { text: pendingOrderText(licenceDeadlineText(pickupLocal), t), blocked: false };
+    return { text: pendingOrderText(licenceDeadlineText(pickupLocal, t), t), blocked: false };
   }
   return null;
 }
@@ -120,7 +121,7 @@ export function licenceOrderNote(licence: LicenceLike | null | undefined, pickup
 export function deleteLicenceWarning(licence: LicenceLike | null | undefined, t: TFn = trT): string | null {
   const count = licence?.waitingRentals ?? 0;
   if (count <= 0) return null;
-  const date = licence?.nearestDeadline ? formatIstanbul(Date.parse(licence.nearestDeadline)) : '';
+  const date = licence?.nearestDeadline ? formatIstanbul(Date.parse(licence.nearestDeadline), t) : '';
   return date
     ? t('Ehliyet onayı bekleyen {count} araç kiralamanız var. Ehliyetinizi silerseniz ve {date} tarihine kadar yeni bir ehliyet onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.', { count, date })
     : t('Ehliyet onayı bekleyen {count} araç kiralamanız var. Ehliyetinizi silerseniz yeni bir ehliyet onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.', { count });
@@ -136,7 +137,7 @@ export function rentalLicenceText(rental: RentalLicenceLike | null | undefined, 
     return t('Onaylanan ehliyet bu aracın koşullarını karşılamadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.');
   }
   if (!rental.licencePending) return null;
-  const date = rental.licenceDeadlineAt ? formatIstanbul(Date.parse(rental.licenceDeadlineAt)) : '';
+  const date = rental.licenceDeadlineAt ? formatIstanbul(Date.parse(rental.licenceDeadlineAt), t) : '';
   return date
     ? t('Ehliyet onayı bekleniyor. {date} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.', { date })
     : t('Ehliyet onayı bekleniyor.');

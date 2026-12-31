@@ -114,7 +114,7 @@ export default function LicenceScreen() {
             <Text style={s.meta}>{t('Geçerlilik: {date}', { date: fmt(licence.expiryDate) })}</Text>
             {licence.status === 'REJECTED' && licence.rejectReason ? <Text style={s.reason}>{t('Ehliyetiniz onaylanmadı: {reason}', { reason: licence.rejectReason })}</Text> : null}
             {licence.status === 'PENDING' ? <Hint>{licence.nearestDeadline
-              ? pendingOrderText(formatIstanbul(Date.parse(licence.nearestDeadline)), t)
+              ? pendingOrderText(formatIstanbul(Date.parse(licence.nearestDeadline), t), t)
               : t('Ehliyetiniz inceleniyor. Alışına 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.')}</Hint> : null}
           </Section>
         ) : null}

@@ -129,7 +129,7 @@ export function LicenceSection() {
           <p className="text-xs text-on-surface-variant">{t('Geçerlilik: {date}', { date: fmt(licence.expiryDate) })}</p>
           {licence.status === 'REJECTED' && licence.rejectReason && <p className="text-xs text-error">{t('Ehliyetiniz onaylanmadı: {reason}', { reason: licence.rejectReason })}</p>}
           {licence.status === 'PENDING' && <p className="text-xs text-on-surface-variant">{licence.nearestDeadline
-            ? pendingOrderText(formatIstanbul(Date.parse(licence.nearestDeadline)), t)
+            ? pendingOrderText(formatIstanbul(Date.parse(licence.nearestDeadline), t), t)
             : t('Ehliyetiniz inceleniyor. Alışına 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.')}</p>}
         </div>
       )}
