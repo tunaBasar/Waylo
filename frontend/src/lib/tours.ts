@@ -422,25 +422,28 @@ export interface TourOrderFacts {
 }
 
 /** "01.05.2027 09:30": the order API sends tour times as Istanbul local ('yyyy-MM-ddTHH:mm[:ss]'), older rows with an offset. */
-const istanbulTime = (iso: string): string => {
-  const local = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(iso);
-  if (local) return `${local[3]}.${local[2]}.${local[1]} ${local[4]}:${local[5]}`;
-  return new Intl.DateTimeFormat('tr-TR', {
-    timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(iso)).replace(/\s+/, ' ');
+const istanbulTime = (iso: string, locale = 'tr-TR'): string => {
+  const local = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(iso);
+  // an Istanbul local time is shown as it stands, whatever zone the device is in
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: local ? 'UTC' : 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).format(new Date(local ? `${local[1]}:00Z` : iso)).replace(/\s+/, ' ');
 };
 
-/** Lines of the TOUR block on the order page (Turkish like the rest of the order page); only known facts, never a sample. */
-export function tourOrderLines(i: TourOrderFacts): string[] {
+/** Lines of the TOUR block on the order page; only known facts, never a sample. `t` and `locale` come from useT(). */
+export function tourOrderLines(i: TourOrderFacts, t: Translate = (text, values) => text.replace(/\{(\w+)\}/g, (all, k: string) => (values && k in values ? String(values[k]) : all)), locale = 'tr-TR'): string[] {
   const out: string[] = [];
-  if (i.agencyName) out.push(`Düzenleyen acente: ${i.agencyName}${i.tursabNumber ? `, TÜRSAB belge no ${i.tursabNumber}` : ''}`);
-  if (i.pickupAt) out.push(`Kalkış: ${istanbulTime(i.pickupAt)}`);
-  if (i.returnAt) out.push(`Dönüş: ${istanbulTime(i.returnAt)}`);
-  if (i.tourMeetingPoint) out.push(`Buluşma noktası: ${i.tourMeetingPoint}`);
+  if (i.agencyName) {
+    out.push(i.tursabNumber ? t('Düzenleyen acente: {agency}, TÜRSAB belge no {tursabNumber}', { agency: i.agencyName, tursabNumber: i.tursabNumber })
+      : t('Düzenleyen acente: {agency}', { agency: i.agencyName }));
+  }
+  if (i.pickupAt) out.push(t('Kalkış: {time}', { time: istanbulTime(i.pickupAt, locale) }));
+  if (i.returnAt) out.push(t('Dönüş: {time}', { time: istanbulTime(i.returnAt, locale) }));
+  if (i.tourMeetingPoint) out.push(t('Buluşma noktası: {place}', { place: i.tourMeetingPoint }));
   const names = (i.tourTravellers ?? []).filter(x => x && x.name)
-    .map(x => `${x.name} (${x.type === 'CHILD' ? 'çocuk' : 'yetişkin'})`).join(', ');
-  const people = names || [i.adults ? `${i.adults} yetişkin` : '', i.childrenCount ? `${i.childrenCount} çocuk` : ''].filter(Boolean).join(', ');
-  if (people) out.push(`Katılımcılar: ${people}`);
-  out.push(AGENCY_CANCEL_NOTE);
+    .map(x => (x.type === 'CHILD' ? t('{name} (çocuk)', { name: x.name }) : t('{name} (yetişkin)', { name: x.name }))).join(', ');
+  const people = names || [i.adults ? t('{count} yetişkin', { count: i.adults }) : '', i.childrenCount ? t('{count} çocuk', { count: i.childrenCount }) : ''].filter(Boolean).join(', ');
+  if (people) out.push(t('Katılımcılar: {people}', { people }));
+  out.push(t(AGENCY_CANCEL_NOTE));
   return out;
 }

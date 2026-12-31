@@ -151,7 +151,7 @@ function TravellerFields({ i, tr, all, departureDate, errors, onChange, saved, s
 function Body({ tour }: { tour: PublicTour }) {
   const router = useRouter();
   const s = useStyles(makeStyles);
-  const { t } = useT();
+  const { t, locale } = useT();
   const { user } = useAuth();
   const [departureId, setDepartureId] = useState<string | null>(tour.departures[0]?.id ?? null);
   const [travellers, setTravellers] = useState<Traveller[]>([{ ...EMPTY_TRAVELLER }]);
@@ -218,7 +218,7 @@ function Body({ tour }: { tour: PublicTour }) {
     if (!departure || !formOk()) return;
     if (!user) { toLogin(); return; }
     const item = tourCartItem(tour, departure, travellers, singleRooms, { phone, email }, total);
-    if (!cart.add({ ...item, detail: [departureText(departure), `${travellers.length} kişi`, tour.agencyName].join(', ') })) { toast.show(ADD_FAILED_TEXT); return; }
+    if (!cart.add({ ...item, detail: [departureText(departure, locale), t('{count} kişi', { count: travellers.length }), tour.agencyName].join(', ') })) { toast.show(ADD_FAILED_TEXT); return; }
     afterOrder().forEach((a, k) => setPending(tourTravellerKey(departure.id, k), a));
     dropFormDraft(draftKey);
     toast.show(addedToast(tour.title));
@@ -246,7 +246,7 @@ function Body({ tour }: { tour: PublicTour }) {
       {tour.meetingPoint ? <Muted>{t('Buluşma noktası: {place}', { place: tour.meetingPoint })}</Muted> : null}
       {tour.languages ? <Muted>{t('Rehberlik dili: {languages}', { languages: tour.languages })}</Muted> : null}
       {tour.accessibilityNote ? <Muted>{t('Erişilebilirlik: {note}', { note: tour.accessibilityNote })}</Muted> : null}
-      <Muted>{freeCancelLabel(t, departure?.freeCancelUntil, tour.freeCancelDays)}</Muted>
+      <Muted>{freeCancelLabel(t, departure?.freeCancelUntil, tour.freeCancelDays, locale)}</Muted>
       <Muted>{t(AGENCY_CANCEL_NOTE)}</Muted>
 
       <Text style={s.h2} accessibilityRole="header">{t('Rezervasyon')}</Text>
@@ -254,7 +254,7 @@ function Body({ tour }: { tour: PublicTour }) {
       {tour.departures.map((d) => (
         <Tap key={d.id} onPress={() => setDepartureId(d.id)} accessibilityRole="radio" accessibilityState={{ selected: d.id === departureId }}
           style={[s.dep, d.id === departureId && s.chipOn]}>
-          <Text style={s.p}>{`${departureText(d)}${d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}`}</Text>
+          <Text style={s.p}>{`${departureText(d, locale)}${d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}`}</Text>
           <Muted>{d.free > 0 ? t('{n} boş yer', { n: d.free }) : t('Dolu')}</Muted>
         </Tap>
       ))}
@@ -275,13 +275,13 @@ function Body({ tour }: { tour: PublicTour }) {
             ) : null}
           </View>
           {tour.singleSupplement != null ? (
-            <Field label={t('Tek kişilik oda sayısı (oda başı {price} fark)', { price: formatTry(tour.singleSupplement) })} value={String(singleRooms)} keyboardType="number-pad"
+            <Field label={t('Tek kişilik oda sayısı (oda başı {price} fark)', { price: formatTry(tour.singleSupplement, locale) })} value={String(singleRooms)} keyboardType="number-pad"
               onChangeText={(v) => setSingleRooms(Math.max(0, Math.min(travellers.length, Number(v) || 0)))} />
           ) : null}
           <Field label={t('İletişim telefonu')} value={phone} keyboardType="phone-pad" autoComplete="tel" onChangeText={setPhone} />
           <Field label={t('E-posta')} value={email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" onChangeText={setEmail} />
           <FieldError message={contactError} />
-          {total != null ? <Text style={s.p}>{t('Toplam {price}, vergiler dahil', { price: formatTry(total) })}</Text> : null}
+          {total != null ? <Text style={s.p}>{t('Toplam {price}, vergiler dahil', { price: formatTry(total, locale) })}</Text> : null}
           <Muted>{t(TOUR_KVKK_NOTE)}</Muted>
           <Tap accessibilityRole="link" onPress={() => router.push('/yasal/gizlilik' as Href)} style={s.link}>
             <Text style={s.linkText}>{t(PRIVACY_LINK_TEXT)}</Text>

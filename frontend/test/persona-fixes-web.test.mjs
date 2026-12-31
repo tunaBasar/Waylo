@@ -31,7 +31,7 @@ test('9.1 /hotels without dates keeps the party of the URL', async () => {
 
 test('8.3 trip summary shows the whole party', async () => {
   const src = await readFile(new URL('../src/lib/trip-timeline.ts', import.meta.url), 'utf8');
-  const m = /export const summaryLine[\s\S]*?;\n/.exec(src)[0];
+  const m = /const trT: TFn = .*\n/.exec(src)[0] + /export const summaryLine[\s\S]*?;\n/.exec(src)[0];
   const { outputText } = ts.transpileModule(m, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
   const { summaryLine } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
   assert.equal(summaryLine({ dateRange: '5-7 Ocak', partySize: 2, dayCount: 3, partyText: '2 yetişkin, 1 çocuk, 1 bebek' }), '5-7 Ocak · 2 yetişkin, 1 çocuk, 1 bebek · 3 gün');

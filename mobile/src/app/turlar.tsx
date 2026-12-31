@@ -16,7 +16,7 @@ import { useStyles } from '@/theme/ThemeContext';
 export default function ToursScreen() {
   const router = useRouter();
   const s = useStyles(makeStyles);
-  const { t } = useT();
+  const { t, locale } = useT();
   const state = useAsync(() => tourApi.list().then((r) => r.items), []);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/hotels' as Href));
   return (
@@ -31,13 +31,13 @@ export default function ToursScreen() {
             const where = t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) });
             return (
               <Tap key={tour.id} onPress={() => router.push(`/tur/${tour.id}` as Href)} accessibilityRole="button"
-                accessibilityLabel={`${tour.title}, ${where}, ${formatTry(tour.priceFrom)}`} style={s.card}>
+                accessibilityLabel={`${tour.title}, ${where}, ${formatTry(tour.priceFrom, locale)}`} style={s.card}>
                 {src ? <Image source={{ uri: src }} style={s.cover} contentFit="cover" accessible={false} /> : null}
                 <View style={s.body}>
                   <Text style={s.title}>{tour.title}</Text>
                   <Muted>{where}</Muted>
-                  <Text style={s.price}>{t('{price} kişi başı başlayan fiyat', { price: formatTry(tour.priceFrom) })}</Text>
-                  <Muted>{`${tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture) }) : t('Şu anda satışta kalkış yok')}, ${tour.agencyName}`}</Muted>
+                  <Text style={s.price}>{t('{price} kişi başı başlayan fiyat', { price: formatTry(tour.priceFrom, locale) })}</Text>
+                  <Muted>{`${tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture, locale) }) : t('Şu anda satışta kalkış yok')}, ${tour.agencyName}`}</Muted>
                 </View>
               </Tap>
             );
