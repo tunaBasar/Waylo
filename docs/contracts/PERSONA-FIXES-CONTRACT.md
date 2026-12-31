@@ -314,3 +314,12 @@ starts at that limit. Today "Bitiş" opens on December 2026 after a start in Mar
 "Kirala", or a customer sent to the licence form, comes back to empty dates. The address carries city, branch, pickup and
 return date and time, return branch and driver age (like `/hotels` does), the page searches again when it opens with complete
 dates, and the licence section shows "Araç aramanıza dönün" when the person came from a search (same-site path only).
+12.21 A split order with a service fee can be paid. Live 31.12: one internal flight 1.670 TL + fee 49 TL, two shares of 859,50:
+the first share is captured, the second answers 400 "Share range [859.50, 1719.00) is outside the order total 1670.00", so no
+order with a flight can be shared since the fee exists. The shares tile the ORDER total (items plus fees), so the allocation
+has a column for every fee too: same formula F over all columns, a fee column has no supplier part, it is Waylo's revenue.
+Every share pays its part of every fee, the rows remember it, the provider gets baskets that add up to each payment exactly
+(same place of the fee as in a single payment), the ledger books the fee like for a single payer. A fee that goes back (the
+airline cancelled, order never confirmed) goes back to every payer from his own payment and his own item reference, a normal
+cancellation keeps the fee as today. Existing rows without a fee part keep today's behaviour.
+12.22 The cancel preview of a late bus ticket in a split order says what the cancellation really does (money back, no coupon).
