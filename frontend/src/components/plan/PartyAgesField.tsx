@@ -8,7 +8,7 @@ const ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visib
 const stepper = `flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest text-primary transition-colors hover:border-primary active:scale-95 disabled:opacity-40 ${ring}`;
 const select = 'min-h-11 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-sm text-on-surface';
 
-/** Children (2-11) or lap infants (0-1) of the plan form: a count stepper and one age select per child (FLIGHT-CHILDREN-CONTRACT 1). */
+/** Children (2-17) or lap infants (0-1) of the plan form: a count stepper and one age select per child (FLIGHT-CHILDREN-CONTRACT 1). */
 export function PartyAgesField({ kind, ages, max, onChange }: { kind: 'child' | 'infant'; ages: number[]; max: number; onChange: (ages: number[]) => void }) {
   const child = kind === 'child';
   const title = child ? PLAN_CHILD_LABEL : PLAN_INFANT_LABEL;

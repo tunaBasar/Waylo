@@ -49,11 +49,28 @@ test('texts and query', () => {
 test('age to type on the travel day', () => {
   assert.equal(h.ageToType('2024-12-21', '2026-12-20'), 'INFANT');
   assert.equal(h.ageToType('2024-12-20', '2026-12-20'), 'CHILD');
-  assert.equal(h.ageToType('2014-12-20', '2026-12-20'), 'ADULT');
+  assert.equal(h.ageToType('2014-12-20', '2026-12-20'), 'CHILD');
+  assert.equal(h.ageToType('2008-12-21', '2026-12-20'), 'CHILD');
+  assert.equal(h.ageToType('2008-12-20', '2026-12-20'), 'ADULT');
   assert.equal(h.ageToType('2027-01-01', '2026-12-20'), null);
   assert.equal(h.typedBirthDateError('INFANT', '2018-05-01', '2026-12-20'), 'Yolcunun yaşı seçtiğiniz yolcu türüne uymuyor.');
   assert.equal(h.typedBirthDateError('CHILD', '2018-05-01', '2026-12-20'), null);
   assert.equal(h.typedBirthDateError('CHILD', '', '2026-12-20'), 'Doğum tarihini girin.');
+  // D119: a child is 2-17 on the travel day; 12-17 also fits an (INTERNAL) adult card
+  assert.equal(h.typedBirthDateError('CHILD', '2011-06-01', '2026-12-20'), null);
+  assert.equal(h.typedBirthDateError('CHILD', '2008-12-20', '2026-12-20'), 'Yolcunun yaşı seçtiğiniz yolcu türüne uymuyor.');
+  assert.equal(h.typedBirthDateError('ADULT', '2011-06-01', '2026-12-20'), null);
+  assert.equal(h.typedBirthDateError('ADULT', '2016-06-01', '2026-12-20'), 'Yolcunun yaşı seçtiğiniz yolcu türüne uymuyor.');
+  assert.deepEqual([[1, 'INFANT'], [2, 'CHILD'], [17, 'CHILD'], [18, 'CHILD'], [12, 'ADULT'], [11, 'ADULT']].map(([a, t]) => h.ageFitsType(a, t)), [true, true, true, false, true, false]);
+});
+
+test('D119 teens: labels and child ages 2..17', () => {
+  assert.equal(h.ADULT_STEPPER_LABEL, 'Yetişkin (18 yaş ve üzeri)');
+  assert.equal(h.CHILD_STEPPER_LABEL, 'Çocuk (2-17 yaş)');
+  assert.deepEqual(h.CHILD_AGE_OPTIONS, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  assert.equal(h.partyValid(party(1, [14, 17])), true);
+  assert.equal(h.partyValid(party(1, [18])), false);
+  assert.equal(h.partyValid(party(1, [11])), true);
 });
 
 test('default infantOf and lap choices', () => {

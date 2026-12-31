@@ -13,7 +13,7 @@ export interface TripContext {
   start?: string;
   end?: string;
   adults?: number;
-  /** Flight party (FLIGHT-CHILDREN-CONTRACT 5): ages of the children (2-11) and lap infants (0-1). */
+  /** Flight party (FLIGHT-CHILDREN-CONTRACT 5): ages of the children (2-17, D119) and lap infants (0-1). */
   childAges?: number[];
   infantAges?: number[];
   source: TripSource;
@@ -100,7 +100,7 @@ export function mergeTrip(prev: TripContext | null, patch: TripPatch, source: Tr
     if (Array.isArray(v) && v.length > 0 && v.length <= 9 && v.every(a => Number.isInteger(a) && a >= lo && a <= hi)) next[key] = [...v];
     else delete next[key];
   };
-  ages('childAges', 2, 11);
+  ages('childAges', 2, 17);
   ages('infantAges', 0, 1);
   return next;
 }
@@ -180,7 +180,7 @@ export function flightPrefill(ctx: TripContext | null, today: string, toList: Ai
  */
 export function tripFlightAges(ctx: Pick<TripContext, 'childAges' | 'infantAges'> | null | undefined, adults: number): { childAges?: number[]; infantAges?: number[] } {
   const out: { childAges?: number[]; infantAges?: number[] } = {};
-  const c = ctx?.childAges?.filter(a => Number.isInteger(a) && a >= 2 && a <= 11) ?? [];
+  const c = ctx?.childAges?.filter(a => Number.isInteger(a) && a >= 2 && a <= 17) ?? [];
   const i = ctx?.infantAges?.filter(a => Number.isInteger(a) && a >= 0 && a <= 1) ?? [];
   if (c.length > 0 && c.length === ctx?.childAges?.length && adults + c.length <= 9) out.childAges = [...c];
   if (i.length > 0 && i.length === ctx?.infantAges?.length && i.length <= adults) out.infantAges = [...i];

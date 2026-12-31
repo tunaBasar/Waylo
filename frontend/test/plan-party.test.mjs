@@ -20,7 +20,7 @@ const plan = await import(toUrl(transpile(stripApi(await read('../src/lib/plan.t
 
 test('plan form labels and limits follow FLIGHT-CHILDREN-CONTRACT', () => {
   assert.equal(m.PLAN_ADULT_LABEL, 'Yetişkin');
-  assert.equal(m.PLAN_CHILD_LABEL, 'Çocuk (2-11 yaş)');
+  assert.equal(m.PLAN_CHILD_LABEL, 'Çocuk (2-17 yaş)');
   assert.equal(m.PLAN_INFANT_LABEL, 'Bebek (0-2 yaş, kucakta)');
   assert.equal(m.childAgeLabel(0), '1. çocuğun yaşı');
   assert.deepEqual(m.planPartyLimits(2), { children: 7, infants: 2 });
@@ -29,13 +29,14 @@ test('plan form labels and limits follow FLIGHT-CHILDREN-CONTRACT', () => {
   assert.deepEqual(m.planPartyLimits(10), { children: 0, infants: 10 });
   assert.deepEqual(m.resizeAges([5], 3, 2), [5, 2, 2]);
   assert.deepEqual(m.resizeAges([5, 7], 1, 2), [5]);
+  assert.deepEqual(m.CHILD_AGES, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
 });
 
 test('parseAges and the plan state keep only valid ages within the limits', () => {
-  assert.deepEqual(m.parseAges({ childAges: [3, 1, 12, 'x', 8], infantAges: [0, 1, 1] }, 2), { childAges: [3, 8], infantAges: [0, 1] });
+  assert.deepEqual(m.parseAges({ childAges: [3, 1, 18, 'x', 8, 12], infantAges: [0, 1, 1] }, 2), { childAges: [3, 8, 12], infantAges: [0, 1] });
   assert.deepEqual(m.parseAges(null, 2), {});
-  const p = plan.parsePlan(JSON.stringify({ city: 'Bodrum', adults: 2, childAges: [4, 13], infantAges: [1, 0, 1] }));
-  assert.deepEqual(p.childAges, [4]);
+  const p = plan.parsePlan(JSON.stringify({ city: 'Bodrum', adults: 2, childAges: [4, 18, 13], infantAges: [1, 0, 1] }));
+  assert.deepEqual(p.childAges, [4, 13]);
   assert.deepEqual(p.infantAges, [1, 0]);
   assert.equal(plan.parsePlan(JSON.stringify({ city: 'Bodrum', adults: 2 })).childAges, undefined);
 });

@@ -170,7 +170,7 @@ export default function Plan() {
               </View>
               <Stepper label={PLAN_CHILD_LABEL} value={childAges.length} min={0} max={limits.children} onChange={(n) => { edit(); setChildAges((a) => resizeAges(a, n, NEW_CHILD_AGE)); }} />
               {childAges.map((a, i) => (
-                <Stepper key={`c${i}`} label={childAgeLabel(i)} value={a} min={2} max={11} onChange={(n) => { edit(); setChildAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
+                <Stepper key={`c${i}`} label={childAgeLabel(i)} value={a} min={2} max={17} onChange={(n) => { edit(); setChildAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
               ))}
               <Stepper label={PLAN_INFANT_LABEL} value={infantAges.length} min={0} max={limits.infants} onChange={(n) => { edit(); setInfantAges((a) => resizeAges(a, n, NEW_INFANT_AGE)); }} />
               {infantAges.map((a, i) => (

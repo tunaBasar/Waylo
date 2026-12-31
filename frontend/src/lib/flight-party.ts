@@ -12,14 +12,14 @@ export const MAX_SEATED = 9;
 export const MAX_CHILDREN = 8;
 export const ADULT_MIN_AGE = 12;
 export const CHILD_MIN_AGE = 2;
-export const CHILD_MAX_AGE = 11;
+export const CHILD_MAX_AGE = 17;
 export const INFANT_MAX_AGE = 1;
 
 export const CHILD_AGE_OPTIONS: number[] = Array.from({ length: CHILD_MAX_AGE - CHILD_MIN_AGE + 1 }, (_, i) => CHILD_MIN_AGE + i);
 export const INFANT_AGE_OPTIONS: number[] = [0, 1];
 
-export const ADULT_STEPPER_LABEL = 'Yetişkin (12 yaş ve üzeri)';
-export const CHILD_STEPPER_LABEL = 'Çocuk (2-11 yaş)';
+export const ADULT_STEPPER_LABEL = 'Yetişkin (18 yaş ve üzeri)';
+export const CHILD_STEPPER_LABEL = 'Çocuk (2-17 yaş)';
 export const INFANT_STEPPER_LABEL = 'Bebek (0-2 yaş, kucakta)';
 export const LAP_ADULT_LABEL = 'Kucağında seyahat edeceği yetişkin';
 
@@ -38,7 +38,7 @@ export const adultParty = (adults: number): Party => ({ adults, childAges: [], i
 
 const whole = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n);
 
-/** Contract 1: 1..9 adults, 0..8 children aged 2..11, infants aged 0..1 at most one per adult, adults + children <= 9. */
+/** Contract 1: 1..9 adults, 0..8 children aged 2..17 (D119), infants aged 0..1 at most one per adult, adults + children <= 9. */
 export function partyValid(p: Party): boolean {
   if (!whole(p.adults) || p.adults < 1 || p.adults > MAX_SEATED) return false;
   if (p.childAges.length > MAX_CHILDREN || p.adults + p.childAges.length > MAX_SEATED) return false;
@@ -125,7 +125,7 @@ export function yearsOn(birth: string, day: string): number {
   return age;
 }
 
-/** Type a birth date fits on the travel day: under 2 infant, 2..11 child, 12+ adult; null for bad or future dates. */
+/** Type of a birth date on the travel day (D119): under 2 infant, 2..17 child, 18+ adult; null for bad or future dates. */
 export function ageToType(birth: string, day: string): PassengerType | null {
   const age = yearsOn(birth, day);
   if (!Number.isFinite(age) || age < 0 || age > 120) return null;
@@ -133,12 +133,20 @@ export function ageToType(birth: string, day: string): PassengerType | null {
   return age <= CHILD_MAX_AGE ? 'CHILD' : 'ADULT';
 }
 
+/** Whether an age fits a passenger type (D119): infant under 2, child 2..17, adult 12+ (12-17 fit both child and adult). */
+export function ageFitsType(age: number, type: PassengerType): boolean {
+  if (!Number.isInteger(age) || age < 0) return false;
+  if (type === 'INFANT') return age <= INFANT_MAX_AGE;
+  if (type === 'CHILD') return age >= CHILD_MIN_AGE && age <= CHILD_MAX_AGE;
+  return age >= ADULT_MIN_AGE;
+}
+
 /** Error of a typed passenger's birth date on the travel day, or null. */
 export function typedBirthDateError(type: PassengerType, birth: string, day: string): string | null {
   if (!birth) return 'Doğum tarihini girin.';
   const t = ageToType(birth, day);
   if (t === null) return 'Doğum tarihi geçersiz.';
-  return t === type ? null : PASSENGER_AGE_MISMATCH_TEXT;
+  return ageFitsType(yearsOn(birth, day), type) ? null : PASSENGER_AGE_MISMATCH_TEXT;
 }
 
 /**

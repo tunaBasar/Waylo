@@ -34,7 +34,9 @@ test('trip: null or [] removes the ages, an invalid list is dropped, adult-only 
   const cleared = t.mergeTrip(f, { airport: BJV, adults: 2, childAges: null, infantAges: [] }, 'FLIGHT', 2);
   assert.equal(cleared.childAges, undefined);
   assert.equal(cleared.infantAges, undefined);
-  assert.equal(t.mergeTrip(null, { childAges: [15] }, 'FLIGHT', 1).childAges, undefined);
+  assert.equal(t.mergeTrip(null, { childAges: [18] }, 'FLIGHT', 1).childAges, undefined);
+  // D119: old 2..11 values and the new 12..17 ones are kept
+  assert.deepEqual(t.mergeTrip(null, { childAges: [15, 11] }, 'FLIGHT', 1).childAges, [15, 11]);
   const plain = t.mergeTrip(null, { city: 'Bodrum', adults: 2 }, 'HOTEL', 1);
   assert.deepEqual(plain, { city: 'Bodrum', adults: 2, source: 'HOTEL', at: 1 });
   assert.equal('childAges' in t.flightPrefill(plain, TODAY, null, null), false);
@@ -74,8 +76,13 @@ test('recent: ages are stored, parsed, replayed and shown', () => {
 });
 
 test('recent: an invalid mix falls back to the adults', () => {
-  const out = r.parseRecent(JSON.stringify({ flight: [{ ...flight, adults: 2, childAges: [15], infantAges: [0] }, { ...flight, to: 'AYT', infantAges: [0, 1] }] }), '2026-11-29').flight;
+  const out = r.parseRecent(JSON.stringify({ flight: [{ ...flight, adults: 2, childAges: [18], infantAges: [0] }, { ...flight, to: 'AYT', infantAges: [0, 1] }] }), '2026-11-29').flight;
   assert.deepEqual(out, [{ ...flight, adults: 2 }, { ...flight, to: 'AYT', adults: 1 }]);
+});
+
+test('recent: D119 keeps old 2..11 and new 12..17 child ages', () => {
+  const out = r.parseRecent(JSON.stringify({ flight: [{ ...flight, adults: 1, childAges: [8] }, { ...flight, to: 'AYT', adults: 1, childAges: [14, 17] }] }), '2026-11-29').flight;
+  assert.deepEqual(out.map(x => x.childAges), [[8], [14, 17]]);
 });
 
 test('planner offer link carries the ages (offerHref)', { skip: !fr }, () => {

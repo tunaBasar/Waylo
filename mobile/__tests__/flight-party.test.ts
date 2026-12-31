@@ -1,7 +1,7 @@
 import {
   ageToType, defaultInfantOf, lapAdultChoices, orderTypeText, partyError, partyForText, partyFromParams, partyLimits, partyQuery,
   partyText, partyValid, passengerTypes, seatedIndices, setPartyAge, setPartyCount, typedBirthDateError, typedPassengerTitle,
-  typedPassengersPayload, INVALID_PASSENGERS_TEXT, PASSENGER_AGE_MISMATCH_TEXT, type Party,
+  typedPassengersPayload, ageFitsType, ADULT_STEPPER_LABEL, CHILD_AGE_OPTIONS, CHILD_STEPPER_LABEL, INVALID_PASSENGERS_TEXT, PASSENGER_AGE_MISMATCH_TEXT, type Party,
 } from '@/features/flights/party';
 import { flightErrorText } from '@/features/flights/passengers';
 import { orderPassengerLines } from '@/features/flights/extras';
@@ -20,7 +20,7 @@ describe('party validation', () => {
     expect(partyValid(party(2, [5, 5, 5, 5, 5, 5, 5, 5]))).toBe(false); // 10 seated
     expect(partyValid(party(1, [], [0, 1]))).toBe(false); // two infants, one adult
     expect(partyValid(party(1, [1]))).toBe(false);
-    expect(partyValid(party(1, [12]))).toBe(false);
+    expect(partyValid(party(1, [18]))).toBe(false);
     expect(partyValid(party(1, [], [2]))).toBe(false);
     expect(partyValid(party(1, [null]))).toBe(false);
     expect(partyError(party(1, [null]))).toBe(INVALID_PASSENGERS_TEXT);
@@ -52,7 +52,9 @@ describe('age to type on a date', () => {
     expect(ageToType('2024-12-21', '2026-12-20')).toBe('INFANT');
     expect(ageToType('2024-12-20', '2026-12-20')).toBe('CHILD');
     expect(ageToType('2014-12-21', '2026-12-20')).toBe('CHILD');
-    expect(ageToType('2014-12-20', '2026-12-20')).toBe('ADULT');
+    expect(ageToType('2014-12-20', '2026-12-20')).toBe('CHILD');
+    expect(ageToType('2008-12-21', '2026-12-20')).toBe('CHILD');
+    expect(ageToType('2008-12-20', '2026-12-20')).toBe('ADULT');
     expect(ageToType('2027-01-01', '2026-12-20')).toBeNull();
     expect(ageToType('bad', '2026-12-20')).toBeNull();
   });
@@ -61,6 +63,22 @@ describe('age to type on a date', () => {
     expect(typedBirthDateError('CHILD', '2018-05-01', '2026-12-20')).toBeNull();
     expect(typedBirthDateError('INFANT', '2018-05-01', '2026-12-20')).toBe(PASSENGER_AGE_MISMATCH_TEXT);
     expect(typedBirthDateError('ADULT', '1990-05-01', '2026-12-20')).toBeNull();
+    // D119: a child is 2-17; 12-17 also fits an (INTERNAL) adult card
+    expect(typedBirthDateError('CHILD', '2011-06-01', '2026-12-20')).toBeNull();
+    expect(typedBirthDateError('CHILD', '2008-12-20', '2026-12-20')).toBe(PASSENGER_AGE_MISMATCH_TEXT);
+    expect(typedBirthDateError('ADULT', '2011-06-01', '2026-12-20')).toBeNull();
+    expect(typedBirthDateError('ADULT', '2016-06-01', '2026-12-20')).toBe(PASSENGER_AGE_MISMATCH_TEXT);
+    expect([ageFitsType(17, 'CHILD'), ageFitsType(18, 'CHILD'), ageFitsType(12, 'ADULT'), ageFitsType(11, 'ADULT')]).toEqual([true, false, true, false]);
+  });
+});
+
+describe('D119 teens', () => {
+  it('labels and child ages 2..17', () => {
+    expect(ADULT_STEPPER_LABEL).toBe('Yetişkin (18 yaş ve üzeri)');
+    expect(CHILD_STEPPER_LABEL).toBe('Çocuk (2-17 yaş)');
+    expect(CHILD_AGE_OPTIONS).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+    expect(partyValid(party(1, [14, 17]))).toBe(true);
+    expect(partyValid(party(1, [11]))).toBe(true);
   });
 });
 

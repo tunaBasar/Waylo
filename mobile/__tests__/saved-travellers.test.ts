@@ -30,12 +30,16 @@ describe('age on a date and type fit', () => {
     expect(ageOn(null, '2026-12-14')).toBeNull();
     expect(ageOn('2030-01-01', '2026-12-14')).toBeNull();
   });
-  test('types: infant under 2, child 2-11, adult 12+', () => {
+  test('types: infant under 2, child 2-17, adult 18+ (D119)', () => {
     expect(typeOfAge(0)).toBe('INFANT');
     expect(typeOfAge(1)).toBe('INFANT');
     expect(typeOfAge(2)).toBe('CHILD');
     expect(typeOfAge(11)).toBe('CHILD');
-    expect(typeOfAge(12)).toBe('ADULT');
+    expect(typeOfAge(12)).toBe('CHILD');
+    expect(typeOfAge(17)).toBe('CHILD');
+    expect(typeOfAge(18)).toBe('ADULT');
+    expect(fitsType(t({ birthDate: '2011-06-01' }), 'CHILD', '2026-12-20')).toBe(true);
+    expect(fitsType(t({ birthDate: '2008-12-20' }), 'CHILD', '2026-12-20')).toBe(false);
   });
   test('child and infant cards offer only fitting travellers on the travel date; adult cards everyone', () => {
     const kid = t({ birthDate: '2016-06-01' });

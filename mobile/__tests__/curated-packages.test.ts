@@ -5,11 +5,10 @@ import {
   type CuratedPackage, type CuratedPackageRequest,
 } from '@/features/packages/curatedPackages';
 import {
-  clampAdults, cityNightsText, firstStart, isPackageUnavailable, packageRoomsFirst, skipCar, skipTransport, stayCheck, stayFromText,
+  clampAdults, cityNightsText, firstStart, isPackageUnavailable, packageRoomsFirst, presetOriginAirport, skipCar, skipTransport, stayCheck, stayFromText, tagFollowsHotel,
 } from '@/features/packages/packagePlan';
 import { toPackageRequest } from '@/features/cart/CartContext';
 import type { CalendarDay } from '@/api';
-import { presetOriginAirport, tagFollowsHotel } from '@/features/packages/packagePlan';
 import { legSeated, legTotalsText, planHotelChildAges, planLegAges, planPartyLimits, planPartyText, resizeAges } from '@/features/plan/planParty';
 import { calendarQueryString, discoverQueryString } from '@/features/hotels/api';
 
@@ -26,7 +25,8 @@ describe('APP3 hotel step children', () => {
   it('hotel children = plan children and infants, valid ages, max 10', () => {
     expect(planHotelChildAges({ childAges: [8, 4], infantAges: [1] })).toEqual([8, 4, 1]);
     expect(planHotelChildAges(null)).toEqual([]);
-    expect(planHotelChildAges({ childAges: [12, -1, 5] })).toEqual([5]);
+    expect(planHotelChildAges({ childAges: [18, -1, 5] })).toEqual([5]);
+    expect(planHotelChildAges({ childAges: [15, 11] })).toEqual([15, 11]);
     expect(planHotelChildAges({ childAges: [2, 2, 2, 2, 2, 2, 2, 2], infantAges: [0, 0, 0] })).toHaveLength(10);
   });
   it('calendar query carries childrenAges only when present', () => {

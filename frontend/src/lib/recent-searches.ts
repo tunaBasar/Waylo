@@ -7,7 +7,7 @@ export const RECENT_MAX = 5;
 export interface HotelRecent { city: string; checkIn: string; checkOut: string; rooms: number; adults: number; childrenAges: number[] }
 export interface FlightRecent {
   from: string; to: string; fromLabel: string; toLabel: string; date: string; /** missing in old entries = 1 */ adults?: number; /** round trip: the return day (yyyy-MM-dd); missing in old entries = one-way */ returnDate?: string;
-  /** FLIGHT-CHILDREN-CONTRACT 5: ages of the children (2-11) and lap infants (0-1); missing in old entries = none. */
+  /** FLIGHT-CHILDREN-CONTRACT 5: ages of the children (2-17, D119; old 2-11 entries stay valid) and lap infants (0-1); missing in old entries = none. */
   childAges?: number[]; infantAges?: number[];
 }
 export interface CarRecent { pickupBranchId: string; returnBranchId: string; pickupLabel: string; returnLabel: string; pickupAt: string; returnAt: string }
@@ -44,7 +44,7 @@ const agesIn = (v: unknown, lo: number, hi: number): number[] | null =>
 /** Party of a flight entry: old entries and invalid mixes are the adults alone (FLIGHT-CHILDREN-CONTRACT 1). */
 export function flightRecentParty(e: { adults?: unknown; childAges?: unknown; infantAges?: unknown }): { adults: number; childAges: number[]; infantAges: number[] } {
   const adults = flightRecentAdults(e);
-  const childAges = e.childAges === undefined ? [] : agesIn(e.childAges, 2, 11);
+  const childAges = e.childAges === undefined ? [] : agesIn(e.childAges, 2, 17);
   const infantAges = e.infantAges === undefined ? [] : agesIn(e.infantAges, 0, 1);
   if (!childAges || !infantAges || childAges.length > 8 || adults + childAges.length > 9 || infantAges.length > adults) return { adults, childAges: [], infantAges: [] };
   return { adults, childAges, infantAges };

@@ -93,10 +93,10 @@ export function ageOn(birthDate: string | null | undefined, onDate: string): num
   return age < 0 ? null : age;
 }
 
-/** Passenger type of an age (FLIGHT-CHILDREN-CONTRACT: infant under 2, child 2-11, adult 12+). */
+/** Passenger type of an age (FLIGHT-CHILDREN-CONTRACT: infant under 2, child 2-17, adult 18+; D119). */
 export function typeOfAge(age: number): PassengerType {
   if (age < 2) return 'INFANT';
-  if (age < 12) return 'CHILD';
+  if (age < 18) return 'CHILD';
   return 'ADULT';
 }
 

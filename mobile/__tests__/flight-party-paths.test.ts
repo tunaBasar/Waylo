@@ -24,8 +24,13 @@ describe('recent flight searches keep the party', () => {
   });
 
   it('drops an invalid mix and keeps the adults', () => {
-    const bad = parseRecent(JSON.stringify({ flight: [{ ...f, adults: 2, childAges: [15], infantAges: [0] }, { ...f, to: 'AYT', infantAges: [0, 1] }] })).flight;
+    const bad = parseRecent(JSON.stringify({ flight: [{ ...f, adults: 2, childAges: [18], infantAges: [0] }, { ...f, to: 'AYT', infantAges: [0, 1] }] })).flight;
     expect(bad).toEqual([{ ...f, adults: 2 }, { ...f, to: 'AYT' }]);
+  });
+
+  it('D119 keeps old 2..11 and new 12..17 child ages', () => {
+    const ok = parseRecent(JSON.stringify({ flight: [{ ...f, childAges: [8] }, { ...f, to: 'AYT', childAges: [14, 17] }] })).flight;
+    expect(ok.map((x) => x.childAges)).toEqual([[8], [14, 17]]);
   });
 
   it('a different party is a different search', () => {
@@ -38,6 +43,9 @@ describe('trip context keeps the ages', () => {
   it('a hotel write keeps them and the flight prefill gives them back', () => {
     const t = mergeTrip(mergeTrip(null, { source: 'FLIGHT', adults: 2, childAges: [8], infantAges: [0], start: '2026-12-20' }, 1), { source: 'HOTEL', city: 'Bodrum' }, 2);
     expect(t.childAges).toEqual([8]);
+    // D119: old 2..11 and new 12..17 values stay, 18 is dropped
+    expect(mergeTrip(null, { source: 'FLIGHT', childAges: [15, 11] }, 1).childAges).toEqual([15, 11]);
+    expect(mergeTrip(null, { source: 'FLIGHT', childAges: [18] }, 1).childAges).toBeUndefined();
     expect(flightPrefill(t, '2026-12-11', 9)).toMatchObject({ adults: 2, childAges: [8], infantAges: [0] });
   });
 

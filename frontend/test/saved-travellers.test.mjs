@@ -31,8 +31,10 @@ test('ageOn: full years on the given day', () => {
   assert.equal(m.ageOn('2030-01-01', '2026-12-14'), null);
 });
 
-test('type fit: infant under 2, child 2-11, adult 12+, on the travel date', () => {
-  assert.deepEqual([0, 1, 2, 11, 12].map(m.typeOfAge), ['INFANT', 'INFANT', 'CHILD', 'CHILD', 'ADULT']);
+test('type fit: infant under 2, child 2-17, adult 18+ (D119), on the travel date', () => {
+  assert.deepEqual([0, 1, 2, 11, 12, 17, 18].map(m.typeOfAge), ['INFANT', 'INFANT', 'CHILD', 'CHILD', 'CHILD', 'CHILD', 'ADULT']);
+  assert.equal(m.fitsType(t({ birthDate: '2011-06-01' }), 'CHILD', '2026-12-20'), true);
+  assert.equal(m.fitsType(t({ birthDate: '2008-12-20' }), 'CHILD', '2026-12-20'), false);
   assert.equal(m.fitsType(t({ birthDate: '2016-06-01' }), 'CHILD', '2026-12-20'), true);
   assert.equal(m.fitsType(t({ birthDate: '2016-06-01' }), 'INFANT', '2026-12-20'), false);
   assert.equal(m.fitsType(t({ birthDate: '2025-01-10' }), 'INFANT', '2026-12-20'), true);

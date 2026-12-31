@@ -6,7 +6,7 @@ import { partyText } from './flight-party';
 import { tripFlightAges } from './trip-context';
 
 export const PLAN_ADULT_LABEL = 'Yetişkin';
-export const PLAN_CHILD_LABEL = 'Çocuk (2-11 yaş)';
+export const PLAN_CHILD_LABEL = 'Çocuk (2-17 yaş)';
 export const PLAN_INFANT_LABEL = 'Bebek (0-2 yaş, kucakta)';
 export const childAgeLabel = (i: number): string => `${i + 1}. çocuğun yaşı`;
 export const infantAgeLabel = (i: number): string => `${i + 1}. bebeğin yaşı`;
@@ -14,7 +14,7 @@ export const infantAgeLabel = (i: number): string => `${i + 1}. bebeğin yaşı`
 export const NEW_CHILD_AGE = 2;
 export const NEW_INFANT_AGE = 0;
 export const PLAN_MAX_CHILDREN = 8;
-export const CHILD_AGES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+export const CHILD_AGES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 export const INFANT_AGES = [0, 1];
 
 export interface PlanAges { childAges?: number[]; infantAges?: number[] }
@@ -29,18 +29,18 @@ export function planPartyLimits(adults: number): { children: number; infants: nu
   return { children: Math.max(0, Math.min(PLAN_MAX_CHILDREN, 9 - adults)), infants: Math.max(0, adults) };
 }
 
-/** Stored ages back to valid lists (children 2-11, infants 0-1, within the limits of `adults`); empty lists are left out. */
+/** Stored ages back to valid lists (children 2-17, infants 0-1, within the limits of `adults`); empty lists are left out. */
 export function parseAges(o: { childAges?: unknown; infantAges?: unknown } | null | undefined, adults: number): PlanAges {
   const lim = planPartyLimits(adults);
   const ints = (v: unknown, lo: number, hi: number) => (Array.isArray(v) ? v.filter((a): a is number => Number.isInteger(a) && a >= lo && a <= hi) : []);
-  const c = ints(o?.childAges, 2, 11).slice(0, lim.children);
+  const c = ints(o?.childAges, 2, 17).slice(0, lim.children);
   const i = ints(o?.infantAges, 0, 1).slice(0, lim.infants);
   return { ...(c.length ? { childAges: c } : {}), ...(i.length ? { infantAges: i } : {}) };
 }
 
 /**
  * Ages a flight leg carries: the plan's own children and infants when the plan has any, else the trip context's.
- * Both go through the same contract filter (children 2-11 with adults + children <= 9, infants 0-1 at most one per adult).
+ * Both go through the same contract filter (children 2-17 with adults + children <= 9, infants 0-1 at most one per adult).
  */
 export function planLegAges(plan: PlanAges | null | undefined, trip: PlanAges | null | undefined, legAdults: number): PlanAges {
   const own = !!plan && ((plan.childAges?.length ?? 0) + (plan.infantAges?.length ?? 0) > 0);

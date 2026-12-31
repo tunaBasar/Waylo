@@ -21,7 +21,7 @@ export interface Plan {
   route?: PlanRoute;
   /** D118: the plan was started from a ready-made package ("Paketi planla"); every step preselects its parts. */
   curatedPackage?: PackagePreset;
-  /** D115: children (2-11) and infants (0-1) of the plan form; flight legs carry them. */
+  /** D115: children (2-17) and infants (0-1) of the plan form; flight legs carry them. */
   childAges?: number[];
   infantAges?: number[];
 }

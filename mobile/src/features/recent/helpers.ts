@@ -3,7 +3,7 @@
 export type HotelRecent = { city: string; checkIn: string; checkOut: string; rooms: number; adults: number; childrenAges: number[] };
 export type FlightRecent = {
   from: string; to: string; fromLabel: string; toLabel: string; date: string; /** Passengers 2..9; absent (old entries) means 1. */ adults?: number; /** Round trip: the return day (yyyy-MM-dd). Absent (old entries) means one-way. */ returnDate?: string;
-  /** FLIGHT-CHILDREN-CONTRACT 5: ages of the children (2-11) and lap infants (0-1); absent (old entries) means none. */
+  /** FLIGHT-CHILDREN-CONTRACT 5: ages of the children (2-17, D119; old 2-11 entries stay valid) and lap infants (0-1); absent (old entries) means none. */
   childAges?: number[]; infantAges?: number[];
 };
 /** Branch mode: both ids set. City mode (section 26): `city` set, ids empty, labels = the city. Old entries have no city. */
@@ -49,7 +49,7 @@ const agesIn = (v: unknown, lo: number, hi: number): number[] | null =>
 /** Party of a flight entry: old entries and invalid mixes are the adults alone (FLIGHT-CHILDREN-CONTRACT 1). */
 export function flightRecentParty(e: { adults?: unknown; childAges?: unknown; infantAges?: unknown }): { adults: number; childAges: number[]; infantAges: number[] } {
   const adults = typeof e.adults === 'number' && Number.isInteger(e.adults) ? Math.min(9, Math.max(1, e.adults)) : 1;
-  const childAges = e.childAges === undefined ? [] : agesIn(e.childAges, 2, 11);
+  const childAges = e.childAges === undefined ? [] : agesIn(e.childAges, 2, 17);
   const infantAges = e.infantAges === undefined ? [] : agesIn(e.infantAges, 0, 1);
   if (!childAges || !infantAges || childAges.length > 8 || adults + childAges.length > 9 || infantAges.length > adults) return { adults, childAges: [], infantAges: [] };
   return { adults, childAges, infantAges };

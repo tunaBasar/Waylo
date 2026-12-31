@@ -4,7 +4,7 @@ import { offerGroupTotal, totalsText } from '@/features/flights/passengers';
 import { partyText } from '@/features/flights/party';
 import { tripFlightAges } from '@/features/trip/trip';
 
-export const PLAN_CHILD_LABEL = 'Çocuk (2-11 yaş)';
+export const PLAN_CHILD_LABEL = 'Çocuk (2-17 yaş)';
 export const PLAN_INFANT_LABEL = 'Bebek (0-2 yaş, kucakta)';
 export const childAgeLabel = (i: number): string => `${i + 1}. çocuğun yaşı`;
 export const infantAgeLabel = (i: number): string => `${i + 1}. bebeğin yaşı`;
@@ -27,7 +27,7 @@ export function planPartyLimits(adults: number): { children: number; infants: nu
 
 /**
  * Ages a flight leg carries: the plan's own children and infants when the plan has any, else the trip context's.
- * Both go through the same contract filter (children 2-11 with adults + children <= 9, infants 0-1 at most one per adult).
+ * Both go through the same contract filter (children 2-17 with adults + children <= 9, infants 0-1 at most one per adult).
  */
 export function planLegAges(plan: PlanAges | null | undefined, trip: PlanAges | null | undefined, legAdults: number): PlanAges {
   const own = plan && ((plan.childAges?.length ?? 0) + (plan.infantAges?.length ?? 0) > 0);
@@ -55,9 +55,9 @@ export const planPartyText = (adults: number, ages: PlanAges): string =>
 
 /**
  * Children of the hotel step (availability, calendar and quote take `childrenAges`): the plan's children and infants
- * together, valid ages 0..11 only, at most 10 (the quote limit). Empty for an adult-only plan.
+ * together, valid ages 0..17 only, at most 10 (the quote limit). Empty for an adult-only plan.
  */
 export function planHotelChildAges(plan: PlanAges | null | undefined): number[] {
   const all = [...(plan?.childAges ?? []), ...(plan?.infantAges ?? [])];
-  return all.filter((a) => Number.isInteger(a) && a >= 0 && a <= 11).slice(0, 10);
+  return all.filter((a) => Number.isInteger(a) && a >= 0 && a <= 17).slice(0, 10);
 }
