@@ -215,6 +215,8 @@
   },
   "{deadline} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {deadline} days",
   "{description}: {count} x {price} (KDV %{rate} dahil) = {amount}": "{description}: {count} x {price} (incl. {rate}% VAT) = {amount}",
+  "{email} adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.": "We sent a 6-digit code to {email}. The code is valid for 15 minutes.",
+  "{email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.": "Enter the 6-digit code sent to {email} and your new password. The code is valid for 15 minutes.",
   "{from} - {to} otobüs bileti": "{from} - {to} bus ticket",
   "{from} ile {to}": "{from} to {to}",
   "{hours} sa": "{hours} h",
@@ -1210,6 +1212,7 @@
   "Kodu onayla": "Confirm the code",
   "Kodu sepette ya da ürün kartındaki promosyon alanına yazarsınız. Kod geçerliyse indirim ödenecek tutara yansır.": "You type the code in the promo field in the cart or on the product card. If the code is valid, the discount is taken off the amount to pay.",
   "Kodu tekrar gönder": "Send the code again",
+  "Kodu tekrar gönder ({secondsLeft} sn)": "Resend code ({secondsLeft} s)",
   "Koltuğu kaldırın": "Remove the seat",
   "Koltuğu otomatik ata": "Assign a seat automatically",
   "Koltuğunuz: {seat}": "Your seat: {seat}",
@@ -1776,6 +1779,7 @@
   "Teslim tarihi": "Return date",
   "Test havayolu": "Test airline",
   "Test modu: gerçek bilet kesilmez": "Test mode: no real ticket is issued",
+  "TEST ÖDEME: gerçek para çekilmedi.": "TEST PAYMENT: no real money was charged.",
   "This notice is available in Turkish only. The Turkish text is binding.": "This notice is available in Turkish only. The Turkish text is binding.",
   "Toplam": "Total",
   "Toplam · {count} kişi": {
@@ -1961,8 +1965,5 @@
   "Yunanistan": "Greece",
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
-  "Yüklenmedi": "Not uploaded",
-  "Kodu tekrar gönder ({secondsLeft} sn)": "Resend code ({secondsLeft} s)",
-  "{email} adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.": "We sent a 6-digit code to {email}. The code is valid for 15 minutes.",
-  "{email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.": "Enter the 6-digit code sent to {email} and your new password. The code is valid for 15 minutes."
+  "Yüklenmedi": "Not uploaded"
 }
