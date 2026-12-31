@@ -27,6 +27,8 @@
     "one": "{age} year old",
     "other": "{age} years old"
   },
+  "{amount} iade edildi.": "{amount} refunded.",
+  "{amount} iade edilecek": "{amount} will be refunded",
   "{area} bölgesinde aramanıza uygun otel bulunamadı, {city} içindeki otelleri gösteriyoruz.": "We found no hotels for your search in {area}, so we are showing the hotels in {city}.",
   "{arrivalTime} · Aktarmasız": "{arrivalTime} · Direct",
   "{c} çocuk": {
@@ -42,16 +44,70 @@
     "one": "{children} child",
     "other": "{children} children"
   },
+  "{city} · Tüm şubeler · {date} {time}": "{city} · All branches · {date} {time}",
   "{city} için {province} havalimanları gösteriliyor.": "Showing {province} airports for {city}.",
   "{city} için {province} otogarları gösteriliyor.": "Showing {province} bus stations for {city}.",
   "{city} için en yakın havalimanları gösteriliyor.": "Showing the nearest airports for {city}.",
   "{city} içindeki diğer oteller": "Other hotels in {city}",
+  "{count} araçtan {shown} tanesi gösteriliyor": {
+    "one": "Showing {shown} of {count} car",
+    "other": "Showing {shown} of {count} cars"
+  },
+  "{count} bebek": {
+    "one": "{count} infant",
+    "other": "{count} infants"
+  },
   "{count} boş koltuk": {
     "one": "{count} seat free",
     "other": "{count} seats free"
   },
+  "{count} çocuk": {
+    "one": "{count} child",
+    "other": "{count} children"
+  },
+  "{count} gece": {
+    "one": "{count} night",
+    "other": "{count} nights"
+  },
+  "{count} otelden {shown} tanesi gösteriliyor": {
+    "one": "Showing {shown} of {count} hotel",
+    "other": "Showing {shown} of {count} hotels"
+  },
+  "{count} puan = {amount} TL": {
+    "one": "{count} point = {amount} TL",
+    "other": "{count} points = {amount} TL"
+  },
+  "{count} puan hesabınıza geri yüklendi": {
+    "one": "{count} point was restored to your account",
+    "other": "{count} points were restored to your account"
+  },
+  "{count} puan ödemesi bekleyen siparişte ayrıldı.": {
+    "one": "{count} point is reserved on an order awaiting payment.",
+    "other": "{count} points are reserved on an order awaiting payment."
+  },
+  "{count} seferden {shown} tanesi gösteriliyor": {
+    "one": "Showing {shown} of {count} trip",
+    "other": "Showing {shown} of {count} trips"
+  },
+  "{count} uçuştan {shown} tanesi gösteriliyor": {
+    "one": "Showing {shown} of {count} flight",
+    "other": "Showing {shown} of {count} flights"
+  },
+  "{count} yetişkin": {
+    "one": "{count} adult",
+    "other": "{count} adults"
+  },
+  "{count} yıldız": {
+    "one": "{count} star",
+    "other": "{count} stars"
+  },
+  "{count} yolcu": {
+    "one": "{count} passenger",
+    "other": "{count} passengers"
+  },
   "{d} gün {h} saat": "{d} d {h} h",
   "{d} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {d} days",
+  "{date} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {date}",
   "{dayCount} gün": {
     "one": "{dayCount} day",
     "other": "{dayCount} days"
@@ -68,10 +124,15 @@
   "{deadline} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {deadline} days",
   "{from} - {to} otobüs bileti": "{from} - {to} bus ticket",
   "{from} ile {to}": "{from} to {to}",
+  "{hours} sa": "{hours} h",
+  "{hours} sa {minutes} dk": "{hours} h {minutes} min",
+  "{label} artır": "Increase {label}",
+  "{label} azalt": "Decrease {label}",
   "{layout} · {count} koltuk": {
     "one": "{layout} · {count} seat",
     "other": "{layout} · {count} seats"
   },
+  "{minutes} dk": "{minutes} min",
   "{n} odayla göster": {
     "one": "Show with {n} room",
     "other": "Show with {n} rooms"
@@ -89,12 +150,22 @@
     "other": "{n} adults"
   },
   "{name} (tüm havalimanları, {iataCode})": "{name} (all airports, {iataCode})",
+  "{name} arkadaşlıktan çıkar": "Remove {name} from friends",
+  "{name} hesabı sizinle bölüşmek istiyor": "{name} wants to split with you",
+  "{name} isteğini kabul et": "Accept the request from {name}",
+  "{name} isteğini reddet": "Decline the request from {name}",
+  "{name}, {city}": "{name}, {city}",
   "{p} için": "for {p}",
   "{partySize} kişi": {
     "one": "{partySize} person",
     "other": "{partySize} people"
   },
   "{prefix} {label}": "{prefix} {label}",
+  "{score} / 5 ({count} değerlendirme)": {
+    "one": "{score} / 5 ({count} review)",
+    "other": "{score} / 5 ({count} reviews)"
+  },
+  "{stamp} saatine kadar tam iade.": "Full refund until {stamp}.",
   "{stamp} saatine kadar ücretsiz iptal": "Free cancellation until {stamp}",
   "{title}: {name}": "{title}: {name}",
   "{title}: {name}, başka bir yolcuda kullanıldı": "{title}: {name}, used for another passenger",
@@ -122,6 +193,7 @@
   "Acil çıkış sırası 18 yaşından küçükler ve kucağında bebek olan yolcular için seçilemez.": "The emergency exit row cannot be chosen for passengers under 18 or passengers with an infant on their lap.",
   "Açık": "Light",
   "Açık bilet verildi (6 ay geçerli)": "Open ticket issued (valid for 6 months)",
+  "Açık bilet verildi: {code} (6 ay geçerli)": "Open ticket issued: {code} (valid for 6 months)",
   "Açık bilet verildi: {openTicketCode} (6 ay geçerli)": "Open ticket issued: {openTicketCode} (valid for 6 months)",
   "Açık havuz": "Outdoor pool",
   "açıklama": "description",
@@ -205,11 +277,19 @@
   "Başka biri": "Someone else",
   "Başkasının payını öde": "Pay someone else's share",
   "Başkasının payını ödemek için onay kodu gerekir.": "A confirmation code is needed to pay someone else's share.",
+  "Başlangıca {count} saat kalaya kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before the start",
+    "other": "Free cancellation up to {count} hours before the start"
+  },
   "Başlangıca {hours} saat kalaya kadar ücretsiz iptal": "Free cancellation until {hours} hours before the start",
   "başlık": "title",
   "Başlık": "Title",
   "Başlık 5 ile 80 karakter arasında olmalı.": "The title must be between 5 and 80 characters.",
   "Başlık boş olamaz.": "The title cannot be empty.",
+  "Başlık en fazla {count} karakter olabilir.": {
+    "one": "The title can be at most {count} character.",
+    "other": "The title can be at most {count} characters."
+  },
   "Başlık en fazla {SUBJECT_MAX} karakter olabilir.": "The title can be at most {SUBJECT_MAX} characters.",
   "Bay": "Mr",
   "Bayan": "Ms",
@@ -236,6 +316,7 @@
   "Bilette görünecek ad: {name}": "Name on the ticket: {name}",
   "Bilgiler yalnız biletin düzenlenmesi (biletleme) amacıyla işlenir. Pazarlama amacıyla kullanılmaz ve paylaşılmaz. İşleme, bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması nedeniyle KVKK madde 5/2-c uyarınca yapılır.": "The details are processed only to issue the ticket (ticketing). They are not used or shared for marketing. Processing is based on KVKK Article 5/2-c, as it is directly related to concluding or performing a contract.",
   "Bilgiler, taşımacının ve acentenin yasal saklama yükümlülüğü süresince saklanır, süre dolunca silinir veya anonim hale getirilir. Kimlik numaraları müşteri ve personel ekranlarında maskeli gösterilir; tam hali yalnız seferi yapan firmanın yolcu listesinde görünür.": "The details are kept for the legal retention period of the carrier and the agency, then deleted or anonymised. ID numbers are masked on customer and staff screens; the full number appears only on the passenger list of the company running the trip.",
+  "bilinmeyen neden": "unknown reason",
   "Bilinmiyor": "Unknown",
   "Biniş": "Boarding",
   "Biniş durağı": "Boarding stop",
@@ -254,6 +335,7 @@
   "Bölüşme süresi geçti.": "The split has expired.",
   "Bölüşmeyi başlat": "Start the split",
   "Bölüşmeyi ve siparişi iptal et": "Cancel the split and the order",
+  "Bu aktarım yurt dışına yapılan bir aktarımdır ve KVKK madde 9 hükümlerine uygun olarak gerçekleştirilir. Rezervasyonunuz havayolunun ücret kurallarına ve Taşıma Koşullarına tabidir, check-in işlemini havayolunun sitesinden yaparsınız.": "This is a transfer abroad and is carried out in line with KVKK Article 9. Your booking is subject to the airline's fare rules and Conditions of Carriage, and you check in on the airline's website.",
   "Bu aracı iptal et": "Cancel this car",
   "Bu araç için B sınıfı ehliyet gerekir.": "This car requires a class B driving licence.",
   "Bu araç sınıfı için ehliyetiniz en az {n} yıllık olmalı.": {
@@ -306,10 +388,19 @@
   "Bu sipariş bölüşülemez. Ödemesi başlamamış bir sipariş olmalı.": "This order cannot be split. It must be an order whose payment has not started.",
   "Bu sipariş hesabınızda bulunamadı.": "This order was not found in your account.",
   "Bu sipariş iptal edilemez ({neden}).": "This order cannot be cancelled ({neden}).",
+  "Bu sipariş iptal edilemez ({reason}).": "This order cannot be cancelled ({reason}).",
   "Bu sipariş zaten bölüşülüyor.": "This order is already being split.",
   "Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluşturun.": "The hold on this order has expired. Create the order again from the cart.",
+  "Bu siparişte {count} puan kullanıldı": {
+    "one": "{count} point was used on this order",
+    "other": "{count} points were used on this order"
+  },
   "Bu siparişte bölüşerek ödeme şu an kullanılamıyor.": "Split payment is not available for this order right now.",
   "Bu siparişteki uçuşun fiyatını havayolu 24 saat tutmadığı için hesap bölüştürülemez.": "The bill cannot be split because the airline does not hold the price of the flight in this order for 24 hours.",
+  "Bu siparişten {count} puan kazandınız": {
+    "one": "You earned {count} point from this order",
+    "other": "You earned {count} points from this order"
+  },
   "Bu şehre otobüs seferi yok. Uçak ya da araç kiralama seçeneklerine bakın.": "There are no bus trips to this city. Look at the flight or car rental options.",
   "bu tarifeye dahil değil": "not included in this fare",
   "Bu tarihlerde {city} için müsait araç yok. Bir şube seçerseniz nedenlerini görürsünüz.": "No cars are available in {city} on these dates. Choose a branch to see why.",
@@ -360,6 +451,7 @@
   "Cumartesi": "Saturday",
   "Ça": "We",
   "Çalışma masası": "Desk",
+  "Çalışma saatleri: {hours}.": "Working hours: {hours}.",
   "Çamaşır hizmeti": "Laundry service",
   "Çar": "Wed",
   "Çarşamba": "Wednesday",
@@ -390,6 +482,7 @@
   "Destek": "Support",
   "Destek ekibimiz hafta içi 09.00-18.00 arasında çalışır. Taleplerinize en geç 24 iş saati içinde yanıt veririz.": "Our support team works on weekdays from 09:00 to 18:00. We answer your requests within 24 working hours at the latest.",
   "Destek ekibine ne zaman ulaşabilirim?": "When can I reach the support team?",
+  "Destek kanalları: {channels}.": "Support channels: {channels}.",
   "Destek talebi aç": "Open a support request",
   "Destek talebini nasıl açarım?": "How do I open a support request?",
   "Destek taleplerim": "My support requests",
@@ -435,6 +528,7 @@
   "Düzenle: {name}": "Edit: {name}",
   "E-bilet bulunamadı.": "The e-ticket was not found.",
   "E-bileti göster": "Show the e-ticket",
+  "E-posta": "Email",
   "E-posta (tüm yolcular için)": "Email (for all passengers)",
   "E-posta adresi bulunamadı. Şifremi unuttum ekranından tekrar deneyin.": "No email address was found. Try again from the Forgot password screen.",
   "E-posta değişikliği kodu": "Email change code",
@@ -668,6 +762,7 @@
   "İl adını girin.": "Enter the province name.",
   "İletişim bilgileri": "Contact details",
   "İletişim bilgileri geçersiz. Telefon ve e-posta adresini kontrol edin.": "The contact details are not valid. Check the phone number and email address.",
+  "İlk fiyat: {price}": "First price: {price}",
   "ilk giriş tarihi": "first check-in date",
   "İncelemede": "Under review",
   "İncelemeden geri çek": "Withdraw from review",
@@ -722,6 +817,7 @@
   "Kadın": "Female",
   "Kadın dolu": "Taken, female",
   "Kahvaltı dahil": "Breakfast included",
+  "Kalan süre: {duration}": "Time left: {duration}",
   "Kaldır": "Remove",
   "Kalem (isteğe bağlı)": "Item (optional)",
   "Kalemler": "Items",
@@ -734,6 +830,14 @@
   "Kalkış ve varış aynı olamaz.": "Departure and arrival cannot be the same.",
   "Kalkışa kadar tam iade": "Full refund until departure",
   "Kalkıştan": "From departure",
+  "Kalkıştan {count} saat öncesine kadar tam iade.": {
+    "one": "Full refund up to {count} hour before departure.",
+    "other": "Full refund up to {count} hours before departure."
+  },
+  "Kalkıştan {count} saat öncesine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before departure",
+    "other": "Free cancellation up to {count} hours before departure"
+  },
   "Kalkıştan {hours} saat öncesine kadar tam iade. {OPEN_TICKET_SENTENCE}": "Full refund up to {hours} hours before departure. {OPEN_TICKET_SENTENCE}",
   "Kalkıştan 12 saat öncesine kadar iptal ederseniz ödediğiniz tutarın tamamı iade edilir. Sonrasında kalkışa kadar iptal ederseniz para iadesi olmaz, ödediğiniz tutar kadar 6 ay geçerli bir açık bilet kuponu alırsınız. Kalkıştan sonra iptal edilemez. Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.": "If you cancel up to 12 hours before departure, the full amount you paid is refunded. If you cancel after that, until departure, there is no cash refund and you get an open ticket coupon for the amount you paid, valid for 6 months. It cannot be cancelled after departure. Passenger transport has no 14-day right of withdrawal.",
   "Kanada": "Canada",
@@ -747,6 +851,7 @@
   "Kasım": "November",
   "Katılımcı": "Participant",
   "Katılımcı seçimi geçersiz: 1 ile 9 arkadaş seçin.": "Invalid choice of participants: choose 1 to 9 friends.",
+  "Kaydediliyor...": "Saving...",
   "Kaydet": "Save",
   "Kaydet ve ödemeye geç": "Save and go to payment",
   "Kayıt başarısız": "Sign-up failed",
@@ -803,6 +908,10 @@
   "Kompakt": "Compact",
   "Konu": "Topic",
   "Konu boş olamaz.": "The topic cannot be empty.",
+  "Konu en fazla {count} karakter olabilir.": {
+    "one": "The subject can be at most {count} character.",
+    "other": "The subject can be at most {count} characters."
+  },
   "Konu en fazla {SUBJECT_MAX} karakter olabilir.": "The topic can be at most {SUBJECT_MAX} characters.",
   "Konum": "Location",
   "Konya": "Konya",
@@ -829,9 +938,14 @@
   "Mayıs": "May",
   "Merdiven": "Stairs",
   "Merhaba": "Hello",
+  "Merhaba, {name}": "Hello, {name}",
   "Mesaj": "Message",
   "Mesaj boş olamaz.": "The message cannot be empty.",
   "Mesaj en fazla {BODY_MAX} karakter olabilir.": "The message can be at most {BODY_MAX} characters.",
+  "Mesaj en fazla {count} karakter olabilir.": {
+    "one": "The message can be at most {count} character.",
+    "other": "The message can be at most {count} characters."
+  },
   "Mevcut şifreniz": "Your current password",
   "Mısır": "Egypt",
   "Mini mutfak": "Kitchenette",
@@ -968,8 +1082,10 @@
   "Pasaportu veren ülkenin iki harfli kodunu girin, örneğin TR.": "Enter the two-letter code of the issuing country, for example TR.",
   "Pasaportu veren ülkeyi seçin.": "Choose the issuing country of the passport.",
   "Pasaportun son geçerlilik tarihi uçuş gününden önce olamaz.": "The passport expiry date cannot be before the flight date.",
+  "Payınız: {amount}": "Your share: {amount}",
   "Paz": "Sun",
   "Pazar": "Sunday",
+  "pazartesi": "Monday",
   "Pazartesi": "Monday",
   "Pegasus": "Pegasus",
   "pencere kenarı": "window",
@@ -1079,6 +1195,7 @@
   "Sil": "Delete",
   "Sil: {name}": "Delete: {name}",
   "Silinemedi": "Could not be deleted",
+  "Sipariş #{orderNo}": "Order #{orderNo}",
   "Sipariş numarası": "Order number",
   "Sipariş tamamlanmadı, puan geri yüklendi": "The order was not completed, the points were restored",
   "Sipariş tarihi": "Order date",
@@ -1092,6 +1209,13 @@
   "Siparişte kullanıldı": "Used on an order",
   "Siparişte kullanılmak üzere ayrıldı": "Set aside for an order",
   "Sistem": "System",
+  "Son arama: {city}, {dates}, {guests}": "Last search: {city}, {dates}, {guests}",
+  "Son arama: {city}, tüm şubeler, {date} {time}": "Last search: {city}, all branches, {date} {time}",
+  "Son arama: {from} - {to}, {date}": "Last search: {from} - {to}, {date}",
+  "Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş": "Last search: {from} - {to}, {date} outbound, {returnDate} return",
+  "Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş, {party}": "Last search: {from} - {to}, {date} outbound, {returnDate} return, {party}",
+  "Son arama: {from} - {to}, {date}, {party}": "Last search: {from} - {to}, {date}, {party}",
+  "Son arama: {place}, {date} {time}": "Last search: {place}, {date} {time}",
   "Son aramalar": "Recent searches",
   "Son aramaları temizle": "Clear recent searches",
   "Son aramanızdaki bilgilerle dolduruldu.": "Filled in from your last search.",
@@ -1128,6 +1252,7 @@
   "Şifreler uyuşmuyor": "The passwords do not match",
   "Şifremi unuttum": "Forgot password",
   "Şifremi unuttum, ne yapmalıyım?": "I forgot my password, what should I do?",
+  "Şimdi: {price}": "Now: {price}",
   "Şu an mesai dışındayız; talebiniz ilk iş saatinde ele alınacak.": "We are outside working hours now; your request will be handled at the start of the next working hours.",
   "Şu anda yayında hazır paket yok.": "There are no ready-made packages published right now.",
   "Şubat": "February",
@@ -1138,7 +1263,9 @@
   "Talebi gönder": "Send the request",
   "Talebi kapat": "Close the request",
   "Talebiniz alındı (#{caseNo}). Beklenen yanıt: {when}.": "Your request was received (#{caseNo}). Expected reply: {when}.",
+  "Talebinize bu sayfadan yanıt verilir.": "Your request is answered on this page.",
   "Tam iade süresi geçti: kalkışa kadar iptalde 6 ay geçerli açık bilet verilir": "The full refund period has passed: cancelling until departure gives an open ticket valid for 6 months",
+  "Tam iade süresi geçtiği için para iadesi yapılmaz. {amount} tutarında, 6 ay geçerli ve tüm otobüs firmalarında kullanılabilen açık bilet verilecek.": "No cash refund because the full refund period has passed. You will get an open ticket worth {amount}, valid for 6 months and usable with all bus companies.",
   "Tam pansiyon": "Full board",
   "Tamam": "OK",
   "Tarifeye dahil değil": "Not included in the fare",
@@ -1173,6 +1300,10 @@
   "Teslim şubesi": "Return branch",
   "Teslim tarihi": "Return date",
   "Teslimden": "From return",
+  "Teslimden {count} saat öncesine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before pick-up",
+    "other": "Free cancellation up to {count} hours before pick-up"
+  },
   "Teslimden 24 saat öncesine kadar ücretsiz iptal edebilirsiniz. Sonrasında iade yapılmaz.": "You can cancel for free up to 24 hours before pick-up. After that there is no refund.",
   "Teslime 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.": "Less than 24 hours to pick-up. This car cannot be reserved until your driving licence is approved.",
   "Test havayolu": "Test airline",
@@ -1186,6 +1317,7 @@
     "one": "Total ({count} seat)",
     "other": "Total ({count} seats)"
   },
+  "Toplam: {amount}": "Total: {amount}",
   "Toplantı salonu": "Meeting room",
   "Trabzon": "Trabzon",
   "Tutarı yeniden hesapla": "Recalculate the amount",
@@ -1197,6 +1329,7 @@
   "Tüm paketler": "All packages",
   "Tüm şubeler": "All branches",
   "Türk Hava Yolları": "Turkish Airlines",
+  "Türkçe": "Türkçe",
   "Türkiye": "Türkiye",
   "Türkmenistan": "Turkmenistan",
   "Uçak": "Flight",
@@ -1240,6 +1373,10 @@
   "Üst kat": "Upper deck",
   "Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.": "The upper limit is calculated on the amount after the promo discount.",
   "Van": "Van",
+  "Varış {time} · {duration}": "Arrives {time} · {duration}",
+  "Varış {time} · {duration} · Aktarmasız": "Arrives {time} · {duration} · Direct",
+  "Varış {time} (ertesi gün) · {duration}": "Arrives {time} (next day) · {duration}",
+  "Varış {time} (ertesi gün) · {duration} · Aktarmasız": "Arrives {time} (next day) · {duration} · Direct",
   "varsayılan": "default",
   "Vazgeç": "Cancel",
   "Vejetaryen menü": "Vegetarian menu",
@@ -1317,149 +1454,13 @@
   "Yolcunun doğum tarihi geçersiz.": "The passenger's date of birth is not valid.",
   "Yolcunun yaşı seçtiğiniz yolcu türüne uymuyor.": "The passenger's age does not match the passenger type you chose.",
   "Yolcuyu düzenle": "Edit the passenger",
-  "Yorumunuz (isteğe bağlı)": "Your comment (optional)",
-  "Yunanistan": "Greece",
-  "Yükleniyor": "Loading",
-  "Yükleniyor...": "Loading...",
-  "Yüklenmedi": "Not uploaded",
-  "E-posta": "Email",
-  "Merhaba, {name}": "Hello, {name}",
-  "{count} araçtan {shown} tanesi gösteriliyor": {
-    "one": "Showing {shown} of {count} car",
-    "other": "Showing {shown} of {count} cars"
-  },
-  "{count} otelden {shown} tanesi gösteriliyor": {
-    "one": "Showing {shown} of {count} hotel",
-    "other": "Showing {shown} of {count} hotels"
-  },
-  "{count} seferden {shown} tanesi gösteriliyor": {
-    "one": "Showing {shown} of {count} trip",
-    "other": "Showing {shown} of {count} trips"
-  },
-  "{count} uçuştan {shown} tanesi gösteriliyor": {
-    "one": "Showing {shown} of {count} flight",
-    "other": "Showing {shown} of {count} flights"
-  },
-  "{label} artır": "Increase {label}",
-  "{label} azalt": "Decrease {label}",
-  "Açık bilet verildi: {code} (6 ay geçerli)": "Open ticket issued: {code} (valid for 6 months)",
-  "Başlangıca {count} saat kalaya kadar ücretsiz iptal": {
-    "one": "Free cancellation until {count} hour before the start",
-    "other": "Free cancellation until {count} hours before the start"
-  },
-  "Başlık en fazla {count} karakter olabilir.": {
-    "one": "The title can be at most {count} character.",
-    "other": "The title can be at most {count} characters."
-  },
-  "Bu aktarım yurt dışına yapılan bir aktarımdır ve KVKK madde 9 hükümlerine uygun olarak gerçekleştirilir. Rezervasyonunuz havayolunun ücret kurallarına ve Taşıma Koşullarına tabidir, check-in işlemini havayolunun sitesinden yaparsınız.": "This is a transfer abroad and is carried out in line with KVKK Article 9. Your booking is subject to the airline's fare rules and Conditions of Carriage, and you check in on the airline's website.",
-  "Bu sipariş iptal edilemez ({reason}).": "This order cannot be cancelled ({reason}).",
-  "Bu siparişte {count} puan kullanıldı": {
-    "one": "{count} point was used on this order",
-    "other": "{count} points were used on this order"
-  },
-  "Bu siparişten {count} puan kazandınız": {
-    "one": "You earned {count} point from this order",
-    "other": "You earned {count} points from this order"
-  },
-  "Destek kanalları: {channels}.": "Support channels: {channels}.",
-  "Kalan süre: {duration}": "Time left: {duration}",
-  "Kalkıştan {count} saat öncesine kadar tam iade.": {
-    "one": "Full refund up to {count} hour before departure.",
-    "other": "Full refund up to {count} hours before departure."
-  },
-  "Kalkıştan {count} saat öncesine kadar ücretsiz iptal": {
-    "one": "Free cancellation up to {count} hour before departure",
-    "other": "Free cancellation up to {count} hours before departure"
-  },
-  "Kaydediliyor...": "Saving...",
-  "Konu en fazla {count} karakter olabilir.": {
-    "one": "The subject can be at most {count} character.",
-    "other": "The subject can be at most {count} characters."
-  },
-  "Mesaj en fazla {count} karakter olabilir.": {
-    "one": "The message can be at most {count} character.",
-    "other": "The message can be at most {count} characters."
-  },
-  "Payınız: {amount}": "Your share: {amount}",
-  "Sipariş #{orderNo}": "Order #{orderNo}",
-  "Son arama: {city}, tüm şubeler, {date} {time}": "Last search: {city}, all branches, {date} {time}",
-  "Son arama: {city}, {dates}, {guests}": "Last search: {city}, {dates}, {guests}",
-  "Son arama: {from} - {to}, {date}": "Last search: {from} - {to}, {date}",
-  "Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş": "Last search: {from} - {to}, {date} outbound, {returnDate} return",
-  "Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş, {party}": "Last search: {from} - {to}, {date} outbound, {returnDate} return, {party}",
-  "Son arama: {from} - {to}, {date}, {party}": "Last search: {from} - {to}, {date}, {party}",
-  "Son arama: {place}, {date} {time}": "Last search: {place}, {date} {time}",
-  "Talebinize bu sayfadan yanıt verilir.": "Your request is answered on this page.",
-  "Tam iade süresi geçtiği için para iadesi yapılmaz. {amount} tutarında, 6 ay geçerli ve tüm otobüs firmalarında kullanılabilen açık bilet verilecek.": "The full refund period has passed, so no money is refunded. You will get an open ticket worth {amount}, valid for 6 months and usable with all bus companies.",
-  "Teslimden {count} saat öncesine kadar ücretsiz iptal": {
-    "one": "Free cancellation up to {count} hour before return",
-    "other": "Free cancellation up to {count} hours before return"
-  },
-  "Toplam: {amount}": "Total: {amount}",
-  "Varış {time} (ertesi gün) · {duration}": "Arrives {time} (next day) · {duration}",
-  "Varış {time} (ertesi gün) · {duration} · Aktarmasız": "Arrives {time} (next day) · {duration} · Direct",
-  "Varış {time} · {duration}": "Arrives {time} · {duration}",
-  "Varış {time} · {duration} · Aktarmasız": "Arrives {time} · {duration} · Direct",
   "Yorum en fazla {count} karakter olabilir.": {
     "one": "The review can be at most {count} character.",
     "other": "The review can be at most {count} characters."
   },
-  "bilinmeyen neden": "unknown reason",
-  "pazartesi": "Monday",
-  "{amount} iade edildi.": "{amount} refunded.",
-  "{amount} iade edilecek": "{amount} will be refunded",
-  "{city} · Tüm şubeler · {date} {time}": "{city} · All branches · {date} {time}",
-  "{count} bebek": {
-    "one": "{count} infant",
-    "other": "{count} infants"
-  },
-  "{count} gece": {
-    "one": "{count} night",
-    "other": "{count} nights"
-  },
-  "{count} puan = {amount} TL": {
-    "one": "{count} point = {amount} TL",
-    "other": "{count} points = {amount} TL"
-  },
-  "{count} puan hesabınıza geri yüklendi": {
-    "one": "{count} point was restored to your account",
-    "other": "{count} points were restored to your account"
-  },
-  "{count} puan ödemesi bekleyen siparişte ayrıldı.": {
-    "one": "{count} point is reserved on an order awaiting payment.",
-    "other": "{count} points are reserved on an order awaiting payment."
-  },
-  "{count} yetişkin": {
-    "one": "{count} adult",
-    "other": "{count} adults"
-  },
-  "{count} yolcu": {
-    "one": "{count} passenger",
-    "other": "{count} passengers"
-  },
-  "{count} yıldız": {
-    "one": "{count} star",
-    "other": "{count} stars"
-  },
-  "{count} çocuk": {
-    "one": "{count} child",
-    "other": "{count} children"
-  },
-  "{date} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {date}",
-  "{hours} sa": "{hours} h",
-  "{hours} sa {minutes} dk": "{hours} h {minutes} min",
-  "{minutes} dk": "{minutes} min",
-  "{name} arkadaşlıktan çıkar": "Remove {name} from friends",
-  "{name} hesabı sizinle bölüşmek istiyor": "{name} wants to split with you",
-  "{name} isteğini kabul et": "Accept the request from {name}",
-  "{name} isteğini reddet": "Decline the request from {name}",
-  "{name}, {city}": "{name}, {city}",
-  "{score} / 5 ({count} değerlendirme)": {
-    "one": "{score} / 5 ({count} review)",
-    "other": "{score} / 5 ({count} reviews)"
-  },
-  "{stamp} saatine kadar tam iade.": "Full refund until {stamp}.",
-  "Çalışma saatleri: {hours}.": "Working hours: {hours}.",
-  "İlk fiyat: {price}": "First price: {price}",
-  "Şimdi: {price}": "Now: {price}"
+  "Yorumunuz (isteğe bağlı)": "Your comment (optional)",
+  "Yunanistan": "Greece",
+  "Yükleniyor": "Loading",
+  "Yükleniyor...": "Loading...",
+  "Yüklenmedi": "Not uploaded"
 }
