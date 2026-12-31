@@ -160,7 +160,7 @@ def part_pickup_and_cancel(f):
                                 ('order cancel', 'POST', f'/api/orders/{oid}/cancel'),
                                 ('order cancellation preview', 'GET', f'/api/orders/{oid}/cancellation-preview')]:
         s, b, _ = call(method, path, {} if method == 'POST' else None, token=f.tok['cust'])
-        if method == 'GET':
+        if label == 'order cancellation preview':
             # contract 1.2: the preview answers like for ALREADY_CANCELLED: 200, cancellable false, blockedReason
             pv = data(b) or {}
             check(f'1.2 {label} blocked with {PICKED_UP} (200, cancellable false)',

@@ -129,8 +129,8 @@ def part_bulk(t, h1, h2, foreign):
     P = f"/api/partner/organizations/{h1['org']}/hotel-bulk-prices"
     s, b, _ = call('POST', P + '/preview', body, t['partner'])
     p = data(b) or {}
-    # 2 hotels x 2 room types x 3 nights, all at 1000: +10 % = 1100
-    check('preview: 3 nights, 12 prices, 1000 to 1100, applicable', s == 200 and p.get('nights') == 3 and p.get('rows') == 12
+    # 2 hotels x 2 room types x 3 dates = 12 room nights (one rate plan, so 12 prices), all at 1000: +10 % = 1100
+    check('preview: 12 room nights, 12 prices, 1000 to 1100, applicable', s == 200 and p.get('nights') == 12 and p.get('rows') == 12
           and Decimal(str(p.get('oldMin'))) == 1000 and Decimal(str(p.get('newMax'))) == 1100 and p.get('applicable') is True, p)
     s, b, _ = call('POST', P, body, t['partner'])
     op = data(b) or {}

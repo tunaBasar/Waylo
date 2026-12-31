@@ -577,7 +577,7 @@ def main():
     r_other = call('GET', '/api/open-tickets/me', token=partner)
     check('5.2 coupon not listed for another user', all(x.get('code') != code for x in (r_other[1] if isinstance(r_other[1], list) else data(r_other)) or []))
     m6 = {x['seatNo']: x for x in (data(call('GET', f'{P}/trips/{t6}/manifest', token=partner)) or {}).get('rows', [])}
-    check('manifest shows the cancellation at once', m6.get(12, {}).get('status') == 'CANCELLED', m6.get(12))
+    check('manifest shows the cancellation at once', m6.get(12, {}).get('status') == 'CANCELLED', (m6.get(12), sorted(m6.items())[:6]))
     check('seat 12 free again on the 6 h trip', hold(t6, 0, 1, [pax(12)])[0] == 200)
 
     # the coupon at another bus company: own docs, own bus, trip at 800 -> customer pays 300
@@ -618,7 +618,10 @@ def main():
         o, _od = buy(t6, [(seat, 'MALE')])
         r_c = call('POST', f'/api/orders/{o}/cancel', None, cust) if o else (0, {})
         coupon_orders.append(o)
-        return o, (((data(r_c) or {}).get('items') or [{}])[0]).get('openTicketCode')
+        code = (((data(r_c) or {}).get('items') or [{}])[0]).get('openTicketCode')
+        if not code:
+            print(f'  !! late_coupon(seat {seat}): order {o}, buy {_od if not o else "ok"}, cancel {r_c[0]} {str(r_c[1])[:300]}')
+        return o, code
 
     PAY = 'http://localhost:8087'
     internal = lambda: service_token.headers('package-booking-service', 'payment-service')
