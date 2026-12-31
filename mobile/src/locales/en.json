@@ -99,6 +99,10 @@
     "one": "{count} day",
     "other": "{count} days"
   },
+  "{count} gün × ": {
+    "one": "{count} day × ",
+    "other": "{count} days × "
+  },
   "{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.": {
     "one": "{count} day is charged. If you return by {time} on {date}, you pay for {days} days.",
     "other": "{count} days are charged. If you return by {time} on {date}, you pay for {days} days."
@@ -323,6 +327,8 @@
   "Alış ve teslim şubesi": "Pick-up and return branch",
   "Alış zamanı en az 2 saat sonrası olmalı.": "Pick-up must be at least 2 hours from now.",
   "Alış zamanı en az 2 saat sonrası olmalı. Daha ileri bir saat veya tarih seçin.": "Pick-up must be at least 2 hours from now. Choose a later time or date.",
+  "Alışta km": "Kilometres at pick-up",
+  "Alışta yakıt": "Fuel at pick-up",
   "Almanya": "Germany",
   "Alt kat": "Lower deck",
   "Amerika Birleşik Devletleri": "United States",
@@ -337,6 +343,12 @@
   "Araç": "Car",
   "ARAÇ": "CAR",
   "Araç alış": "Car pick-up",
+  "Araç alış saatinden 24 saat öncesine kadar ücretsiz iptal edebilirsiniz. Sonrasında iade yapılmaz.": "You can cancel for free up to 24 hours before pick-up. After that there is no refund.",
+  "Araç alışına 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.": "Less than 24 hours to pick-up. This car cannot be reserved until your driving licence is approved.",
+  "Araç alışından {count} saat öncesine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before pick-up",
+    "other": "Free cancellation up to {count} hours before pick-up"
+  },
   "Araç iade kaydı": "Car return record",
   "Araç iptal edildi": "Car cancelled",
   "Araç istemiyorum": "I do not want a car",
@@ -668,6 +680,7 @@
   "E-posta adresi bulunamadı. Şifremi unuttum ekranından tekrar deneyin.": "No email address was found. Try again from the Forgot password screen.",
   "E-posta değişikliği kodu": "Email change code",
   "E-postanızı doğrulayın": "Verify your email",
+  "Ehliyet araç alışından 24 saat öncesine kadar onaylanmadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.": "Waylo cancelled the car free of charge because the driving licence was not approved 24 hours before pick-up. The full amount is refunded.",
   "Ehliyet bilgileri": "Driving licence details",
   "Ehliyet bilgilerimi sil": "Delete my driving licence details",
   "Ehliyet bilgileriniz (ad soyad, sınıf, tarihler, veren ülke) ve fotoğraflarınız (ön yüz, arka yüz, varsa tercüme veya uluslararası sürücü belgesi) yalnızca araç kiralama doğrulaması için kullanılır.": "Your driving licence details (full name, class, dates, issuing country) and photos (front, back, and a translation or international driving permit if you have one) are used only to verify car rentals.",
@@ -703,6 +716,7 @@
   "Ehliyetin arka yüz fotoğrafını ekleyin.": "Add a photo of the back of the licence.",
   "Ehliyetin ön yüz fotoğrafını ekleyin.": "Add a photo of the front of the licence.",
   "Ehliyetiniz bu araç sınıfı için yeterince eski değil.": "Your driving licence is not old enough for this car class.",
+  "Ehliyetiniz inceleniyor. Alışına 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.": "Your driving licence is being reviewed. You can now rent cars with more than 24 hours to pick-up.",
   "Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.": "Your driving licence is being reviewed. You can rent a car after approval.",
   "Ehliyetiniz inceleniyor. Siparişi şimdi verebilirsiniz. {date} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": "Your driving licence is being reviewed. You can place the order now. If it is not approved by {date}, the car is cancelled free of charge and the amount is refunded.",
   "Ehliyetiniz inceleniyor. Siparişi şimdi verebilirsiniz. {deadline} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": "Your driving licence is being reviewed. You can place the order now. If it is not approved by {deadline}, the car is cancelled free of charge and the amount is refunded.",
@@ -1713,19 +1727,5 @@
   "Yunanistan": "Greece",
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
-  "Yüklenmedi": "Not uploaded",
-  "Alışta km": "Kilometres at pick-up",
-  "Alışta yakıt": "Fuel at pick-up",
-  "Araç alış saatinden 24 saat öncesine kadar ücretsiz iptal edebilirsiniz. Sonrasında iade yapılmaz.": "You can cancel for free up to 24 hours before pick-up. After that there is no refund.",
-  "Araç alışına 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.": "Less than 24 hours to pick-up. This car cannot be reserved until your driving licence is approved.",
-  "Araç alışından {count} saat öncesine kadar ücretsiz iptal": {
-    "one": "Free cancellation up to {count} hour before pick-up",
-    "other": "Free cancellation up to {count} hours before pick-up"
-  },
-  "Ehliyet araç alışından 24 saat öncesine kadar onaylanmadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.": "Waylo cancelled the car free of charge because the driving licence was not approved 24 hours before pick-up. The full amount is refunded.",
-  "Ehliyetiniz inceleniyor. Alışına 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.": "Your driving licence is being reviewed. You can now rent cars with more than 24 hours to pick-up.",
-  "{count} gün × ": {
-    "one": "{count} day × ",
-    "other": "{count} days × "
-  }
+  "Yüklenmedi": "Not uploaded"
 }
