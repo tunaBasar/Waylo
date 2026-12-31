@@ -353,6 +353,14 @@ public class OrderEventListener {
                 if (!taxes.isEmpty()) sb.append("  ").append(t.t("Vergiler dahil: {taxes}", "taxes", taxes)).append("\n");
                 String people = passengerLine(i, t);
                 if (people != null) sb.append("  ").append(people).append("\n");
+                if ("TOUR".equals(i.vertical())) {
+                    // contract 9.3: departure, return and meeting place in the reader's language (the place as the agency wrote it)
+                    if (i.startsAt() != null) sb.append("  ").append(t.t("Hareket: {when}", "when", when(i.startsAt(), t))).append("\n");
+                    if (i.endsAt() != null) sb.append("  ").append(t.t("Dönüş: {when}", "when", when(i.endsAt(), t))).append("\n");
+                    if (i.meetingPoint() != null && !i.meetingPoint().isBlank()) {
+                        sb.append("  ").append(t.t("Buluşma noktası: {place}", "place", i.meetingPoint().trim())).append("\n");
+                    }
+                }
                 if ("BUS".equals(i.vertical()) && i.pnr() != null && !i.pnr().isBlank()) {
                     sb.append("  ").append(t.t("Bilet kodu (PNR): {pnr}", "pnr", i.pnr().trim())).append("\n");
                 }

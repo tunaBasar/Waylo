@@ -27,6 +27,8 @@ public final class CountWords {
     private static final Pattern COUNTED = Pattern.compile(
             "(?<![\\p{L}\\d])(\\d+) (gece|gün|oda|yetişkin|çocuk|bebek|yolcu|koltuk|kişi|araç)(?!\\p{L})");
     private static final Pattern PER_PERSON = Pattern.compile("(?<!\\p{L})kişi başı(?!\\p{L})");
+    /** dd.MM.yyyy in a description (hotel stay, tour departure) becomes dd/MM/yyyy as everywhere in English mails. */
+    private static final Pattern DATE = Pattern.compile("(?<!\\d)(\\d{2})\\.(\\d{2})\\.(\\d{4})(?!\\d)");
 
     private CountWords() {
     }
@@ -34,6 +36,7 @@ public final class CountWords {
     public static String of(String description, MailText t) {
         if (description == null || !t.english()) return description;
         String s = PER_PERSON.matcher(description).replaceAll("per person");
+        s = DATE.matcher(s).replaceAll("$1/$2/$3");
         Matcher m = COUNTED.matcher(s);
         StringBuilder sb = new StringBuilder();
         while (m.find()) {

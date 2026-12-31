@@ -1777,7 +1777,8 @@ public class OrderServiceImpl implements OrderService {
                     tickets == null || tickets.isEmpty() ? null : tickets,
                     duffel ? Boolean.valueOf(i.isTestMode()) : null, // FALSE = live DUFFEL (some airlines issue no e-ticket numbers)
                     duffel && !pending ? seatCustomerRefund(i) : null,
-                    mailPassengers(i), cancelRuleText(i, java.time.Instant.now()));
+                    mailPassengers(i), cancelRuleText(i, java.time.Instant.now()),
+                    i.getVertical() == OrderItemVertical.TOUR ? i.getTourMeetingPoint() : null);
         }
     }
 

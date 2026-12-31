@@ -28,7 +28,15 @@ public class OrderPaidEvent extends BaseEvent {
     public record Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                        UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
                        Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
-                       BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText) {
+                       BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText, String meetingPoint) {
+        /** meetingPoint: a TOUR item's meeting place for the confirmation mail (contract 9.3), null otherwise. */
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                    Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
+                    BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee,
+                    ticketingPending, pnr, ticketNumbers, testMode, seatRefundAmount, passengers, cancelRuleText, null);
+        }
         /** PERSONA-FIXES 6.4: passengers (names and seat only, never an identity number) and the cancellation line of the order page. */
         public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                     UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,

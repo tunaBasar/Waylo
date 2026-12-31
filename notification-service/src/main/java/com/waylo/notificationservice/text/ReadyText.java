@@ -25,6 +25,8 @@ public final class ReadyText {
     private static final Pattern TICKET_FAILED = Pattern.compile("Bilet kesilemedi: (.+)\\. Ödemeniz iade edildi\\.");
     private static final Pattern BUS_CANCELLED = Pattern.compile(
             "(?s)(.+) (\\d{2}\\.\\d{2}\\.\\d{4}) (\\d{2}:\\d{2}) seferini iptal etti, ödemeniz iade edildi\\.(?:\\nFirmanın açıklaması: (.*))?");
+    /** TourDepartureCancelService: "{agency} bu turu iptal etti: {reason}", the agency's reason stays as written. */
+    private static final Pattern TOUR_CANCELLED = Pattern.compile("(?s)(.+?) bu turu iptal etti: (.*)");
 
     /** OrderServiceImpl.ticketFailureText reasons (package-booking-service). */
     static final Map<String, String> TICKET_REASONS = Map.of(
@@ -70,6 +72,8 @@ public final class ReadyText {
             // the company's own words stay as written
             return m.group(4) == null ? head : head + "\nCompany's explanation: " + m.group(4);
         }
+        m = TOUR_CANCELLED.matcher(s);
+        if (m.matches()) return m.group(1) + " cancelled this tour: " + m.group(2);
         return s;
     }
 }
