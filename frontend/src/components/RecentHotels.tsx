@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { loadRecentHotels } from '@/lib/recent-hotels';
 import type { RecentHotel } from '@/lib/recent-hotels';
 import { creditText } from '@/lib/hotel-media';
+import { useT } from '@/lib/i18n-context';
 
 /** Read after mount so server and client markup match. Renders nothing when empty. Small photo-led cards (HotelPhotoCard look). */
 export function RecentHotels() {
+  const { t } = useT();
   const [items, setItems] = useState<RecentHotel[]>([]);
   useEffect(() => { void Promise.resolve().then(() => setItems(loadRecentHotels())); }, []);
   if (items.length === 0) return null;
@@ -16,7 +18,7 @@ export function RecentHotels() {
       <h2 id="recent-hotels-title" className="text-lg font-bold text-on-surface">Son baktığınız oteller</h2>
       <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
         {items.map(h => {
-          const credit = h.coverUrl ? creditText(h.coverCredit) : null;
+          const credit = h.coverUrl ? creditText(h.coverCredit, t) : null;
           return (
             <Link key={h.hotelId} href={`/hotels/${encodeURIComponent(h.hotelId)}`} aria-label={`Son baktığınız otel: ${h.name}, ${h.city}`}
               className="group relative block aspect-[4/5] w-44 shrink-0 overflow-hidden rounded-photo bg-surface-container shadow-card transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0">

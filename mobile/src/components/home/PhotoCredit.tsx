@@ -2,6 +2,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import { creditLine } from '@/features/hotels/api';
 import { space } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 /**
  * Small photo credit pill laid over a photo (D103 1.4: every photo surface shows its credit). Absolute at the bottom
@@ -9,7 +10,8 @@ import { useTheme } from '@/theme/ThemeContext';
  */
 export function PhotoCredit({ credit, style }: { credit?: string | null; style?: StyleProp<ViewStyle> }) {
   const { type, scrim } = useTheme();
-  const text = creditLine(credit);
+  const { t } = useT();
+  const text = creditLine(credit, t);
   if (!text) return null;
   return (
     <View pointerEvents="none" style={[styles.pill, { backgroundColor: scrim.strong }, style]}>

@@ -191,7 +191,7 @@ function Body({ tour }: { tour: PublicTour }) {
     const ok = /^\+?[0-9 ()-]{10,20}$/.test(phone.trim()) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
     setContactError(ok ? null : t('Geçerli bir telefon numarası ve e-posta adresi yazın.'));
     if (e.some((x) => Object.keys(x).length > 0) || !ok) return false;
-    if (travellers.length > departure.free) { setError(t('Bu kalkışta {n} boş yer var.', { n: departure.free })); return false; }
+    if (travellers.length > departure.free) { setError(t('Bu kalkışta {count} boş yer var.', { count: departure.free })); return false; }
     return true;
   }
   function toLogin() { keepDraft(); setReturnTo(`/tur/${tour.id}`); router.navigate('/(auth)/login' as Href); }
@@ -255,7 +255,7 @@ function Body({ tour }: { tour: PublicTour }) {
         <Tap key={d.id} onPress={() => setDepartureId(d.id)} accessibilityRole="radio" accessibilityState={{ selected: d.id === departureId }}
           style={[s.dep, d.id === departureId && s.chipOn]}>
           <Text style={s.p}>{`${departureText(d, locale)}${d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}`}</Text>
-          <Muted>{d.free > 0 ? t('{n} boş yer', { n: d.free }) : t('Dolu')}</Muted>
+          <Muted>{d.free > 0 ? t('{count} boş yer', { count: d.free }) : t('Dolu')}</Muted>
         </Tap>
       ))}
       {departure ? (

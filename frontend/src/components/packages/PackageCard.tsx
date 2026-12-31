@@ -26,7 +26,7 @@ export function PackageCard({ pkg, className = '' }: { pkg: CuratedPackage; clas
   const [failed, setFailed] = useState(false);
   const [priceLine, setPriceLine] = useState<string | null>(null);
   const cover = packageCoverUrl(pkg);
-  const credit = cover && !failed ? creditText(pkg.hotel.coverCredit) : null;
+  const credit = cover && !failed ? creditText(pkg.hotel.coverCredit, t) : null;
   const parts = packageParts(pkg);
 
   // One hotel calendar call per card: from today, 60 days, 2 adults. No line when it fails or has no complete run.

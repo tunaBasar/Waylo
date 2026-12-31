@@ -31,5 +31,5 @@ test('auth pages use a photo, no video element or travel-*.mp4 reference remains
     assert.doesNotMatch(src, /<video|travel-\d\.mp4|VideoBackground/, f);
   }
   const bg = await readFile(new URL('../src/components/PhotoBackground.tsx', import.meta.url), 'utf8');
-  assert.match(bg, /loginPhotoCaption\(\)/);
+  assert.match(bg, /loginPhotoCaption\(/);
 });

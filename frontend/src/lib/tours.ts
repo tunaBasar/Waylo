@@ -161,7 +161,7 @@ export type Translate = (text: string, values?: Readonly<Record<string, string |
 
 /** durationText through the translation keys. */
 export function durationLabel(t: Translate, days: number, nights: number): string {
-  return nights > 0 ? t('{days} gün, {nights} gece', { days, nights }) : t('{days} gün', { days });
+  return nights > 0 ? `${t('{count} gün', { count: days })}, ${t('{count} gece', { count: nights })}` : t('{count} gün', { count: days });
 }
 
 /** cancelTermsText through the translation keys. */

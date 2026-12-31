@@ -683,7 +683,7 @@
   "Bilet iptal edildi": "Ticket cancelled",
   "Bilet iptal edilemedi.": "The ticket could not be cancelled.",
   "Bilet no: {number}": "Ticket no.: {number}",
-  "bilete dahil": "included in the fare",
+  "bilete dahil": "included in the ticket",
   "Bileti iptal et": "Cancel ticket",
   "Biletim ve QR kodum nerede?": "Where are my ticket and QR code?",
   "Biletiniz kesiliyor. Birkaç dakika içinde e-postayla bildireceğiz.": "Your ticket is being issued. We will email you within a few minutes.",
@@ -2707,5 +2707,13 @@
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.": "Free cancellation for this departure has ended. Cancelling gives no refund."
+  "Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.": "Free cancellation for this departure has ended. Cancelling gives no refund.",
+  "Bu kalkışta {count} boş yer var.": {
+    "one": "This departure has {count} free place.",
+    "other": "This departure has {count} free places."
+  },
+  "{count} boş yer": {
+    "one": "{count} free place",
+    "other": "{count} free places"
+  }
 }

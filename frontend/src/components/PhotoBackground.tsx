@@ -19,7 +19,7 @@ export default function PhotoBackground() {
       />
       <div className="absolute inset-0 bg-scrim" />
       <p className="absolute bottom-2 left-3 right-3 z-10 text-xs text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
-        {loginPhotoCaption()}
+        {loginPhotoCaption(t)}
       </p>
     </>
   );

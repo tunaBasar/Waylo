@@ -13,6 +13,6 @@ export const LOGIN_PHOTO = {
   credit: 'Feridun F. Alkaya · CC0 1.0 · Wikimedia Commons',
 } as const;
 
-export function loginPhotoCaption(): string {
-  return creditText(LOGIN_PHOTO.credit) ?? '';
+export function loginPhotoCaption(t: TFn = trT): string {
+  return creditText(LOGIN_PHOTO.credit, t) ?? '';
 }

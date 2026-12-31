@@ -76,7 +76,7 @@ export default function PackageDetailPage() {
   }
 
   const cover = packageCoverUrl(pkg);
-  const credit = cover && !imgFailed ? creditText(pkg.hotel.coverCredit) : null;
+  const credit = cover && !imgFailed ? creditText(pkg.hotel.coverCredit, t) : null;
   const stay = validStart ? stayFor(start, pkg.nights) : null;
   const startError = start && !validStart ? t('Bu paket için seçilebilecek tarih aralığının dışında.') : available === false ? t('Otel bu tarihlerde dolu. Başka bir giriş tarihi seçin.') : null;
   const canPlan = validStart && available !== false && partySize >= 1;

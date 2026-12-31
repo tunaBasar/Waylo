@@ -197,7 +197,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
     const contactOk = /^\+?[0-9 ()-]{10,20}$/.test(phone.trim()) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactEmail.trim());
     setContactError(contactOk ? null : 'Geçerli bir telefon numarası ve e-posta adresi yazın.');
     if (e.some(x => Object.keys(x).length > 0) || !contactOk) return false;
-    if (travellers.length > departure.free) { setError(t('Bu kalkışta {n} boş yer var.', { n: departure.free })); return false; }
+    if (travellers.length > departure.free) { setError(t('Bu kalkışta {count} boş yer var.', { count: departure.free })); return false; }
     return true;
   }
 
@@ -308,7 +308,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                       <input type="radio" name="departure" checked={d.id === departureId} onChange={() => setDepartureId(d.id)} />
                       <span>{departureText(d)}{d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}</span>
                     </span>
-                    <span className="text-on-surface-variant"><span className="sr-only">, </span>{d.free > 0 ? t('{n} boş yer', { n: d.free }) : t('Dolu')}</span>
+                      <span className="text-on-surface-variant"><span className="sr-only">, </span>{d.free > 0 ? t('{count} boş yer', { count: d.free }) : t('Dolu')}</span>
                   </label>
                 ))}
               </fieldset>
