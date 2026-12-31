@@ -48,6 +48,7 @@ import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { TripPlanCard } from '@/components/trip/TripPlanEntry';
 import { CarLicenceWaitNote } from '@/components/CarLicenceWaitNote';
 import { eTicketText } from '@/lib/ticket-numbers';
+import { CarReturnPanel } from '@/components/car/CarReturnPanel';
 
 // ── Local types ───────────────────────────────────────────────────────────────
 
@@ -734,6 +735,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           {item.vertical === 'CAR' && item.pickupAt && item.returnAt && (
             <p>Alış: {formatOffsetDateTime(item.pickupAt)} - Teslim: {formatOffsetDateTime(item.returnAt)}</p>
           )}
+          {item.vertical === 'CAR' && order.status === 'CONFIRMED' && <CarReturnPanel orderId={order.id} itemId={item.id} />}
           {item.vertical === 'BUS' && orderTravelText(item.pickupAt, item.returnAt, 'bus') && (
             <p data-testid="item-travel-time">{orderTravelText(item.pickupAt, item.returnAt, 'bus')}</p>
           )}

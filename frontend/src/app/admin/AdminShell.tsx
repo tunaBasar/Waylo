@@ -29,6 +29,7 @@ const nav: NavItem[] = [
   { href: '/admin/vehicles', label: 'Araçlar', icon: 'directions_car', group: ISLETMELER },
   { href: '/admin/car-documents', label: 'Araç Belgeleri', icon: 'assignment_turned_in', group: ISLETMELER },
   { href: '/admin/driver-licences', label: 'Ehliyetler', icon: 'badge', group: ISLETMELER },
+  { href: '/admin/car-returns', label: 'Araç dönüşleri', icon: 'car_rental', group: ISLETMELER },
   { href: '/admin/bus-documents', label: 'Otobüs Belgeleri', icon: 'assignment_turned_in', group: ISLETMELER },
   { href: '/admin/bus-terminals', label: 'Otobüs Durakları', icon: 'directions_bus', group: ISLETMELER },
   { href: '/admin/bus-agent', label: 'Acente bilgileri', icon: 'badge', group: ISLETMELER },

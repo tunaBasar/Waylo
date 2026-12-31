@@ -1,0 +1,186 @@
+/**
+ * DECISIONS-3112 section 1: car return (company records it, the money opens then). Pure helpers, no React, no transport,
+ * so node --test can load it. Twin of mobile/src/lib/car-return.ts (same names and behaviour).
+ */
+
+export type ReturnPhase = 'TO_PICK_UP' | 'ON_RENT' | 'RETURN_PENDING' | 'COMPLETED' | 'CANCELLED';
+export type ReturnCondition = 'NO_DAMAGE' | 'DAMAGE';
+export type ChargeType = 'LATE' | 'KM' | 'FUEL' | 'DAMAGE' | 'CLEANING' | 'OTHER';
+export type CarMoneyState = 'HELD_UNTIL_RETURN' | 'RELEASING' | 'RELEASED' | 'REFUNDED' | 'CANCELLED';
+
+export interface ReturnCharge { type: ChargeType; amount: number; note?: string | null }
+
+export interface ReturnView {
+  rentalId: string;
+  version: number;
+  returnedAt: string;
+  pickupOdometer: number | null;
+  returnOdometer: number | null;
+  pickupFuel: number | null;
+  returnFuel: number | null;
+  condition: ReturnCondition;
+  note: string | null;
+  charges: ReturnCharge[];
+  chargesTotal: number;
+  currency: string;
+  photoIds: string[];
+  recordedAt: string;
+  byOperations: boolean;
+  operationsReason: string | null;
+  firstRecordedAt: string | null;
+  correctableUntil: string | null;
+  chargesNotice: string;
+}
+
+export interface RentalFacts {
+  rentalId: string;
+  pickupAt: string;
+  returnAt: string;
+  pickedUpAt: string | null;
+  pickupOdometer: number | null;
+  pickupFuel: number | null;
+  allowedKm: number | null;
+  extraKmFee: number | null;
+  currency: string;
+  phase: ReturnPhase;
+  moneyNotice: string | null;
+}
+
+export interface ReturnDetail { current: ReturnView | null; versions: ReturnView[]; facts: RentalFacts }
+
+export interface RentalState { rentalId: string; phase: ReturnPhase; pickedUpAt: string | null; returnRecordedAt: string | null; overdue: boolean }
+
+export interface CarMoney {
+  orderItemId: string;
+  orderId: string;
+  rentalId: string;
+  pickedUpAt: string | null;
+  returnRecordedAt: string | null;
+  returnReleasedAt: string | null;
+  state: CarMoneyState;
+}
+
+export const CHARGES_NOTICE = 'Bu tutarları Waylo tahsil etmez, depozitonuzdan firma düşer.';
+export const PICKUP_NOTICE = 'Araç teslim edildi. Ödemeniz araç dönünce açılır.';
+export const OBJECTION_TOPIC = 'Araç iadesi ve hasar';
+export const MAX_RETURN_PHOTOS = 8;
+
+/** Partner tabs of /partner/car/rentals, in screen order. */
+export const RETURN_TABS: { phase: ReturnPhase; label: string }[] = [
+  { phase: 'TO_PICK_UP', label: 'Teslim edilecek' },
+  { phase: 'ON_RENT', label: 'Kirada' },
+  { phase: 'RETURN_PENDING', label: 'Dönüş onayı bekliyor' },
+  { phase: 'COMPLETED', label: 'Tamamlanan' },
+];
+
+export const CHARGE_LABEL: Record<ChargeType, string> = {
+  LATE: 'Geç iade',
+  KM: 'Ek kilometre',
+  FUEL: 'Yakıt farkı',
+  DAMAGE: 'Hasar',
+  CLEANING: 'Temizlik',
+  OTHER: 'Diğer',
+};
+
+export const CONDITION_LABEL: Record<ReturnCondition, string> = {
+  NO_DAMAGE: 'Hasarsız',
+  DAMAGE: 'Hasarlı',
+};
+
+export const MONEY_LABEL: Record<CarMoneyState, string> = {
+  HELD_UNTIL_RETURN: 'Araç dönünce açılır',
+  RELEASING: 'Para açılıyor',
+  RELEASED: 'Ödeme açıldı',
+  REFUNDED: 'İade edildi',
+  CANCELLED: 'İptal edildi',
+};
+
+/** Earnings row label of a car item whose escrow is still held: its money opens with the return record (1.7). */
+export function carEarningLabel(vertical: string | null | undefined, escrowState: string | null | undefined): string | null {
+  return vertical === 'CAR' && escrowState === 'HELD' ? MONEY_LABEL.HELD_UNTIL_RETURN : null;
+}
+
+const FUEL_STEPS = ['Boş', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', 'Dolu'];
+
+/** Fuel in eighths: "Boş", "1/8", "1/4" ... "7/8", "Dolu". */
+export function fuelLabel(eighths: number | null | undefined): string {
+  if (eighths == null || !Number.isInteger(eighths) || eighths < 0 || eighths > 8) return '';
+  return FUEL_STEPS[eighths];
+}
+
+/** Driven km and the km over the allowance; null when an odometer value is missing. */
+export function kmSummary(pickupOdometer: number | null | undefined, returnOdometer: number | null | undefined,
+  allowedKm: number | null | undefined): { driven: number; extra: number } | null {
+  if (pickupOdometer == null || returnOdometer == null || returnOdometer < pickupOdometer) return null;
+  const driven = returnOdometer - pickupOdometer;
+  const extra = allowedKm == null ? 0 : Math.max(0, driven - allowedKm);
+  return { driven, extra };
+}
+
+/** Extra km fee in kuruş-safe rounding (2 decimals); 0 without a fee or extra km. */
+export function extraKmAmount(extraKm: number, feePerKm: number | null | undefined): number {
+  if (!feePerKm || extraKm <= 0) return 0;
+  return Math.round(extraKm * feePerKm * 100) / 100;
+}
+
+export function chargesTotal(charges: ReturnCharge[]): number {
+  return Math.round(charges.reduce((s, c) => s + (Number.isFinite(c.amount) ? c.amount : 0), 0) * 100) / 100;
+}
+
+export interface ReturnFormValues {
+  returnedAt: string;
+  condition: ReturnCondition | '';
+  note: string;
+  photoCount: number;
+  pickupOdometer: string;
+  returnOdometer: string;
+  charges: { type: ChargeType | ''; amount: string; note: string }[];
+}
+
+/** Field errors of the "Dönüşü kaydet" form, keyed by field name; empty when it can be sent. */
+export function returnFormErrors(v: ReturnFormValues, now: Date = new Date()): Record<string, string> {
+  const e: Record<string, string> = {};
+  const at = v.returnedAt ? new Date(v.returnedAt) : null;
+  if (!at || Number.isNaN(at.getTime())) e.returnedAt = 'Dönüş zamanını girin.';
+  else if (at.getTime() > now.getTime() + 5 * 60_000) e.returnedAt = 'Dönüş zamanı ileri bir tarih olamaz.';
+  if (!v.condition) e.condition = 'Aracın durumunu seçin.';
+  if (v.condition === 'DAMAGE') {
+    if (!v.note.trim()) e.note = 'Hasarı açıklayın.';
+    if (v.photoCount < 1) e.photos = 'Hasar için en az bir fotoğraf ekleyin.';
+  }
+  if (v.photoCount > MAX_RETURN_PHOTOS) e.photos = 'En fazla 8 fotoğraf ekleyebilirsiniz.';
+  const start = v.pickupOdometer.trim() === '' ? null : Number(v.pickupOdometer);
+  const end = v.returnOdometer.trim() === '' ? null : Number(v.returnOdometer);
+  if (start != null && (!Number.isInteger(start) || start < 0)) e.pickupOdometer = 'Kilometre 0 veya daha büyük olmalı.';
+  if (end != null && (!Number.isInteger(end) || end < 0)) e.returnOdometer = 'Kilometre 0 veya daha büyük olmalı.';
+  else if (start != null && end != null && end < start) e.returnOdometer = 'Dönüş kilometresi teslim kilometresinden küçük olamaz.';
+  v.charges.forEach((c, i) => {
+    if (!c.type) e[`charges.${i}.type`] = 'Ek tutarın türünü seçin.';
+    const n = Number(c.amount.replace(',', '.'));
+    if (!c.amount.trim() || !Number.isFinite(n) || n <= 0) e[`charges.${i}.amount`] = "Ek tutar 0'dan büyük olmalı.";
+    if (c.type === 'OTHER' && !c.note.trim()) e[`charges.${i}.note`] = 'Diğer ek tutar için açıklama yazın.';
+  });
+  return e;
+}
+
+/** Whether the company can still correct the record (24 hours after the first version). */
+export function correctable(detail: ReturnDetail | null, now: Date = new Date()): boolean {
+  const until = detail?.current?.correctableUntil;
+  return !!until && new Date(until).getTime() > now.getTime();
+}
+
+/** Turkish texts of the backend codes of this flow (form and scan errors). */
+export function returnErrorText(code: string | null | undefined): string | null {
+  switch (code) {
+    case 'RENTAL_PICKED_UP': return 'Araç teslim alındı, kiralama iptal edilemez.';
+    case 'RENTAL_NOT_PICKED_UP': return 'Araç henüz teslim edilmedi.';
+    case 'RENTAL_NOT_CONFIRMED': return 'Bu kiralama teslim edilemez.';
+    case 'RENTAL_NOT_RETURNABLE': return 'Bu kiralamanın dönüşü kaydedilemez.';
+    case 'RETURN_CORRECTION_CLOSED': return 'Dönüş kaydı 24 saat içinde düzeltilebilir. Bu süre doldu.';
+    case 'RETURN_ALREADY_RECORDED': return 'Bu kiralamanın dönüşü zaten kaydedildi.';
+    case 'DAMAGE_PHOTO_REQUIRED': return 'Hasar için en az bir fotoğraf ekleyin.';
+    case 'DAMAGE_NOTE_REQUIRED': return 'Hasarı açıklayın.';
+    case 'REASON_REQUIRED': return 'Lütfen bir gerekçe yazın.';
+    default: return null;
+  }
+}

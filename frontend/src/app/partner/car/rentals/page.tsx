@@ -11,6 +11,10 @@ import { usePartner } from '@/lib/partner-context';
 import { partnerCarApi, type Rental, formatDriverLicence, RENTAL_STATUS_LABEL, CATEGORY_LABEL, TRANSMISSION_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
 import { categoryGearboxLabel } from '@/lib/panel-labels';
 import { DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, type Tone } from '@/components/partner/ui';
+import Link from 'next/link';
+import { MONEY_LABEL, type CarMoney, type RentalState, type ReturnPhase } from '@/lib/car-return';
+import { carReturnApi } from '@/lib/car-return-api';
+import { ReturnTabs } from '@/components/partner/car/ReturnTabs';
 
 export default function RentalsPage() {
   const { organizationId, loading: workspaceLoading } = usePartner();
@@ -18,6 +22,9 @@ export default function RentalsPage() {
   const [error, setError] = useState<string | null>(null);
   const [rentals, setRentals] = useState<Rental[]>([]);
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
+  const [states, setStates] = useState<Record<string, RentalState>>({});
+  const [money, setMoney] = useState<Record<string, CarMoney>>({});
+  const [tab, setTab] = useState<ReturnPhase>('TO_PICK_UP');
 
   useEffect(() => {
     let alive = true;
@@ -25,10 +32,14 @@ export default function RentalsPage() {
     Promise.all([
       partnerCarApi.rentals(organizationId),
       partnerCarApi.branches(organizationId),
-    ]).then(([rentalsRes, branchesRes]) => {
+      carReturnApi.states(organizationId).catch(() => ({ data: [] as RentalState[] })),
+      carReturnApi.money(organizationId).catch(() => ({ data: [] as CarMoney[] })),
+    ]).then(([rentalsRes, branchesRes, statesRes, moneyRes]) => {
       if (alive) {
         setRentals(rentalsRes.data ?? []);
         setBranches(branchesRes.data ?? []);
+        setStates(Object.fromEntries((statesRes.data ?? []).map(s => [s.rentalId, s])));
+        setMoney(Object.fromEntries((moneyRes.data ?? []).map(m => [m.rentalId, m])));
         setError(null);
       }
     }).catch(e => {
@@ -40,6 +51,14 @@ export default function RentalsPage() {
   if (workspaceLoading || loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
+  const phaseOf = (r: Rental): ReturnPhase => states[r.id]?.phase ?? (r.status === 'CANCELLED' ? 'CANCELLED' : 'TO_PICK_UP');
+  // a cancelled rental is shown under "Tamamlanan" with its status chip
+  const tabOf = (r: Rental): ReturnPhase => (phaseOf(r) === 'CANCELLED' ? 'COMPLETED' : phaseOf(r));
+  const counts: Partial<Record<ReturnPhase, number>> = {};
+  rentals.forEach(r => { const p = tabOf(r); counts[p] = (counts[p] ?? 0) + 1; });
+  const shown = rentals.filter(r => tabOf(r) === tab);
+  const overdue = counts.RETURN_PENDING ?? 0;
+
   return (
     <div className="space-y-space-lg">
       <PageHeader
@@ -47,13 +66,26 @@ export default function RentalsPage() {
         subtitle="Müşteri kiralamaları"
       />
 
+      {overdue > 0 && (
+        <p role="status" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">
+          <span className="num">{overdue}</span> kiralamanın dönüş onayı bekliyor. Dönüşü kaydettiğinizde ödemeniz açılır.
+        </p>
+      )}
+
+      {rentals.length > 0 && <ReturnTabs tab={tab} counts={counts} onChange={setTab} panelId="rental-tab-panel" />}
+
       {rentals.length === 0 ? (
         <EmptyState icon="receipt_long" title="Henüz kiralama yok"
           description="QR kod ile başlangıç yapıldığında kiralamalar burada görünecek." />
+      ) : shown.length === 0 ? (
+        <div id="rental-tab-panel" role="tabpanel" aria-labelledby={`rental-tab-${tab}`}>
+          <EmptyState icon="receipt_long" title="Bu sekmede kiralama yok" description="Diğer sekmelere bakabilirsiniz." />
+        </div>
       ) : (
+        <div id="rental-tab-panel" role="tabpanel" aria-labelledby={`rental-tab-${tab}`}>
         <DataTable<Rental>
           caption="Kiralamalar"
-          rows={rentals}
+          rows={shown}
           rowKey={r => r.id}
           columns={[
             {
@@ -97,9 +129,28 @@ export default function RentalsPage() {
                 </span>
               ),
             },
-            { key: 'status', header: 'Durum', cell: r => <StatusChip tone={rentalTone(r)}>{RENTAL_STATUS_LABEL[r.status]}</StatusChip> },
+            { key: 'status', header: 'Durum', cell: r => (
+              <span className="block space-y-1">
+                <StatusChip tone={rentalTone(r)}>{RENTAL_STATUS_LABEL[r.status]}</StatusChip>
+                {money[r.id] && <span className="block text-xs text-on-surface-variant">{MONEY_LABEL[money[r.id].state]}</span>}
+              </span>
+            ) },
+            {
+              key: 'return', header: 'Dönüş',
+              cell: r => {
+                const p = phaseOf(r);
+                if (p === 'CANCELLED' || (p === 'TO_PICK_UP' && new Date(r.pickupAt) > new Date())) return null;
+                return (
+                  <Link href={`/partner/car/rentals/${encodeURIComponent(r.id)}/return`}
+                    className="inline-flex min-h-11 items-center rounded-2xl px-3 text-sm font-semibold text-primary hover:bg-surface-container-low active:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    {p === 'COMPLETED' ? 'Dönüş kaydı' : 'Dönüşü kaydet'}
+                  </Link>
+                );
+              },
+            },
           ]}
         />
+        </div>
       )}
     </div>
   );

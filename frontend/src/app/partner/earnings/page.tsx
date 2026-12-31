@@ -19,6 +19,7 @@ import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHead
 import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection';
 import { BUSINESS_VERTICAL, MONEY_ARRIVAL_NOTE, REFUNDED_COMMISSION_TEXT, REFUNDED_ROW_NOTE, commissionNote, commissionRateApi, percentText, settlementLines, type EffectiveCommissionRate } from '@/lib/payout-profile';
 import { withholdingLine, withholdingTotalLine } from '@/lib/withholding';
+import { carEarningLabel } from '@/lib/car-return';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
@@ -226,7 +227,7 @@ function PartnerEarningsPage() {
                   key: 'status', header: 'Durum',
                   cell: r => (
                     <StatusChip tone={r.escrowState === 'RELEASED' ? 'success' : r.escrowState === 'HELD' ? 'warning' : 'neutral'}>
-                      {ESCROW_STATE_LABEL[r.escrowState]}
+                      {carEarningLabel(r.vertical, r.escrowState) ?? ESCROW_STATE_LABEL[r.escrowState]}
                     </StatusChip>
                   ),
                 },

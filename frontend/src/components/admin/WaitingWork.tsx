@@ -57,6 +57,11 @@ const SOURCES: (WaitingSource & { load: () => Promise<Loaded> })[] = [
     load: async () => summarize(((await driverLicenceApi.adminList('PENDING')).data ?? []).map(l => l.createdAt)),
   },
   {
+    // DECISIONS-3112 1.6: waiting since the planned return (plus 3 hours)
+    key: 'car-returns', label: 'Dönüşü onaylanmayan kiralamalar', href: '/admin/car-returns',
+    load: async () => summarize(((await api.get<{ returnAt: string }[]>('/api/admin/car-rentals/return-overdue')).data ?? []).map(r => r.returnAt)),
+  },
+  {
     key: 'packages', label: 'Hazır paketler', href: '/admin/packages',
     load: async () => {
       const r = await api.get<ManagedCuratedPackagePage>(curatedPackagePaths.adminList({ status: 'PENDING_REVIEW', size: 100 }));

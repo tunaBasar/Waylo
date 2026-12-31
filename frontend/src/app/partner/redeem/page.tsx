@@ -20,6 +20,8 @@ interface RedeemResult {
   guestLastName?: string | null;
   adults?: number | null;
   childrenCount?: number | null;
+  /** DECISIONS-3112 1.1: CAR pickup, the money opens with the return record. */
+  notice?: string | null;
 }
 
 interface BarcodeDetectorLike {
@@ -188,6 +190,7 @@ export default function RedeemPage() {
               {new Intl.NumberFormat('tr-TR', { style: 'currency', currency: result.currency }).format(result.amountReleased)} işletmeye aktarıldı
             </p>
           )}
+          {result.notice && <p className="text-sm font-semibold">{result.notice}</p>}
           <p className="text-xs">{new Date(result.redeemedAt).toLocaleString('tr-TR')}</p>
         </div>
       )}
