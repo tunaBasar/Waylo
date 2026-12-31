@@ -11,8 +11,8 @@ export default function NotFound() {
           <span aria-hidden="true" className="material-symbols-outlined text-on-primary text-2xl">flight</span>
         </div>
 
-        <h1 className="text-8xl font-bold text-outline/20 mb-4">404</h1>
-        <h2 className="text-2xl font-semibold text-on-surface mb-2">Sayfa Bulunamadı</h2>
+        <p aria-hidden="true" className="text-8xl font-bold text-outline/20 mb-4">404</p>
+        <h1 className="text-2xl font-semibold text-on-surface mb-2">Sayfa Bulunamadı</h1>
         <p className="text-on-surface-variant text-sm mb-8 max-w-md mx-auto">
           Aradığınız sayfa mevcut değil veya taşındı. Ana sayfaya dönerek devam edebilirsiniz.
         </p>

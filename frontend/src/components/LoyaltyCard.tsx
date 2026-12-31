@@ -33,7 +33,7 @@ export function LoyaltyCard() {
       {data.heldPoints > 0 && (
         <p className="text-xs text-on-surface-variant">{t('{count} puan ödemesi bekleyen siparişte ayrıldı.', { count: data.heldPoints.toLocaleString(locale) })}</p>
       )}
-      <button type="button" onClick={() => setOpen(o => !o)} className="text-xs font-medium text-primary" aria-expanded={open}>
+      <button type="button" onClick={() => setOpen(o => !o)} className="inline-flex min-h-11 items-center text-xs font-medium text-primary" aria-expanded={open}>
         {t('Nasıl çalışır?')}
       </button>
       {open && (

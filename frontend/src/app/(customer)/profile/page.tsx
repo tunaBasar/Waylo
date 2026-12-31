@@ -201,7 +201,7 @@ export default function ProfilePage() {
             if (!editing) setForm({ firstName: profile.firstName, lastName: profile.lastName });
             setEditing(!editing); setSaveMsg(null); setFormError(null);
           }}
-            className="text-xs text-primary font-medium flex items-center gap-1">
+            className="text-xs text-primary font-medium flex min-h-11 items-center gap-1">
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">{editing ? 'close' : 'edit'}</span>
             {editing ? t('İptal') : t('Düzenle')}
           </button>
