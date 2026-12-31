@@ -24,6 +24,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import demo_tax
 
 BASE = os.environ.get('SEED_BASE', 'http://localhost:8080')
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -268,7 +269,7 @@ def ensure_documents(P, partner, admin, company, vehicles):
         upload(P, partner, 'RENTAL_AUTHORIZATION', f'TURSAB-{tag}-2026', valid)
         new += 1
     if (None, 'TAX_CERTIFICATE') not in have:
-        upload(P, partner, 'TAX_CERTIFICATE', f'VERGI-{tag}-2026', None)
+        upload(P, partner, 'TAX_CERTIFICATE', demo_tax.demo_vkn(company['name']), None)
         new += 1
     for v in vehicles:
         for t in ('VEHICLE_REGISTRATION', 'RENTAL_INSURANCE', 'TRAFFIC_INSURANCE'):

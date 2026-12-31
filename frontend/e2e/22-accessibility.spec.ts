@@ -16,7 +16,7 @@ test('customer: skip link is the first Tab stop and jumps to main', async ({ pag
 test('calendar: spoken value, arrows into the next month, Tab stays inside, Escape returns to the field', async ({ page }) => {
   const s = loadState();
   await page.goto('/hotels');
-  const field = page.getByRole('button', { name: /^Giriş: seçilmedi$/ });
+  const field = page.getByRole('button', { name: /^Giriş: / });
   await expect(field).toBeVisible();
   await field.click();
   const dialog = page.getByRole('dialog');

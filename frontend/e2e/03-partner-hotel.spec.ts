@@ -43,8 +43,8 @@ test.describe.serial('partner hotel', () => {
 
     await page.goto('/partner/earnings');
     await expect(page.getByText('Bekleyen')).toBeVisible();
-    // 2500 gross, 12.5% commission (312,50), 1% e-commerce withholding (D97/D99, 22,32 on this stay) -> 2165.18 net held
-    await expect(page.getByText(/2\.165,18/).first()).toBeVisible();
+    // 2500 gross, 12.5% commission (312,50), 1% e-commerce withholding on the base without VAT and 1% accommodation tax (2500/1.11 = 2252,25 -> 22,52) -> 2164.98 net held
+    await expect(page.getByText(/2\.164,98/).first()).toBeVisible();
     await expect(page.getByText(/Stopaj \(%1\)/).first()).toBeVisible();
     await expectNoRawIcons(page);
 
@@ -65,7 +65,7 @@ test.describe.serial('partner hotel', () => {
       await expect(page.getByRole('button', { name: 'Kuponu kullan' })).toBeEnabled({ timeout: 1_000 });
     }).toPass();
     await page.getByRole('button', { name: 'Kuponu kullan' }).click();
-    await expect(page.getByRole('status')).toContainText('Kupon kullanıldı');
+    await expect(page.getByRole('status').filter({ hasText: 'Kupon kullanıldı' })).toContainText('Kupon kullanıldı');
     await expectNoRawIcons(page);
     const v = await api<{ status: string }[]>('GET', `/api/orders/${s.hotelOrderId}/vouchers`, undefined, cust);
     expect(v.data[0].status).toBe('REDEEMED');

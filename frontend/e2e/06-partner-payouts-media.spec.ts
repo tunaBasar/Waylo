@@ -1,8 +1,8 @@
 import { deflateSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
-import { api, expectNoRawIcons, loadState, login, signIn } from './helpers';
+import { api, expectNoRawIcons, loadState, login, randomTrIban, signIn } from './helpers';
 
-const VALID_TR_IBAN = 'TR330006100519786457841326';
+const VALID_TR_IBAN = randomTrIban();
 
 /** Solid colour RGB PNG built with node zlib (same layout as png() in scripts/test-hotel-media.py). */
 function pngBuffer(w: number, h: number): Buffer {
@@ -94,7 +94,7 @@ test.describe.serial('partner payouts and hotel photos', () => {
     const current = page.getByTestId('bank-account-current');
     await expect(current).toContainText('Onay bekliyor');
     await expect(current).toContainText('E2E Otelcilik A.S.');
-    await expect(current).toContainText('26'); // masked IBAN shows the last two digits only
+    await expect(current).toContainText(VALID_TR_IBAN.slice(-2)); // masked IBAN shows the last two digits only
     const after = await api<{ bankAccount: { status: string } | null }>('GET', `/api/partner/organizations/${s.hotelOrgId}/payouts/balance`, undefined, token);
     expect(after.data.bankAccount?.status).toBe('PENDING_VERIFICATION');
     await expectNoRawIcons(page);

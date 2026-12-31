@@ -23,6 +23,7 @@ import uuid
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402
+import demo_tax  # noqa: E402  valid VKN for TAX_CERTIFICATE
 
 BASE = 'http://localhost:8080'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -163,7 +164,7 @@ def bus_part():
     check('bus created', s == 201, (s, b))
     bus = b['data']['id']
     far = str(datetime.date.today() + datetime.timedelta(days=400))
-    docs = [upload(P, pa, 'TRANSPORT_AUTHORIZATION', 'D1-S-1', far), upload(P, pa, 'TAX_CERTIFICATE', 'VL-S-1', None)]
+    docs = [upload(P, pa, 'TRANSPORT_AUTHORIZATION', 'D1-S-1', far), upload(P, pa, 'TAX_CERTIFICATE', demo_tax.demo_vkn('sched-' + secrets.token_hex(4)), None)]
     for ty, n in [('VEHICLE_REGISTRATION', 'RU'), ('VEHICLE_CARD', 'TK'), ('TRAFFIC_INSURANCE', 'TR'), ('SEAT_ACCIDENT_INSURANCE', 'KF')]:
         docs.append(upload(P, pa, ty, n + '-S-1', far, bus))
     check('6 documents uploaded', all(docs), docs)

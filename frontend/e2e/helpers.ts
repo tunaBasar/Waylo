@@ -5,6 +5,27 @@ import { deflateSync } from 'node:zlib';
 import path from 'node:path';
 import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
+/** A random checksum-valid VKN (10 digits, GİB algorithm): hotel, car and bus services reject any other tax number. */
+export function randomVkn(): string {
+  const base = Array.from(randomBytes(9), b => b % 10);
+  let sum = 0;
+  base.forEach((c, i) => {
+    const t = (c + 9 - i) % 10;
+    let v = (t * 2 ** (9 - i)) % 9;
+    if (t !== 0 && v === 0) v = 9;
+    sum += v;
+  });
+  return base.join('') + String((10 - (sum % 10)) % 10);
+}
+
+/** A random IBAN with a valid mod-97 check (TR, bank 00061): a fixed one is already used by another account. */
+export function randomTrIban(): string {
+  const bban = '00061' + '0' + Array.from(randomBytes(16), b => b % 10).join('');
+  let rem = 0;
+  for (const c of bban + '292700') rem = (rem * 10 + Number(c)) % 97; // 'TR00' -> 29 27 00, digits "292700"
+  return `TR${String(98 - rem).padStart(2, '0')}${bban}`;
+}
+
 export const API = process.env.E2E_API_URL || 'http://localhost:8080';
 const ROOT = path.resolve(__dirname, '..', '..');
 const STATE_FILE = path.join(__dirname, '.state.json');
@@ -190,7 +211,7 @@ export async function ensureHotelDocuments(orgId: string, hotelId: string, owner
   const reqs = status.requirements ?? [];
   const need: { type: string; number: string; hotel?: string }[] = [];
   const hex = () => randomBytes(3).toString('hex');
-  if (!reqs.some(r => r.type === 'TAX_CERTIFICATE' && r.state === 'APPROVED')) need.push({ type: 'TAX_CERTIFICATE', number: `TEST-VKN-${hex()}` });
+  if (!reqs.some(r => r.type === 'TAX_CERTIFICATE' && r.state === 'APPROVED')) need.push({ type: 'TAX_CERTIFICATE', number: randomVkn() });
   if (!reqs.some(r => r.type === 'TOURISM_CERTIFICATE' && r.hotelId === hotelId && r.state === 'APPROVED')) need.push({ type: 'TOURISM_CERTIFICATE', number: `TEST-TB-${hex()}`, hotel: hotelId });
   for (const n of need) {
     const form = new FormData();

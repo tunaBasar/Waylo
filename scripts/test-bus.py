@@ -26,6 +26,7 @@ import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402  shared purge of junk test terminals
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
+import demo_tax  # noqa: E402  valid VKN for TAX_CERTIFICATE
 
 BASE = 'http://localhost:8080'
 BUS = 'http://localhost:8096'
@@ -266,7 +267,7 @@ def main():
                                  'authorizationType': auth_type}, name, content)
         return call('POST', (path or P) + '/documents', token=partner, raw=body, headers={'Content-Type': ctype})
 
-    check('wrong magic bytes rejected (415)', upload('TAX_CERTIFICATE', 'V1', None, content=b'<html>x</html>')[0] == 415)
+    check('wrong magic bytes rejected (415)', upload('TAX_CERTIFICATE', demo_tax.demo_vkn('bus-test-1'), None, content=b'<html>x</html>')[0] == 415)
     # section 2.1: only scheduled carriers (D1/B1)
     for unscheduled in ('D2', 'B2'):
         r = upload('TRANSPORT_AUTHORIZATION', unscheduled + '-1', far, auth_type=unscheduled)
@@ -274,7 +275,7 @@ def main():
     r = upload('TRANSPORT_AUTHORIZATION', 'D1-x', far)
     check('authorization without type rejected', r[0] == 422, r)
     docs = []
-    for ty, n, v, bid, at in [('TRANSPORT_AUTHORIZATION', 'D1-2026-1', far, None, 'D1'), ('TAX_CERTIFICATE', 'VL-1', None, None, None),
+    for ty, n, v, bid, at in [('TRANSPORT_AUTHORIZATION', 'D1-2026-1', far, None, 'D1'), ('TAX_CERTIFICATE', demo_tax.demo_vkn('bus-test-1'), None, None, None),
                               ('AGENCY_CONTRACT', 'AC-1', None, None, None),
                               ('VEHICLE_REGISTRATION', 'RU-1', far, bus, None), ('VEHICLE_CARD', 'TK-1', far, bus, None),
                               ('TRAFFIC_INSURANCE', 'TR-1', far, bus, None), ('SEAT_ACCIDENT_INSURANCE', 'KF-1', far, bus, None)]:
@@ -577,7 +578,7 @@ def main():
                                        'model': 'Tourliner', 'year': 2022, 'layout': 'TWO_PLUS_ONE', 'rowCount': 10}, partner)
     bus2 = b['data']['id'] if s == 201 else None
     odocs = []
-    for ty, n, v, bid, at in [('TRANSPORT_AUTHORIZATION', 'B1-2026-9', far, None, 'B1'), ('TAX_CERTIFICATE', 'VL-9', None, None, None),
+    for ty, n, v, bid, at in [('TRANSPORT_AUTHORIZATION', 'B1-2026-9', far, None, 'B1'), ('TAX_CERTIFICATE', demo_tax.demo_vkn('bus-test-9'), None, None, None),
                               ('AGENCY_CONTRACT', 'AC-9', None, None, None), ('VEHICLE_REGISTRATION', 'RU-9', far, bus2, None),
                               ('VEHICLE_CARD', 'TK-9', far, bus2, None), ('TRAFFIC_INSURANCE', 'TR-9', far, bus2, None),
                               ('SEAT_ACCIDENT_INSURANCE', 'KF-9', far, bus2, None)]:

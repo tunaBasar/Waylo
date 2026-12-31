@@ -16,6 +16,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import demo_tax
 
 BASE = os.environ.get('SEED_BASE', 'http://localhost:8080')
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -173,7 +174,7 @@ def main():
         {'fromBranchId': ist, 'toBranchId': ayt, 'fee': 1500, 'currency': 'TRY'},
         {'fromBranchId': ayt, 'toBranchId': ist, 'fee': 1500, 'currency': 'TRY'}]}, partner)
     docs = [upload(org, partner, 'RENTAL_AUTHORIZATION', 'TURSAB-DEMO-1', valid),
-            upload(org, partner, 'TAX_CERTIFICATE', 'VERGI-DEMO-1', None)]
+            upload(org, partner, 'TAX_CERTIFICATE', demo_tax.demo_vkn('Waylo Demo Car'), None)]
     for v in vehicles:
         for t in ('VEHICLE_REGISTRATION', 'RENTAL_INSURANCE', 'TRAFFIC_INSURANCE'):
             docs.append(upload(org, partner, t, t[:3] + '-' + v[:6], valid, v))

@@ -24,6 +24,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import demo_tax
 
 BASE = os.environ.get('SEED_BASE', 'http://localhost:8080')
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -272,7 +273,7 @@ def ensure_buses(P, partner, admin, company):
     if 'TRANSPORT_AUTHORIZATION' not in org_docs:
         docs.append(upload(P, partner, 'TRANSPORT_AUTHORIZATION', f'D1-{company["tag"]}-1', valid, auth_type='D1'))
     if 'TAX_CERTIFICATE' not in org_docs:
-        docs.append(upload(P, partner, 'TAX_CERTIFICATE', f'VERGI-{company["tag"]}-1', None))
+        docs.append(upload(P, partner, 'TAX_CERTIFICATE', demo_tax.demo_vkn(company['name']), None))
     if 'AGENCY_CONTRACT' not in org_docs:
         docs.append(upload(P, partner, 'AGENCY_CONTRACT', f'ACENTE-{company["tag"]}-1', None))
     for d in docs:

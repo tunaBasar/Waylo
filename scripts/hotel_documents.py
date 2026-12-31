@@ -15,6 +15,8 @@ import secrets
 import urllib.error
 import urllib.request
 
+import demo_tax
+
 PDF = (b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
        b'3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')
 
@@ -89,7 +91,7 @@ def ensure_hotel_documents(base, owner_headers, admin_headers, org_id, hotel_id)
                      and r.get('state') == 'APPROVED' for r in requirements)
     uploaded = []
     if not tax_ok:
-        uploaded.append(_upload(base, owner_headers, org_id, 'TAX_CERTIFICATE', 'TEST-VKN-' + secrets.token_hex(3)))
+        uploaded.append(_upload(base, owner_headers, org_id, 'TAX_CERTIFICATE', demo_tax.demo_vkn('test-' + secrets.token_hex(6))))
     if not tourism_ok:
         uploaded.append(_upload(base, owner_headers, org_id, 'TOURISM_CERTIFICATE',
                                 'TEST-TB-' + secrets.token_hex(3), hotel_id))

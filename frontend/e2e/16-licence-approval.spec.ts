@@ -41,7 +41,7 @@ test('licence: customer uploads on the profile, admin approves in the UI, custom
     const card = admin.getByRole('row').filter({ hasText: fullName });
     await expect(card).toHaveCount(1);
     await expect(card.getByText('Onay bekliyor', { exact: true })).toBeVisible();
-    await expect(card.getByAltText('On yüz')).toBeVisible(); // images are fetched with the bearer token
+    await expect(card.getByAltText('Ön yüz')).toBeVisible(); // images are fetched with the bearer token
     await card.getByRole('button', { name: 'Onayla', exact: true }).click();
     await expect(card.getByText('Onaylandı', { exact: true })).toBeVisible();
     await expect(card.getByRole('button', { name: 'Onayla', exact: true })).toHaveCount(0);

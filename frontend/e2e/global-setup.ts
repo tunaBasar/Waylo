@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import globalTeardown from './global-teardown';
-import { waitForPublicVisible, adminAccount, createUser, ensureHotelDocuments, isoDate, login, must, api, saveState, stateExists, uploadApprovedLicence, type State } from './helpers';
+import { randomVkn, waitForPublicVisible, adminAccount, createUser, ensureHotelDocuments, isoDate, login, must, api, saveState, stateExists, uploadApprovedLicence, type State } from './helpers';
 
 const PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
 
@@ -77,7 +77,7 @@ async function createFixture() {
   await must('PUT', `${P}/one-way-routes`, { routes: [{ fromBranchId: branchA, toBranchId: branchB, fee: 400, currency: 'TRY' }, { fromBranchId: branchB, toBranchId: branchA, fee: 400, currency: 'TRY' }] }, cp);
   const far = isoDate(400);
   const docs: [string, string, string | null][] = [
-    ['RENTAL_AUTHORIZATION', 'YB-E2E', null], ['TAX_CERTIFICATE', 'VL-E2E', null],
+    ['RENTAL_AUTHORIZATION', 'YB-E2E', null], ['TAX_CERTIFICATE', randomVkn(), null],
     ['VEHICLE_REGISTRATION', 'RU-E2E', vehicle], ['RENTAL_INSURANCE', 'KS-E2E', vehicle], ['TRAFFIC_INSURANCE', 'TR-E2E', vehicle],
   ];
   for (const [type, num, veh] of docs) {

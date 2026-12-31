@@ -16,8 +16,8 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
   await page.goto('/hotels');
   await page.getByPlaceholder('Şehir girin').fill(s.hotelCity);
   await page.getByRole('option', { name: s.hotelCity, exact: true }).click();
-  await pickDate(page, page.getByLabel('Giriş', { exact: true }), s.checkIn);
-  await pickDate(page, page.getByLabel('Çıkış', { exact: true }), s.checkOut);
+  await pickDate(page, page.getByRole('button', { name: /^Giriş: / }), s.checkIn);
+  await pickDate(page, page.getByRole('button', { name: /^Çıkış: / }), s.checkOut);
   await page.getByRole('spinbutton').nth(1).fill('2');
   await page.getByRole('button', { name: 'Ara' }).first().click();
   const result = page.getByRole('link', { name: new RegExp(s.hotelName) });
@@ -37,7 +37,7 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
   await expectNoRawIcons(page);
 
   const remove = page.getByTestId('favourite-heart');
-  await expect(remove).toHaveAttribute('aria-label', 'Favorilerden çıkar');
+  await expect(remove).toHaveAttribute('aria-label', /^Favorilerden çıkar: /);
   const removed = page.waitForResponse(r => r.url().includes('/api/favourites/hotels/') && r.request().method() === 'DELETE');
   await remove.click();
   expect((await removed).ok()).toBe(true);

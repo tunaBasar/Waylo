@@ -25,6 +25,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import demo_tax
 import datetime
 
 BASE = 'http://localhost:8080'
@@ -296,7 +297,7 @@ def _setup_org(admin_token, partner_token, partner_email, pickup_days=1):
 
     for t, n, veh in [
             ('RENTAL_AUTHORIZATION', 'YB-2026-CO', None),
-            ('TAX_CERTIFICATE', 'VL-CO-1', None),
+            ('TAX_CERTIFICATE', demo_tax.demo_vkn('car-order-' + secrets.token_hex(4)), None),
             ('VEHICLE_REGISTRATION', 'RU-CO-1', VEHICLE),
             ('RENTAL_INSURANCE', 'KS-CO-1', VEHICLE),
             ('TRAFFIC_INSURANCE', 'TR-CO-1', VEHICLE)]:

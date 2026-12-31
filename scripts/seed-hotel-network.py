@@ -36,6 +36,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import hotel_documents  # noqa: E402
+import demo_tax  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('seed_demo', HERE / 'seed-demo.py')
 sd = importlib.util.module_from_spec(_spec)
@@ -327,7 +328,7 @@ def partner_email(tag):
 
 
 def tax_number(company_name):
-    return 'VKN-' + f'{h32(company_name) * 7919 % 10 ** 10:010d}'
+    return demo_tax.demo_vkn(company_name)
 
 
 def tourism_number(hotel):

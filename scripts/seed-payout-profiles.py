@@ -21,6 +21,8 @@ import sys
 import urllib.error
 import urllib.request
 
+from demo_tax import vkn
+
 BASE = os.environ.get('SEED_BASE', 'http://localhost:8080')
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 COMPANY = re.compile(r'(LTD|A\.?\s?Ş|ŞTİ|STI|TİC|ANONİM|LİMİTED)', re.IGNORECASE)
@@ -59,19 +61,6 @@ def tckn(seed):
     d.append(((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10)
     d.append(sum(d) % 10)
     return ''.join(map(str, d))
-
-
-def vkn(seed):
-    """A valid-checksum demo VKN (GİB algorithm on the 10th digit)."""
-    base = f'{seed % 10 ** 9:09d}'
-    s = 0
-    for i, c in enumerate(base):
-        t = (int(c) + 9 - i) % 10
-        v = (t * 2 ** (9 - i)) % 9
-        if t and not v:
-            v = 9
-        s += v
-    return base + str((10 - s % 10) % 10)
 
 
 def profile_body(org_id, holder, platform):

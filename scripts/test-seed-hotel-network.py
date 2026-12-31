@@ -298,7 +298,7 @@ class Certificates(unittest.TestCase):
             self.assertRegex(n, r'^KTB-\d{2}-2026-\d{5}$')
         self.assertEqual(len({net.tax_number(c['name']) for c in net.COMPANIES}), 5)
         for c in net.COMPANIES:
-            self.assertRegex(net.tax_number(c['name']), r'^VKN-\d{10}$')
+            self.assertRegex(net.tax_number(c['name']), r'^\d{10}$')
         self.assertEqual(net.tourism_number(HOTELS[0]), net.tourism_number(HOTELS[0]))
 
     def test_certificates_valid_at_least_one_more_year(self):

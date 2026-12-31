@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { TINY_PDF, createUser, loadState, patchState, psql, signIn } from './helpers';
+import { TINY_PDF, createUser, randomVkn, loadState, patchState, psql, signIn } from './helpers';
 
 test('a new user applies as a hotel business through the wizard and sees the pending status', async ({ page, context }) => {
   const account = await createUser('onboard', 'Kaya');
@@ -41,7 +41,7 @@ test('a new user applies as a hotel business through the wizard and sees the pen
   for (const title of ['Vergi levhası', 'Turizm işletmesi belgesi']) {
     const tile = page.getByRole('listitem').filter({ hasText: title }).first();
     await tile.locator('input[type=file]').setInputFiles({ name: 'belge.pdf', mimeType: 'application/pdf', buffer: TINY_PDF });
-    await tile.getByLabel('Belge numarası').fill(`TEST-${title.length}-${Date.now().toString(36)}`);
+    await tile.getByLabel('Belge numarası').fill(title === 'Vergi levhası' ? randomVkn() : `TEST-${title.length}-${Date.now().toString(36)}`);
     await tile.getByRole('button', { name: 'Yükle', exact: true }).click();
     await expect(tile.getByText('İncelemede')).toBeVisible();
   }

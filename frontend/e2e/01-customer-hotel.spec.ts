@@ -9,8 +9,8 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   await page.goto('/hotels');
   await page.getByPlaceholder('Şehir girin').fill(s.hotelCity);
   await page.getByRole('option', { name: s.hotelCity, exact: true }).click(); // typeahead: pick the city from the list
-  await pickDate(page, page.getByLabel('Giriş', { exact: true }), s.checkIn);
-  await pickDate(page, page.getByLabel('Çıkış', { exact: true }), s.checkOut);
+  await pickDate(page, page.getByRole('button', { name: /^Giriş: / }), s.checkIn);
+  await pickDate(page, page.getByRole('button', { name: /^Çıkış: / }), s.checkOut);
   await page.getByRole('spinbutton').nth(1).fill('2'); // adults (fixture rates are for 2)
   await page.getByRole('button', { name: 'Ara' }).first().click();
   const result = page.getByRole('link', { name: new RegExp(s.hotelName) });

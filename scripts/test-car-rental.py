@@ -21,6 +21,7 @@ import urllib.request
 import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
+import demo_tax  # noqa: E402  valid VKN for TAX_CERTIFICATE
 
 BASE = 'http://localhost:8080'
 CAR = 'http://localhost:8084'
@@ -202,13 +203,13 @@ def main():
         r = call('POST', org_path + '/documents', token=partner, raw=body, headers={'Content-Type': ctype})
         return r
 
-    s, b, _ = upload(P, 'TAX_CERTIFICATE', 'VL-1', None, content=b'<html>not a pdf</html>', name='x.pdf')
+    s, b, _ = upload(P, 'TAX_CERTIFICATE', demo_tax.demo_vkn('car-test-1'), None, content=b'<html>not a pdf</html>', name='x.pdf')
     check('upload with wrong magic bytes rejected (415)', s == 415, s)
-    s, b, _ = upload(P, 'TAX_CERTIFICATE', 'VL-1', None, content=b'%PDF' + b'0' * (10 * 1024 * 1024 + 10))
+    s, b, _ = upload(P, 'TAX_CERTIFICATE', demo_tax.demo_vkn('car-test-1'), None, content=b'%PDF' + b'0' * (10 * 1024 * 1024 + 10))
     check('upload over 10 MB rejected (413)', s == 413, s)
 
     docs = {}
-    for t, n, v, veh in [('RENTAL_AUTHORIZATION', 'YB-2026-1', far, None), ('TAX_CERTIFICATE', 'VL-1', None, None),
+    for t, n, v, veh in [('RENTAL_AUTHORIZATION', 'YB-2026-1', far, None), ('TAX_CERTIFICATE', demo_tax.demo_vkn('car-test-1'), None, None),
                          ('VEHICLE_REGISTRATION', 'RU-1', far, V), ('RENTAL_INSURANCE', 'KS-1', far, V),
                          ('TRAFFIC_INSURANCE', 'TR-1', far, V)]:
         s, b, _ = upload(P, t, n, v, veh)
@@ -231,7 +232,7 @@ def main():
     s, b, _ = call('POST', f"/api/admin/car-documents/{docs['TAX_CERTIFICATE']}/reject", {'reason': 'Okunmuyor'}, admin)
     check('admin rejects a document', s == 200 and b['data']['status'] == 'REJECTED', (s, b))
     check('offers hidden when a required document is rejected', data(call('GET', offers_q)) == [])
-    s, b, _ = upload(P, 'TAX_CERTIFICATE', 'VL-2', None)
+    s, b, _ = upload(P, 'TAX_CERTIFICATE', demo_tax.demo_vkn('car-test-2'), None)
     call('POST', f"/api/admin/car-documents/{b['data']['id']}/approve", token=admin)
 
     st = data(call('GET', P + '/status', token=partner))

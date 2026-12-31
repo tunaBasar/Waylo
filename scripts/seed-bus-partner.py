@@ -20,6 +20,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import demo_tax
 
 BASE = os.environ.get('SEED_BASE', 'http://localhost:8080')
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -173,7 +174,7 @@ def main():
     if 'TRANSPORT_AUTHORIZATION' not in org_docs:
         docs.append(upload(P, partner, 'TRANSPORT_AUTHORIZATION', 'D1-DEMO-1', valid, auth_type='D1'))
     if 'TAX_CERTIFICATE' not in org_docs:
-        docs.append(upload(P, partner, 'TAX_CERTIFICATE', 'VERGI-DEMO-1', None))
+        docs.append(upload(P, partner, 'TAX_CERTIFICATE', demo_tax.demo_vkn('Waylo Demo Bus'), None))
     if 'AGENCY_CONTRACT' not in org_docs:
         docs.append(upload(P, partner, 'AGENCY_CONTRACT', 'ACENTE-DEMO-1', None))
     for d in docs:

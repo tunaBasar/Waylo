@@ -13,6 +13,8 @@ test('admin organizations: approve a pending org', async ({ page }) => {
   // track for teardown
   const { patchState } = await import('./helpers');
   patchState({ orgIds: [...s.orgIds, id] });
+  // PERSONA-FIXES 5.2: drafts that were never submitted are not listed; the wizard's submit is covered by spec 13
+  psql('auth_db', `UPDATE organizations SET submitted_at = now() WHERE id = '${id}'`);
 
   await page.goto('/admin/organizations');
   const row = page.getByRole('row').filter({ hasText: id });
@@ -22,6 +24,7 @@ test('admin organizations: approve a pending org', async ({ page }) => {
   await row.getByRole('button', { name: 'Onayla' }).click();
   // F17 (2026-11-26): approving asks for the organization's commission rate first, so the org can sell
   const form = row.getByTestId('approve-form');
+  await form.getByRole('button', { name: 'Oranı değiştir' }).click(); // the suggested rate is read-only until asked
   await form.getByRole('textbox').fill('12,5');
   await form.getByRole('button', { name: 'Kaydet ve onayla' }).click();
   await expect(page.getByText(id)).toHaveCount(0); // left the pending list
@@ -38,8 +41,8 @@ test('admin payments page shows data', async ({ page }) => {
   const s = loadState();
   await page.goto('/admin/payments');
   await expect(page.getByRole('heading', { name: /Ödeme|Komisyon|Muhasebe/i }).first()).toBeVisible();
-  await page.getByPlaceholder('Sipariş (order) UUID...').fill(s.hotelOrderId!);
-  await page.getByPlaceholder('Sipariş (order) UUID...').locator('xpath=following-sibling::button').click();
+  await page.getByLabel('Sipariş kodu veya numarası').fill(s.hotelOrderId!);
+  await page.getByLabel('Sipariş kodu veya numarası').locator('xpath=following-sibling::button').click();
   await expect(page.locator('table tbody tr').first()).toBeVisible();
   await expectNoRawIcons(page);
 });
