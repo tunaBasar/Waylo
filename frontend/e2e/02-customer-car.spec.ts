@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, expectNoRawIcons, isoDate, loadState, login, patchState, pickDate, psql, signIn } from './helpers';
+import { api, expectNoRawIcons, isoDate, loadState, login, patchState, pickDate, psql, signIn, payTestOrder } from './helpers';
 
 test('customer: one-way car search -> cart -> pay -> order', async ({ page, context }) => {
   const s = loadState();
@@ -32,7 +32,7 @@ test('customer: one-way car search -> cart -> pay -> order', async ({ page, cont
   const orderId = new URL(page.url()).searchParams.get('created')!;
   const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
   await expect(card).toContainText('Alış:');
-  await card.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' }).click();
+  await payTestOrder(card);
   await expect(card).toContainText('Onaylandı');
   await expect(card.getByAltText(/^Karekod: /)).toBeVisible();
   await expectNoRawIcons(page);

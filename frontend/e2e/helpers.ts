@@ -286,3 +286,18 @@ export async function pickDate(page: Page, field: Locator, iso: string): Promise
   await dialog.locator(`[data-cal-day="${iso}"]`).click();
   await expect(dialog).toHaveCount(0);
 }
+
+/**
+ * Sandbox payment of one order card. Since 31.12 the pre-information form and distance sales contract must be accepted
+ * first: the pay button stays disabled until the box is ticked (this helper checks that, then ticks and pays).
+ */
+export async function payTestOrder(card: Locator): Promise<void> {
+  const pay = card.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' });
+  await expect(pay).toBeDisabled();
+  // the box saves the acceptance on the server first and only then shows as ticked (LegalAcceptBox), so click and wait
+  const box = card.getByRole('checkbox', { name: /Ön bilgilendirme formunu ve mesafeli satış sözleşmesini okudum/ });
+  await box.click();
+  await expect(box).toBeChecked();
+  await expect(pay).toBeEnabled();
+  await pay.click();
+}

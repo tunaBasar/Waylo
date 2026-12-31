@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, expectNoRawIcons, loadState, login, patchState } from './helpers';
+import { api, expectNoRawIcons, loadState, login, patchState, payTestOrder } from './helpers';
 
 test('guest: planner home -> hotel stay -> login at the room "Seç" -> quote -> transport -> cart -> own transport -> pay -> CONFIRMED with QR', async ({ page }) => {
   const s = loadState();
@@ -74,7 +74,7 @@ test('guest: planner home -> hotel stay -> login at the room "Seç" -> quote -> 
   patchState({ orderIds: [...loadState().orderIds, orderId] }); // cleaned up by global-teardown
   const order = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
   await expect(order).toContainText('Ödeme bekleniyor');
-  await order.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' }).click();
+  await payTestOrder(order);
   await expect(order).toContainText('Onaylandı');
   await expect(order).toContainText(s.hotelName);
   await expect(order.getByAltText(/^Karekod: /)).toBeVisible();

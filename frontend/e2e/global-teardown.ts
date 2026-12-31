@@ -37,6 +37,9 @@ export default async function globalTeardown(force = false) {
     psql('package_booking_db', `DELETE FROM split_consent_codes WHERE share_id IN (SELECT id FROM order_split_shares WHERE order_id IN (${ids}))`);
     psql('package_booking_db', `DELETE FROM order_split_shares WHERE order_id IN (${ids})`);
     psql('package_booking_db', `DELETE FROM order_splits WHERE order_id IN (${ids})`);
+    // 31.12: the legal acceptance (6.3) and the invoice data of an order point at it
+    psql('package_booking_db', `DELETE FROM order_legal_acceptances WHERE order_id IN (${ids})`);
+    psql('package_booking_db', `DELETE FROM order_invoices WHERE order_id IN (${ids})`);
     psql('package_booking_db', `DELETE FROM orders WHERE id IN (${ids})`);
   }
   const keys = psql('car_rental_db', `SELECT storage_key FROM documents WHERE organization_id IN (${orgs})`).split(/\s+/);

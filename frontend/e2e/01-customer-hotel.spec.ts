@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, expectNoRawIcons, loadState, login, patchState, pickDate, psql, signIn } from './helpers';
+import { api, expectNoRawIcons, loadState, login, patchState, pickDate, psql, signIn, payTestOrder } from './helpers';
 
 test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with QR -> cancellation preview', async ({ page, context }) => {
   const s = loadState();
@@ -50,7 +50,7 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
   await expect(card).toContainText('Ödeme bekleniyor');
   await expect(card).toContainText('2.500,00');
-  await card.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' }).click();
+  await payTestOrder(card);
   await expect(card).toContainText('Onaylandı');
   await expect(card.getByAltText(/^Karekod: /)).toBeVisible();
   const code = await card.locator('code').first().textContent();
