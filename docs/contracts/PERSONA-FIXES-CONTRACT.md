@@ -129,3 +129,64 @@ minutes may be separate mails.
 item, the cancellation condition and the seller or provider, as shown on the order page.
 6.5 The reason a bus company writes when it cancels a trip is sent to the passengers: "Firmanın açıklaması: ...". The
 form says so before sending: "Bu açıklama yolculara gönderilir.".
+
+## 7. Flights can be bought (package-booking, flight-seat-inventory, web and app flight and cart screens)
+
+7.1 Since 3155dc2 every order with a DUFFEL flight fails with 409 `HOLD_NOT_EXTENDABLE`: the checkout extends every hold
+to now + 15 minutes, a DUFFEL hold follows the airline's deadline and refuses. Rule: a DUFFEL hold is never extended,
+the order keeps its own `expiresAt` and `order.hold_expires_at` stays the earliest hold. With less than 3 minutes left the
+checkout answers 409 `CART_ITEM_EXPIRED` as today. A split of such an order is still refused (SPLIT-BILL-CONTRACT 2), the
+button says why: "Bu uçuşun fiyatını havayolu 24 saat tutmadığı için hesap bölüştürülemez.".
+7.2 The web cart blocks "Sepeti satın al" for every DUFFEL item: it asks for T.C. numbers the item never has. One helper
+decides for both the button and the fields: INTERNAL flights and buses need an identity per passenger, a DUFFEL item
+needs a passport number only when its offer asks for one. Whatever is missing has its field in the cart, a disabled button
+always has a reason with a way out. Same rule in the app.
+7.3 An order that cannot be created says why in Turkish next to the button (sold out, price changed, time over, licence
+missing), never only "Sipariş oluşturulamadı.". The message names the item.
+7.4 Exit rows (`exitRow` true) are only for passengers of 18 and older who do not carry a lap infant. For the others the
+seat is not selectable: "Acil çıkış sırası 18 yaşından küçükler ve kucağında bebek olan yolcular için seçilemez.". The seat
+service checks it too when it knows the row (422 `SEAT_EXIT_ROW`).
+7.5 Passenger cards carry the age of the search: "3. yolcu · Çocuk (9 yaş)". A birth date that does not fit says which
+passenger and which age: "3. yolcu: doğum tarihi aramada yazdığınız yaşla (9) uyuşmuyor.".
+7.6 More than 9 passengers: the field stops at 9 and says "Tek seferde en fazla 9 yolcu için bilet alınabilir.". No value is
+lowered silently.
+7.7 The service fee is part of every flight price from the first list on: "2 yolcu: ₺3.398,00 (hizmet bedeli dahil)". The
+price per person stays visible. Same number in list, offer, cart and order.
+7.8 Flight result cards fit a 360 px wide screen, every button is inside the card.
+
+## 8. The app keeps the family (mobile)
+
+8.1 Signing in must not throw away what a guest planned. `CartScope` and `FavouritesScope` are keyed by the user and wrap
+the whole tree, so a login rebuilds the plan, the trip context and the home form. Only their own state may be reset, the
+children stay mounted. Guest to user: plan, trip context and home form stay. User to guest and user A to user B: everything
+personal is cleared (as today on logout).
+8.2 The return address after login carries the whole party (`childrenAges` as well), and the hotel screen of the planner
+reads the children from it when the plan is empty.
+8.3 Every heading and summary shows the whole party with `planPartyText` ("2 yetişkin, 1 çocuk, 1 bebek"), web trip page
+included.
+8.4 When a session ends by itself the app says so: "Oturumunuz kapandı. Sepetiniz giriş yapınca geri gelir.".
+8.5 Licence form (app and web): no date is filled in for the person. Birth, issue and expiry date start empty ("Seçin"),
+sending is possible only when all three were chosen, the rules are checked before the upload.
+8.6 The planner's transport step: choosing a return trip never leads back to the hotel page.
+8.7 Split bill: a time over one hour reads "23 sa 58 dk". The panel says what happens: "24 saat içinde herkes ödemezse
+sipariş iptal olur, ödenen paylar tam iade edilir.". "Siparişi iptal et" is shown only to the owner (SPLIT-BILL-CONTRACT 2).
+"Başkasının payını öde" has the line "Arkadaşınıza giden onay koduyla onun payını siz ödersiniz.".
+
+## 9. Searching, orders and documents on the web (and their twins in the app)
+
+9.1 The hotel tab of the home page has the same party field as the other searches, children reach `/hotels` as
+`childrenAges`, "Son aramanız" restores all fields or says nothing.
+9.2 Hotel search and page: no English text, no silent change. Without a check-out date the page asks for it. Rooms and
+guests above the limit: "En fazla 10 oda ve 20 yetişkin seçebilirsiniz.". "Bu grup için uygun oda tipi yok" says why: the
+largest room and how many rooms are free.
+9.3 The booking document lists every passenger with seat and booking code, not only the account owner. After a cancellation
+neither ticket nor QR is shown, "E-bileti göster" appears only for paid, not cancelled items.
+9.4 One wording for refunds everywhere: "₺5.800,00 iade edildi. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü
+sürebilir.".
+9.5 "Kirala" without an approved licence opens an explanation with a button to the licence form before anything is sent.
+Car cards say "Onaylı ehliyet gerekir" for people without one. While a licence is under review the cart offers "Aracı
+çıkarıp kalanını satın al".
+9.6 Place search finds districts and regions people really type (Kapadokya, Kaş, Alaçatı, Side, Ölüdeniz, Uludağ) and shows
+where they lead: "Kapadokya (Nevşehir)".
+9.7 A shared hotel link carries dates and party. One order gives one confirmation notification.
+9.8 Two cancellation sentences on one card must say the same day. The rule is computed once.
