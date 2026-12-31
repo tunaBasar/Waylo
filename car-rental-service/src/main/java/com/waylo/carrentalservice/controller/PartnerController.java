@@ -138,6 +138,8 @@ public class PartnerController {
                 .contentType(MediaType.parseMediaType(f.contentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(f.fileName()).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
+                // documents, licences and return photos hold personal data: never in a shared cache
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
                 .body(f.content());
     }
 }
