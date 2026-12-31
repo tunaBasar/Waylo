@@ -2697,5 +2697,52 @@
     "one": "First click is check-in, second click is check-out. Prices are for a 1-night stay ({party}, {count} room, for all rooms).",
     "other": "First click is check-in, second click is check-out. Prices are for a 1-night stay ({party}, {count} rooms, for all rooms)."
   },
-  "Şu tarihleri göster: {date}": "Show these dates: {date}"
+  "Şu tarihleri göster: {date}": "Show these dates: {date}",
+  ", son geçerlilik günü": ", last valid day",
+  ", {duplicates} kişi zaten kayıtlıydı": {
+    "one": ", {duplicates} person was already listed",
+    "other": ", {duplicates} people were already listed"
+  },
+  ", {overLimit} kişi 20 kişilik sınır nedeniyle eklenmedi": {
+    "one": ", {overLimit} person was not added because of the 20-person limit",
+    "other": ", {overLimit} people were not added because of the 20-person limit"
+  },
+  ", {wheelchairUsers} tekerlekli sandalye kullanıcısı": {
+    "one": ", {wheelchairUsers} wheelchair user",
+    "other": ", {wheelchairUsers} wheelchair users"
+  },
+  "Araç: {branch} · konaklama boyunca": "Car: {branch} · for the whole stay",
+  "Araç: {branch} · {category} · konaklama boyunca": "Car: {branch} · {category} · for the whole stay",
+  "Depozito (teslimde firma alır): {bildirir}": "Deposit (taken by the company at pick-up): {bildirir}",
+  "Ek kilometre ücreti: {re}": "Extra mileage fee: {re}",
+  "Fatura bilgisi geçerli değil.": "The billing details are not valid.",
+  "Geçerlilik tarihi bugün ya da sonrası olmalı.": "The expiry date must be today or later.",
+  "Grup taleplerime dön": "Back to my group requests",
+  "Hazırlayan: {name}": "Prepared by: {name}",
+  "Henüz grup talebiniz yok. Kalabalık bir grupla seyahat ediyorsanız": "You have no group requests yet. If you travel with a large group,",
+  "Kilometre sınırı: {z}": "Mileage limit: {z}",
+  "Koşullar en fazla 4000 karakter olabilir.": "The terms can be at most 4000 characters.",
+  "Kurumsal fatura için bilgileri ödemeden önce kaydedin.": "For a corporate invoice, save the details before payment.",
+  "Otel: {hotel} · {room} · {nights}": "Hotel: {hotel} · {room} · {nights}",
+  "Paket tur": "Package tour",
+  "Tam listeyi indir (CSV)": "Download the full list (CSV)",
+  "Teklif tarihi": "Offer date",
+  "Teklife en az bir satır ekleyin.": "Add at least one line to the offer.",
+  "Teklifi kabul ettiniz.": "You accepted the offer.",
+  "Ulaşım: {city} çıkışlı otobüs, gidiş-dönüş": "Transport: return bus from {city}",
+  "Ulaşım: {city} çıkışlı uçak, gidiş-dönüş": "Transport: return flight from {city}",
+  "Yolcularım:": "My travellers:",
+  "firma tarifesine göre": "according to the company's rates",
+  "günde {kmLimitPerDay} km": "{kmLimitPerDay} km per day",
+  "kişi eklendi": "people added",
+  "km başına {fee} (bugünkü tarife)": "{fee} per km (today's rate)",
+  "sınırsız": "unlimited",
+  "teklif isteyin": "ask for an offer",
+  "yolcu kaydedildi.": "passengers saved.",
+  "yolcu kontrol edildi, hata yok. Kaydedebilirsiniz.": "passengers checked, no errors. You can save.",
+  "{adults} yetişkin, {kids} çocuk ({join} yaş)": "{adults} adults, {kids} children (ages {join})",
+  "{count} satış": {
+    "one": "{count} sale",
+    "other": "{count} sales"
+  }
 }

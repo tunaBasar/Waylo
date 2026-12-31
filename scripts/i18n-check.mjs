@@ -29,7 +29,7 @@ const SIDES = {
     exclude: [/^components\/(admin|partner|panel)\//, /^components\/packages\/panel\//, /^components\/SurfaceShell\.tsx$/,
       /^lib\/(admin|partner|panel|org-|reconciliation|payout-profile|automation|publication-|calendar-bulk|catalog-form-errors|curated-packages-panel|withholding|tax-rates|commission|bulk-prices|hotel-reports|own-sales|business-money|bus-seat-plan|legal-texts)/,
       // partner screens and the binding legal drafts stay Turkish (9.3, 9.4)
-      /^components\/(car\/ReturnForm|partner\/)/,
+      /^components\/(car\/ReturnForm|partner\/|isletme\/)/, /^lib\/country\.ts$/,
       /^lib\/i18n\.ts$/, /^lib\/fx\.ts$/, /^locales\//],
   },
   app: {
