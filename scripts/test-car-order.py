@@ -218,7 +218,15 @@ def cleanup():
         psql('package_booking_db', f'DELETE FROM orders WHERE id IN ({ids})')
     if created_emails:
         q = ','.join("'" + e + "'" for e in created_emails)
+        # rows that keep a customer or user alive (live 01.01.2027: loyalty points and friendships of paid orders, memberships
+        # of orgs deleted later by org_cleanup) go first, else the customer and the user stay behind
+        cust = f'SELECT id FROM customers WHERE email IN ({q})'
+        psql('crm_db', f'DELETE FROM loyalty_transactions WHERE customer_id IN ({cust})')
+        psql('crm_db', f'DELETE FROM friendships WHERE requester_id IN ({cust}) OR addressee_id IN ({cust})')
         psql('crm_db', f'DELETE FROM customers WHERE email IN ({q})')
+        psql('auth_db', f'DELETE FROM role_assignments WHERE membership_id IN (SELECT m.id FROM organization_memberships m '
+                        f'JOIN users u ON u.id = m.user_id WHERE u.email IN ({q}))')
+        psql('auth_db', f'DELETE FROM organization_memberships WHERE user_id IN (SELECT id FROM users WHERE email IN ({q}))')
         psql('auth_db',
              f"DELETE FROM refresh_tokens WHERE user_id IN "
              f"(SELECT id FROM users WHERE email IN ({q}))")
