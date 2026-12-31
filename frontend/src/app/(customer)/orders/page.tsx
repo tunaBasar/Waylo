@@ -717,7 +717,8 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
               {item.taxAmount != null && ` · ${t('Vergi dahil')}: ${money(item.taxAmount, item.currency)}`}
             </p>
           )}
-          <p data-testid="item-policy">{t('İptal koşulu')}: {orderItemPolicyText(item, new Date(), t)}</p>
+          {/* live run 31.12: a cancelled item shows its outcome (below), not the rule that no longer applies */}
+          {order.status !== 'CANCELLED' && !item.cancelOutcome && <p data-testid="item-policy">{t('İptal koşulu')}: {orderItemPolicyText(item, new Date(), t)}</p>}
           {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">{t('Vergiler dahil')}: {taxLinesText(item.taxLines, item.currency, t, locale)}</p>}
           {item.taxNote && <p data-testid="item-tax-note">{item.taxNote}</p>}
           <OrderItemSeller item={item} />

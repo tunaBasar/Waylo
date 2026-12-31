@@ -329,7 +329,7 @@ export default function OrderDetail() {
               {o.currency === 'TRY' && o.status !== 'PENDING' ? <OrderLoyaltyLines orderId={o.id} /> : null}
               {(o.items ?? []).map((i) => (
                 <View key={i.id} style={{ gap: 4 }}>
-                  <Muted>{`${displayItemText(i.description)} · ${orderItemPolicyText(i, new Date(), t)}`}</Muted>
+                  <Muted>{o.status === 'CANCELLED' || i.cancelOutcome ? displayItemText(i.description) : `${displayItemText(i.description)} · ${orderItemPolicyText(i, new Date(), t)}`}</Muted>
                   {taxLinesText(i.taxLines, i.currency) ? <Muted>{`${t('Vergiler dahil')}: ${taxLinesText(i.taxLines, i.currency, t, locale)}`}</Muted> : null}
                   <OrderItemSellerBox item={i} />
                   {i.taxNote ? <Muted>{i.taxNote}</Muted> : null}
