@@ -90,9 +90,11 @@ export function docMoney(v: number, currency: string): string {
 }
 
 const p2 = (n: number) => String(n).padStart(2, '0');
+/** Day separator of the document language: 31.12.2026 in Turkish, 31/12/2026 in English. */
+const dsep = () => (LANG === 'tr' ? '.' : '/');
 const istanbulText = (t: number) => {
   const d = new Date(t + 3 * 3_600_000);
-  return `${p2(d.getUTCDate())}.${p2(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
+  return `${p2(d.getUTCDate())}${dsep()}${p2(d.getUTCMonth() + 1)}${dsep()}${d.getUTCFullYear()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
 };
 
 /** "dd.MM.yyyy HH:mm" in Europe/Istanbul for instants; offsetless local times (car, bus) as they are. Same rule as the order detail. */
@@ -100,7 +102,7 @@ export function docDateTime(iso: string | null | undefined): string {
   if (!iso) return '';
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/);
   if (!m) return iso;
-  if (!m[6]) return `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}`;
+  if (!m[6]) return `${m[3]}${dsep()}${m[2]}${dsep()}${m[1]} ${m[4]}:${m[5]}`;
   const t = Date.parse(iso);
   return Number.isNaN(t) ? iso : istanbulText(t);
 }
@@ -108,9 +110,17 @@ export function docDateTime(iso: string | null | undefined): string {
 /** "2026-06-01-2026-06-04 ..." in a description becomes "01.06.2026-04.06.2026 ..." as on the order detail. */
 export function docItemText(text: string | null | undefined): string {
   if (!text) return '';
-  return text.replace(/^(\d{4})-(\d{2})-(\d{2})-(\d{4})-(\d{2})-(\d{2})(?=\D|$)/, '$3.$2.$1-$6.$5.$4')
+  const d = dsep();
+  const counted = text.replace(/^(\d{4})-(\d{2})-(\d{2})-(\d{4})-(\d{2})-(\d{2})(?=\D|$)/, `$3${d}$2${d}$1-$6${d}$5${d}$4`)
     // the counted words of the stored line follow the document language (Turkish default keeps the text as stored)
     .replace(/(\d+) (gece|oda|yetişkin|çocuk|bebek|koltuk|kişi|yolcu|gün)(?![\p{L}])/gu, (m, n: string, w: string) => (LANG === 'tr' ? m : T(`{count} ${w}`, { count: Number(n) })));
+  if (LANG === 'tr') return counted;
+  // dates the line carries as stored ("07.01.2027 21:00") follow the document language too
+  const slashed = counted.replace(/(\d{2})\.(\d{2})\.(\d{4})(?!\d)/g, '$1/$2/$3');
+  // bus and flight lines: ", biniş <stop>" and ", koltuk 1, 2" / ", koltuk 12A" at the end (same frames as displayItemText)
+  return slashed
+    .replace(/, biniş (.+?)(?=, koltuk |$)/u, (_m, stop: string) => `, ${T('biniş {stop}', { stop })}`)
+    .replace(/, koltuk ([0-9A-Z]+(?:, [0-9A-Z]+)*)$/u, (_m, seats: string) => `, ${T('koltuk {seats}', { seats, count: seats.split(', ').length })}`);
 }
 
 /** "1. yolcu: Ayşe Yılmaz · Çocuk · Koltuk 2A · 1 x 23 kg valiz" (D112, D115). */
@@ -161,7 +171,7 @@ const row = (label: string, value: string | null | undefined) =>
 const joinNonEmpty = (parts: (string | null | undefined)[], sep: string) => parts.filter((x) => !!x && x.trim()).join(sep);
 const dateOnly = (d: string | null | undefined) => {
   const m = d?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
+  return m ? `${m[3]}${dsep()}${m[2]}${dsep()}${m[1]}` : '';
 };
 const guestCounts = (adults: number | null | undefined, children: number | null | undefined) =>
   joinNonEmpty([adults != null && adults > 0 ? T('{count} yetişkin', { count: adults }) : '', children != null && children > 0 ? T('{count} çocuk', { count: children }) : ''], ', ');

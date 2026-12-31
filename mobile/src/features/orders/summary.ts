@@ -9,7 +9,7 @@ export function orderSummary(o: Pick<Order, 'items'>, t: TFn = fillT): { title: 
   const items = o.items ?? [];
   if (items.length === 0) return { title: null, count: null };
   const first = items[0];
-  const title = first.description ? `${verticalText(first.vertical, t)} · ${displayItemText(first.description)}` : verticalText(first.vertical, t);
+  const title = first.description ? `${verticalText(first.vertical, t)} · ${displayItemText(first.description, t)}` : verticalText(first.vertical, t);
   return { title, count: items.length > 1 ? t('{count} kalem', { count: items.length }) : null };
 }
 

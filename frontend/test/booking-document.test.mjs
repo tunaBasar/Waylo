@@ -191,3 +191,17 @@ test('B5 / D121: the document lists the rooms only as the order stored them', ()
   assert.match(m.bookingDocumentHtml({ ...order, items: [{ ...base, roomGuests: rooms }] }, [], new Date('2026-12-31T12:00:00Z'), () => ''), /Odalar/);
   assert.doesNotMatch(m.bookingDocumentHtml({ ...order, items: [base] }, [], new Date('2026-12-31T12:00:00Z'), () => ''), /Odalar/);
 });
+
+test('English document: slash dates and the bus line frames (boarding at, seats)', () => {
+  const dict = { 'biniş {stop}': 'boarding at {stop}', 'koltuk {seats}': 'seats {seats}' };
+  const t = (k, v) => (dict[k] ?? k).replace(/\{(\w+)\}/g, (a, n) => (v && n in v ? String(v[n]) : a));
+  const bus = { id: 'b9', vertical: 'BUS', description: 'İstanbul - İzmir, 07.01.2027 21:00, biniş Esenler Otogarı, koltuk 1, 2', subtotal: 2200, currency: 'TRY', pickupAt: '2027-01-07T21:00:00', returnAt: '2027-01-08T05:30:00' };
+  const en = m.bookingDocumentHtml({ ...order, items: [bus] }, [], NOW, qr, { t, locale: 'en-GB', lang: 'en' });
+  assert.match(en, /boarding at Esenler Otogarı, seats 1, 2/);
+  assert.match(en, /07\/01\/2027 21:00/);
+  assert.match(en, /14\/12\/2026/);
+  assert.doesNotMatch(en, /\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/);
+  const tr = m.bookingDocumentHtml({ ...order, items: [bus] }, [], NOW, qr);
+  assert.match(tr, /biniş Esenler Otogarı, koltuk 1, 2/);
+  assert.match(tr, /14\.12\.2026/);
+});

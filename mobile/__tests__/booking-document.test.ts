@@ -165,3 +165,17 @@ test('B5 / D121: rooms only as the order stored them, same text as web', () => {
     .toBe('1. oda: 2 yetişkin, 1 çocuk (7 yaş), 2. oda: 1 yetişkin, 2 çocuk (3, 12 yaş)');
   expect(docRoomsText(null)).toBeNull();
 });
+
+describe('English document (boarding frames, slash dates)', () => {
+  const dict: Record<string, string> = { 'biniş {stop}': 'boarding at {stop}', 'koltuk {seats}': 'seats {seats}' };
+  const t = (k: string, v?: Record<string, string | number>) => (dict[k] ?? k).replace(/\{(\w+)\}/g, (a, n) => (v && n in v ? String(v[n]) : a));
+  const bus = { id: 'b9', vertical: 'BUS', description: 'İstanbul - İzmir, 07.01.2027 21:00, biniş Esenler Otogarı, koltuk 1, 2', subtotal: 2200, currency: 'TRY', pickupAt: '2027-01-07T21:00:00', returnAt: '2027-01-08T05:30:00' };
+  it('uses the frames and slash dates in English, dots in Turkish', () => {
+    const en = bookingDocumentHtml({ ...order, items: [bus] } as never, [], NOW, qr, { t, locale: 'en-GB', lang: 'en' });
+    expect(en).toContain('boarding at Esenler Otogarı, seats 1, 2');
+    expect(en).toContain('07/01/2027 21:00');
+    expect(en).not.toMatch(/\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/);
+    const tr = bookingDocumentHtml({ ...order, items: [bus] } as never, [], NOW, qr);
+    expect(tr).toContain('biniş Esenler Otogarı, koltuk 1, 2');
+  });
+});
