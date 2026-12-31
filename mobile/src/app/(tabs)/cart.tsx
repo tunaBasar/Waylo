@@ -41,6 +41,7 @@ import { SAVE_FAILED_TEXT } from '@/features/travellers/helpers';
 import { takePending } from '@/features/travellers/pending';
 import { PACKAGE_TAG_REMOVE_TEXT, tagText } from '@/features/packages/curatedPackages';
 import { isPackageUnavailable, PACKAGE_UNAVAILABLE_TEXT } from '@/features/packages/packagePlan';
+import { CarLicenceOrderNote } from '@/features/licence/CarLicenceNotes';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
@@ -232,6 +233,7 @@ export default function CartScreen() {
           <MaterialCommunityIcons name="information-outline" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>Nihai fiyat sipariş oluşturulduğunda kesinleşir.</Text>
         </View>
+        <CarLicenceOrderNote pickups={cart.items.filter(i => i.vertical === 'CAR').map(i => String((i.request as Record<string, unknown>).pickupAt ?? ''))} />
         <ErrorBanner message={error} />
         {licenceError ? <Button kind="secondary" title="Ehliyetimi aç" onPress={() => router.push('/licence' as Href)} /> : null}
         {!identitiesOk ? <Muted>{identityReason(cart.items) ?? IDENTITY_NOTE}</Muted> : null}

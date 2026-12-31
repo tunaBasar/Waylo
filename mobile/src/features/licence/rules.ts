@@ -12,12 +12,17 @@ export interface DriverLicence {
   rejectReason: string | null;
   reviewedAt: string | null;
   createdAt: string;
+  /** DECISIONS-3112: ISO country (TR default), optional third image, rentals waiting for this licence. */
+  country?: string;
+  hasExtraFile?: boolean;
+  waitingRentals?: number;
+  nearestDeadline?: string | null;
 }
 
 export const LICENCE_CLASSES = ['B', 'BE'] as const;
 export type LicenceClass = (typeof LICENCE_CLASSES)[number];
 
-export const LICENCE_KVKK_NOTE = 'Ehliyet fotoğraflarınız yalnızca araç kiralama doğrulaması için kullanılır.';
+export const LICENCE_KVKK_NOTE = 'Ehliyet bilgileriniz (ad soyad, sınıf, tarihler, veren ülke) ve fotoğraflarınız (ön yüz, arka yüz, varsa tercüme veya uluslararası sürücü belgesi) yalnızca araç kiralama doğrulaması için kullanılır.';
 
 export const LICENCE_CODES = [
   'DRIVER_LICENCE_REQUIRED', 'DRIVER_LICENCE_PENDING', 'DRIVER_LICENCE_REJECTED',
@@ -60,7 +65,7 @@ export function licenceErrorText(err: { code?: string | null; message?: string }
   const msg = err.message ?? '';
   switch (err.code) {
     case 'DRIVER_LICENCE_REQUIRED': return 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.';
-    case 'DRIVER_LICENCE_PENDING': return 'Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.';
+    case 'DRIVER_LICENCE_PENDING': return 'Teslime 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.';
     case 'DRIVER_LICENCE_REJECTED': {
       // The server message may already carry the full text; take the reason after the colon when present.
       const m = msg.match(/onaylanmad[ıi]:\s*(.+?)\.?\s*(Yeniden y[üu]kleyin\.?)?$/i);
@@ -83,22 +88,24 @@ function addYears(d: Date, n: number): Date {
   return new Date(d.getFullYear() + n, d.getMonth(), d.getDate());
 }
 
-export interface LicenceForm { fullName: string; licenceClass: string; birthDate: string; issueDate: string; expiryDate: string }
+export interface LicenceForm { fullName: string; licenceClass: string; birthDate: string; issueDate: string; expiryDate: string; country?: string }
 
 /** Mirrors the backend rules (age >= 18 today, issue after the 18th birthday and not in the future, expiry after today and after issue). */
 export function validateLicenceForm(f: LicenceForm, today: Date = new Date()): string | null {
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  // DECISIONS-3112 2.5: a foreign licence may be "Diğer" and has no "issued after the 18th birthday" rule
+  const foreign = !!f.country && f.country.toUpperCase() !== 'TR';
   const name = f.fullName.trim();
   if (name.length < 3) return 'Ad soyadı ehliyetteki gibi girin.';
   if (name.length > 200) return 'Ad soyad en fazla 200 karakter olabilir.';
-  if (!(LICENCE_CLASSES as readonly string[]).includes(f.licenceClass)) return 'Ehliyet sınıfı B veya BE olmalı.';
+  if (!(LICENCE_CLASSES as readonly string[]).includes(f.licenceClass) && !(foreign && f.licenceClass === 'OTHER')) return 'Ehliyet sınıfı B veya BE olmalı.';
   const birth = parseIsoDate(f.birthDate);
   const issue = parseIsoDate(f.issueDate);
   const expiry = parseIsoDate(f.expiryDate);
   if (!birth || !issue || !expiry) return 'Tarihleri GG.AA.YYYY seçerek girin.';
   if (addYears(birth, MIN_AGE) > day) return 'Ehliyet yüklemek için en az 18 yaşında olmalısınız.';
   if (issue > day) return 'Veriliş tarihi gelecekte olamaz.';
-  if (issue < addYears(birth, MIN_AGE)) return 'Veriliş tarihi 18. doğum gününden sonra olmalı.';
+  if (!foreign && issue < addYears(birth, MIN_AGE)) return 'Veriliş tarihi 18. doğum gününden sonra olmalı.';
   if (expiry <= day) return 'Geçerlilik tarihi bugünden sonra olmalı.';
   if (expiry <= issue) return 'Geçerlilik tarihi veriliş tarihinden sonra olmalı.';
   return null;

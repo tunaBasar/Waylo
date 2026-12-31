@@ -19,10 +19,12 @@ export const licenceApi = {
     try { return await api.get<DriverLicence>('/api/driver-licence'); }
     catch (e) { if (e instanceof ApiError && (e.status === 404 || e.code === 'DRIVER_LICENCE_NOT_FOUND')) return null; throw e; }
   },
-  async upload(f: LicenceForm, front: PickedPhoto, back: PickedPhoto): Promise<DriverLicence> {
+  async upload(f: LicenceForm, front: PickedPhoto, back: PickedPhoto, extra?: PickedPhoto | null): Promise<DriverLicence> {
     const form = new FormData();
     form.append('front', await filePart(front), front.name);
     form.append('back', await filePart(back), back.name);
+    if (extra) form.append('extra', await filePart(extra), extra.name);
+    form.append('country', (f.country ?? 'TR').toUpperCase());
     form.append('fullName', f.fullName.trim());
     form.append('licenceClass', f.licenceClass);
     form.append('birthDate', f.birthDate);

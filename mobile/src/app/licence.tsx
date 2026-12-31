@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useRouter } from 'expo-router';
@@ -12,8 +12,12 @@ import { Hint, Section, SuccessNote } from '@/features/account/AccountUi';
 import { addDays, isoDate } from '@/features/dates';
 import { licenceApi, type PickedPhoto } from '@/features/licence/api';
 import {
-  LICENCE_CLASSES, LICENCE_KVKK_NOTE, photoType, statusLabel, statusTone, validateLicenceForm, validatePhotos,
+  LICENCE_KVKK_NOTE, photoType, statusLabel, statusTone, validateLicenceForm, validatePhotos,
 } from '@/features/licence/rules';
+import {
+  countryName, deleteLicenceWarning, formatIstanbul, isForeignCountry, licenceClassesFor, licenceClassLabel, pendingOrderText,
+  FOREIGN_LICENCE_NOTE, FOREIGN_LICENCE_SOURCE_LABEL, FOREIGN_LICENCE_SOURCE_URL, LICENCE_COUNTRIES, LICENCE_EXTRA_FILE_LABEL,
+} from '@/features/licence/wait';
 import { useLicence } from '@/features/licence/useLicence';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -33,11 +37,16 @@ export default function LicenceScreen() {
   const [expiry, setExpiry] = useState<Date | null>(null);
   const [front, setFront] = useState<PickedPhoto | null>(null);
   const [back, setBack] = useState<PickedPhoto | null>(null);
+  const [extra, setExtra] = useState<PickedPhoto | null>(null);
+  const [country, setCountry] = useState('TR');
+  const [foreignMode, setForeignMode] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const foreign = foreignMode || isForeignCountry(country);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
 
-  async function pick(side: 'front' | 'back', source: 'camera' | 'library') {
+  async function pick(side: 'front' | 'back' | 'extra', source: 'camera' | 'library') {
     setError(null);
     try {
       const perm = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -49,20 +58,20 @@ export default function LicenceScreen() {
       const type = photoType(a.mimeType, a.fileName ?? a.uri);
       if (!type) { setError('Yalnızca JPEG veya PNG fotoğraf yükleyebilirsiniz.'); return; }
       const photo: PickedPhoto = { uri: a.uri, type, name: `${side}.${type === 'image/png' ? 'png' : 'jpg'}` };
-      if (side === 'front') setFront(photo); else setBack(photo);
+      if (side === 'front') setFront(photo); else if (side === 'back') setBack(photo); else setExtra(photo);
     } catch { setError('Fotoğraf seçilemedi. Tekrar deneyin.'); }
   }
 
   async function submit() {
     setOk(null);
-    const f = { fullName, licenceClass: cls, birthDate: birth ? isoDate(birth) : '', issueDate: issue ? isoDate(issue) : '', expiryDate: expiry ? isoDate(expiry) : '' };
-    const err = validateLicenceForm(f) ?? validatePhotos(front, back);
+    const f = { fullName, licenceClass: cls, birthDate: birth ? isoDate(birth) : '', issueDate: issue ? isoDate(issue) : '', expiryDate: expiry ? isoDate(expiry) : '', country };
+    const err = (foreignMode && !country ? 'Ehliyeti veren ülkeyi seçin.' : null) ?? validateLicenceForm(f) ?? validatePhotos(front, back);
     if (err) { setError(err); return; }
     if (!front || !back) return;
     setBusy(true); setError(null);
     try {
-      await licenceApi.upload(f, front, back);
-      setFront(null); setBack(null);
+      await licenceApi.upload(f, front, back, foreign ? extra : null);
+      setFront(null); setBack(null); setExtra(null);
       setOk('Ehliyetiniz yüklendi ve incelemeye alındı.');
       lic.reload();
     } catch (e) { setError(e instanceof ApiError || e instanceof Error ? e.message : 'Ehliyet yüklenemedi'); }
@@ -70,6 +79,9 @@ export default function LicenceScreen() {
   }
 
   async function remove() {
+    // DECISIONS-3112 2.2: a rental waiting for this licence runs into its deadline; say so before deleting
+    if (deleteLicenceWarning(licence) && !confirmDelete) { setConfirmDelete(true); return; }
+    setConfirmDelete(false);
     setBusy(true); setError(null); setOk(null);
     try { await licenceApi.remove(); setOk('Ehliyet bilgileriniz silindi.'); lic.reload(); }
     catch (e) { setError(e instanceof Error ? e.message : 'Silinemedi'); }
@@ -86,19 +98,43 @@ export default function LicenceScreen() {
         {licence ? (
           <Section title="Durum">
             <StatusPill tone={statusTone(licence.status)} text={statusLabel(licence.status)} />
-            <Text style={s.meta}>{`${licence.fullName} · ${licence.licenceClass} sınıfı`}</Text>
+            <Text style={s.meta}>{`${licence.fullName} · ${licenceClassLabel(licence.licenceClass)} sınıfı · ${countryName(licence.country)}`}</Text>
             <Text style={s.meta}>{`Geçerlilik: ${fmt(licence.expiryDate)}`}</Text>
             {licence.status === 'REJECTED' && licence.rejectReason ? <Text style={s.reason}>{`Ehliyetiniz onaylanmadı: ${licence.rejectReason}`}</Text> : null}
-            {licence.status === 'PENDING' ? <Hint>Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.</Hint> : null}
+            {licence.status === 'PENDING' ? <Hint>{licence.nearestDeadline
+              ? pendingOrderText(formatIstanbul(Date.parse(licence.nearestDeadline)))
+              : 'Ehliyetiniz inceleniyor. Teslime 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.'}</Hint> : null}
           </Section>
         ) : null}
         <Section title={licence ? 'Yeniden yükle' : 'Ehliyet bilgileri'}>
           <Field label="Ad soyad (ehliyetteki gibi)" value={fullName} onChangeText={setFullName} autoCapitalize="words" />
+          <Text style={s.label}>Ehliyeti veren ülke</Text>
+          <View style={s.chips}>
+            {LICENCE_COUNTRIES.filter(c => foreign || c.code === 'TR').map((c) => (
+              <Pressable key={c.code} accessibilityRole="button" accessibilityLabel={c.name} accessibilityState={{ selected: country === c.code }}
+                onPress={() => { setCountry(c.code); setForeignMode(c.code !== 'TR'); if (!licenceClassesFor(c.code).includes(cls)) setCls('B'); }} style={[s.chip, country === c.code && s.chipOn]}>
+                <Text style={[s.chipText, country === c.code && s.chipTextOn]}>{c.name}</Text>
+              </Pressable>
+            ))}
+            {!foreign ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Başka ülke" onPress={() => { setForeignMode(true); setCountry(''); }} style={s.chip}>
+                <Text style={s.chipText}>Başka ülke</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          {foreign ? (
+            <Hint>{FOREIGN_LICENCE_NOTE}</Hint>
+          ) : null}
+          {foreign ? (
+            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(FOREIGN_LICENCE_SOURCE_URL)} style={s.link}>
+              <Text style={s.linkText}>{FOREIGN_LICENCE_SOURCE_LABEL}</Text>
+            </Pressable>
+          ) : null}
           <Text style={s.label}>Sınıf</Text>
           <View style={s.chips}>
-            {LICENCE_CLASSES.map((c) => (
-              <Pressable key={c} accessibilityRole="button" accessibilityLabel={`${c} sınıfı`} accessibilityState={{ selected: cls === c }} onPress={() => setCls(c)} style={[s.chip, cls === c && s.chipOn]}>
-                <Text style={[s.chipText, cls === c && s.chipTextOn]}>{c}</Text>
+            {licenceClassesFor(foreign ? 'XX' : 'TR').map((c) => (
+              <Pressable key={c} accessibilityRole="button" accessibilityLabel={`${licenceClassLabel(c)} sınıfı`} accessibilityState={{ selected: cls === c }} onPress={() => setCls(c)} style={[s.chip, cls === c && s.chipOn]}>
+                <Text style={[s.chipText, cls === c && s.chipTextOn]}>{licenceClassLabel(c)}</Text>
               </Pressable>
             ))}
           </View>
@@ -107,6 +143,7 @@ export default function LicenceScreen() {
           <OptionalDateField label="Geçerlilik tarihi" value={expiry} start={addDays(today, 365 * 5)} onChange={setExpiry} />
           <PhotoPick label="Ön yüz" photo={front} onPick={(src) => pick('front', src)} />
           <PhotoPick label="Arka yüz" photo={back} onPick={(src) => pick('back', src)} />
+          {foreign ? <PhotoPick label={LICENCE_EXTRA_FILE_LABEL} photo={extra} onPick={(src) => pick('extra', src)} /> : null}
           <Hint>{LICENCE_KVKK_NOTE}</Hint>
           <ErrorBanner message={error} />
           {ok ? <SuccessNote text={ok} /> : null}
@@ -116,7 +153,9 @@ export default function LicenceScreen() {
         {licence ? (
           <Section title="Verilerim">
             <Hint>Ehliyet bilgilerinizi ve fotoğraflarınızı sildiğinizde yeni bir araç kiralamak için yeniden yüklemeniz gerekir.</Hint>
-            <Button kind="danger" title="Ehliyet bilgilerimi sil" disabled={busy} onPress={remove} />
+            {confirmDelete ? <ErrorBanner message={deleteLicenceWarning(licence)} /> : null}
+            <Button kind="danger" title={confirmDelete ? 'Yine de sil' : 'Ehliyet bilgilerimi sil'} disabled={busy} onPress={remove} />
+            {confirmDelete ? <Button kind="secondary" title="Vazgeç" onPress={() => setConfirmDelete(false)} /> : null}
           </Section>
         ) : null}
       </Screen>
@@ -152,4 +191,6 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   chipText: { ...type.labelLg, color: color.onSurface },
   chipTextOn: { color: color.primary },
   preview: { width: '100%', aspectRatio: 1.6, borderRadius: radius.md, borderWidth: 1 },
+  link: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  linkText: { ...type.labelLg, color: color.primary, textDecorationLine: 'underline' },
 });

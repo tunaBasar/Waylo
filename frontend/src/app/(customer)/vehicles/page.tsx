@@ -21,6 +21,7 @@ import { CarUnavailableCards } from '@/components/CarUnavailableCards';
 import Link from 'next/link';
 import { extraDayNote } from '@/lib/rental-days';
 import { driverLicenceApi, isLicenceCode, licenceErrorMessage, licenceGateText, needsLicence, LICENCE_NEEDED_LINE, LICENCE_PATH, type DriverLicence } from '@/lib/licence';
+import { licenceOrderNote } from '@/lib/licence-wait';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { CarRecent } from '@/lib/recent-searches';
 import { PromoCodeField } from '@/components/PromoCodeField';
@@ -93,6 +94,9 @@ function VehiclesContent() {
     return () => { alive = false; };
   }, [user]);
   const blocked = !!user && needsLicence(licence);
+  // DECISIONS-3112 2.1 and 2.4: a pending licence may order more than 24 h before pickup, with the deadline said first
+  const licenceNote = user ? licenceOrderNote(licence, toLocalDateTime(pickupDate, pickupTime)) : null;
+  const licenceBlocked = blocked || !!licenceNote?.blocked;
   const [promoCode, setPromoCode] = useState('');
   const [renting, setRenting] = useState<string | null>(null);
   const recent = useRecentSearches('car');
@@ -315,7 +319,7 @@ function VehiclesContent() {
       router.push(currentLoginUrl());
       return;
     }
-    if (blocked) { setCardError(null); setLicenceAsk(offerKey(offer)); return; }
+    if (licenceBlocked) { setCardError(null); setLicenceAsk(offerKey(offer)); return; }
     const pickupAt = toLocalDateTime(pickupDate, pickupTime);
     const returnAt = toLocalDateTime(returnDate, returnTime);
     const age = Number(driverAge);
@@ -522,6 +526,7 @@ function VehiclesContent() {
                 <p>Min ehliyet: <span className="font-medium text-on-surface">{offer.minLicenseYears} yıl</span></p>
               </div>
               {blocked && <p className="mt-2 text-xs font-medium text-on-surface" data-testid="car-licence-needed">{LICENCE_NEEDED_LINE}</p>}
+              {!blocked && licenceNote && <p className="mt-2 text-xs font-medium text-on-surface" data-testid="car-licence-pending">{licenceNote.text}</p>}
 
               {/* Yetki belgesi */}
               {offer.authorizationDocumentNumber && (
@@ -552,7 +557,7 @@ function VehiclesContent() {
               </div>
               {licenceAsk === offerKey(offer) && (
                 <div role="alert" className="mt-3 rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="car-licence-gate">
-                  <p>{licenceGateText(licence)}</p>
+                  <p>{licenceNote?.blocked ? licenceNote.text : licenceGateText(licence)}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {licence?.status !== 'PENDING' && <Link href={licenceHref} className={OUTLINE_BUTTON}>Ehliyet formuna git</Link>}
                     <button type="button" onClick={() => setLicenceAsk(null)} className="min-h-11 px-3 text-sm font-medium underline">Vazgeç</button>

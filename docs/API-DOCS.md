@@ -1013,18 +1013,21 @@ Images are JPEG/PNG only (magic bytes), max 10 MB each, stored like car document
 #### `GET /api/driver-licence` - Own Licence (Customer)
 
 Authenticated. Response: `{status (PENDING|APPROVED|REJECTED), fullName, licenceClass, birthDate, issueDate,
-expiryDate, rejectReason, reviewedAt, createdAt}`. 404 `DRIVER_LICENCE_NOT_FOUND` if none.
+expiryDate, rejectReason, reviewedAt, createdAt, country, hasExtraFile, waitingRentals, nearestDeadline}`. 404
+`DRIVER_LICENCE_NOT_FOUND` if none. DECISIONS-3112: `country` ISO alpha-2 (TR default); `waitingRentals` counts live
+rentals ordered on this licence while PENDING, `nearestDeadline` (Instant or null) is the first of their deadlines.
 
 #### `POST /api/driver-licence` - Upload / Replace Licence (Customer)
 
-`multipart/form-data`: `front`, `back` (files), `fullName`, `licenceClass` (B|BE), `birthDate`, `issueDate`,
+`multipart/form-data`: `front`, `back` (files), optional `extra` (file: translation or international driving permit),
+`country` (ISO alpha-2, default TR), `fullName`, `licenceClass` (B|BE, foreign also OTHER), `birthDate`, `issueDate`,
 `expiryDate` (ISO dates). Replaces an existing record and deletes its old files; status becomes PENDING and the
-previous review is cleared. Response: same as GET.
-Errors: 400 `INVALID_LICENCE` (field message: age >= 18 today, issueDate on/after the 18th birthday and not in the
-future, expiryDate after today and after issueDate, class B/BE, fullName 1..200), 400 `EMPTY_FILE`,
-413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE` (not JPEG/PNG).
+previous review is cleared. A rental that already holds an approved snapshot is not affected. Response: same as GET.
+Errors: 400 `INVALID_LICENCE` (field message: age >= 18 today, issueDate on/after the 18th birthday (Turkish licence
+only) and not in the future, expiryDate after today and after issueDate, class B/BE (foreign: B/BE/OTHER), country two
+letters, fullName 1..200), 400 `EMPTY_FILE`, 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE` (not JPEG/PNG).
 
-#### `GET /api/driver-licence/files/{front|back}` - Own Licence Image (Customer)
+#### `GET /api/driver-licence/files/{front|back|extra}` - Own Licence Image (Customer)
 
 Returns the raw image. 404 `DRIVER_LICENCE_NOT_FOUND`.
 
@@ -1032,22 +1035,32 @@ Returns the raw image. 404 `DRIVER_LICENCE_NOT_FOUND`.
 
 Removes the record and both files. Future rentals need a new upload. 404 `DRIVER_LICENCE_NOT_FOUND`.
 
-#### `GET /api/admin/driver-licences?status=` - List Licences (Admin)
+#### `GET /api/admin/driver-licences?status=&country=` - List Licences (Admin)
 
-`status` optional (PENDING|APPROVED|REJECTED); with a status the list is oldest first, without it newest first.
+`status` optional (PENDING|APPROVED|REJECTED); with a status the list is oldest first, without it newest first; the
+PENDING list is sorted by `nearestDeadline` (none last). `country` optional: TR, FOREIGN (all but TR) or an ISO code.
 Response: `List<{id, userId, status, fullName, licenceClass, birthDate, issueDate, expiryDate, rejectReason,
-reviewedBy, reviewedAt, createdAt}>`.
+reviewedBy, reviewedAt, createdAt, country, hasExtraFile, waitingRentals, nearestDeadline}>`.
 
-#### `GET /api/admin/driver-licences/{id}/files/{front|back}` - Licence Image (Admin)
+#### `GET /api/admin/driver-licences/{id}/files/{front|back|extra}` - Licence Image (Admin)
 
 #### `POST /api/admin/driver-licences/{id}/approve` - Approve Licence (Admin)
 
+Optional body `{"licenceClass": "B"|"BE"}`, required for a licence sent as OTHER (400 `LICENCE_CLASS_REQUIRED`).
 Sets APPROVED and audits `reviewedBy` / `reviewedAt`. 409 `DRIVER_LICENCE_ALREADY_REVIEWED` if already APPROVED.
+DECISIONS-3112 2.2: in the same transaction every rental waiting for this licence is checked again with the approved
+data (expiry, class, licence years, age at pickup) and gets the licence snapshot; one that fails is cancelled by Waylo
+(free, `LICENCE_CHECK_FAILED`).
 
 #### `POST /api/admin/driver-licences/{id}/reject` - Reject Licence (Admin)
 
 Body `{"reason": "..."}` (required, 3..500 chars, trimmed). Sets REJECTED with the reason, audited like approve.
-409 `DRIVER_LICENCE_ALREADY_REVIEWED` if already REJECTED.
+409 `DRIVER_LICENCE_ALREADY_REVIEWED` if already REJECTED. The customer mail names the nearest deadline of a waiting
+rental ("... tarihine kadar yeniden yükleyin, yoksa araç ücretsiz iptal edilir.").
+
+Rental responses (`GET /api/rentals/me`, `GET /api/rentals/{id}`, partner rentals) carry `licencePending`,
+`licenceDeadlineAt` and `cancelReason` (LICENCE_DEADLINE | LICENCE_CHECK_FAILED | null); the partner's `driverLicence`
+is `{status: "PENDING"}` without data while the licence waits.
 
 ### Internal: Car Holds
 

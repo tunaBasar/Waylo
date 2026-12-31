@@ -13,6 +13,7 @@ import {
   CATEGORY_LABEL, TRANSMISSION_LABEL, FUEL_LABEL, type CarOffer, type CarUnavailable, type CityCarOffer,
 } from '@/lib/car';
 import { CarFilterBar } from '@/components/CarFilterBar';
+import { CarLicenceOrderNote } from '@/components/CarLicenceOrderNote';
 import { applyCarFilters, cityEmptyText, companyBranchLine, decodeCarFilters, type CarFilters } from '@/lib/car-filters';
 import { branchesForCity, carInCart, carTimes, planApi, stayText, type PlanBranch } from '@/lib/plan';
 import { fitCarTimes, fixButtonText, hoursLine, hoursWindow, timeFix, type HoursWindow } from '@/lib/car-form';
@@ -226,6 +227,7 @@ export default function PlanCarPage() {
       {offers && searched && cityResult && offers.length > 0 && (
         <CarFilterBar value={filters} onChange={setFilters} offers={offers as CityCarOffer[]} shown={shown.length} />
       )}
+      {offers && searched && shown.length > 0 && <CarLicenceOrderNote pickups={[toLocalDateTime(searched.pickupDate, searched.pickupTime)]} />}
       {offers && searched && shown.map(o => {
         const pickupAt = toLocalDateTime(searched.pickupDate, searched.pickupTime);
         const returnAt = toLocalDateTime(searched.returnDate, searched.returnTime);

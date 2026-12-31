@@ -10,14 +10,18 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { carSearchReturnPath } from '@/lib/car-search';
 import {
-  driverLicenceApi, licenceDatesChosen, statusLabel, validateLicenceFiles, validateLicenceForm, LICENCE_DATE_PLACEHOLDER, LICENCE_DATES_MISSING, LICENCE_KVKK_NOTE,
+  driverLicenceApi, isLicenceImage, licenceDatesChosen, statusLabel, validateLicenceFiles, validateLicenceForm, LICENCE_DATE_PLACEHOLDER, LICENCE_DATES_MISSING, LICENCE_KVKK_NOTE,
   type DriverLicence,
 } from '@/lib/licence';
+import {
+  countryName, deleteLicenceWarning, formatIstanbul, isForeignCountry, licenceClassesFor, licenceClassLabel, pendingOrderText,
+  FOREIGN_LICENCE_NOTE, FOREIGN_LICENCE_SOURCE_LABEL, FOREIGN_LICENCE_SOURCE_URL, LICENCE_COUNTRIES, LICENCE_EXTRA_FILE_LABEL,
+} from '@/lib/licence-wait';
 
 const INPUT = 'w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30';
 /** The oldest birth day that is still 18 or older today. */
 const adultMax = () => shiftYears(new Date().toLocaleDateString('sv-SE'), -18);
-const EMPTY = { fullName: '', licenceClass: 'B', birthDate: '', issueDate: '', expiryDate: '' };
+const EMPTY = { fullName: '', licenceClass: 'B', birthDate: '', issueDate: '', expiryDate: '', country: 'TR' };
 
 function fmt(iso: string) {
   const [y, m, d] = iso.split('-');
@@ -31,6 +35,8 @@ export function LicenceSection() {
   const [form, setForm] = useState(EMPTY);
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
+  const [extra, setExtra] = useState<File | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const { error, attempt, setError } = useFormError();
   const [msg, setMsg] = useState('');
@@ -57,15 +63,17 @@ export function LicenceSection() {
 
   async function submit() {
     setMsg('');
-    const err = validateLicenceForm(form) ?? validateLicenceFiles(front, back);
+    const err = validateLicenceForm(form) ?? validateLicenceFiles(front, back)
+      ?? (extra && !isLicenceImage(extra) ? 'Yalnızca JPEG veya PNG yükleyebilirsiniz.' : null);
     if (err) { setError(err); return; }
     if (!front || !back) return;
     setBusy(true);
     setError('');
     try {
-      await driverLicenceApi.upload(form, front, back);
+      await driverLicenceApi.upload(form, front, back, isForeignCountry(form.country) ? extra : null);
       setFront(null);
       setBack(null);
+      setExtra(null);
       setMsg('Ehliyetiniz yüklendi ve incelemeye alındı.');
       await load();
     } catch (e) {
@@ -76,6 +84,9 @@ export function LicenceSection() {
   }
 
   async function remove() {
+    // DECISIONS-3112 2.2: a rental waiting for this licence runs into its deadline; say so before deleting
+    if (deleteLicenceWarning(licence) && !confirmDelete) { setConfirmDelete(true); return; }
+    setConfirmDelete(false);
     setBusy(true);
     setError('');
     setMsg('');
@@ -102,10 +113,12 @@ export function LicenceSection() {
       {licence && (
         <div className="space-y-1">
           <span className={`inline-block text-[10px] font-bold uppercase px-3 py-1 rounded-full ${tone}`}>{statusLabel(licence.status)}</span>
-          <p className="text-sm text-on-surface">{licence.fullName} · {licence.licenceClass} sınıfı</p>
+          <p className="text-sm text-on-surface">{licence.fullName} · {licenceClassLabel(licence.licenceClass)} sınıfı · {countryName(licence.country)}</p>
           <p className="text-xs text-on-surface-variant">Geçerlilik: {fmt(licence.expiryDate)}</p>
           {licence.status === 'REJECTED' && licence.rejectReason && <p className="text-xs text-error">Ehliyetiniz onaylanmadı: {licence.rejectReason}</p>}
-          {licence.status === 'PENDING' && <p className="text-xs text-on-surface-variant">Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.</p>}
+          {licence.status === 'PENDING' && <p className="text-xs text-on-surface-variant">{licence.nearestDeadline
+            ? pendingOrderText(formatIstanbul(Date.parse(licence.nearestDeadline)))
+            : 'Ehliyetiniz inceleniyor. Teslime 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.'}</p>}
         </div>
       )}
       {loaded && !licence && !loadError && <p className="text-xs text-on-surface-variant">Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.</p>}
@@ -118,10 +131,22 @@ export function LicenceSection() {
             {...fieldErrorProps('lic-error', /^Ad soyad/.test(error) ? error : null)} />
         </div>
         <div className="space-y-1">
+          <label htmlFor="lic-country" className="text-xs text-on-surface-variant">Ehliyeti veren ülke</label>
+          <select id="lic-country" value={form.country} className={INPUT}
+            onChange={e => { const country = e.target.value; setForm(f => ({ ...f, country, licenceClass: licenceClassesFor(country).includes(f.licenceClass) ? f.licenceClass : 'B' })); }}>
+            {LICENCE_COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+          </select>
+        </div>
+        {isForeignCountry(form.country) && (
+          <p className="text-xs text-on-surface-variant" data-testid="licence-foreign-note">
+            {FOREIGN_LICENCE_NOTE}{' '}
+            <a href={FOREIGN_LICENCE_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">{FOREIGN_LICENCE_SOURCE_LABEL}</a>
+          </p>
+        )}
+        <div className="space-y-1">
           <label htmlFor="lic-class" className="text-xs text-on-surface-variant">Sınıf</label>
           <select id="lic-class" value={form.licenceClass} onChange={set('licenceClass')} className={INPUT}>
-            <option value="B">B</option>
-            <option value="BE">BE</option>
+            {licenceClassesFor(form.country).map(c => <option key={c} value={c}>{licenceClassLabel(c)}</option>)}
           </select>
         </div>
         <div className="space-y-1">
@@ -141,6 +166,12 @@ export function LicenceSection() {
           <span className="text-xs text-on-surface-variant">Arka yüz</span>
           <FileDrop label="Arka yüz" value={back} onChange={setBack} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
         </div>
+        {isForeignCountry(form.country) && (
+          <div className="space-y-1">
+            <span className="text-xs text-on-surface-variant">{LICENCE_EXTRA_FILE_LABEL}</span>
+            <FileDrop label={LICENCE_EXTRA_FILE_LABEL} value={extra} onChange={setExtra} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
+          </div>
+        )}
         <p className="text-sm text-on-surface-variant">{LICENCE_KVKK_NOTE}</p>
         <FormError id="lic-error" message={error} attempt={attempt} className="text-xs text-error" />
         {msg && <p className="text-xs text-success">{msg}</p>}
@@ -148,11 +179,19 @@ export function LicenceSection() {
           className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
           {busy ? 'Yükleniyor...' : licence ? 'Yeniden yükle' : 'Ehliyeti yükle'}
         </button>
+        {licence && confirmDelete && (
+          <p role="alert" className="rounded-lg bg-warning-container px-3 py-2 text-xs text-on-warning-container" data-testid="licence-delete-warning">
+            {deleteLicenceWarning(licence)}
+          </p>
+        )}
         {licence && (
           <button onClick={remove} disabled={busy}
-            className="w-full py-2 rounded-xl bg-error-container text-on-error-container text-sm font-medium disabled:opacity-50">
-            Ehliyet bilgilerimi sil
+            className="w-full min-h-11 py-2 rounded-xl bg-error-container text-on-error-container text-sm font-medium active:scale-[0.98] disabled:opacity-50">
+            {confirmDelete ? 'Yine de sil' : 'Ehliyet bilgilerimi sil'}
           </button>
+        )}
+        {licence && confirmDelete && (
+          <button type="button" onClick={() => setConfirmDelete(false)} className="w-full min-h-11 text-sm font-medium underline">Vazgeç</button>
         )}
       </div>
     </div>

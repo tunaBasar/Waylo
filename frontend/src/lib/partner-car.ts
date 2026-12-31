@@ -321,6 +321,7 @@ export interface DriverLicenceSummary {
 /** Partner line: "Ehliyet: Onayli, B sinifi, gecerlilik 15.01.2045 (dogrulandi 29.11.2026)". */
 export function formatDriverLicence(l: DriverLicenceSummary | null | undefined): string {
   if (!l) return 'Ehliyet bilgisi yok';
+  if (l.status === 'PENDING' && !l.licenceClass) return 'Ehliyet onayı bekleniyor'; // DECISIONS-3112 2.4: ordered on a pending licence
   const status = l.status === 'APPROVED' ? 'Onaylı' : l.status === 'PENDING' ? 'Onay bekliyor' : 'Reddedildi';
   const dmy = (iso: string) => {
     const [y, m, d] = iso.slice(0, 10).split('-');

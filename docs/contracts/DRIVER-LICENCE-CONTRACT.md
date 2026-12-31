@@ -55,3 +55,29 @@ licence screen.
   blocked server-side); order creation errors with the codes above show the mapped text.
 - Web: customer profile section "Ehliyet" (same form with file inputs), admin page `/admin/driver-licences`
   (pending list first, images, approve, reject with reason) linked from the admin nav; car checkout errors mapped.
+
+## 3. Order while the licence is under review, foreign licences (DECISIONS-3112 section 2, 31.12.2026)
+This section changes section 1 where they differ.
+- Hold gate: PENDING passes when the pickup is more than 24 h away (`LicenceRules.checkForHold`); expiry, class, licence
+  years and age run on the uploaded data. Within 24 h: 422 `DRIVER_LICENCE_PENDING` ("Teslime 24 saatten az kaldı.
+  Ehliyetiniz onaylanmadan bu araç ayrılamaz."). The rental (V14) stores `licence_pending`, `licence_deadline_at` (pickup
+  minus 24 h), the rate's `min_license_years` / `min_driver_age`, and no licence snapshot.
+- Approval re-checks every waiting rental with the approved data and writes the snapshot; a paid rental that fails is
+  cancelled at once (`LICENCE_CHECK_FAILED`). Rejection mails the nearest deadline. A new upload sets PENDING again; a
+  rental with an approved snapshot is untouched. Deleting the licence warns first when a rental waits.
+- `LicenceDeadlineScheduler` cancels a CONFIRMED waiting rental at its deadline (`LICENCE_DEADLINE`). Approval and job
+  are single conditional UPDATEs on the row (`PendingLicenceRentals`): exactly one wins (real PostgreSQL test). A HELD
+  rental is not cancelled while its payment may run; it is cancelled on the first run after its confirm, so the money
+  always takes the paid path. The cancel writes `carLicenceDeadline` on topic `car-rental-events` and the company mail;
+  package-booking queues it (`car_licence_refunds`, V33) and refunds that car item through the Waylo/seller cancel path
+  (`carrierCancelBus` covers CAR: FREE_CANCELLATION, every payer his share, points back, voucher void), retrying outages
+  until they pass, ending on a business answer, under the voucher then item locks the customer's item cancel takes too.
+- `LicenceRules.checkForPickup(Rental)`: 422 `DRIVER_LICENCE_NOT_APPROVED` for a waiting or licence-cancelled rental
+  (lane arac-iade calls it at the pickup scan).
+- Foreign licences: `country` (ISO alpha-2, old rows TR), class B, BE or OTHER ("Diğer"; the reviewer approves it as B
+  or BE), no "issued after the 18th birthday" rule, still 18 at upload, optional third image (translation or
+  international driving permit), approval by hand; admin list shows and filters the country, pending sorted by deadline.
+- Official source (Nüfus ve Vatandaşlık İşleri Genel Müdürlüğü, Sürücü Belgeleri Hizmetleri SSS,
+  https://www.nvi.gov.tr/sss-surucu-belgeleri-hizmetleri): since 01.01.2016 foreigners may drive in Türkiye with a
+  licence obtained abroad for 6 months; after that they need a licence from Türkiye. The form says only this, with the
+  link. Waylo does not know the entry date and does not check the 6 months.

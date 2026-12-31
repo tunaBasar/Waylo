@@ -34,7 +34,7 @@ test('validateLicenceFiles needs both JPEG/PNG images', () => {
 
 test('licenceErrorMessage maps every code to the contract text', () => {
   assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REQUIRED'), 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.');
-  assert.match(L.licenceErrorMessage('DRIVER_LICENCE_PENDING'), /inceleniyor/);
+  assert.match(L.licenceErrorMessage('DRIVER_LICENCE_PENDING'), /24 saatten az/);
   assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REJECTED', 'Ehliyetiniz onaylanmadı: Bulanık. Yeniden yükleyin.'), 'Ehliyetiniz onaylanmadı: Bulanık. Yeniden yükleyin.');
   assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REJECTED', 'x'), 'Ehliyetiniz onaylanmadı. Yeniden yükleyin.');
   assert.match(L.licenceErrorMessage('DRIVER_LICENCE_EXPIRED'), /dönüş tarihinden önce/);

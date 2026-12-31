@@ -23,7 +23,7 @@ import { CarFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { freeWindow, unavailableNote } from '@/features/cars/unavailable';
 import { useAsync } from '@/features/useAsync';
 import { useLicence } from '@/features/licence/useLicence';
-import { precheckText } from '@/features/licence/rules';
+import { licenceOrderNote } from '@/features/licence/wait';
 import { useCart } from '@/features/cart/CartContext';
 import { AsyncView, Button, Card, Field, FieldError, FieldHint, Muted, Screen } from '@/components/ui';
 import { SearchCard, SearchHeader } from '@/components/SearchHeader';
@@ -68,7 +68,9 @@ export default function Cars() {
   const { user } = useAuth();
   const branches = useAsync(() => carsApi.branches(), []);
   const licence = useLicence(!!user);
-  const licenceNote = user ? precheckText(licence.data, !licence.loading && !licence.error) : null;
+  // DECISIONS-3112 2.1 and 2.4: a pending licence may order more than 24 h before pickup; the note names the deadline
+  const licenceNote = (pickupAt: string | null | undefined) =>
+    (user && !licence.loading && !licence.error ? licenceOrderNote(licence.data, pickupAt) : null);
   const params = useLocalSearchParams<{ pickup?: string; ret?: string; city?: string; pickupAt?: string; returnAt?: string; age?: string }>();
   // State restored after the login detour (see features/returnState.ts): on mount, and again below for a later push.
   const [restored] = useState(() => parseCarsReturn(params));
@@ -279,10 +281,10 @@ export default function Cars() {
                   <Price amount={o.depositAmount} currency={o.currency} size="sm" />
                 </View>
                 {platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null) ? <Text style={s.muted}>{platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null)}</Text> : null}
-                {licenceNote ? (
+                {licenceNote(q?.pickupAt) ? (
                   <>
-                    <Text style={s.muted}>{licenceNote}</Text>
-                    <Button kind="secondary" title="Ehliyetimi yükle" onPress={() => router.push('/licence' as Href)} />
+                    <Text style={s.muted}>{licenceNote(q?.pickupAt)?.text}</Text>
+                    {licence.data?.status !== 'PENDING' ? <Button kind="secondary" title="Ehliyetimi yükle" onPress={() => router.push('/licence' as Href)} /> : null}
                   </>
                 ) : null}
                 <Button title="Sepete ekle" onPress={() => {

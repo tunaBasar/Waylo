@@ -38,6 +38,7 @@ import { AsyncView, Button, Field, FieldError, FieldHint, Muted } from '@/compon
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { CarLicenceOrderNote } from '@/features/licence/CarLicenceNotes';
 
 /** pickupBranchId null = city mode (section 26.1): every branch of the hotel city, return at the pickup branch. */
 type Q = { pickupBranchId: string | null; pickupAt: string; returnAt: string; driverAge: number };
@@ -233,6 +234,7 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
             : fixButtonText(timeText((pickupFix ?? returnFix) as Date))} onPress={applyFix} />
         </View>
       ) : null}
+      {q ? <CarLicenceOrderNote pickups={[q.pickupAt]} /> : null}
       {q ? (
         <AsyncView<Shown[]> state={offers} isEmpty={(d) => d.length === 0 && unavailableList.length === 0}
           emptyText={q.pickupBranchId ? 'Bu tarihlerde araç bulunamadı.' : cityEmptyText(city)}>

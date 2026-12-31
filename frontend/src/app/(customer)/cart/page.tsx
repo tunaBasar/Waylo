@@ -7,6 +7,7 @@ import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { cartItemDisplay } from '@/lib/cart-display';
 import { isLicenceCode, licenceErrorMessage, LICENCE_PATH, LICENCE_PENDING_TEXT } from '@/lib/licence';
+import { CarLicenceOrderNote } from '@/components/CarLicenceOrderNote';
 import {
   hasMixedCurrency, itemIndexMessage, loadCart, removeItem, saveCart, toPackageRequest, totalsByCurrency, withIdentities, cartPassengerRows, type CartItem,
   duffelPassportNumbers, duffelPassportsOk, identityNeed, withPassportNumbers,
@@ -401,6 +402,7 @@ export default function CartPage() {
               <p key={cur} className="text-sm text-on-surface">{fee > 0 && cur === 'TRY' ? `${SERVICE_FEE_TOTAL_LABEL} (indirim öncesi)` : 'Toplam (indirim öncesi)'}: <span className="num-strong">{money(cur === 'TRY' ? amt + fee : amt, cur)}</span></p>
             ))}
             <p className="text-sm text-on-surface-variant">Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.</p>
+            <CarLicenceOrderNote pickups={items.filter(i => i.vertical === 'CAR').map(i => String(i.request.pickupAt ?? ''))} />
             <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}</FormError>
             <BuyWithoutCar items={items} error={error} busy={busy} onBuy={() => void buy()} />
             {!identitiesOk && <p role="status" className="text-sm text-error" data-testid="cart-identity-reason">{identityReason(items)}</p>}

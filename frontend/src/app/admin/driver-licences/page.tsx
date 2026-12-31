@@ -8,6 +8,10 @@ import { decisionLine } from '@/lib/admin-review';
 import { useAuth } from '@/lib/auth';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { driverLicenceApi, sortLicencesForAdmin, statusLabel, type AdminDriverLicence } from '@/lib/licence';
+import { countryName, formatIstanbul, licenceClassLabel, timeLeftText } from '@/lib/licence-wait';
+
+type Side = 'front' | 'back' | 'extra';
+const SIDE_LABEL: Record<Side, string> = { front: 'ön yüz', back: 'arka yüz', extra: 'tercüme veya uluslararası belge' };
 
 function fmt(iso: string | null) {
   if (!iso) return '-';
@@ -16,7 +20,7 @@ function fmt(iso: string | null) {
 }
 
 /** Fetches one licence image with the bearer token and shows it through an object URL. A click opens it large (5.5). */
-function LicenceImage({ id, side, label, onOpen }: { id: string; side: 'front' | 'back'; label: string; onOpen: () => void }) {
+function LicenceImage({ id, side, label, onOpen }: { id: string; side: Side; label: string; onOpen: () => void }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -49,21 +53,23 @@ export default function DriverLicencesPage() {
   const [rejectFor, setRejectFor] = useState<{ licence: AdminDriverLicence; revoke: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<{ title: string; load: () => Promise<Blob> } | null>(null);
+  // DECISIONS-3112 2.5: '' all, TR, FOREIGN
+  const [country, setCountry] = useState('');
   const users = useUsers(items.flatMap(l => [l.userId, l.reviewedBy]));
 
   const load = useCallback(() => {
-    driverLicenceApi.adminList()
+    driverLicenceApi.adminList(undefined, country || undefined)
       .then(res => setItems(sortLicencesForAdmin(res.data ?? [])))
       .catch(() => setError('Ehliyetler yüklenemedi.'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [country]);
 
   useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
 
-  async function approve(id: string) {
+  async function approve(id: string, licenceClass?: string) {
     await flight(`licence-approve:${id}`, async () => {
       setError('');
-      try { await driverLicenceApi.approve(id); load(); }
+      try { await driverLicenceApi.approve(id, licenceClass); load(); }
       catch (e) { setError(e instanceof Error ? e.message : 'Ehliyet onaylanamadı.'); }
     });
   }
@@ -77,8 +83,8 @@ export default function DriverLicencesPage() {
     });
   }
 
-  function open(l: AdminDriverLicence, side: 'front' | 'back') {
-    setPreview({ title: `${l.fullName}, ${side === 'front' ? 'ön yüz' : 'arka yüz'}`, load: () => driverLicenceApi.adminFile(l.id, side) });
+  function open(l: AdminDriverLicence, side: Side) {
+    setPreview({ title: `${l.fullName}, ${SIDE_LABEL[side]}`, load: () => driverLicenceApi.adminFile(l.id, side) });
   }
 
   if (!isAdmin) {
@@ -96,6 +102,15 @@ export default function DriverLicencesPage() {
     <div className="space-y-space-md">
       <PageHeader title="Ehliyet Onayları" actions={<span className="bg-warning-container text-on-warning-container text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">{pending} bekleyen</span>} />
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" role="alert">{error}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="licence-country" className="text-sm text-on-surface-variant">Ülke</label>
+        <select id="licence-country" value={country} onChange={e => { setLoading(true); setCountry(e.target.value); }}
+          className={`min-h-11 rounded-lg border border-outline-variant bg-surface px-3 text-sm text-on-surface ${focusRing}`}>
+          <option value="">Tümü</option>
+          <option value="TR">Türkiye</option>
+          <option value="FOREIGN">Yurt dışı</option>
+        </select>
+      </div>
       {loading ? (
         <LoadingRows />
       ) : (
@@ -118,9 +133,14 @@ export default function DriverLicencesPage() {
               key: 'details', header: 'Ehliyet',
               cell: l => (
                 <span className="block space-y-0.5 text-xs text-on-surface-variant">
-                  <span className="block">Sınıf: <span className="text-on-surface">{l.licenceClass}</span> · Doğum: <span className="text-on-surface">{fmt(l.birthDate)}</span></span>
+                  <span className="block">Ülke: <span className="text-on-surface">{countryName(l.country)}</span> · Sınıf: <span className="text-on-surface">{licenceClassLabel(l.licenceClass)}</span> · Doğum: <span className="text-on-surface">{fmt(l.birthDate)}</span></span>
                   <span className="block">Veriliş: <span className="text-on-surface">{fmt(l.issueDate)}</span> · Geçerlilik: <span className="text-on-surface">{fmt(l.expiryDate)}</span></span>
                   <span className="block">Yüklenme: <span className="text-on-surface">{new Date(l.createdAt).toLocaleString('tr-TR')}</span></span>
+                  {l.status === 'PENDING' && l.nearestDeadline && (
+                    <span className="block font-medium text-on-surface" data-testid="licence-deadline">
+                      Bekleyen kiralama: {l.waitingRentals ?? 1} · Son onay: {formatIstanbul(Date.parse(l.nearestDeadline))} ({timeLeftText(l.nearestDeadline)} kaldı)
+                    </span>
+                  )}
                   {l.status === 'REJECTED' && l.rejectReason && <span className="block text-error">Red nedeni: {l.rejectReason}</span>}
                   {(() => {
                     const line = decisionLine(l.status, l.reviewedAt, userLabel(users, l.reviewedBy));
@@ -135,6 +155,7 @@ export default function DriverLicencesPage() {
                 <span className="flex flex-wrap justify-end gap-2 md:justify-start">
                   <LicenceImage id={l.id} side="front" label="Ön yüz" onOpen={() => open(l, 'front')} />
                   <LicenceImage id={l.id} side="back" label="Arka yüz" onOpen={() => open(l, 'back')} />
+                  {l.hasExtraFile && <LicenceImage id={l.id} side="extra" label="Tercüme veya uluslararası belge" onOpen={() => open(l, 'extra')} />}
                 </span>
               ),
             },
@@ -142,7 +163,12 @@ export default function DriverLicencesPage() {
           ]}
           actions={l => l.status === 'PENDING' ? (
             <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
-              <Button icon="check" onClick={() => approve(l.id)}>Onayla</Button>
+              {l.licenceClass === 'OTHER' ? (
+                <>
+                  <Button icon="check" onClick={() => approve(l.id, 'B')}>B olarak onayla</Button>
+                  <Button icon="check" onClick={() => approve(l.id, 'BE')}>BE olarak onayla</Button>
+                </>
+              ) : <Button icon="check" onClick={() => approve(l.id)}>Onayla</Button>}
               <Button variant="danger" icon="close" onClick={() => setRejectFor({ licence: l, revoke: false })}>Reddet</Button>
             </div>
           ) : l.status === 'APPROVED' ? (

@@ -12,6 +12,11 @@ export interface DriverLicence {
   rejectReason: string | null;
   reviewedAt: string | null;
   createdAt: string;
+  /** DECISIONS-3112: ISO country (TR default), optional third image, rentals waiting for this licence. */
+  country?: string;
+  hasExtraFile?: boolean;
+  waitingRentals?: number;
+  nearestDeadline?: string | null;
 }
 
 export interface AdminDriverLicence {
@@ -27,12 +32,17 @@ export interface AdminDriverLicence {
   reviewedBy: string | null;
   reviewedAt: string | null;
   createdAt: string;
+  /** DECISIONS-3112: ISO country (TR default), optional third image, rentals waiting for this licence. */
+  country?: string;
+  hasExtraFile?: boolean;
+  waitingRentals?: number;
+  nearestDeadline?: string | null;
 }
 
-export interface LicenceForm { fullName: string; licenceClass: string; birthDate: string; issueDate: string; expiryDate: string }
+export interface LicenceForm { fullName: string; licenceClass: string; birthDate: string; issueDate: string; expiryDate: string; country?: string }
 
 export const LICENCE_PATH = '/profile#ehliyet';
-export const LICENCE_KVKK_NOTE = 'Ehliyet fotoğraflarınız yalnızca araç kiralama doğrulaması için kullanılır.';
+export const LICENCE_KVKK_NOTE = 'Ehliyet bilgileriniz (ad soyad, sınıf, tarihler, veren ülke) ve fotoğraflarınız (ön yüz, arka yüz, varsa tercüme veya uluslararası sürücü belgesi) yalnızca araç kiralama doğrulaması için kullanılır.';
 
 const LICENCE_CODES = [
   'DRIVER_LICENCE_REQUIRED', 'DRIVER_LICENCE_PENDING', 'DRIVER_LICENCE_REJECTED',
@@ -55,9 +65,10 @@ function rejectedText(reason: string | null | undefined): string {
 /** PERSONA-FIXES 9.5: card line for a signed-in person without an approved licence. */
 export const LICENCE_NEEDED_LINE = 'Onaylı ehliyet gerekir';
 
-/** True when a signed-in person cannot rent yet (no licence, under review or rejected). `undefined` = not known, never blocks. */
+/** True when a signed-in person cannot order a car (no licence or rejected). PENDING may order (DECISIONS-3112 2.1, the
+ *  24 hour rule is in licence-wait.ts licenceOrderNote). `undefined` = not known, never blocks. */
 export function needsLicence(licence: { status: LicenceStatus } | null | undefined): boolean {
-  return licence !== undefined && licence?.status !== 'APPROVED';
+  return licence !== undefined && (licence === null || licence.status === 'REJECTED');
 }
 
 /** PERSONA-FIXES 9.5: the explanation "Kirala" opens before anything is sent. */
@@ -67,8 +78,9 @@ export function licenceGateText(licence: { status: LicenceStatus; rejectReason?:
   return 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.';
 }
 
-/** Text of DRIVER_LICENCE_PENDING (also the cart's "buy the rest without the car" trigger, PERSONA-FIXES 9.5). */
-export const LICENCE_PENDING_TEXT = 'Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.';
+/** Text of DRIVER_LICENCE_PENDING: since DECISIONS-3112 2.1 only when the pickup is within 24 hours (also the cart's
+ *  "buy the rest without the car" trigger, PERSONA-FIXES 9.5). */
+export const LICENCE_PENDING_TEXT = 'Teslime 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.';
 
 /** Order error code -> contract text, or null when it is not a licence error. TOO_YOUNG keeps the server text. */
 export function licenceErrorMessage(code: string | null | undefined, serverMessage?: string | null): string | null {
@@ -108,16 +120,18 @@ export const licenceDatesChosen = (f: Pick<LicenceForm, 'birthDate' | 'issueDate
 /** Mirrors the backend rules: age >= 18 today, issue after the 18th birthday and not in the future, expiry after today and issue. */
 export function validateLicenceForm(f: LicenceForm, today: Date = new Date()): string | null {
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  // DECISIONS-3112 2.5: a foreign licence may be "Diğer" and has no "issued after the 18th birthday" rule
+  const foreign = !!f.country && f.country.toUpperCase() !== 'TR';
   const name = f.fullName.trim();
   if (name.length < 3) return 'Ad soyadı ehliyetteki gibi girin.';
   if (name.length > 200) return 'Ad soyad en fazla 200 karakter olabilir.';
-  if (f.licenceClass !== 'B' && f.licenceClass !== 'BE') return 'Ehliyet sınıfı B veya BE olmalı.';
+  if (f.licenceClass !== 'B' && f.licenceClass !== 'BE' && !(foreign && f.licenceClass === 'OTHER')) return 'Ehliyet sınıfı B veya BE olmalı.';
   if (!f.birthDate || !f.issueDate || !f.expiryDate) return LICENCE_DATES_MISSING;
   const birth = parseIso(f.birthDate), issue = parseIso(f.issueDate), expiry = parseIso(f.expiryDate);
   if (!birth || !issue || !expiry) return 'Geçerli tarihler girin.';
   if (addYears(birth, 18) > day) return 'Ehliyet yüklemek için en az 18 yaşında olmalısınız.';
   if (issue > day) return 'Veriliş tarihi gelecekte olamaz.';
-  if (issue < addYears(birth, 18)) return 'Veriliş tarihi 18. doğum gününden sonra olmalı.';
+  if (!foreign && issue < addYears(birth, 18)) return 'Veriliş tarihi 18. doğum gününden sonra olmalı.';
   if (expiry <= day) return 'Geçerlilik tarihi bugünden sonra olmalı.';
   if (expiry <= issue) return 'Geçerlilik tarihi veriliş tarihinden sonra olmalı.';
   return null;
@@ -138,10 +152,11 @@ export function validateLicenceFiles(front: { type?: string; name?: string } | n
   return null;
 }
 
-/** Pending first, then newest first. Input untouched. */
-export function sortLicencesForAdmin<T extends { status: string; createdAt: string }>(list: T[]): T[] {
+/** Pending first (DECISIONS-3112 2.4: nearest rental deadline first, none last), then newest first. Input untouched. */
+export function sortLicencesForAdmin<T extends { status: string; createdAt: string; nearestDeadline?: string | null }>(list: T[]): T[] {
   const rank = (s: string) => (s === 'PENDING' ? 0 : 1);
-  return [...list].sort((a, b) => rank(a.status) - rank(b.status) || b.createdAt.localeCompare(a.createdAt));
+  const dl = (x: T) => (x.status === 'PENDING' && x.nearestDeadline ? x.nearestDeadline : '\uffff');
+  return [...list].sort((a, b) => rank(a.status) - rank(b.status) || dl(a).localeCompare(dl(b)) || b.createdAt.localeCompare(a.createdAt));
 }
 
 export const driverLicenceApi = {
@@ -150,10 +165,12 @@ export const driverLicenceApi = {
     try { return (await api.get<DriverLicence>('/api/driver-licence')).data ?? null; }
     catch (e) { if ((e as { status?: number }).status === 404) return null; throw e; }
   },
-  upload(f: LicenceForm, front: File, back: File) {
+  upload(f: LicenceForm, front: File, back: File, extra?: File | null) {
     const form = new FormData();
     form.append('front', front);
     form.append('back', back);
+    if (extra) form.append('extra', extra);
+    form.append('country', (f.country ?? 'TR').toUpperCase());
     form.append('fullName', f.fullName.trim());
     form.append('licenceClass', f.licenceClass);
     form.append('birthDate', f.birthDate);
@@ -162,8 +179,15 @@ export const driverLicenceApi = {
     return api.postForm<DriverLicence>('/api/driver-licence', form);
   },
   remove: () => api.del('/api/driver-licence'),
-  adminList: (status?: string) => api.get<AdminDriverLicence[]>(`/api/admin/driver-licences${status ? `?status=${encodeURIComponent(status)}` : ''}`),
-  adminFile: (id: string, side: 'front' | 'back') => api.getBlob(`/api/admin/driver-licences/${encodeURIComponent(id)}/files/${side}`),
-  approve: (id: string) => api.post<unknown>(`/api/admin/driver-licences/${encodeURIComponent(id)}/approve`, {}),
+  adminList: (status?: string, country?: string) => {
+    const q = new URLSearchParams();
+    if (status) q.set('status', status);
+    if (country) q.set('country', country);
+    const s = q.toString();
+    return api.get<AdminDriverLicence[]>(`/api/admin/driver-licences${s ? `?${s}` : ''}`);
+  },
+  adminFile: (id: string, side: 'front' | 'back' | 'extra') => api.getBlob(`/api/admin/driver-licences/${encodeURIComponent(id)}/files/${side}`),
+  /** licenceClass B or BE is required when the licence was sent as "Diğer" (OTHER). */
+  approve: (id: string, licenceClass?: string) => api.post<unknown>(`/api/admin/driver-licences/${encodeURIComponent(id)}/approve`, licenceClass ? { licenceClass } : {}),
   reject: (id: string, reason: string) => api.post<unknown>(`/api/admin/driver-licences/${encodeURIComponent(id)}/reject`, { reason }),
 };

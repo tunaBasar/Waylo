@@ -44,6 +44,7 @@ import { HostedPay } from '@/components/HostedPay';
 import { type CheckoutMode } from '@/lib/hosted-pay';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { TripPlanCard } from '@/components/trip/TripPlanEntry';
+import { CarLicenceWaitNote } from '@/components/CarLicenceWaitNote';
 
 // ── Local types ───────────────────────────────────────────────────────────────
 
@@ -693,6 +694,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
             <ItemCancelPanel order={order} item={item} onChanged={onChanged} />
           )}
           {item.vertical === 'BUS' && item.fulfillmentRef && canShowTicket(order.status, item) && <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />}
+          {item.vertical === 'CAR' && item.fulfillmentRef && <CarLicenceWaitNote rentalId={item.fulfillmentRef} />}
           {item.vertical === 'FLIGHT' && item.flight && (
             <>
               <p>Yolcu: {item.flight.passengerFirstName} {item.flight.passengerLastName}</p>
