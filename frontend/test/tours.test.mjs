@@ -98,3 +98,12 @@ test('cart item of a tour: flat request, display fields, cancel line by date or 
   assert.ok(m.TOUR_ERROR_TEXT.CART_ITEM_EXPIRED);
   assert.ok(m.TOUR_KVKK_NOTE.includes('acenteye'));
 });
+
+test('tour order lines: agency with TÜRSAB, Istanbul times, party, agency cancel note; unknown facts left out', () => {
+  const l = m.tourOrderLines({ agencyName: 'Ege Tur', tursabNumber: '1234', pickupAt: '2027-05-01T06:30:00Z', returnAt: null, adults: 2, childrenCount: 1 });
+  assert.equal(l[0], 'Düzenleyen acente: Ege Tur, TÜRSAB belge no 1234');
+  assert.equal(l[1], 'Kalkış: 01.05.2027 09:30');
+  assert.equal(l[2], 'Katılımcılar: 2 yetişkin, 1 çocuk');
+  assert.equal(l.at(-1), m.AGENCY_CANCEL_NOTE);
+  assert.deepEqual(m.tourOrderLines({}), [m.AGENCY_CANCEL_NOTE]);
+});

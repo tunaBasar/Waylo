@@ -285,6 +285,10 @@ export interface OrderItem {
   returnBranchId?: string | null;
   adults?: number | null;
   childrenCount?: number | null;
+  /** DECISIONS-3112 8.3: tour items (null for other verticals). */
+  tourId?: string | null;
+  agencyName?: string | null;
+  tursabNumber?: string | null;
   guestFirstName?: string | null;
   guestLastName?: string | null;
   /** Id of the booking in the vertical service (bus: bus booking id, used for GET /api/bus-bookings/{id}/e-ticket) */

@@ -264,3 +264,25 @@ export const EMPTY_TRAVELLER: Traveller = {
   firstName: '', lastName: '', identityType: 'TCKN', identityNumber: '', nationality: null, birthDate: '',
   guardianName: null, guardianPhone: null, guardianOf: null,
 };
+
+/** The tour facts of an order item (DECISIONS-3112 8.3); tourTravellers and tourMeetingPoint follow from crocodile. */
+export interface TourOrderFacts {
+  agencyName?: string | null; tursabNumber?: string | null; pickupAt?: string | null; returnAt?: string | null;
+  adults?: number | null; childrenCount?: number | null;
+}
+
+const istanbulTime = (iso: string): string => new Intl.DateTimeFormat('tr-TR', {
+  timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+}).format(new Date(iso)).replace(/\s+/, ' ');
+
+/** Lines of the TOUR block on the order page (Turkish like the rest of the order page); only known facts, never a sample. */
+export function tourOrderLines(i: TourOrderFacts): string[] {
+  const out: string[] = [];
+  if (i.agencyName) out.push(`Düzenleyen acente: ${i.agencyName}${i.tursabNumber ? `, TÜRSAB belge no ${i.tursabNumber}` : ''}`);
+  if (i.pickupAt) out.push(`Kalkış: ${istanbulTime(i.pickupAt)}`);
+  if (i.returnAt) out.push(`Dönüş: ${istanbulTime(i.returnAt)}`);
+  const people = [i.adults ? `${i.adults} yetişkin` : '', i.childrenCount ? `${i.childrenCount} çocuk` : ''].filter(Boolean).join(', ');
+  if (people) out.push(`Katılımcılar: ${people}`);
+  out.push(AGENCY_CANCEL_NOTE);
+  return out;
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { tourOrderLines } from '@/lib/tours';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -80,6 +81,10 @@ interface OrderItem {
   returnBranchId?: string | null;
   adults?: number | null;
   childrenCount?: number | null;
+  /** DECISIONS-3112 8.3: tour items (null for other verticals). */
+  tourId?: string | null;
+  agencyName?: string | null;
+  tursabNumber?: string | null;
   guestFirstName?: string | null;
   guestLastName?: string | null;
   refundAmount?: number | null;
@@ -711,6 +716,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           )}
           {item.vertical === 'BUS' && item.fulfillmentRef && canShowTicket(order.status, item) && <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />}
           {item.vertical === 'CAR' && item.fulfillmentRef && <CarLicenceWaitNote rentalId={item.fulfillmentRef} />}
+          {item.vertical === 'TOUR' && tourOrderLines(item).map(l => <p key={l} data-testid="item-tour-line">{l}</p>)}
           {item.vertical === 'FLIGHT' && item.flight && (
             <>
               <p>Yolcu: {item.flight.passengerFirstName} {item.flight.passengerLastName}</p>
