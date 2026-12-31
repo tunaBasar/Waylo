@@ -129,3 +129,16 @@ test('PAYOUT_EMAIL_REJECTED has a formal Turkish text, other codes keep the serv
     'Bu e-posta adresi ödeme altyapısı tarafından kabul edilmiyor. Gerçek bir alan adı kullanın ve adreste + işareti olmasın.');
   assert.equal(m.payoutProfileErrorMessage('OTHER', 'server text'), 'server text');
 });
+
+test('commission note: only the own vertical, the agreed rate wins (feedback s4: %10 / %8 for everybody)', () => {
+  const all = [
+    { vertical: 'HOTEL', rate: 0.1, organizationSpecific: false, validFrom: null },
+    { vertical: 'BUS', rate: 0.08, organizationSpecific: false, validFrom: null },
+    { vertical: 'TOUR', rate: 0.1, organizationSpecific: false, validFrom: null },
+    { vertical: 'TOUR', rate: 0.07, organizationSpecific: true, validFrom: null },
+  ];
+  assert.match(m.commissionNote(all, 'TOUR'), /tutarının %7'si\./);
+  assert.match(m.commissionNote(all, 'BUS'), /tutarının %8'i\./);
+  assert.equal(m.commissionNote(all, 'CAR'), null);
+  assert.equal(m.BUSINESS_VERTICAL.TRAVEL_AGENCY, 'TOUR');
+});

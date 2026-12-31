@@ -65,7 +65,7 @@ function PartnerEarningsPage() {
       .catch(() => { if (alive) setRates({ org: organizationId, list: [] }); });
     return () => { alive = false; };
   }, [organizationId, businessType]);
-  const rateNote = rates && rates.org === organizationId ? commissionNote(rates.list) : null;
+  const rateNote = rates && rates.org === organizationId ? commissionNote(rates.list, businessType ? BUSINESS_VERTICAL[businessType] : undefined) : null;
   useEffect(() => {
     if (!organizationId) return;
     let alive = true;

@@ -275,16 +275,21 @@ export function percentText(rate: number | string | null | undefined): string | 
 export interface EffectiveCommissionRate { vertical: string; rate: number | string; organizationSpecific: boolean; validFrom: string | null }
 
 /** The earnings vertical of a partner business type. */
-export const BUSINESS_VERTICAL: Record<string, string> = { HOTEL: 'HOTEL', CAR_RENTAL: 'CAR', BUS: 'BUS' };
+export const BUSINESS_VERTICAL: Record<string, string> = { HOTEL: 'HOTEL', CAR_RENTAL: 'CAR', BUS: 'BUS', TRAVEL_AGENCY: 'TOUR' };
 
 export const commissionRateApi = {
   current: (orgId: string, verticals: string[]) =>
     api.get<EffectiveCommissionRate[]>(`/api/partner/organizations/${enc(orgId)}/commission-rates${verticals.length ? `?verticals=${verticals.map(encodeURIComponent).join(',')}` : ''}`),
 };
 
-/** "Waylo komisyonu: satış tutarının %10'u. ..."; null without a rate (then nothing is shown). One sentence per distinct rate. */
-export function commissionNote(rates: EffectiveCommissionRate[] | null | undefined): string | null {
-  const texts = [...new Set((rates ?? []).map(r => percentText(r.rate)).filter((t): t is string => !!t))];
+/**
+ * "Waylo komisyonu: satış tutarının %10'u. ..."; null without a rate (then nothing is shown). Only the partner's own vertical
+ * counts, and inside it the rate agreed with this organization wins over the general one.
+ */
+export function commissionNote(rates: EffectiveCommissionRate[] | null | undefined, vertical?: string): string | null {
+  const own = (rates ?? []).filter(r => !vertical || r.vertical === vertical);
+  const agreed = own.filter(r => r.organizationSpecific);
+  const texts = [...new Set((agreed.length ? agreed : own).map(r => percentText(r.rate)).filter((t): t is string => !!t))];
   if (texts.length === 0) return null;
   return `Waylo komisyonu: satış tutarının ${texts.map(t => `${t}'${apostropheSuffix(t)}`).join(' / ')}. Oran değişirse yalnız yeni satışlara uygulanır.`;
 }
