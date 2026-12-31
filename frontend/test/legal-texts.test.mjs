@@ -43,14 +43,14 @@ test('no placeholder numbers, phone numbers or e-mail addresses in the texts', (
 });
 
 test('every number in the texts is a law, article, date or rule from the code', () => {
-  const allowed = new Set(['6502', '6698', '6563', '1618', '29188', '14', '30', '7', '6', '11', '13', '10', '5', '48', '68', '73', '9', '15', '2', '1']);
-  const nums = (JSON.stringify(t.LEGAL_PAGES) + t.noWithdrawalText('HOTEL') + t.noWithdrawalText('BUS')).match(/\d+/g) ?? [];
+  const allowed = new Set(['6502', '6698', '6563', '1618', '29188', '14', '30', '7', '6', '11', '13', '10', '5', '48', '68', '73', '9', '15', '2', '1', '18', '24', '20', '12', '16', '51']);
+  const nums = (JSON.stringify(t.LEGAL_PAGES) + t.noWithdrawalText('HOTEL') + t.noWithdrawalText('BUS') + t.noWithdrawalText('TOUR')).match(/\d+/g) ?? [];
   for (const n of nums) assert.ok(allowed.has(n), `unexpected number ${n}`);
 });
 
-test('eight pages, each with sections; company tokens are known keys', () => {
+test('nine pages, each with sections; company tokens are known keys', () => {
   const slugs = t.LEGAL_PAGES.map((p) => p.slug);
-  assert.deepEqual(slugs, ['gizlilik', 'kullanim-kosullari', 'on-bilgilendirme', 'mesafeli-satis', 'iptal-iade', 'cerezler', 'hakkimizda', 'iletisim']);
+  assert.deepEqual(slugs, ['gizlilik', 'kullanim-kosullari', 'on-bilgilendirme', 'mesafeli-satis', 'iptal-iade', 'cerezler', 'hakkimizda', 'iletisim', 'paket-tur']);
   for (const p of t.LEGAL_PAGES) {
     assert.ok(p.sections.length > 0 && p.sections.every((s) => s.body.length > 0), p.slug);
     for (const s of p.sections) for (const b of s.body) {
@@ -85,7 +85,40 @@ test('seller box: unknown values say "eklenecek", flights name Duffel', () => {
   const car = t.sellerBoxLines({ vertical: 'CAR', provider: ' ', licence: 'B2-1' });
   assert.equal(car[0].value, 'eklenecek');
   assert.equal(car[1].value, 'B2-1');
-  assert.ok(t.sellerBoxLines({ vertical: 'FLIGHT', provider: 'Pegasus' }).some((l) => l.value === 'Duffel Technology Ltd.'));
+  assert.ok(t.sellerBoxLines({ vertical: 'FLIGHT', provider: 'Pegasus', supplier: 'DUFFEL' }).some((l) => l.value === 'Duffel Technology Ltd.'));
+  assert.ok(!t.sellerBoxLines({ vertical: 'FLIGHT', provider: 'Waylo Air', supplier: 'INTERNAL' }).some((l) => /Duffel/.test(l.value)));
+  assert.ok(!t.sellerBoxLines({ vertical: 'FLIGHT', provider: 'X' }).some((l) => /Duffel/.test(l.value)));
+  const tour = t.sellerBoxLines({ vertical: 'TOUR', provider: 'Acente', licence: null });
+  assert.equal(tour[1].label, 'TÜRSAB belge no');
+  assert.equal(tour[1].value, 'eklenecek');
+});
+
+test('round 2 facts: cookies, car deposit and cancel, flights, points, mail link, guest line, tour', () => {
+  const all = JSON.stringify(t.LEGAL_PAGES);
+  assert.match(all, /waylo_lang/);
+  assert.match(all, /waylo_currency/);
+  assert.match(all, /1 yıl/);
+  assert.doesNotMatch(all, /kendi çerezini yerleştirmez/);
+  assert.doesNotMatch(all, /[Ss]onradan ek ücret alınmaz/);
+  assert.match(all, /depozito/);
+  assert.match(all, /teslim saatinden 24 saat öncesine kadar ücretsiz iptal/);
+  assert.match(all, /ehliyet süresinde onaylanmazsa araç ücretsiz iptal/);
+  assert.match(all, /online check-in yapıldıktan sonra iptal yapılamaz/);
+  assert.match(all, /firma aracın dönüşünü onayladığında/);
+  assert.match(all, /iade edilen tutar oranında/);
+  assert.doesNotMatch(all, /QR kod sipariş sayfasında ve onay e-postasında/);
+  assert.doesNotMatch(t.GUEST_NOTICE_TEXT, /yalnız/);
+  for (const w of [/vasinin adı ve telefonu/, /ehliyeti veren ülke/, /üçüncü dosya/, /sürümü, zamanı ve kanalı/, /Araç dönüşü/, /Kurumsal faturada/, /30 gün sonra silinir/, /turda katılımcıların/]) assert.match(all, w);
+  assert.match(all, /\[Sigorta bilgisini acente ekleyecek\]/);
+  assert.match(t.noWithdrawalText('TOUR'), /Paket Tur Sözleşmeleri Yönetmeliği/);
+  assert.notEqual(t.LEGAL_DOC_VERSION, 'taslak-2026-12-31');
+  const s = JSON.stringify(t.orderContractSections({ orderId: 'o', createdText: 'x', totalText: 'y', items: [
+    { vertical: 'CAR', title: 'Araç', provider: 'Firma', amountText: 'z', carTerms: ['Depozito (teslimde firma alır): 5.000,00 TRY'] },
+    { vertical: 'TOUR', title: 'Tur', provider: 'Acente', amountText: 'z' },
+  ] }));
+  assert.match(s, /Depozito \(teslimde firma alır\): 5\.000,00 TRY/);
+  assert.match(s, /Sigorta: \[Sigorta bilgisini acente ekleyecek\]/);
+  assert.match(s, /depozitodan düşebilir/);
 });
 
 test('order documents: items, prices, cancel terms, no withdrawal reason, complaint ways, own share', () => {

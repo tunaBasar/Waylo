@@ -50,7 +50,7 @@ public class LegalAcceptanceService {
 
     public LegalAcceptanceService(OrderLegalAcceptanceRepository repository, OrderRepository orderRepository,
                                   OrderSplitShareRepository shareRepository, Clock businessClock,
-                                  @Value("${waylo.legal.require-acceptance:false}") boolean required) {
+                                  @Value("${waylo.legal.require-acceptance:${WAYLO_LEGAL_REQUIRE_ACCEPTANCE:false}}") boolean required) {
         this.repository = repository;
         this.orderRepository = orderRepository;
         this.shareRepository = shareRepository;

@@ -9,7 +9,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { ApiError, type CancellationPreview, type Order, type OrderItem, type Voucher } from '@/api';
 import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/api';
 import { OrderPayMode } from '@/features/orders/HostedPay';
-import { LegalAcceptBox, SellerBox } from '@/features/legal/LegalAcceptBox';
+import { LegalAcceptBox, OrderItemSellerBox } from '@/features/legal/LegalAcceptBox';
 import { OrderInvoiceBlock } from '@/features/orders/OrderInvoiceBlock';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
 import { CarReturnPanel } from '@/features/orders/CarReturnPanel';
@@ -317,7 +317,7 @@ export default function OrderDetail() {
                 <View key={i.id} style={{ gap: 4 }}>
                   <Muted>{`${displayItemText(i.description)} · ${orderItemPolicyText(i)}`}</Muted>
                   {taxLinesText(i.taxLines, i.currency) ? <Muted>{`Vergiler dahil: ${taxLinesText(i.taxLines, i.currency)}`}</Muted> : null}
-                  <SellerBox vertical={i.vertical} provider={i.vertical === 'FLIGHT' ? i.flight?.airline : null} />
+                  <OrderItemSellerBox item={i} />
                   {i.taxNote ? <Muted>{i.taxNote}</Muted> : null}
                   {i.cancelOutcome ? <Muted>{`${cancelledItemPrefix(o.status, i.cancelOutcome)}${itemOutcomeText(i.cancelOutcome, money(i.refundAmount ?? 0, i.currency), i.openTicketCode)}`}</Muted> : null}
                   {split.data?.status !== 'OPEN' && canCancelSingleItem(o.status, o.items, i, !o.shared) ? <ItemCancel order={o} item={i} onChanged={state.reload} /> : null}

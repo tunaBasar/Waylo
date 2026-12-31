@@ -117,22 +117,36 @@ public final class CarDtos {
                                  BigDecimal depositAmount, Integer kmLimitPerDay, int driverAge, RentalStatus status,
                                  Instant holdExpiresAt, Instant createdAt, Instant updatedAt,
                                  DriverLicenceSummary driverLicence, boolean licencePending, Instant licenceDeadlineAt,
-                                 String cancelReason) {
+                                 String cancelReason, RentalProvider provider) {
         public static RentalResponse of(Rental r) {
             return new RentalResponse(r.id, r.organizationId, r.customerId, r.vehicleId, r.pickupBranchId,
                     r.returnBranchId, r.category, r.transmission, local(r.pickupAt), local(r.returnAt),
                     r.chargeableDays, r.dailyRate, r.oneWayFee, r.totalAmount, r.currency, r.depositAmount,
                     r.kmLimitPerDay, r.driverAge, r.status, r.holdExpiresAt, r.createdAt, r.updatedAt, null,
-                    r.licencePending, r.licenceDeadlineAt, r.cancelReason);
+                    r.licencePending, r.licenceDeadlineAt, r.cancelReason, null);
         }
 
         public RentalResponse withDriverLicence(DriverLicenceSummary summary) {
             return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
                     category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
                     currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    summary, licencePending, licenceDeadlineAt, cancelReason);
+                    summary, licencePending, licenceDeadlineAt, cancelReason, provider);
+        }
+
+        /** DECISIONS-3112 6.5: the rental detail names the company (seller box and order documents). */
+        public RentalResponse withProvider(RentalProvider p) {
+            return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
+                    category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
+                    currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
+                    driverLicence, licencePending, licenceDeadlineAt, cancelReason, p);
         }
     }
+
+    /**
+     * Company of a rental: name from auth, rental authorization number (null for individual partners or without a valid
+     * document) and the extra km fee of the branch's current rate (the rental does not keep its own copy).
+     */
+    public record RentalProvider(String companyName, String authorizationNumber, BigDecimal currentExtraKmFee) {}
 
     /** What a partner may see of the renter's licence: no photos, no birth date. Null in customer views. */
     public record DriverLicenceSummary(String status, String licenceClass, java.time.LocalDate expiryDate,

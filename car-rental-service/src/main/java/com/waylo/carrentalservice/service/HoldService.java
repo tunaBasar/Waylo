@@ -229,7 +229,19 @@ public class HoldService {
         if (!admin && !r.customerId.equals(userId)) {
             throw new ResourceNotFoundException("Rental not found: " + id);
         }
-        return RentalResponse.of(r);
+        return RentalResponse.of(r).withProvider(provider(r));
+    }
+
+    /** DECISIONS-3112 6.5: company name, authorization number and current extra km fee; unknown parts stay null. */
+    private com.waylo.carrentalservice.dto.CarDtos.RentalProvider provider(Rental r) {
+        Optional<OrgInfo> org = auth.lookupOrEmpty(r.organizationId);
+        String name = org.map(OrgInfo::name).filter(n -> n != null && !n.isBlank()).orElse(null);
+        String authNumber = org.isEmpty() || org.get().individual() ? null
+                : Sellability.effective(documents.findByOrganizationIdAndVehicleIdIsNull(r.organizationId),
+                        DocumentType.RENTAL_AUTHORIZATION).map(d -> d.documentNumber).orElse(null);
+        BigDecimal fee = rates.findByBranchIdAndCategoryAndTransmission(r.pickupBranchId, r.category, r.transmission)
+                .map(x -> x.extraKmFee).orElse(null);
+        return new com.waylo.carrentalservice.dto.CarDtos.RentalProvider(name, authNumber, fee);
     }
 
     private HoldDto toDto(Rental r) {

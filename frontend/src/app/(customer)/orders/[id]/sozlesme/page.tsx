@@ -19,7 +19,7 @@ interface ContractOrderItem {
 }
 interface ContractOrder { id: string; currency: string; totalAmount: number; createdAt: string; items?: ContractOrderItem[] | null }
 
-const KIND: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', BUS: 'Otobüs', CAR: 'Araç kiralama' };
+const KIND: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', BUS: 'Otobüs', CAR: 'Araç kiralama', TOUR: 'Paket tur' };
 
 const PAGE_CSS = `@media print{body *{visibility:hidden}#order-contract,#order-contract *{visibility:visible}#order-contract{position:absolute;left:0;top:0;width:100%}.no-print{display:none!important}}`;
 
@@ -42,6 +42,8 @@ export default function OrderContractPage() {
           title: `${KIND[i.vertical] ?? 'Hizmet'}: ${docItemText(i.description)}`,
           provider: sellers[i.id]?.provider ?? null,
           licence: sellers[i.id]?.licence ?? null,
+          supplier: i.flight?.supplier ?? null,
+          carTerms: sellers[i.id]?.carTerms ?? null,
           amountText: docMoney(i.subtotal, i.currency),
           taxText: taxLinesText(i.taxLines, i.currency) || null,
           feeText: i.serviceFeeAmount && i.serviceFeeAmount > 0 ? `Waylo hizmet bedeli: ${docMoney(i.serviceFeeAmount, i.currency)}` : null,

@@ -1,5 +1,5 @@
 /** DECISIONS-3112 6.3/6.4 in the app: the box before paying and the seller box, same behaviour as the web components. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
@@ -8,6 +8,7 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { legalAcceptApi } from './api';
+import { sellerFacts, type SellerFacts, type SellerItem } from './sellerFacts';
 import { fillCompany } from './legalCompany';
 import {
   LEGAL_ACCEPT_LINK, LEGAL_ACCEPT_SAVE_ERROR, LEGAL_ACCEPT_SAVING, LEGAL_ACCEPT_SHARE_TEXT, LEGAL_ACCEPT_TEXT, WAYLO_ROLE_TEXT, sellerBoxLines,
@@ -59,7 +60,7 @@ export function LegalAcceptBox({ orderId, shareId, onChange }: { orderId: string
 }
 
 /** 6.5: who provides and who sells one item; unknown values say "eklenecek". */
-export function SellerBox({ vertical, provider, licence }: { vertical: string; provider?: string | null; licence?: string | null }) {
+export function SellerBox({ vertical, provider, licence, supplier }: { vertical: string; provider?: string | null; licence?: string | null; supplier?: string | null }) {
   const s = useStyles(makeStyles);
   const [open, setOpen] = useState(false);
   return (
@@ -69,7 +70,7 @@ export function SellerBox({ vertical, provider, licence }: { vertical: string; p
       </Pressable>
       {open ? (
         <View style={s.sellerBody}>
-          {sellerBoxLines({ vertical, provider, licence }).map((l) => (
+          {sellerBoxLines({ vertical, provider, licence, supplier }).map((l) => (
             <Text key={l.label} style={s.muted}>{`${l.label}: ${fillCompany(l.value)}`}</Text>
           ))}
           <Text style={s.muted}>{WAYLO_ROLE_TEXT}</Text>
@@ -91,3 +92,19 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   sellerTitle: { ...type.labelLg, color: color.onSurface },
   sellerBody: { gap: space.xs, paddingBottom: space.md },
 });
+
+/** 6.5: the seller box of one order item, provider resolved from the hotel, bus or car API (best effort, as web OrderItemSeller). */
+export function OrderItemSellerBox({ item }: { item: SellerItem }) {
+  const [facts, setFacts] = useState<SellerFacts | null>(null);
+  const { id, vertical, hotelId, fulfillmentRef } = item;
+  const airline = item.flight?.airline ?? null;
+  const supplier = item.flight?.supplier ?? null;
+  useEffect(() => {
+    let alive = true;
+    sellerFacts([{ id, vertical, hotelId, fulfillmentRef, agencyName: item.agencyName, tursabNumber: item.tursabNumber, flight: { airline, supplier } }])
+      .then((r) => { if (alive) setFacts(r[id] ?? null); })
+      .catch(() => { if (alive) setFacts(null); });
+    return () => { alive = false; };
+  }, [id, vertical, hotelId, fulfillmentRef, airline, supplier]);
+  return <SellerBox vertical={vertical} provider={facts?.provider} licence={facts?.licence} supplier={supplier} />;
+}

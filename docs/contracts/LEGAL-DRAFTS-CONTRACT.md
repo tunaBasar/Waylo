@@ -22,7 +22,8 @@ Texts paraphrase the rules in our own words and cite article numbers. No passage
 One source per platform, twin files identical in name and content (a test compares them):
 `frontend/src/lib/legal-texts.ts` = `mobile/src/features/legal/legalTexts.ts`, company values
 `frontend/src/lib/legal-company.ts` = `mobile/src/features/legal/legalCompany.ts`.
-Slugs: `gizlilik`, `kullanim-kosullari`, `on-bilgilendirme`, `mesafeli-satis`, `iptal-iade`, `cerezler`, `hakkimizda`, `iletisim`.
+Slugs: `gizlilik`, `kullanim-kosullari`, `on-bilgilendirme`, `mesafeli-satis`, `iptal-iade`, `cerezler`, `hakkimizda`, `iletisim`, `paket-tur` (Paket Tur Sözleşmeleri Yönetmeliği m.5, 6, 9-16;
+insurance only as "[Sigorta bilgisini acente ekleyecek]").
 Web `/yasal` (list) and `/yasal/{slug}`, app `yasal` (list, under Hesap) and `yasal/{slug}`.
 
 Facts the texts state, each read from the code:
@@ -36,10 +37,20 @@ Facts the texts state, each read from the code:
 - Retention rules in code: expired or revoked session renewal keys are deleted after 7 days (auth RefreshTokenPurgeJob). Account
   deletion replaces name and e-mail (AccountService.deleteAccount), orders and payments stay. The licence can be deleted by the
   customer. Everything else: "[Süre belirlenecek]".
-- Cookies: the web sets no cookie of its own. It keeps the session, cart, recent searches, recent hotels, theme, plan and
+- Also collected (round 2): bus passenger birth date and guardian name/phone under 18, tour participants, licence issuing country
+  and the optional third file, the stored acceptance (version, time, channel), car return record with photos and the customer's
+  objection, company invoice data, group requests with encrypted passenger lists (deleted 30 days after the last travel day).
+- Duffel Technology Ltd. is named only for DUFFEL flight items; INTERNAL flights (Waylo's own) do not go to Duffel.
+- Cancel rules: car 24h before pickup free, then no refund, none after handover, licence not approved in time = free cancel;
+  INTERNAL flight 24h before departure free, none after online check-in; DUFFEL flight the airline's fare rules.
+- Points: used points come back in proportion to the refund, points earned with the item are taken back.
+- Car: the company takes a deposit at the desk and may deduct extra km, fuel, late return, damage or cleaning; each car item in the
+  order documents shows deposit, km limit per day and the current extra km fee (GET /api/rentals/{id} `provider`).
+- Cookies (round 2): only `waylo_lang` and `waylo_currency`, set after the visitor chooses, Max-Age 1 year, Path=/, SameSite=Lax.
+- Cookies (round 1, superseded): the web sets no cookie of its own. It keeps the session, cart, recent searches, recent hotels, theme, plan and
   notification time in browser storage (localStorage, sessionStorage). No analytics or advertising code. Fonts are self hosted.
 - Money: the customer pays Waylo through the payment institution, Waylo holds the item amount and releases it to the provider
-  when the voucher is scanned or the service time has passed (no show); refunds go back to the card through the institution.
+  when the voucher is scanned, when the car company confirms the return, or the service time has passed (no show); refunds go back to the card through the institution.
 
 ## 3. Links and notices (6.2)
 Footer (web), registration (information line, no box), licence form (one link line, lane ehliyet's form), flight, hotel and car
@@ -59,11 +70,14 @@ confirms reading the notice; the U-ETDS transfer is a legal duty and is not aske
 - `POST /api/orders/{id}/legal-acceptance` {documentVersion, channel, shareId?} -> 200 with the stored row (idempotent). Owner, or
   the payer of the share. `GET /api/orders/{id}/legal-acceptance` -> the caller's rows.
 - `waylo.legal.require-acceptance` (default false): when true, payment-service refuses `POST /api/payments/orders/{id}/intent`
-  and package-booking refuses the share payment intent without a row: 422 `LEGAL_ACCEPTANCE_REQUIRED`.
+  and package-booking refuses the share payment intent without a row: 422 `LEGAL_ACCEPTANCE_REQUIRED`. One env variable for both
+  services: `WAYLO_LEGAL_REQUIRE_ACCEPTANCE`. When on and payment-service cannot reach the check: 503
+  `LEGAL_ACCEPTANCE_UNAVAILABLE` "Onayınız şu anda doğrulanamadı, ödeme alınmadı. Lütfen tekrar deneyin." Off: fail-open, logged.
 
 ## 5. Seller box (6.5)
 `SellerBox` per item in cart and order: provider, seller ("Waylo" as intermediary) and the licence number when the item has one,
-otherwise "eklenecek". Never a sample value.
+otherwise "eklenecek". Never a sample value. Car items: company name and authorization number from the rental. Tour: agency
+and TÜRSAB no. The app cart shows no seller box (the cart has no provider facts there), the order page does.
 
 ## 6. Questions for the lawyer
 1. Hotel plus transport in one cart with one payment: package tour (6502 m.51, Paket Tur Sözleşmeleri Yönetmeliği) or separate
@@ -77,3 +91,5 @@ otherwise "eklenecek". Never a sample value.
 6. Is the acceptance record (box + stored version) enough as m.6 confirmation and is the order page plus mail link a durable
    medium under m.9?
 7. Retention times for every data group ("[Süre belirlenecek]" in the texts).
+8. Who invoices the flight service fee, which is Waylo's own income (not the airline's): Waylo's e-invoice/e-archive to the
+   customer, and how it is shown beside the airline ticket in the order documents.
