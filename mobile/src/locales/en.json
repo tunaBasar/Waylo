@@ -2512,6 +2512,7 @@
   "Yeniden yükle": "Reload",
   "Yenile": "Refresh",
   "Yerleri değiştir": "Swap the places",
+  "yetişkin": "adults",
   "Yetişkin": "Adult",
   "Yetişkin (18 yaş ve üzeri)": "Adult (18 and over)",
   "Yetişkin {price}": "Adult {price}",
@@ -2549,6 +2550,7 @@
   "Yolcu: {passengerFirstName} {passengerLastName}{pnr}": "Passenger: {passengerFirstName} {passengerLastName}{pnr}",
   "Yolcular": "Passengers",
   "Yolcular: {names}": "Passengers: {names}",
+  "Yolcular: {party}": "Passengers: {party}",
   "Yolcular: {summary}": "Passengers: {summary}",
   "Yolcularım": "My passengers",
   "Yolcularım güncellenemedi.": "My travellers could not be updated.",
@@ -2577,6 +2579,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Yolcular: {party}": "Passengers: {party}"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
