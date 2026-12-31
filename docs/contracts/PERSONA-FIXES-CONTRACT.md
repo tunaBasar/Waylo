@@ -310,3 +310,7 @@ starts at that limit. Today "Bitiş" opens on December 2026 after a start in Mar
 12.18 Hotel calendar of the panel: the range title is a Turkish date range, the result says "3 oda tipinde 90 gün kapatıldı."
 (today "270 gün"), and the form closes after a success.
 12.19 `/isletme` and the application pages say that the result also comes by e-mail (section 6 made it true).
+12.20 A car search survives leaving the page. `/vehicles` keeps only `city` in the address, so a guest who signs in after
+"Kirala", or a customer sent to the licence form, comes back to empty dates. The address carries city, branch, pickup and
+return date and time, return branch and driver age (like `/hotels` does), the page searches again when it opens with complete
+dates, and the licence section shows "Araç aramanıza dönün" when the person came from a search (same-site path only).
