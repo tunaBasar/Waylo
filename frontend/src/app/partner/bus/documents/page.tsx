@@ -5,6 +5,7 @@ import { DateField } from '@/components/calendar/DateField';
 /** Company and bus documents of a BUS partner org (upload, review status, download). */
 import { FileDrop } from '@/components/FileDrop';
 import { useEffect, useRef, useState } from 'react';
+import { notifyDocumentsChanged } from '@/lib/documents-changed';
 import { usePartner } from '@/lib/partner-context';
 import {
   busErrorMessage, partnerBusApi, BUS_DOC_LABEL, BUS_DOC_HINT, ORG_BUS_DOC_TYPES, BUS_BUS_DOC_TYPES, formatTripTime,
@@ -142,7 +143,7 @@ export default function BusDocumentsPage() {
         actions={!showForm && <Button icon="upload_file" onClick={() => setShowForm(true)}>Belge yükle</Button>} />
       {showForm && organizationId && (
         <UploadForm organizationId={organizationId} buses={buses}
-          onDone={saved => { setShowForm(false); if (saved) setVersion(v => v + 1); }} />
+          onDone={saved => { setShowForm(false); if (saved) { setVersion(v => v + 1); notifyDocumentsChanged(); } }} />
       )}
       {docs.length === 0 ? (
         !showForm && <EmptyState icon="description" title="Henüz belge yok" description="Belge yükleyerek başlayın." />

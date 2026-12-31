@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { missingOrgDocumentsText, documentTypeLabel, partnerCarApi, type PartnerCarStatus } from '@/lib/partner-car';
 import { BUS_DOC_LABEL, missingBusDocumentsText, partnerBusApi, type BusPartnerStatus } from '@/lib/bus';
 import { TOUR_NAV } from './tour/nav';
+import { onDocumentsChanged } from '@/lib/documents-changed';
 import { inReviewDocumentsText, splitDocumentBanner, type BannerDocument } from '@/lib/panel-labels';
 
 const UNSAVED_LEAVE_MESSAGE =
@@ -24,6 +25,8 @@ function CarStatusBanner() {
   // Status is stored with the org it belongs to, so switching orgs never shows a stale banner.
   const [loaded, setLoaded] = useState<{ orgId: string; status: PartnerCarStatus; docs: BannerDocument[] } | null>(null);
 
+  const [version, setVersion] = useState(0);
+  useEffect(() => onDocumentsChanged(() => setVersion(v => v + 1)), []);
   useEffect(() => {
     if (!organizationId) return;
     let cancelled = false;
@@ -34,7 +37,7 @@ function CarStatusBanner() {
       })
       .catch(() => { /* banner is advisory; page itself reports API errors */ });
     return () => { cancelled = true; };
-  }, [organizationId]);
+  }, [organizationId, version]);
 
   const status = loaded && loaded.orgId === organizationId ? loaded.status : null;
   if (!status) return null;
@@ -83,6 +86,8 @@ function BusStatusBanner() {
   const { organizationId } = usePartner();
   const [loaded, setLoaded] = useState<{ orgId: string; status: BusPartnerStatus; docs: BannerDocument[] } | null>(null);
 
+  const [version, setVersion] = useState(0);
+  useEffect(() => onDocumentsChanged(() => setVersion(v => v + 1)), []);
   useEffect(() => {
     if (!organizationId) return;
     let cancelled = false;
@@ -93,7 +98,7 @@ function BusStatusBanner() {
       })
       .catch(() => { /* advisory only */ });
     return () => { cancelled = true; };
-  }, [organizationId]);
+  }, [organizationId, version]);
 
   const status = loaded && loaded.orgId === organizationId ? loaded.status : null;
   if (!status || (status.sellable && status.salesEnabled)) return null;

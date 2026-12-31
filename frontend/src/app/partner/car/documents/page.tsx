@@ -14,6 +14,7 @@ import { DateField } from '@/components/calendar/DateField';
  */
 import { FileDrop } from '@/components/FileDrop';
 import { useEffect, useRef, useState } from 'react';
+import { notifyDocumentsChanged } from '@/lib/documents-changed';
 import { usePartner } from '@/lib/partner-context';
 import { useToast } from '@/components/Toast';
 import { partnerErrorMessage } from '@/lib/partner';
@@ -215,7 +216,7 @@ export default function DocumentsPage() {
           organizationId={organizationId!}
           legalType={membership?.organizationLegalType ?? 'COMPANY'}
           vehicles={vehicles.map(v => ({ id: v.id, name: v.brand + ' ' + v.model, plateNumber: v.plateNumber }))}
-          onDone={saved => { setShowForm(false); if (saved) reload(); }}
+          onDone={saved => { setShowForm(false); if (saved) { reload(); notifyDocumentsChanged(); } }}
         />
       )}
 
