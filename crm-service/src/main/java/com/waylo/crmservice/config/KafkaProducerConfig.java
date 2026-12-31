@@ -20,7 +20,8 @@ public class KafkaProducerConfig {
     public static final String TYPE_MAPPINGS =
             "supportCaseUpdated:com.waylo.crmservice.event.SupportCaseUpdatedEvent,"
           + "friendEvent:com.waylo.crmservice.event.FriendEvent,"
-          + "priceAlertEvent:com.waylo.crmservice.event.PriceAlertEvent";
+          + "priceAlertEvent:com.waylo.crmservice.event.PriceAlertEvent,"
+          + "groupRequestUpdated:com.waylo.crmservice.event.GroupRequestUpdatedEvent";
 
     @Value("${spring.kafka.bootstrap-servers}")
     private String bootstrapServers;

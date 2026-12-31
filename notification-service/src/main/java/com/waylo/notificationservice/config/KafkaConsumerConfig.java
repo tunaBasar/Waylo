@@ -55,6 +55,7 @@ public class KafkaConsumerConfig {
           + "splitExpired:com.waylo.notificationservice.event.OrderEvent,"
           + "friendEvent:com.waylo.notificationservice.event.FriendEvent,"
           + "priceAlertEvent:com.waylo.notificationservice.event.PriceAlertEvent,"
+          + "groupRequestUpdated:com.waylo.notificationservice.event.GroupRequestUpdatedEvent,"
           + "paymentCompleted:com.waylo.notificationservice.event.PaymentCompletedEvent,"
           + "paymentRefunded:com.waylo.notificationservice.event.PaymentRefundedEvent,"
           + "payoutPaid:com.waylo.notificationservice.event.PayoutPaidEvent,"

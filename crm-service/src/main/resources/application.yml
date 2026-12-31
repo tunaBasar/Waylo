@@ -66,6 +66,8 @@ waylo:
       - path: /internal/loyalty
         callers: [package-booking-service]
   crm:
+    # DECISIONS-3112-CONTRACT 7.4: AES key of group passenger lists (base64 of 32 bytes). Empty: the lists answer 503.
+    passenger-key: ${WAYLO_CRM_PASSENGER_KEY:}
     loyalty:
       # LOYALTY-CONTRACT.md 2/6: 1 point per 1 TRY actually paid, switched on together with spending and refunds
       points-per-try: ${CRM_LOYALTY_POINTS_PER_TRY:1}
