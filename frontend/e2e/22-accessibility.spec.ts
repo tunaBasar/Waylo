@@ -51,7 +51,7 @@ test('calendar: spoken value, arrows into the next month, Tab stays inside, Esca
   // choosing a day closes it and the field says the date
   await page.keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Giriş: \d{1,2} \p{L}+ \d{4}$/u })).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Giriş: \d{2}\.\d{2}\.\d{4}, \d{1,2} \p{L}+ \d{4}$/u })).toBeFocused();
 
   // Escape closes and returns to the field
   await page.getByRole('button', { name: /^Giriş: / }).click();
@@ -78,8 +78,6 @@ test('login: a failed submit is announced as an alert and the focus moves to the
   await expect(page.locator('input[type="email"]')).toBeFocused();
 });
 
-// Known and reported (cricket to fish/hog 31.12): the calendar field buttons speak "Gidiş: 5 Ocak 2027" while they
-// show "05.01.2027" (axe label-content-name-mismatch); they are left out here until the DateField name is reworked.
 // New pages of 31.12 (tours, group requests, business landing, legal texts): axe-core (WCAG 2.1 A/AA rules) finds no
 // serious or critical violation, there is one h1 and the skip link leads to main. axe-core comes with the dev tooling.
 const AXE = require.resolve('axe-core/axe.min.js');
@@ -91,7 +89,7 @@ for (const path of ['/turlar', '/kurumsal', '/isletme', '/yasal/gizlilik', '/yas
     await page.addScriptTag({ path: AXE });
     const found = await page.evaluate(async () => {
       const r = await (window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<{ violations: { id: string; impact: string; nodes: { target: string[] }[] }[] }> } })
-        .axe.run({ exclude: [['button[aria-haspopup="dialog"][aria-expanded]']] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+        .axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
       return r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
         .map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
     });
@@ -108,7 +106,7 @@ test('axe: a tour detail page has no serious or critical violations', async ({ p
   await page.addScriptTag({ path: AXE });
   const found = await page.evaluate(async () => {
     const r = await (window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<{ violations: { id: string; impact: string; nodes: { target: string[] }[] }[] }> } })
-      .axe.run({ exclude: [['button[aria-haspopup="dialog"][aria-expanded]']] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+      .axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
     return r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
       .map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
   });
