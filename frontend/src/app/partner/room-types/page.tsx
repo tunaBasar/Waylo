@@ -3,7 +3,9 @@
 import { codeHint, normalizeCode } from '@/lib/code';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
-import { friendlyFieldError } from '@/lib/panel-errors';
+import { catalogFormError, type CatalogField } from '@/lib/catalog-form-errors';
+import { connectionErrorText } from '@/lib/api';
+import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { usePartner } from '@/lib/partner-context';
 import { isVersionConflict, partnerApi, partnerErrorMessage, sectionErrorMessage, type RoomType } from '@/lib/partner';
 import { Button, DataTable, EmptyState, Field, LoadingRows, NeedsHotel, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
@@ -60,21 +62,24 @@ function RoomTypeForm({
   const childrenRef = useRef<HTMLInputElement>(null);
   const occupancyRef = useRef<HTMLInputElement>(null);
   const sizeRef = useRef<HTMLInputElement>(null);
-  const [formError, setFormError] = useState('');
+  const { error: formError, attempt, setError: setFormError } = useFormError();
+  const [errField, setErrField] = useState<CatalogField | null>(null);
+  const errorId = 'room-type-form-error';
+  const fieldProps = (f: CatalogField) => fieldErrorProps(errorId, errField === f ? formError : null);
 
   /** First wrong field in form order with the sentence that says which number is wrong (contract 4.8). */
-  function firstProblem(): { ref: React.RefObject<HTMLInputElement | null>; text: string } | null {
-    if (!codeValid) return { ref: codeRef, text: 'Kod: A-Z, 0-9 ve _ kullanın (2-30 karakter).' };
-    if (!nameValid) return { ref: nameRef, text: 'Oda adı gerekli.' };
-    if (!adultsValid) return { ref: adultsRef, text: 'Yetişkin sayısı 1 ile 20 arasında olmalı.' };
-    if (!childrenValid) return { ref: childrenRef, text: 'Çocuk sayısı 0 ile 10 arasında olmalı.' };
-    if (!occupancyRangeValid) return { ref: occupancyRef, text: 'Maksimum kapasite 1 ile 30 arasında olmalı.' };
+  function firstProblem(): { field: CatalogField; text: string } | null {
+    if (!codeValid) return { field: 'code', text: 'Kod: A-Z, 0-9 ve _ kullanın (2-30 karakter).' };
+    if (!nameValid) return { field: 'name', text: 'Oda adı gerekli.' };
+    if (!adultsValid) return { field: 'maxAdults', text: 'Yetişkin sayısı 1 ile 20 arasında olmalı.' };
+    if (!childrenValid) return { field: 'maxChildren', text: 'Çocuk sayısı 0 ile 10 arasında olmalı.' };
+    if (!occupancyRangeValid) return { field: 'maxOccupancy', text: 'Maksimum kapasite 1 ile 30 arasında olmalı.' };
     if (!occValid) {
       return occupancy < adults
-        ? { ref: occupancyRef, text: `Maksimum kapasite en az ${adults} olmalı (yetişkin sayısı kadar).` }
-        : { ref: occupancyRef, text: `Maksimum kapasite en fazla ${adults + children} olabilir (yetişkin ve çocuk toplamı).` };
+        ? { field: 'maxOccupancy', text: `Maksimum kapasite en az ${adults} olmalı (yetişkin sayısı kadar).` }
+        : { field: 'maxOccupancy', text: `Maksimum kapasite en fazla ${adults + children} olabilir (yetişkin ve çocuk toplamı).` };
     }
-    if (!sizeValid) return { ref: sizeRef, text: sizeSqm === '' ? 'Kaydedilmiş boyut boş bırakılamaz.' : 'Boyut 1 ile 2000 m2 arasında olmalı.' };
+    if (!sizeValid) return { field: 'sizeSqm', text: sizeSqm === '' ? 'Kaydedilmiş boyut boş bırakılamaz.' : 'Boyut 1 ile 2000 m2 arasında olmalı.' };
     return null;
   }
 
@@ -83,11 +88,12 @@ function RoomTypeForm({
     if (inFlight.current) return;
     const problem = firstProblem();
     if (problem) {
+      setErrField(problem.field);
       setFormError(problem.text);
-      problem.ref.current?.focus();
       return;
     }
-    setFormError('');
+    setErrField(null);
+    setFormError(null);
     inFlight.current = true;
     setSaving(true);
     try {
@@ -118,12 +124,16 @@ function RoomTypeForm({
       }
       onDone(true);
     } catch (err) {
-      const text = partnerErrorMessage(err, isEdit ? 'Güncellenemedi' : 'Oluşturulamadı');
-      const friendly = friendlyFieldError(text);
-      setFormError(friendly);
-      toast.error(friendly);
-      // On a version conflict the form holds stale data: close it and show the fresh list.
-      if (isEdit && isVersionConflict(err)) onDone(true);
+      // On a version conflict the form holds stale data: close it and show the fresh list (the toast says why).
+      if (isEdit && isVersionConflict(err)) {
+        toast.error(partnerErrorMessage(err, 'Güncellenemedi'));
+        onDone(true);
+      } else {
+        // The error stays in the form: announced, the wrong field marked and focused (no toast that disappears).
+        const problem = catalogFormError('room', err, isEdit ? 'Güncellenemedi. Lütfen tekrar deneyin.' : 'Oluşturulamadı. Lütfen tekrar deneyin.');
+        setErrField(problem.field);
+        setFormError(connectionErrorText(err) ?? problem.text);
+      }
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -140,6 +150,7 @@ function RoomTypeForm({
         >
           <input
             ref={codeRef}
+            {...fieldProps('code')}
             className={inputClass}
             value={rawCode}
             onChange={upper}
@@ -156,6 +167,7 @@ function RoomTypeForm({
         >
           <input
             ref={nameRef}
+            {...fieldProps('name')}
             className={inputClass}
             value={name}
             onChange={e => setName(e.target.value)}
@@ -165,11 +177,11 @@ function RoomTypeForm({
         </Field>
 
         <Field label="Yetişkin" error={adultsValid ? undefined : '1-20 arası'}>
-          <input ref={adultsRef} className={inputClass} inputMode="numeric" value={maxAdults} onChange={digits(setMaxAdults)} />
+          <input ref={adultsRef} {...fieldProps('maxAdults')} className={inputClass} inputMode="numeric" value={maxAdults} onChange={digits(setMaxAdults)} />
         </Field>
 
         <Field label="Çocuk" error={childrenValid ? undefined : '0-10 arası'}>
-          <input ref={childrenRef} className={inputClass} inputMode="numeric" value={maxChildren} onChange={digits(setMaxChildren)} />
+          <input ref={childrenRef} {...fieldProps('maxChildren')} className={inputClass} inputMode="numeric" value={maxChildren} onChange={digits(setMaxChildren)} />
         </Field>
 
         <Field
@@ -177,17 +189,18 @@ function RoomTypeForm({
           error={!occupancyRangeValid ? '1-30 arası'
             : occValid ? undefined : 'Kapasite, yetişkin sayısı ile yetişkin+çocuk toplamı arasında olmalı'}
         >
-          <input ref={occupancyRef} className={inputClass} inputMode="numeric" value={maxOccupancy} onChange={digits(setMaxOccupancy)} />
+          <input ref={occupancyRef} {...fieldProps('maxOccupancy')} className={inputClass} inputMode="numeric" value={maxOccupancy} onChange={digits(setMaxOccupancy)} />
         </Field>
 
         <Field label="Boyut (m2)" hint={isEdit && roomType?.sizeSqm != null ? 'İsteğe bağlı, kaydedilmiş değer silinemez' : 'İsteğe bağlı'}
           error={sizeValid ? undefined : sizeSqm === '' ? 'Kaydedilmiş boyut boş bırakılamaz' : '1-2000 arası'}>
-          <input ref={sizeRef} className={inputClass} inputMode="numeric" value={sizeSqm} onChange={digits(setSizeSqm)} placeholder="Örnek: 28" />
+          <input ref={sizeRef} {...fieldProps('sizeSqm')} className={inputClass} inputMode="numeric" value={sizeSqm} onChange={digits(setSizeSqm)} placeholder="Örnek: 28" />
         </Field>
 
         <div className="sm:col-span-2">
           <Field label="Açıklama" hint="İsteğe bağlı">
             <textarea
+              {...fieldProps('description')}
               className={inputClass}
               rows={3}
               value={description}
@@ -198,7 +211,7 @@ function RoomTypeForm({
         </div>
 
         <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
-          {formError && <p role="alert" className="mr-auto text-sm text-error">{formError}</p>}
+          <FormError id={errorId} message={formError} attempt={attempt} className="mr-auto text-sm text-error" />
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
           <Button type="submit" icon="check" disabled={saving}>
             {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}

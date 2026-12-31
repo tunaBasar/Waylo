@@ -123,7 +123,6 @@ test('places of the hotel city match with Turkish folding', () => {
 });
 
 test('cart progress is derived from the cart items', () => {
-  const plan = { city: 'İzmir', adults: 2, hotel: { id: 'h', name: 'Deniz Otel', city: 'İzmir' }, checkIn: '2026-12-01', checkOut: '2026-12-04' };
   const items = [
     { id: '1', vertical: 'HOTEL', label: 'Deniz Otel - Double', amount: 1, currency: 'TRY', request: { quoteId: 'q' } },
     { id: '2', vertical: 'FLIGHT', label: 'TK1', amount: 1, currency: 'TRY', request: { offerId: 'f1' } },

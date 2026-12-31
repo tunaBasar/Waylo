@@ -4,6 +4,9 @@ import { codeHint, normalizeCode } from '@/lib/code';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { usePartner } from '@/lib/partner-context';
+import { catalogFormError, type CatalogField } from '@/lib/catalog-form-errors';
+import { connectionErrorText } from '@/lib/api';
+import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import {
   isVersionConflict,
   partnerApi,
@@ -55,6 +58,10 @@ function RatePlanForm({
   const [codeError, setCodeError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [daysError, setDaysError] = useState<string | null>(null);
+  const { error: formError, attempt, setError: setFormError } = useFormError();
+  const [errField, setErrField] = useState<CatalogField | null>(null);
+  const errorId = 'rate-plan-form-error';
+  const fieldProps = (f: CatalogField, own?: string | null) => fieldErrorProps(errorId, own || (errField === f ? formError : null));
   const inFlight = useRef(false);
 
   const set =
@@ -66,15 +73,18 @@ function RatePlanForm({
 
   const validate = useCallback((): boolean => {
     let ok = true;
+    let first: { field: CatalogField; text: string } | null = null;
     const codeRegex = /^[A-Z0-9_]{2,30}$/;
     if (!normalizeCode(form.code) || !codeRegex.test(normalizeCode(form.code))) {
       setCodeError('2-30 karakter, sadece A-Z 0-9 _');
+      first = first ?? { field: 'code', text: 'Kod: A-Z, 0-9 ve _ kullanın (2-30 karakter).' };
       ok = false;
     } else {
       setCodeError(null);
     }
     if (!form.name.trim()) {
       setNameError('Ad gerekli');
+      first = first ?? { field: 'name', text: 'Ad gerekli.' };
       ok = false;
     } else {
       setNameError(null);
@@ -83,6 +93,7 @@ function RatePlanForm({
       const n = form.freeCancellationDaysBefore;
       if (n == null || isNaN(n) || n < 0 || n > 365 || !Number.isInteger(n)) {
         setDaysError('0-365 tam sayı gerekli');
+        first = first ?? { field: 'freeCancellationDaysBefore', text: 'Ücretsiz iptal günü 0 ile 365 arasında tam sayı olmalı.' };
         ok = false;
       } else {
         setDaysError(null);
@@ -90,8 +101,11 @@ function RatePlanForm({
     } else {
       setDaysError(null);
     }
+    const f = first as { field: CatalogField; text: string } | null;
+    setErrField(f ? f.field : null);
+    setFormError(f ? f.text : null);
     return ok;
-  }, [form.code, form.name, form.cancellationPolicy, form.freeCancellationDaysBefore]);
+  }, [setFormError, form.code, form.name, form.cancellationPolicy, form.freeCancellationDaysBefore]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,9 +138,16 @@ function RatePlanForm({
       }
       onDone(true);
     } catch (err) {
-      toast.error(partnerErrorMessage(err, 'İşlem başarısız'));
-      // On a version conflict the form holds stale data: close it and show the fresh list.
-      if (isEdit && isVersionConflict(err)) onDone(true);
+      // On a version conflict the form holds stale data: close it and show the fresh list (the toast says why).
+      if (isEdit && isVersionConflict(err)) {
+        toast.error(partnerErrorMessage(err, 'İşlem başarısız'));
+        onDone(true);
+      } else {
+        // The error stays in the form: announced, the wrong field marked and focused (no toast that disappears).
+        const problem = catalogFormError('rate', err, 'İşlem başarısız. Lütfen tekrar deneyin.');
+        setErrField(problem.field);
+        setFormError(connectionErrorText(err) ?? problem.text);
+      }
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -140,6 +161,7 @@ function RatePlanForm({
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Kod" error={codeError} hint={isEdit ? undefined : (codeHint(form.code) ?? 'Sadece harf ve rakam (ve _)')}>
           <input
+            {...fieldProps('code', codeError)}
             className={inputClass}
             value={form.code}
             onChange={set('code')}
@@ -151,7 +173,7 @@ function RatePlanForm({
           />
         </Field>
         <Field label="Ad" error={nameError}>
-          <input className={inputClass} value={form.name} onChange={set('name')} maxLength={120} />
+          <input {...fieldProps('name', nameError)} className={inputClass} value={form.name} onChange={set('name')} maxLength={120} />
         </Field>
         <Field label="Pansiyon tipi">
           <select className={inputClass} value={form.mealPlan} onChange={set('mealPlan')}>
@@ -171,6 +193,7 @@ function RatePlanForm({
           <Field label="Ücretsiz iptal gün öncesinde" error={daysError}>
             <input
               type="number"
+              {...fieldProps('freeCancellationDaysBefore', daysError)}
               className={inputClass}
               value={form.freeCancellationDaysBefore ?? ''}
               onChange={set('freeCancellationDaysBefore')}
@@ -182,10 +205,11 @@ function RatePlanForm({
         )}
         <div className="sm:col-span-2">
           <Field label="Açıklama" hint="İsteğe bağlı">
-            <textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} />
+            <textarea {...fieldProps('description')} className={inputClass} rows={3} value={form.description} onChange={set('description')} />
           </Field>
         </div>
         <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
+          <FormError id={errorId} message={formError} attempt={attempt} className="mr-auto text-sm text-error" />
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
           <Button type="submit" icon="check" disabled={saving || !codeValid || !form.name.trim()}>
             {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
