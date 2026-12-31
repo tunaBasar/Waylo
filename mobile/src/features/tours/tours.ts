@@ -285,6 +285,14 @@ export interface TourOrderFacts {
 }
 
 /** "01.05.2027 09:30": the order API sends tour times as Istanbul local ('yyyy-MM-ddTHH:mm[:ss]'), older rows with an offset. */
+/** "30.01.2027": the day of a tour time (Istanbul local as sent, or an instant shown in Istanbul). */
+const istanbulDay = (iso: string, locale = 'tr-TR'): string => {
+  const local = /^(\d{4}-\d{2}-\d{2})T/.exec(iso);
+  const zoned = /(Z|[+-]\d{2}:\d{2})$/.test(iso);
+  return new Intl.DateTimeFormat(locale, { timeZone: local && !zoned ? 'UTC' : 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric' })
+    .format(new Date(local && !zoned ? `${local[1]}T12:00:00Z` : iso));
+};
+
 const istanbulTime = (iso: string, locale = 'tr-TR'): string => {
   const local = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(iso);
   // an Istanbul local time is shown as it stands, whatever zone the device is in
@@ -301,7 +309,8 @@ export function tourOrderLines(i: TourOrderFacts, t: Translate = (text, values) 
       : t('Düzenleyen acente: {agency}', { agency: i.agencyName }));
   }
   if (i.pickupAt) out.push(t('Kalkış: {time}', { time: istanbulTime(i.pickupAt, locale) }));
-  if (i.returnAt) out.push(t('Dönüş: {time}', { time: istanbulTime(i.returnAt, locale) }));
+  // the return is the last day of the program, not a time (the hold stores its end of day as 23:59)
+  if (i.returnAt) out.push(t('Dönüş: {time}', { time: istanbulDay(i.returnAt, locale) }));
   if (i.tourMeetingPoint) out.push(t('Buluşma noktası: {place}', { place: i.tourMeetingPoint }));
   const names = (i.tourTravellers ?? []).filter(x => x && x.name)
     .map(x => (x.type === 'CHILD' ? t('{name} (çocuk)', { name: x.name }) : t('{name} (yetişkin)', { name: x.name }))).join(', ');

@@ -31,6 +31,13 @@ class OrderConfirmationPassengersTest {
     }
 
     @Test
+    void tourReturnIsTheDayOnly() {
+        assertThat(OrderEventListener.returnDay("2027-01-30T23:59")).isEqualTo("2027-01-30");
+        assertThat(OrderEventListener.returnDay("2027-01-30T23:59:00Z")).isEqualTo("2027-01-30T23:59:00Z");
+        assertThat(OrderEventListener.when(OrderEventListener.returnDay("2027-01-30T23:59:00"))).isEqualTo("30.01.2027");
+    }
+
+    @Test
     void minorBusPassengerNamesTheGuardianWithoutPhone() {
         String body = OrderEventListener.confirmationBody(paid(bus(
                 List.of(new OrderEvent.Passenger("Zeynep Kaya", "7", "Ayşe Kaya")), "AB12CD34", null)), "https://waylo.test", Map.of());

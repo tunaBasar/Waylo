@@ -119,3 +119,8 @@ test('freeCancelLabel: a passed free cancellation day is not shown as a promise 
   assert.match(m.freeCancelLabel(t, '2026-12-31', 30, '2026-12-31'), /^31\.12\.2026 gün sonuna kadar/);
   assert.equal(m.istanbulToday(new Date('2026-12-31T21:30:00Z')), '2027-01-01');
 });
+
+test('tour return is a day, not 23:59 (live 31.12)', () => {
+  const l = m.tourOrderLines({ returnAt: '2027-01-30T23:59:00' });
+  assert.equal(l[0], 'Dönüş: 30.01.2027');
+});

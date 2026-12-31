@@ -216,7 +216,7 @@ function itemRows(i: DocItem): string {
     out.push(row(T('Düzenleyen acente'), i.agencyName));
     out.push(row(T('TÜRSAB belge no'), i.tursabNumber));
     out.push(row(T('Kalkış'), docDateTime(i.pickupAt)));
-    out.push(row(T('Dönüş'), docDateTime(i.returnAt)));
+    out.push(row(T('Dönüş'), dateOnly(i.returnAt))); // the last day of the program, not a time (stored as 23:59)
     out.push(row(T('Buluşma noktası'), i.tourMeetingPoint));
     (i.tourTravellers ?? []).forEach((x) => out.push(row(T('Katılımcı'), x?.name ? (x.type === 'CHILD' ? T('{name} (çocuk)', { name: x.name }) : T('{name} (yetişkin)', { name: x.name })) : null)));
     if (!i.tourTravellers?.length) out.push(row(T('Katılımcılar'), guestCounts(i.adults, i.childrenCount)));

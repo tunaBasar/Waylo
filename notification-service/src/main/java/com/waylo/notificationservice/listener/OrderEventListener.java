@@ -261,6 +261,14 @@ public class OrderEventListener {
         return w.matches("\\d{2}[./]\\d{2}[./]\\d{4} \\d{2}:\\d{2}") ? t.t("{time} saatine kadar", "time", w) : w;
     }
 
+    /**
+     * A tour's return is the last day of the program, not a time (the hold stores its end of day as 23:59): the mail
+     * shows the date only. Anything that is not 'yyyy-MM-ddT...' stays as it is.
+     */
+    static String returnDay(String endsAt) {
+        return endsAt != null && endsAt.matches("\\d{4}-\\d{2}-\\d{2}T.*") && !endsAt.matches(".*(Z|[+-]\\d{2}:\\d{2})$") ? endsAt.substring(0, 10) : endsAt;
+    }
+
     static String when(String s) {
         return when(s, MailText.TR);
     }
@@ -356,7 +364,7 @@ public class OrderEventListener {
                 if ("TOUR".equals(i.vertical())) {
                     // contract 9.3: departure, return and meeting place in the reader's language (the place as the agency wrote it)
                     if (i.startsAt() != null) sb.append("  ").append(t.t("Hareket: {when}", "when", when(i.startsAt(), t))).append("\n");
-                    if (i.endsAt() != null) sb.append("  ").append(t.t("Dönüş: {when}", "when", when(i.endsAt(), t))).append("\n");
+                    if (i.endsAt() != null) sb.append("  ").append(t.t("Dönüş: {when}", "when", when(returnDay(i.endsAt()), t))).append("\n");
                     if (i.meetingPoint() != null && !i.meetingPoint().isBlank()) {
                         sb.append("  ").append(t.t("Buluşma noktası: {place}", "place", i.meetingPoint().trim())).append("\n");
                     }
