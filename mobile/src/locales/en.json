@@ -25,6 +25,7 @@
   "(indirim öncesi)": "(before discounts)",
   "(siz)": "(you)",
   "(TEST ÖDEME)": "(TEST PAYMENT)",
+  "[{label} eklenecek]": "[{label} to be added]",
   "{added} sepete eklendi, {removed} çıkarıldı": "{added} added to cart, {removed} removed",
   "{adults} yetişkin": {
     "one": "{adults} adult",
@@ -144,6 +145,10 @@
     "one": "{count} day",
     "other": "{count} days"
   },
+  "{count} gün ×": {
+    "one": "{count} day ×",
+    "other": "{count} days ×"
+  },
   "{count} gün öncesine kadar ücretsiz iptal": {
     "one": "Free cancellation up to {count} day before",
     "other": "Free cancellation up to {count} days before"
@@ -155,6 +160,10 @@
   "{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.": {
     "one": "{count} day is charged. If you return by {time} on {date}, you pay for {days} days.",
     "other": "{count} days are charged. If you return by {time} on {date}, you pay for {days} days."
+  },
+  "{count} kalem": {
+    "one": "{count} item",
+    "other": "{count} items"
   },
   "{count} kayıtlı bagaj": {
     "one": "{count} checked bag",
@@ -403,6 +412,7 @@
   "{number}. bebeğin yaşı": "Age of infant {number}",
   "{number}. çocuğun yaşı": "Age of child {number}",
   "{number}. kalem ({label})": "Item {number} ({label})",
+  "{number}. oda": "Room {number}",
   "{number}. yolcu": "Passenger {number}",
   "{number}. yolcu · {seat}": "Passenger {number} · {seat}",
   "{number}. yolcu · {type}": "Passenger {number} · {type}",
@@ -492,7 +502,10 @@
   "3.000 TL'ye kadar": "Up to 3,000 TL",
   "30 ile 300 cm arasında bir tam sayı girin.": "Enter a whole number from 30 to 300 cm.",
   "5.000 TL'ye kadar": "Up to 5,000 TL",
+  "6 haneli kod": "6-digit code",
+  "Acente adresi: {address}": "Agency address: {address}",
   "Acente turu iptal ederse ödediğiniz tutarın tamamı iade edilir.": "If the agency cancels the tour, you get the full amount back.",
+  "Acente vergi: {number}": "Agency tax: {number}",
   "Acentenin onaylı bir TÜRSAB belgesi yok.": "The agency has no approved TÜRSAB licence.",
   "Acil çıkış": "Emergency exit",
   "acil çıkış sırası": "emergency exit row",
@@ -502,6 +515,7 @@
   "Açık bilet verildi: {code} (6 ay geçerli)": "Open ticket issued: {code} (valid for 6 months)",
   "Açık bilet verildi: {openTicketCode} (6 ay geçerli)": "Open ticket issued: {openTicketCode} (valid for 6 months)",
   "Açık havuz": "Outdoor pool",
+  "Açık||talep durumu": "Open",
   "açıklama": "description",
   "Açıklama": "Description",
   "Açıklama en fazla 2000 karakter olabilir.": "The description can be at most 2000 characters.",
@@ -1357,6 +1371,7 @@
   "Grup taleplerime dön": "Back to my group requests",
   "Grup teklifi": "Group offer",
   "Gün {index}": "Day {index}",
+  "gün sonuna kadar ücretsiz iptal": "free cancellation until the end of the day",
   "Güncellenemedi": "Could not be updated",
   "günde {kmLimitPerDay} km": "{kmLimitPerDay} km per day",
   "Güney Afrika": "South Africa",
@@ -1649,6 +1664,7 @@
   "Kimlik türü": "Identity type",
   "Kirada": "On rent",
   "kişi başı": "per person",
+  "Kişi başı {price}'den başlayan": "From {price} per person",
   "kişi başı başlayan fiyat": "from, per person",
   "Kişi başı pay": "Share per person",
   "Kişiler": "People",
@@ -2055,6 +2071,7 @@
   },
   "Platform yöneticisi hesabı ile satın alma yapılamaz, müşteri hesabı kullanın.": "Purchases cannot be made with a platform administrator account, use a customer account.",
   "Platform yöneticisi hesabı ile satın alma yapılamaz.": "Purchases cannot be made with a platform administrator account.",
+  "PNR": "PNR",
   "Polonya": "Poland",
   "Popüler tatil şehirleri": "Popular holiday cities",
   "Premium Ekonomi": "Premium Economy",
@@ -2092,6 +2109,7 @@
   "Puanlarımı nasıl kullanırım?": "How do I use my points?",
   "Pz": "Su",
   "Pzt": "Mon",
+  "QR kod": "QR code",
   "Rampa": "Ramp",
   "Reddedildi": "Declined",
   "Reddedilemedi": "Could not be declined",
@@ -2163,8 +2181,10 @@
   "Seçtiğiniz saat şube çalışma saatleri ({open}–{close}) dışında.": "The time you chose is outside the branch's opening hours ({open}–{close}).",
   "Seçtiğiniz saat şube çalışma saatleri dışında.": "The time you chose is outside the branch's opening hours.",
   "Seçtiğiniz saatte şube kapalı": "The branch is closed at the time you chose",
+  "Sefer": "Trip",
   "Sefer yok": "No trips",
   "Seferler yüklenemedi.": "Trips could not be loaded.",
+  "Segment": "Leg",
   "Sepet": "Cart",
   "Sepet satın alınamadı": "The cart could not be bought",
   "Sepet, {cartCount} ürün": "Cart, {cartCount} items",
@@ -2346,6 +2366,7 @@
   "Şubesi olan bir şehir seçin.": "Choose a city with a branch.",
   "T.C.": "Turkish ID",
   "T.C. kimlik": "Turkish ID",
+  "T.C. Kimlik No": "Turkish ID No.",
   "T.C. kimlik numarası": "Turkish ID number",
   "T.C. kimlik numarası 11 haneli olmalıdır.": "The Turkish ID number has 11 digits.",
   "T.C. vatandaşı değilim": "I am not a Turkish citizen",
@@ -2445,6 +2466,7 @@
   "Teslim edilecek": "To be handed over",
   "Teslim şubesi": "Return branch",
   "Teslim tarihi": "Return date",
+  "Teslim yeri": "Drop-off point",
   "Teslim zamanı alıştan sonra olmalı.": "Return time must be after pick-up.",
   "Test havayolu": "Test airline",
   "Test modu: gerçek bilet kesilmez": "Test mode: no real ticket is issued",
@@ -2711,27 +2733,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Açık||talep durumu": "Open",
-  "Kişi başı {price}'den başlayan": "From {price} per person",
-  "6 haneli kod": "6-digit code",
-  "Acente adresi: {address}": "Agency address: {address}",
-  "Acente vergi: {number}": "Agency tax: {number}",
-  "PNR": "PNR",
-  "QR kod": "QR code",
-  "Sefer": "Trip",
-  "Segment": "Leg",
-  "T.C. Kimlik No": "Turkish ID No.",
-  "Teslim yeri": "Drop-off point",
-  "[{label} eklenecek]": "[{label} to be added]",
-  "gün sonuna kadar ücretsiz iptal": "free cancellation until the end of the day",
-  "{count} gün ×": {
-    "one": "{count} day ×",
-    "other": "{count} days ×"
-  },
-  "{count} kalem": {
-    "one": "{count} item",
-    "other": "{count} items"
-  },
-  "{number}. oda": "Room {number}"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
