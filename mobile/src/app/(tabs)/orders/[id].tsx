@@ -10,6 +10,7 @@ import { ApiError, type CancellationPreview, type Order, type OrderItem, type Vo
 import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/api';
 import { OrderPayMode } from '@/features/orders/HostedPay';
 import { LegalAcceptBox, SellerBox } from '@/features/legal/LegalAcceptBox';
+import { OrderInvoiceBlock } from '@/features/orders/OrderInvoiceBlock';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
 import { CarReturnPanel } from '@/features/orders/CarReturnPanel';
 import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
@@ -348,6 +349,7 @@ export default function OrderDetail() {
             {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} onChanged={() => { state.reload(); split.reload(); }} /> : null}
             {o.status === 'PENDING' && !o.shared && !o.split && !split.data && !split.loading && !split.error ? <SplitGate order={o}><StartSplit order={o} onStarted={() => { state.reload(); split.reload(); }} /></SplitGate> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && <LegalAcceptBox orderId={o.id} onChange={setAccepted} />}
+            {!o.shared && (o.status === 'PENDING' || o.status === 'CONFIRMED') ? <OrderInvoiceBlock orderId={o.id} /> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && (
               <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online || !accepted}>
                 <TestBanner />

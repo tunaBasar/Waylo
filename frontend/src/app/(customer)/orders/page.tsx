@@ -43,6 +43,7 @@ import { OrderLoyaltyLines } from '@/components/OrderLoyaltyLines';
 import { HostedPay } from '@/components/HostedPay';
 import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
 import { OrderItemSeller } from '@/components/legal/OrderItemSeller';
+import { OrderInvoiceBlock } from '@/components/OrderInvoiceBlock';
 import { type CheckoutMode } from '@/lib/hosted-pay';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { TripPlanCard } from '@/components/trip/TripPlanEntry';
@@ -760,6 +761,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (
         <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} items={order.items} onCreated={refreshAll} />
       )}
+      {isOwner && (order.status === 'PENDING' || order.status === 'CONFIRMED') && <OrderInvoiceBlock orderId={order.id} />}
       {order.status === 'PENDING' && isOwner && split === null && <PayPanel order={order} onPaid={onChanged} />}
       {isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins) && (
         <p className="mt-3 text-sm text-on-surface-variant" data-testid="checked-in-no-cancel">{CHECKED_IN_NO_CANCEL_TEXT}</p>

@@ -100,7 +100,7 @@ spring:
             - id: package-booking-service
               uri: lb://package-booking-service
               predicates:
-                - Path=/api/bookings/**,/api/orders/**,/api/cancellation-policies,/api/admin/orders,/api/admin/orders/**,/api/partner/organizations/*/order-items,/api/partner/organizations/*/order-items/*/check-out,/api/partner/organizations/*/vouchers/redeem,/api/partner/organizations/*/car-money,/api/split-invitations,/api/split-invitations/**,/api/curated-packages,/api/curated-packages/**,/api/admin/curated-packages,/api/admin/curated-packages/**,/api/partner/organizations/*/curated-packages,/api/partner/organizations/*/curated-packages/**
+                - Path=/api/bookings/**,/api/orders/**,/api/cancellation-policies,/api/admin/orders,/api/admin/orders/**,/api/partner/organizations/*/order-items,/api/partner/organizations/*/order-items/*/check-out,/api/partner/organizations/*/vouchers/redeem,/api/partner/organizations/*/car-money,/api/split-invitations,/api/split-invitations/**,/api/curated-packages,/api/curated-packages/**,/api/admin/curated-packages,/api/admin/curated-packages/**,/api/partner/organizations/*/curated-packages,/api/partner/organizations/*/curated-packages/**,/api/partner/organizations/*/order-items/*/invoice
             - id: pricing-service
               uri: lb://pricing-service
               predicates:
@@ -112,7 +112,7 @@ spring:
             - id: crm-service
               uri: lb://crm-service
               predicates:
-                - Path=/api/customers/**,/api/friends,/api/friends/**,/api/favourites,/api/favourites/**,/api/price-alerts,/api/price-alerts/**,/api/me/support-cases,/api/me/support-cases/**,/api/partner/organizations/*/support-cases,/api/partner/organizations/*/support-cases/**,/api/admin/support-cases,/api/admin/support-cases/**,/api/support/**
+                - Path=/api/customers/**,/api/friends,/api/friends/**,/api/favourites,/api/favourites/**,/api/price-alerts,/api/price-alerts/**,/api/me/support-cases,/api/me/support-cases/**,/api/partner/organizations/*/support-cases,/api/partner/organizations/*/support-cases/**,/api/admin/support-cases,/api/admin/support-cases/**,/api/me/group-requests,/api/me/group-requests/**,/api/admin/group-requests,/api/admin/group-requests/**,/api/support/**
             - id: checkin-service
               uri: lb://checkin-service
               predicates:

@@ -26,4 +26,11 @@ public interface PackageBookingServiceClient {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record FlightItemDto(UUID orderItemId, UUID orderId, UUID customerId) {}
+
+    /** DECISIONS-3112-CONTRACT 7.1: invoice snapshot of an order (order confirmation mail). */
+    @GetMapping("/{id}/invoice")
+    InvoiceEnvelope getInvoice(@org.springframework.web.bind.annotation.PathVariable("id") UUID orderId);
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record InvoiceEnvelope(boolean success, com.waylo.notificationservice.listener.OrderInvoiceMail.Invoice data) {}
 }

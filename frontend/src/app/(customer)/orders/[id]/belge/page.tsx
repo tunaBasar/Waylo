@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { OrderInvoiceBlock } from '@/components/OrderInvoiceBlock';
 import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -88,6 +89,7 @@ export default function BookingDocumentPage() {
         <div id="booking-doc" className="rounded-xl bg-white p-6 shadow-sm" data-testid="booking-doc"
           dangerouslySetInnerHTML={{ __html: state.html }} />
       )}
+      {state.kind === 'ready' && <OrderInvoiceBlock orderId={id} />}
     </div>
   );
 }

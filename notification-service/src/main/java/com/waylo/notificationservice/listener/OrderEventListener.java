@@ -86,12 +86,23 @@ public class OrderEventListener {
         };
     }
 
+    /** DECISIONS-3112-CONTRACT 7.1: optional, so the listener keeps its one constructor and tests need no client. */
+    private OrderInvoiceMail invoiceMail;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setInvoiceMail(OrderInvoiceMail invoiceMail) { this.invoiceMail = invoiceMail; }
+
+    private String invoiceText(OrderEvent e) {
+        if (invoiceMail == null || processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) return "";
+        return invoiceMail.text(e.getOrderId());
+    }
+
     @KafkaListener(topics = "order-events", groupId = GROUP, containerFactory = "kafkaListenerContainerFactory")
     public void handleOrderEvent(ConsumerRecord<String, Object> record, Acknowledgment ack) {
         try {
             if (record.value() instanceof OrderEvent e) {
                 if ("ORDER_PAID".equals(e.getEventType())) {
-                    handle(e, "Siparişiniz onaylandı", confirmationBody(e, appBaseUrl, sellerNames(e)));
+                    handle(e, "Siparişiniz onaylandı", confirmationBody(e, appBaseUrl, sellerNames(e)) + invoiceText(e));
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
                     handle(e, cancelSubject(e), refundBody(e));
                 } else if ("FLIGHT_TICKETED".equals(e.getEventType())) {

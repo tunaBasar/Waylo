@@ -14,6 +14,7 @@ import { formatDate } from '@/lib/utils';
 import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusChip, Toolbar } from '@/components/partner/ui';
 import { displayItemText } from '@/lib/order-text';
 import { packageSaleText } from '@/lib/partner-package-sales';
+import { PartnerOrderInvoice } from '@/components/partner/PartnerOrderInvoice';
 
 const PAGE_SIZE = 20;
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
@@ -132,6 +133,7 @@ export default function PartnerOrdersPage() {
                       {i.vertical === 'HOTEL'
                         ? hotelGuest && <p className="text-sm font-normal text-on-surface-variant">{hotelGuest}</p>
                         : guest && <p className="text-sm font-normal text-on-surface-variant">Misafir/yolcu: {guest}</p>}
+                      {i.orderStatus === 'CONFIRMED' && organizationId && <PartnerOrderInvoice organizationId={organizationId} orderItemId={i.orderItemId} />}
                     </div>
                   );
                 },
