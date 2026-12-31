@@ -46,3 +46,17 @@ describe('discover / calendar calls', () => {
       .rejects.toMatchObject({ status: 0, code: 'NETWORK' });
   });
 });
+
+describe('discoverHotels without an answer (PERSONA-FIXES 14.2)', () => {
+  it('ends after the limit like an unreachable server, with its own text', async () => {
+    const silent = ((_u: string, init: RequestInit) => new Promise((_res, rej) => {
+      init.signal?.addEventListener('abort', () => rej(new Error('aborted')));
+    })) as unknown as typeof fetch;
+    const err = await discoverHotels({ city: 'Antalya', adults: 2, page: 0, size: 10, sort: 'price' }, silent, 20).catch((e: unknown) => e) as { status: number; code: string; isNetwork: boolean; isOffline: boolean; message: string };
+    expect(err.status).toBe(0);
+    expect(err.code).toBe('TIMEOUT');
+    expect(err.isNetwork).toBe(true);
+    expect(err.isOffline).toBe(false);
+    expect(err.message).toBe('Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
+  });
+});

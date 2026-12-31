@@ -42,3 +42,12 @@ export const initialLastSearch = (current: string): SearchRoute => (isSearchRout
 
 /** Route a "back to search" action opens: the current search tab stays, otherwise the last used search tab. */
 export const searchTarget = (current: string, lastSearch: SearchRoute): SearchRoute => (isSearchRoute(current) ? current : lastSearch);
+
+/**
+ * Font size of the five tab labels: the longest one ("Seyahatlerim", 12 letters) must fit its fifth of the bar without
+ * cutting, active (bolder) or not, at 360 and 412 px. adjustsFontSizeToFit does nothing on the web build.
+ */
+export function barLabelSize(barWidth: number): number {
+  const item = Math.max(0, barWidth) / 5;
+  return Math.max(10, Math.min(13, Math.floor((item / (12 * 0.6)) * 10) / 10));
+}

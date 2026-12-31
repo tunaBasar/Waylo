@@ -1,9 +1,9 @@
 import { api, ApiError, type ApiEnvelope, type Availability, type CalendarDay, type Hotel, type HotelDiscoveryItem, type Quote, type StayQuery } from '@/api';
-import { SERVICE_UNAVAILABLE_MESSAGE } from '@/api/client';
+import { fetchGetWithTimeout, SERVICE_UNAVAILABLE_MESSAGE } from '@/api/client';
 import { API_URL } from '@/config';
 
 export type DiscoverSort = 'price' | 'rating' | 'stars';
-export interface DiscoverQuery { city?: string; adults: number; page: number; size: number; sort: DiscoverSort; from?: string; days?: number; maxPrice?: number; childrenAges?: number[] }
+export interface DiscoverQuery { city?: string; adults: number; page: number; size: number; sort: DiscoverSort; from?: string; days?: number; maxPrice?: number; childrenAges?: number[]; rooms?: number }
 export interface DiscoverPage { items: HotelDiscoveryItem[]; total: number | null }
 
 export function discoverQueryString(q: DiscoverQuery): string {
@@ -16,14 +16,16 @@ export function discoverQueryString(q: DiscoverQuery): string {
   if (q.from) params.set('from', q.from);
   if (q.days) params.set('days', String(q.days));
   if (q.maxPrice) params.set('maxPrice', String(q.maxPrice));
+  // PERSONA-FIXES 13.4: the whole group spread over `rooms` rooms; one room (the default) stays out of the address.
+  if (q.rooms && q.rooms > 1) params.set('rooms', String(q.rooms));
   // D115 family plans: children (and lap infants) only when there are any.
   (q.childrenAges ?? []).forEach((a) => params.append('childrenAges', String(a)));
   return params.toString();
 }
 
 /** Calendar query; childrenAges (D115 family plans) only when there are any, so the adult-only string stays the same. */
-export function calendarQueryString(q: { from: string; days: number; adults: number; childrenAges?: number[] }): string {
-  const p = new URLSearchParams({ from: q.from, days: String(q.days), adults: String(q.adults), rooms: '1' });
+export function calendarQueryString(q: { from: string; days: number; adults: number; childrenAges?: number[]; rooms?: number }): string {
+  const p = new URLSearchParams({ from: q.from, days: String(q.days), adults: String(q.adults), rooms: String(q.rooms ?? 1) });
   (q.childrenAges ?? []).forEach((a) => p.append('childrenAges', String(a)));
   return p.toString();
 }
@@ -35,10 +37,10 @@ export function totalFromHeader(v: string | null | undefined): number | null {
 }
 
 /** Public discover call: needs the X-Total-Count header, which the shared client does not expose. */
-export async function discoverHotels(q: DiscoverQuery, fetchImpl: typeof fetch = (...a) => fetch(...a)): Promise<DiscoverPage> {
+export async function discoverHotels(q: DiscoverQuery, fetchImpl: typeof fetch = (...a) => fetch(...a), timeoutMs?: number): Promise<DiscoverPage> {
   let res: Response;
-  try { res = await fetchImpl(`${API_URL.replace(/\/+$/, '')}/api/hotels/discover?${discoverQueryString(q)}`); }
-  catch { throw new ApiError('Sunucuya bağlanılamıyor. Bağlantınızı kontrol edin.', 0, 'NETWORK'); }
+  try { res = await fetchGetWithTimeout(fetchImpl, `${API_URL.replace(/\/+$/, '')}/api/hotels/discover?${discoverQueryString(q)}`, {}, timeoutMs); }
+  catch (e) { if (e instanceof ApiError) throw e; throw new ApiError('Sunucuya bağlanılamıyor. Bağlantınızı kontrol edin.', 0, 'NETWORK'); }
   const body = (await res.json().catch(() => null)) as (Partial<ApiEnvelope<HotelDiscoveryItem[]>> & { error?: string }) | null;
   if (!res.ok || !body || body.success === false) {
     if ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message) throw new ApiError(SERVICE_UNAVAILABLE_MESSAGE, res.status, 'SERVICE_UNAVAILABLE');
@@ -98,7 +100,7 @@ export const hotelsApi = {
   availability: (id: string, q: StayQuery) =>
     api.get<Availability>(`/api/hotels/${encodeURIComponent(id)}/availability?${stayQueryString(q)}`),
   createQuote: (body: { hotelId: string; roomTypeId: string; ratePlanId: string } & StayQuery) => api.post<Quote>('/api/quotes', body),
-  calendar: (id: string, q: { from: string; days: number; adults: number; childrenAges?: number[] }) =>
+  calendar: (id: string, q: { from: string; days: number; adults: number; childrenAges?: number[]; rooms?: number }) =>
     api.get<CalendarDay[]>(`/api/hotels/${encodeURIComponent(id)}/calendar?${calendarQueryString(q)}`),
   getQuote: (id: string) => api.get<Quote>(`/api/quotes/${encodeURIComponent(id)}`),
   orderFromQuote: (quoteId: string, promoCode?: string) =>

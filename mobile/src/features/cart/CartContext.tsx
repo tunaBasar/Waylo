@@ -64,6 +64,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (hydrated.current) void saveCart(userId, items); }, [items, userId]);
   // The tag follows the package hotel: another hotel in the cart drops it quietly.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the tag follows the package hotel
     if (packageTag && !tagFollowsHotel(items, packageHotel)) setPackageTag(null);
   }, [items, packageTag, packageHotel, setPackageTag]);
   const add = useCallback((item: Omit<CartItem, 'id'>) => {
@@ -81,12 +82,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     // An emptied cart drops the package tag.
     if (next.length === 0) setPackageTag(null);
     return next;
-  }), []);
+  }), [setPackageTag]);
   /** Swaps an item in place (same position, same id), e.g. a fresh hotel offer for the same stay. */
   const replace = useCallback((id: string, item: Omit<CartItem, 'id'>) => setItems((c) => c.map((i) => (i.id === id ? { ...item, id } : i))), []);
   const setIdentities = useCallback((id: string, inputs: IdentityInput[]) => setItems((c) => c.map((i) => (i.id === id ? withIdentities(i, inputs) : i))), []);
   const setPassports = useCallback((id: string, numbers: string[]) => setItems((c) => c.map((i) => (i.id === id ? withPassportNumbers(i, numbers) : i))), []);
-  const clear = useCallback(() => { setItems([]); setPackageTag(null); }, []);
+  const clear = useCallback(() => { setItems([]); setPackageTag(null); }, [setPackageTag]);
   const value = useMemo(() => ({ items, add, remove, replace, setIdentities, setPassports, clear, packageTag, setPackageTag }), [items, add, remove, replace, setIdentities, setPassports, clear, packageTag, setPackageTag]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

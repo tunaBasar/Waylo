@@ -25,8 +25,8 @@ export const CHECKED_IN_NO_CANCEL_TEXT = 'Check-in yapıldı, bu uçuş artık i
 const CHECKIN_DONE = ['CHECKED_IN', 'BOARDING_PASS_ISSUED', 'BOARDED'];
 
 export function hasCheckedInFlight(
-  items: ReadonlyArray<{ id: string; vertical: string }>,
-  checkins: ReadonlyArray<{ orderItemId: string; status: string }> | null | undefined,
+  items: readonly { id: string; vertical: string }[],
+  checkins: readonly { orderItemId: string; status: string }[] | null | undefined,
 ): boolean {
   if (!checkins) return false;
   return items.some((i) => i.vertical === 'FLIGHT' && checkins.some((c) => c.orderItemId === i.id && CHECKIN_DONE.includes(c.status)));

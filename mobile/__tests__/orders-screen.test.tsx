@@ -61,6 +61,17 @@ describe('Orders screen', () => {
     expect(screen.getByText('#abcdef12')).toBeTruthy();
   });
 
+  it('the card label starts with the visible trip title and the item count (screen reader)', async () => {
+    jest.spyOn(ordersApi, 'list').mockResolvedValue([
+      { id: 'd242fcb5aa', status: 'PENDING', currency: 'TRY', totalAmount: 2565.81, createdAt: '2026-01-01T00:00:00Z',
+        items: [{ id: 'i1', vertical: 'FLIGHT', description: 'ZZ1421 IST-AYT, 26.01.2027 19:21', subtotal: 1, currency: 'TRY' }, { id: 'i2', vertical: 'HOTEL', description: 'Otel', subtotal: 1, currency: 'TRY' }] },
+    ] as never);
+    await render(<Orders />);
+    await waitFor(() => expect(screen.getByText('#d242fcb5')).toBeTruthy());
+    const card = screen.getByRole('button', { name: /^Uçuş · ZZ1421/ });
+    expect(card.props.accessibilityLabel).toMatch(/^Uçuş · ZZ1421 IST-AYT, 26\.01\.2027 19:21, 2 kalem, Sipariş d242fcb5, /);
+  });
+
   it('shows an error with retry when offline', async () => {
     jest.spyOn(ordersApi, 'list').mockRejectedValue(new ApiError('x', 0, 'NETWORK'));
     await render(<Orders />);

@@ -9,7 +9,7 @@ import { formDraftUserChanged, takeFormDraft } from '@/features/formDraft';
 export function useFormDraftRestore<T>(key: string, userId: string | null, apply: (draft: T) => void): void {
   const focused = useIsFocused();
   const applyRef = useRef(apply);
-  applyRef.current = apply;
+  useEffect(() => { applyRef.current = apply; });
   useEffect(() => {
     if (!focused) return;
     formDraftUserChanged(userId);

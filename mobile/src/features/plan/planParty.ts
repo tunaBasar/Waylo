@@ -3,6 +3,7 @@ import { money } from '@/features/format';
 import { offerGroupTotal, totalsText } from '@/features/flights/passengers';
 import { partyText } from '@/features/flights/party';
 import { tripFlightAges } from '@/features/trip/trip';
+import { effectiveRooms, parseRoomsParam, roomsForParty } from '@/features/hotels/roomsParty';
 
 export const PLAN_CHILD_LABEL = 'Çocuk (2-17 yaş)';
 export const PLAN_INFANT_LABEL = 'Bebek (0-2 yaş, kucakta)';
@@ -49,6 +50,18 @@ export function legTotalsText(o: { totalAmount: number; currency: string; adults
   return `${partyText({ adults: q.adults, children, infants })}: ${money(offerGroupTotal(o, legSeated(q)), o.currency)}`;
 }
 
+/** Children and infants together: everybody who is not an adult (rooms are counted by people). */
+export const planPeople = (ages: PlanAges | null | undefined): number => (ages?.childAges?.length ?? 0) + (ages?.infantAges?.length ?? 0);
+
+/** Rooms of the plan (13.5): the changed value or the default of the party; `fallback` is the address's own value. */
+export function planRooms(plan: (PlanAges & { adults: number; rooms?: number }) | null | undefined, fallback: { adults: number; rooms?: number | null; ages?: PlanAges }): number {
+  if (plan) return effectiveRooms(plan.rooms, plan.adults, planPeople(plan));
+  return effectiveRooms(fallback.rooms, fallback.adults, planPeople(fallback.ages));
+}
+
+/** The rooms an address carries (`rooms` param), null when it has none. */
+export const hotelRoomsParam = (v: string | string[] | undefined): number | null => parseRoomsParam(v);
+
 /** Subtitle part of the plan party: "2 yetişkin, 1 çocuk". */
 export const planPartyText = (adults: number, ages: PlanAges): string =>
   partyText({ adults, children: ages.childAges?.length ?? 0, infants: ages.infantAges?.length ?? 0 });
@@ -70,8 +83,10 @@ const agesParam = (v: string | string[] | undefined, min: number, max: number): 
  * PERSONA-FIXES 8.2: query of a planner hotel address (login return, favourite): the whole party, children and
  * infants as comma lists next to adults and the dates.
  */
-export function planHotelQuery(adults: number, ages: PlanAges, dates: { checkIn?: string | null; checkOut?: string | null } = {}): string {
+export function planHotelQuery(adults: number, ages: PlanAges, dates: { checkIn?: string | null; checkOut?: string | null } = {}, rooms?: number | null): string {
   const q: Record<string, string> = { adults: String(adults) };
+  // PERSONA-FIXES 13.5: the rooms ride along only when they differ from the default of the party
+  if (rooms != null && rooms !== roomsForParty(adults, planPeople(ages))) q.rooms = String(rooms);
   if (ages.childAges?.length) q.childAges = ages.childAges.join(',');
   if (ages.infantAges?.length) q.infantAges = ages.infantAges.join(',');
   if (dates.checkIn) q.checkIn = dates.checkIn;

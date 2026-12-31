@@ -19,7 +19,8 @@ import { usePlan } from '@/features/plan/PlanContext';
 import { PlanSteps } from '@/components/PlanSteps';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 import { packageRoomsFirst } from '@/features/packages/packagePlan';
-import { hotelPartyAges, planHotelChildAges, planHotelQuery, planPartyText } from '@/features/plan/planParty';
+import { hotelPartyAges, hotelRoomsParam, planHotelChildAges, planHotelQuery, planPartyText, planRooms } from '@/features/plan/planParty';
+import { roomsSubtitle, showWithRoomsText } from '@/features/hotels/roomsParty';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { stayBarAction } from '@/features/plan/flow';
 import {
@@ -47,7 +48,7 @@ export default function PlanHotel() {
   const s = useStyles(makeStyles);
   const { user } = useAuth();
   const { plan, setStay } = usePlan();
-  const p = useLocalSearchParams<{ id: string; adults?: string; checkIn?: string; checkOut?: string; childAges?: string; infantAges?: string }>();
+  const p = useLocalSearchParams<{ id: string; adults?: string; checkIn?: string; checkOut?: string; childAges?: string; infantAges?: string; rooms?: string }>();
   const paramAdults = Number(p.adults);
   const adults = plan?.adults ?? (paramAdults >= 1 && paramAdults <= PLAN_MAX_ADULTS ? paramAdults : 2);
   const [today] = useState(() => istanbulTodayIso());
@@ -61,7 +62,10 @@ export default function PlanHotel() {
   const ages = hotelPartyAges(plan, { childAges: p.childAges, infantAges: p.infantAges });
   const kids = planHotelChildAges(ages);
   const kidsKey = kids.join(',');
-  const calendar = useAsync(() => hotelsApi.calendar(p.id, { from: calendarFrom, days: PLAN_CALENDAR_DAYS, adults, childrenAges: kids }), [p.id, calendarFrom, adults, kidsKey], isOk);
+  // PERSONA-FIXES 13.5: the plan's rooms (changed value or the party's default); an address without a plan carries its own
+  const [roomsOverride, setRoomsOverride] = useState<number | null>(null);
+  const rooms = roomsOverride ?? planRooms(plan, { adults, rooms: hotelRoomsParam(p.rooms), ages });
+  const calendar = useAsync(() => hotelsApi.calendar(p.id, { from: calendarFrom, days: PLAN_CALENDAR_DAYS, adults, childrenAges: kids, rooms }), [p.id, calendarFrom, adults, kidsKey, rooms], isOk);
   const [range, setRange] = useState<StayRange>(() => {
     const a = validIso(p.checkIn); const b = validIso(p.checkOut);
     return a && b && b > a ? { checkIn: a, checkOut: b } : { checkIn: null, checkOut: null };
@@ -69,10 +73,10 @@ export default function PlanHotel() {
   const [rangeErr, setRangeErr] = useState<string | null>(null);
   const checkIn = range.checkIn;
   const checkOut = range.checkOut;
-  const stay = checkIn && checkOut ? { checkIn, checkOut, rooms: 1, adults, childrenAges: kids } : null;
+  const stay = checkIn && checkOut ? { checkIn, checkOut, rooms, adults, childrenAges: kids } : null;
   const avail = useAsync(
     () => (stay ? hotelsApi.availability(p.id, stay) : Promise.resolve(null as Availability | null)),
-    [p.id, checkIn, checkOut, adults, kidsKey], stay !== null);
+    [p.id, checkIn, checkOut, adults, kidsKey, rooms], stay !== null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [monthPick, setMonthPick] = useState<number | null>(null);
@@ -92,9 +96,9 @@ export default function PlanHotel() {
   async function pick(roomTypeId: string, ratePlanId: string, key: string) {
     if (!stay || hotel.data?.kind !== 'ok') return;
     const h = hotel.data.hotel;
-    setStay({ hotel: { id: h.id, name: h.name, city: h.city }, checkIn: stay.checkIn, checkOut: stay.checkOut, adults, ...ages });
+    setStay({ hotel: { id: h.id, name: h.name, city: h.city }, checkIn: stay.checkIn, checkOut: stay.checkOut, adults, ...ages, ...(plan?.rooms || roomsOverride ? { rooms } : {}) });
     if (!user) {
-      setReturnTo(`/plan/hotel/${p.id}?${planHotelQuery(adults, ages, stay)}`);
+      setReturnTo(`/plan/hotel/${p.id}?${planHotelQuery(adults, ages, stay, rooms)}`);
       router.navigate('/(auth)/login');
       return;
     }
@@ -110,7 +114,7 @@ export default function PlanHotel() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      {okHotel ? null : <AppHeader title={hotelName} subtitle={planPartyText(adults, ages)} onBack={goBack} />}
+      {okHotel ? null : <AppHeader title={hotelName} subtitle={`${planPartyText(adults, ages)}${roomsSubtitle(rooms)}`} onBack={goBack} />}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={okHotel ? undefined : s.content} keyboardShouldPersistTaps="handled" scrollEventThrottle={100}
         onScroll={(e) => { const past = offersY.current > 0 && e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height > offersY.current + 160; if (past !== atOffers) setAtOffers(past); }}>
         {okHotel ? (
@@ -119,7 +123,7 @@ export default function PlanHotel() {
             actions={(
               <>
                 <HeroCircle><ShareHotelButton hotel={okHotel} /></HeroCircle>
-                <HeroCircle><HeartButton hotelId={okHotel.id} returnTo={`/plan/hotel/${p.id}?${planHotelQuery(adults, ages, { checkIn, checkOut })}`} /></HeroCircle>
+                <HeroCircle><HeartButton hotelId={okHotel.id} returnTo={`/plan/hotel/${p.id}?${planHotelQuery(adults, ages, { checkIn, checkOut }, rooms)}`} /></HeroCircle>
               </>
             )} />
         ) : null}
@@ -135,7 +139,7 @@ export default function PlanHotel() {
           ) : (
             <>
               <FavouriteError />
-              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{planPartyText(adults, ages)}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${planPartyText(adults, ages)}${roomsSubtitle(rooms)}`}</Text>
               <FactTiles tiles={factTiles(avail.data?.offers ?? [], checkIn)} />
               <PhotoStrip hotelId={p.id} photos={photos.data ?? []} />
             </>
@@ -145,7 +149,7 @@ export default function PlanHotel() {
           <>
             <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Tarihleri seçin</Text>
             <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>
-              {checkIn && !checkOut ? 'Çıkış gününe dokunun.' : 'Giriş gününe dokunun. Fiyatlar 1 gecelik en uygun fiyattır.'}
+              {checkIn && !checkOut ? 'Çıkış gününe dokunun.' : 'Giriş gününe dokunun. Fiyatlar 1 gecelik en uygun fiyattır.'}{rooms >= 2 ? ` Fiyatlar ${rooms} oda için toplamdır.` : ''}
             </Text>
             <AsyncView<CalendarDay[]> state={calendar} isEmpty={(d) => d.length === 0} emptyText="Takvim bilgisi yok.">
               {(days) => {
@@ -196,14 +200,17 @@ export default function PlanHotel() {
                     <View style={[s.card, { alignItems: 'center' }]}>
                       <Text style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde uygun oda yok</Text>
                       <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason)}</Text>
+                      {a.emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' && a.emptyReason.roomsNeeded && a.emptyReason.roomsNeeded > rooms ? (
+                        <Button title={showWithRoomsText(a.emptyReason.roomsNeeded)} onPress={() => setRoomsOverride(a.emptyReason?.roomsNeeded ?? null)} />
+                      ) : null}
                     </View>
                   ) : packageRoomsFirst(groupRooms(a.offers), plan?.curatedPackage && plan.hotel?.id === p.id ? plan.curatedPackage.roomTypeId : null).map((g) => (
                     plan?.curatedPackage && plan.hotel?.id === p.id && plan.curatedPackage.roomTypeId === g[0].roomTypeId ? (
                       <View key={g[0].roomTypeId} style={{ gap: space.xs }}>
                         <PackageBadge />
-                        <RoomGroupCard group={g} checkIn={stay.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />
+                        <RoomGroupCard group={g} rooms={rooms} checkIn={stay.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />
                       </View>
-                    ) : <RoomGroupCard key={g[0].roomTypeId} group={g} checkIn={stay.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />
+                    ) : <RoomGroupCard key={g[0].roomTypeId} group={g} rooms={rooms} checkIn={stay.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />
                   ))}
                 </AsyncView>
               </View>

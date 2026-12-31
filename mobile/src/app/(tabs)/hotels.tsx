@@ -27,7 +27,8 @@ import { CoverCredit } from '@/components/CoverCredit';
 import { DateField } from '@/components/DateField';
 import { Stepper } from '@/components/Stepper';
 import { addDays, fmtDate, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate, validateStayDates } from '@/features/dates';
-import { MAX_ADULTS_PER_ROOM, MAX_CHILD_AGE, MAX_CHILDREN, MAX_ROOMS, clampInt, resizeChildren } from '@/features/hotels/guests';
+import { hotelsNoRoomsText, nextRooms, searchWithRoomsText } from '@/features/hotels/roomsParty';
+import { MAX_ADULTS_PER_ROOM, MAX_CHILD_AGE, MAX_CHILDREN, MAX_ROOMS, clampInt, maxAdultsFor, resizeChildren } from '@/features/hotels/guests';
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type HotelRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
@@ -132,6 +133,7 @@ export default function Hotels() {
   const login = () => { setReturnTo('/hotels'); router.navigate('/(auth)/login'); };
   const showForm = !(query && collapsed);
   useBackToForm(!showForm, () => setCollapsed(false));
+  const moreRooms = query ? nextRooms(query.rooms, query.adults, query.childrenAges.length) : null;
   const guestsText = `${rooms} oda · ${adults} yetişkin · ${ages.length} çocuk${ages.length ? ` (${ages.join(', ')} yaş)` : ''}`;
 
   // Harita (HOTEL-MAP-CONTRACT 4): the switch shows when at least one result can be pinned; the map shows the filtered set.
@@ -209,8 +211,8 @@ export default function Hotels() {
               </Pressable>
               {guestsOpen ? (
                 <View style={s.steppers}>
-                  <Stepper label="Oda" value={rooms} min={1} max={MAX_ROOMS} onChange={(n) => { edit(); setRooms(n); setAdults((a) => Math.max(a, n)); }} />
-                  <Stepper label="Yetişkin" value={adults} min={rooms} max={rooms * MAX_ADULTS_PER_ROOM} onChange={(n) => { edit(); setAdults(n); }} />
+                  <Stepper label="Oda" value={rooms} min={1} max={MAX_ROOMS} onChange={(n) => { edit(); setRooms(n); setAdults((a) => Math.min(maxAdultsFor(n), Math.max(a, n))); }} />
+                  <Stepper label="Yetişkin" value={adults} min={rooms} max={maxAdultsFor(rooms)} onChange={(n) => { edit(); setAdults(n); }} />
                   <Stepper label="Çocuk" value={ages.length} min={0} max={MAX_CHILDREN} onChange={(n) => { edit(); setAges((a) => resizeChildren(a, n)); }} />
                   {ages.map((a, i) => (
                     <Stepper key={i} label={`Çocuk ${i + 1} yaşı`} value={a} min={0} max={MAX_CHILD_AGE} onChange={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 0, MAX_CHILD_AGE) : x))); }} />
@@ -261,7 +263,7 @@ export default function Hotels() {
           </>
         ) : null}
         {query && !showForm && (
-          <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarihlerde uygun otel bulunamadı."
+          <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText={moreRooms ? hotelsNoRoomsText(query.rooms) : 'Bu tarihlerde uygun otel bulunamadı.'}
             loadingView={(
               <View accessible accessibilityLabel="Oteller yükleniyor" style={s.landing}>
                 <HotelPhotoCardSkeleton />
@@ -308,6 +310,9 @@ export default function Hotels() {
             )}
           </AsyncView>
         )}
+        {query && !showForm && moreRooms && !state.loading && !state.error && state.data && state.data.length === 0 ? (
+          <Button title={searchWithRoomsText(moreRooms)} kind="secondary" onPress={() => { setRooms(moreRooms); setAdults((a) => Math.max(a, moreRooms)); runSearch(searchCity, checkIn, checkOut, moreRooms, Math.max(adults, moreRooms), ages); }} />
+        ) : null}
       </ScrollView>
       )}
     </View>

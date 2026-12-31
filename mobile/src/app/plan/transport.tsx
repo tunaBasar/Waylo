@@ -167,6 +167,7 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
   const originChoices = !saved && presetOrigin && !originSel ? (originAirports.data?.list ?? []) : [];
   useEffect(() => {
     const one = presetOriginAirport(originAirports.data?.list);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one preselect once the airports are known
     if (one && !saved) { setOrigin(airportTitle(one)); setOriginSel(airportToSuggestion(one)); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [originAirports.data]);

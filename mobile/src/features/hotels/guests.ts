@@ -1,4 +1,7 @@
-export const MAX_ROOMS = 5;
+export const MAX_ROOMS = 10;
+export const MAX_ADULTS = 20;
+/** 13.7: adults of the "Otel" form: at least one per room, at most min(20, rooms x 4). */
+export const maxAdultsFor = (rooms: number): number => Math.min(MAX_ADULTS, rooms * MAX_ADULTS_PER_ROOM);
 export const MAX_ADULTS_PER_ROOM = 4;
 export const MAX_CHILDREN = 6;
 export const MAX_CHILD_AGE = 17;

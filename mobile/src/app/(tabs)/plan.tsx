@@ -35,7 +35,9 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { hotelPrefill, tripFlightAges } from '@/features/trip/trip';
-import { childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AGE, PLAN_CHILD_LABEL, PLAN_INFANT_LABEL, planHotelChildAges, planHotelQuery, planPartyLimits, planPartyText, resizeAges, type PlanAges } from '@/features/plan/planParty';
+import { planPeople, childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AGE, PLAN_CHILD_LABEL, PLAN_INFANT_LABEL, planHotelChildAges, planHotelQuery, planPartyLimits, planPartyText, resizeAges, type PlanAges } from '@/features/plan/planParty';
+import { usePlanRooms } from '@/features/plan/usePlanRooms';
+import { MAX_PLAN_ROOMS, nextRooms, nightlyLabel, plannerNoRoomsText, roomsSubtitle, searchWithRoomsText } from '@/features/hotels/roomsParty';
 import { TripHint } from '@/features/trip/TripHint';
 import { istanbulTodayIso } from '@/features/dates';
 
@@ -45,7 +47,7 @@ const SORTS: { key: DiscoverSort; label: string }[] = [
   { key: 'stars', label: 'Yıldız' },
 ];
 
-type Search = { city: string; area: string | null; adults: number; window: PlanWindow; maxPrice: number | null; kids: number[]; party: PlanAges };
+type Search = { city: string; area: string | null; adults: number; window: PlanWindow; maxPrice: number | null; kids: number[]; party: PlanAges; rooms: number };
 type Results = { items: HotelDiscoveryItem[]; total: number | null; lastPageSize: number };
 
 /**
@@ -73,6 +75,7 @@ export default function Plan() {
   const [childAges, setChildAges] = useState<number[]>([]);
   const [infantAges, setInfantAges] = useState<number[]>([]);
   const limits = planPartyLimits(adults);
+  const { rooms, picked: roomsPicked, setRooms, reset: resetRooms } = usePlanRooms(adults, planPeople({ childAges, infantAges }));
   const [search, setSearch] = useState<Search | null>(null);
   const [windowChoice, setWindowChoice] = useState<PlanWindowChoice>('NOW');
   const [budgetChoice, setBudgetChoice] = useState<PlanBudgetChoice>('ANY');
@@ -95,33 +98,34 @@ export default function Plan() {
     return !!(p.city || p.adults);
   });
   const edit = prefill.touch;
-  const clearPrefill = () => { edit(); setCity(''); setCitySel(null); setCityError(undefined); setAdults(2); setChildAges([]); setInfantAges([]); };
+  const clearPrefill = () => { edit(); setCity(''); setCitySel(null); setCityError(undefined); setAdults(2); setChildAges([]); setInfantAges([]); resetRooms(); };
 
   async function load(q: Search, by: DiscoverSort, page: number) {
     const id = ++seq.current;
     setLoading(true); setError(null);
     if (page === 0) setResults(null);
     try {
-      const r = await discoverHotels({ city: q.city, adults: q.adults, page, size: PLAN_PAGE_SIZE, sort: by, from: q.window.from, days: q.window.days, maxPrice: q.maxPrice ?? undefined, ...(q.kids.length ? { childrenAges: q.kids } : {}) });
+      const r = await discoverHotels({ city: q.city, adults: q.adults, page, size: PLAN_PAGE_SIZE, sort: by, from: q.window.from, days: q.window.days, maxPrice: q.maxPrice ?? undefined, ...(q.kids.length ? { childrenAges: q.kids } : {}), rooms: q.rooms });
       if (id !== seq.current) return;
       setResults((cur) => ({ items: page === 0 || !cur ? r.items : [...cur.items, ...r.items], total: r.total, lastPageSize: r.items.length }));
     } catch (e) {
       if (id !== seq.current) return;
-      setError(e instanceof ApiError && e.isNetwork ? 'Çevrimdışısınız. Fiyat ve müsaitlik için internet bağlantısı gerekir.' : e instanceof Error ? e.message : 'Oteller yüklenemedi');
+      setError(e instanceof ApiError && e.isOffline ? 'Çevrimdışısınız. Fiyat ve müsaitlik için internet bağlantısı gerekir.' : e instanceof Error ? e.message : 'Oteller yüklenemedi');
     } finally { if (id === seq.current) setLoading(false); }
   }
 
-  const show = async (forced?: Suggestion) => {
+  const show = async (forced?: Suggestion, roomsOverride?: number) => {
     const picked = forced ?? await resolvePlace(city, citySel, hotelCitySuggestions);
     // The city field sits on top of the home, scroll back so the error is seen.
     if (!picked) { setCityError('Tatil şehri seçin'); scrollRef.current?.scrollTo({ y: 0, animated: true }); return; }
     setCitySel(picked); setCity(picked.title); setCityError(undefined);
     // PERSONA-FIXES 12.1: "Kaş (Antalya)" plans Antalya with the Kaş hotels first (rule of features/hotels/area.ts).
-    const q: Search = { city: picked.value, area: areaOf(picked), adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice), kids: planHotelChildAges({ childAges, infantAges }), party: { childAges, infantAges } };
-    startPlan(q.city, q.adults, q.window.from, q.maxPrice, { childAges, infantAges });
+    const q: Search = { city: picked.value, area: areaOf(picked), adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice), kids: planHotelChildAges({ childAges, infantAges }), party: { childAges, infantAges }, rooms: roomsOverride ?? rooms };
+    if (roomsOverride) setRooms(roomsOverride);
+    startPlan(q.city, q.adults, q.window.from, q.maxPrice, { childAges, infantAges, ...(roomsOverride ?? roomsPicked ? { rooms: roomsOverride ?? roomsPicked ?? undefined } : {}) });
     writeTrip({ source: 'HOTEL', city: q.city, adults: q.adults, childAges, infantAges });
     setShowResults(true);
-    if (!search || search.city !== q.city || search.area !== q.area || search.adults !== q.adults || search.window.from !== q.window.from || search.maxPrice !== q.maxPrice || search.kids.join(',') !== q.kids.join(',') || !results) {
+    if (!search || search.city !== q.city || search.area !== q.area || search.adults !== q.adults || search.window.from !== q.window.from || search.maxPrice !== q.maxPrice || search.kids.join(',') !== q.kids.join(',') || search.rooms !== q.rooms || !results) {
       setSearch(q);
       void load(q, sort, 0);
     }
@@ -143,7 +147,7 @@ export default function Plan() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       {showResults && search ? (
-        <AppHeader title={planListHeading(search.city, search.area)} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${planPartyText(search.adults, search.party)}${budgetSubtitle(search.maxPrice)}`} onBack={() => setShowResults(false)} />
+        <AppHeader title={planListHeading(search.city, search.area)} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${planPartyText(search.adults, search.party)}${roomsSubtitle(search.rooms)}${budgetSubtitle(search.maxPrice)}`} onBack={() => setShowResults(false)} />
       ) : null}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={!showResults || !search ? s.homeContent : s.content} keyboardShouldPersistTaps="handled">
         {!showResults || !search ? (
@@ -179,6 +183,7 @@ export default function Plan() {
               {infantAges.map((a, i) => (
                 <Stepper key={`i${i}`} label={infantAgeLabel(i)} value={a} min={0} max={1} onChange={(n) => { edit(); setInfantAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
               ))}
+              <Stepper label="Oda" value={rooms} min={1} max={Math.min(MAX_PLAN_ROOMS, adults)} onChange={(n) => { edit(); setRooms(n); }} />
               <FieldRow icon="cash" label="Gecelik bütçe" value={PLAN_BUDGETS.find((o) => o.key === budgetChoice)?.label ?? ''} onPress={() => setSheet('budget')} />
               <TripHint visible={prefill.filled} onClear={clearPrefill} />
               <Button title="Tatil planla" onPress={() => show()} />
@@ -203,7 +208,7 @@ export default function Plan() {
               })}
             </View>
             {(() => {
-              const card = (h: HotelDiscoveryItem) => <DiscoverCard key={h.id} h={h} onPress={() => router.push(`/plan/hotel/${h.id}?${planHotelQuery(search.adults, search.party)}` as Href)} />;
+              const card = (h: HotelDiscoveryItem) => <DiscoverCard key={h.id} h={h} rooms={search.rooms} onPress={() => router.push(`/plan/hotel/${h.id}?${planHotelQuery(search.adults, search.party, {}, search.rooms)}` as Href)} />;
               const split = splitByArea(items, search.area);
               if (!split || items.length === 0) return items.map(card);
               return (
@@ -226,7 +231,15 @@ export default function Plan() {
                 <Button title="Tekrar dene" kind="secondary" onPress={() => load(search, sort, results ? Math.ceil(items.length / PLAN_PAGE_SIZE) : 0)} />
               </View>
             ) : null}
-            {!loading && !error && results && items.length === 0 ? <Muted>{emptyText(search.maxPrice)}</Muted> : null}
+            {!loading && !error && results && items.length === 0 ? (() => {
+              const more = nextRooms(search.rooms, search.adults, planPeople(search.party));
+              return (
+                <View style={{ gap: space.sm }}>
+                  <Muted>{more && !search.maxPrice ? plannerNoRoomsText(search.rooms) : emptyText(search.maxPrice)}</Muted>
+                  {more ? <Button title={searchWithRoomsText(more)} kind="secondary" onPress={() => { void show(undefined, more); }} /> : null}
+                </View>
+              );
+            })() : null}
             {!loading && !error && hasMore ? (
               <Button title="Daha fazla otel" kind="secondary" onPress={() => load(search, sort, Math.ceil(items.length / PLAN_PAGE_SIZE))} />
             ) : null}
@@ -252,13 +265,13 @@ function FieldRow({ icon, label, value, onPress }: { icon: React.ComponentProps<
   );
 }
 
-function DiscoverCard({ h, onPress }: { h: HotelDiscoveryItem; onPress: () => void }) {
+function DiscoverCard({ h, onPress, rooms }: { h: HotelDiscoveryItem; onPress: () => void; rooms: number }) {
   const from = money(h.fromPrice.amount, h.fromPrice.currency);
   return (
     <HotelPhotoCard hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
-      scoreText={scoreText(h.averageScore, h.reviewCount)} price={`Gecelik ${from}'den başlayan`}
+      scoreText={scoreText(h.averageScore, h.reviewCount)} price={`${nightlyLabel(rooms)} ${from}'den başlayan`}
       detail={`En uygun gece: ${ddMM(h.fromDate)} · ${h.availableNights} müsait gece`} detailMono
-      accessibilityLabel={`${h.name}, ${h.city}, gecelik ${from}'den başlayan`} onPress={onPress} returnTo="/plan" />
+      accessibilityLabel={`${h.name}, ${h.city}, ${nightlyLabel(rooms).toLowerCase()} ${from}'den başlayan`} onPress={onPress} returnTo="/plan" />
   );
 }
 

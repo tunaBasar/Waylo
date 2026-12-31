@@ -66,8 +66,8 @@ export const updatedToast = (product: string): string => `${product} sepette gü
 export const swappedToast = (added: string, removed: string): string => `${added} sepete eklendi, ${removed} çıkarıldı`;
 
 /** Plan state written from an offer (section 1): hotel, stay and adults. */
-export const stayFromQuote = (q: Pick<Quote, 'checkIn' | 'checkOut' | 'adults'>, hotel: PlanHotel) =>
-  ({ hotel, checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults >= 1 ? q.adults : undefined });
+export const stayFromQuote = (q: Pick<Quote, 'checkIn' | 'checkOut' | 'adults'> & { rooms?: number }, hotel: PlanHotel) =>
+  ({ hotel, checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults >= 1 ? q.adults : undefined, ...(q.rooms && q.rooms > 1 ? { rooms: q.rooms } : {}) });
 
 export const addedToast = (product: string): string => `${product} sepete eklendi`;
 export const ADD_FAILED_TEXT = 'Bu ürün zaten sepetinizde veya sepetiniz dolu.';

@@ -8,6 +8,8 @@ export class ApiError extends Error {
     this.name = 'ApiError';
   }
   get isNetwork() { return this.status === 0; }
+  /** The device has no connection (not a server that stays silent): only then "Çevrimdışısınız" is true. */
+  get isOffline() { return this.status === 0 && this.code !== 'TIMEOUT'; }
 }
 
 export interface ApiClientOptions {
@@ -16,6 +18,8 @@ export interface ApiClientOptions {
   fetchImpl?: typeof fetch;
   /** Called when refresh failed and the session was cleared. */
   onSessionExpired?: () => void;
+  /** A GET without an answer after this long ends like an unreachable server (default 45 s, PERSONA-FIXES 14.2). */
+  getTimeoutMs?: number;
 }
 
 export interface ApiClient {
@@ -39,6 +43,28 @@ export interface ApiClient {
 /** Gateway 502/503/504 without a backend message (a service is down or restarting): never show the English reason phrase. */
 export const SERVICE_UNAVAILABLE_MESSAGE = 'Servis şu an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.';
 
+/** PERSONA-FIXES 14.2: shown when a GET got no answer in time. */
+export const NO_ANSWER_MESSAGE = 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.';
+export const GET_TIMEOUT_MS = 45_000;
+
+/**
+ * PERSONA-FIXES 14.2: a GET that gets no answer in `ms` ends as ApiError(status 0, code TIMEOUT); any other failure is
+ * rethrown as it is. AbortController plus a timer that is always cleared (no AbortSignal.timeout on Hermes). GET only.
+ */
+export async function fetchGetWithTimeout(doFetch: typeof fetch, url: string, init: RequestInit = {}, ms: number = GET_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, ms);
+  try {
+    return await doFetch(url, { ...init, signal: controller.signal });
+  } catch (e) {
+    if (timedOut) throw new ApiError(NO_ANSWER_MESSAGE, 0, 'TIMEOUT');
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function toError(res: Response): Promise<ApiError> {
   const body = (await res.json().catch(() => null)) as { message?: string; error?: string; code?: string; details?: Record<string, unknown> | null } | null;
   if ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message) {
@@ -58,13 +84,13 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
       const t = await opts.tokens.get();
       if (t) headers.Authorization = `Bearer ${t.token}`;
     }
+    const url = `${opts.baseUrl}${path}`;
+    const init: RequestInit = { method, headers, ...(body === undefined ? {} : { body: isForm ? (body as FormData) : JSON.stringify(body) }) };
     try {
-      return await doFetch(`${opts.baseUrl}${path}`, {
-        method,
-        headers,
-        ...(body === undefined ? {} : { body: isForm ? (body as FormData) : JSON.stringify(body) }),
-      });
-    } catch {
+      // Only a GET is cut off: a POST may have moved money and waits for the gateway (14.2).
+      return method === 'GET' ? await fetchGetWithTimeout(doFetch, url, init, opts.getTimeoutMs) : await doFetch(url, init);
+    } catch (e) {
+      if (e instanceof ApiError) throw e;
       throw new ApiError('Sunucuya bağlanılamıyor. Bağlantınızı kontrol edin.', 0, 'NETWORK');
     }
   }

@@ -87,3 +87,41 @@ describe('api client', () => {
     await expect(client.get('/api/orders')).rejects.toMatchObject({ status: 503, code: 'PAYMENT_SERVICE_UNAVAILABLE', message: 'Odeme servisi su an kullanilamiyor' });
   });
 });
+
+describe('GET without an answer (PERSONA-FIXES 14.2)', () => {
+  const silent = ((_url: string, init: RequestInit) => new Promise((_res, rej) => {
+    init.signal?.addEventListener('abort', () => rej(new Error('aborted')));
+  })) as unknown as typeof fetch;
+  const make = (fetchImpl: typeof fetch) => createApiClient({ baseUrl: 'http://x', tokens: createMemoryTokenStore({ token: 't', refreshToken: 'r' }), fetchImpl, getTimeoutMs: 20 });
+
+  it('ends like an unreachable server with its own text, not "çevrimdışı"', async () => {
+    const err = await make(silent).get('/api/slow').catch((e: unknown) => e) as ApiError;
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(0);
+    expect(err.isNetwork).toBe(true);
+    expect(err.isOffline).toBe(false);
+    expect(err.code).toBe('TIMEOUT');
+    expect(err.message).toBe('Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
+  });
+
+  it('a real connection failure stays offline', async () => {
+    const err = await make((async () => { throw new TypeError('x'); }) as unknown as typeof fetch).get('/api/x').catch((e: unknown) => e) as ApiError;
+    expect(err.isOffline).toBe(true);
+  });
+
+  it('only GET is cut off: a POST keeps waiting for the gateway and carries no signal', async () => {
+    let signal: unknown = 'unset';
+    const slowPost = ((_u: string, init: RequestInit) => { signal = init.signal; return new Promise((res) => setTimeout(() => res(json(200, env({ ok: 1 }))), 60)); }) as unknown as typeof fetch;
+    await expect(make(slowPost).post('/api/orders', {})).resolves.toEqual({ ok: 1 });
+    expect(signal).toBeUndefined();
+  });
+
+  it('a fast answer clears the timer (no late abort)', async () => {
+    jest.useFakeTimers();
+    try {
+      const c = make((async () => json(200, env({ a: 1 }))) as unknown as typeof fetch);
+      await expect(c.get('/api/fast')).resolves.toEqual({ a: 1 });
+      expect(jest.getTimerCount()).toBe(0);
+    } finally { jest.useRealTimers(); }
+  });
+});

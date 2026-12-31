@@ -16,7 +16,7 @@ import { AsyncView, Button, Card, Muted, Screen } from '@/components/ui';
 import { money, orderStatusInfo } from '@/features/format';
 import { sortOrdersForDisplay } from '@/features/orders/sort';
 import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
-import { orderSummary } from '@/features/orders/summary';
+import { orderCardLabel, orderSummary } from '@/features/orders/summary';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useCart } from '@/features/cart/CartContext';
 import { hasTripPlan } from '@/features/plan/timeline';
@@ -61,7 +61,7 @@ function OrderList({ orders }: { orders: Order[] }) {
     const status = orderStatusInfo(o.status).label;
     const sum = orderSummary(o);
     return (
-      <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={`Sipariş ${o.id.slice(0, 8)}, ${status}, ${money(o.totalAmount, o.currency)}`}
+      <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={orderCardLabel(o, status, money(o.totalAmount, o.currency))}
         onPress={() => router.push(`/orders/${o.id}` as Href)}>
         <Card>
           <View style={s.top}>

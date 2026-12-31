@@ -81,13 +81,15 @@ export interface AvailableOffer {
   nights: number;
   currency: string;
   totalAmount: number;
+  /** PERSONA-FIXES 13.2: who sleeps in which room (room order); absent on old servers. */
+  roomGuests?: { adults: number; children: number }[] | null;
 }
 
 export interface Availability {
   hotelId: string;
   nights: number;
   offers: AvailableOffer[];
-  emptyReason?: { code: 'NO_STOCK' | 'NO_PRICE_FOR_OCCUPANCY' | 'NO_ROOM_TYPE_FOR_GROUP'; date: string | null; largestRoomGuests?: number | null; freeRooms?: number | null } | null;
+  emptyReason?: { code: 'NO_STOCK' | 'NO_PRICE_FOR_OCCUPANCY' | 'NO_ROOM_TYPE_FOR_GROUP'; date: string | null; largestRoomGuests?: number | null; freeRooms?: number | null; roomsNeeded?: number | null } | null;
   nextAvailableCheckIn?: string | null;
 }
 
@@ -104,6 +106,7 @@ export interface Quote {
   nights: number;
   rooms: number;
   adults: number;
+  roomGuests?: { adults: number; children: number }[] | null;
   currency: string;
   totalAmount: number;
   expiresAt: string;

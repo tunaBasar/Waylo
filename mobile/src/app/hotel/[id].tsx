@@ -25,6 +25,7 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { reviewsApi, scoreText, type HotelReviewPage } from '@/features/reviews/api';
 import { ApiError } from '@/api';
 import { checkoutErrorMessage } from '@/features/orders/api';
+import { showWithRoomsText } from '@/features/hotels/roomsParty';
 import { groupReasonText, hotelErrorText } from '@/features/hotels/errors';
 import { HotelLocation } from '@/components/map/HotelLocation';
 import { pinPoint } from '@/features/hotel/map';
@@ -59,7 +60,7 @@ export default function HotelDetail() {
     // PERSONA-FIXES 9.2: no English server text; offline keeps its own banner
     if (e instanceof ApiError && !e.isNetwork) throw new ApiError(hotelErrorText(e), e.status, e.code, e.details);
     throw e;
-  }), [p.id, p.checkIn, p.checkOut], !notPublic && !hotel.loading);
+  }), [p.id, p.checkIn, p.checkOut, p.rooms, p.adults], !notPublic && !hotel.loading);
   const reviews = useAsync(() => reviewsApi.list(p.id), [p.id], !notPublic && !hotel.loading);
   const photos = useAsync(() => hotelsApi.photos(p.id), [p.id], hotel.data?.kind === 'ok');
   const certificate = useAsync(() => hotelsApi.certificateNumber(p.id), [p.id], hotel.data?.kind === 'ok');
@@ -176,11 +177,14 @@ export default function HotelDetail() {
                 <MaterialCommunityIcons name="calendar-remove-outline" size={32} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
                 <Text style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde uygun oda yok</Text>
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason)}</Text>
+                {a.emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' && a.emptyReason.roomsNeeded && a.emptyReason.roomsNeeded > stay.rooms ? (
+                  <Button title={showWithRoomsText(a.emptyReason.roomsNeeded)} onPress={() => router.setParams({ rooms: String(a.emptyReason?.roomsNeeded) })} />
+                ) : null}
                 {a.nextAvailableCheckIn ? (
                   <Button title={`Şu tarihleri göster: ${(() => { const d = parseIsoDate(a.nextAvailableCheckIn); return d ? fmtDate(d) : a.nextAvailableCheckIn; })()}`} onPress={() => { if (a.nextAvailableCheckIn) router.setParams(shiftedStay(p.checkIn, p.checkOut, a.nextAvailableCheckIn)); }} />
                 ) : null}
               </View>
-            ) : groupRooms(a.offers).map((g) => <RoomGroupCard key={g[0].roomTypeId} group={g} checkIn={p.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />)}
+            ) : groupRooms(a.offers).map((g) => <RoomGroupCard key={g[0].roomTypeId} group={g} rooms={stay.rooms} checkIn={p.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />)}
           </AsyncView>
           {point ? (
             <View onLayout={(e) => { konumY.current = e.nativeEvent.layout.y; }}>

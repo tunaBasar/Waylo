@@ -17,6 +17,7 @@ import { PlanSteps } from '@/components/PlanSteps';
 import { Price } from '@/components/Price';
 import { useToast } from '@/components/Toast';
 import { fmtDate, parseIsoDate } from '@/features/dates';
+import { roomSplitText } from '@/features/hotels/roomsParty';
 import { offerPolicyText } from '@/features/format';
 import { checkoutErrorMessage } from '@/features/orders/api';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -99,6 +100,8 @@ export default function QuoteScreen() {
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{qq.roomTypeName}</Text>
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{qq.ratePlanName}</Text>
                 <Text style={[type.monoMd, { color: color.onSurface }]}>{`${day(qq.checkIn)} - ${day(qq.checkOut)} · ${qq.nights} gece`}</Text>
+                {qq.rooms >= 2 ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{`${qq.rooms} oda`}</Text> : null}
+                {roomSplitText(qq.roomGuests) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{roomSplitText(qq.roomGuests)}</Text> : null}
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{offerPolicyText(qq.cancellationPolicy, qq.freeCancellationDaysBefore, qq.checkIn)}</Text>
                 <Price amount={qq.totalAmount} currency={qq.currency} />
               </View>

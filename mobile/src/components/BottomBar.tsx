@@ -1,9 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { useRouter, usePathname, type Href, type Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { BAR_TAB_ROUTE, barItemForRoute, barPressAction, type BarItem } from '@/components/bottomBarMap';
+import { BAR_TAB_ROUTE, barItemForRoute, barLabelSize, barPressAction, type BarItem } from '@/components/bottomBarMap';
 import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -27,6 +27,8 @@ export function BottomBar({ state, emitter, navigateToTab }: BottomTabBarProps) 
   const insets = useSafeAreaInsets();
   const { color, type, floatingBottomBar } = useTheme();
   const s = useStyles(makeStyles);
+  const { width } = useWindowDimensions();
+  const labelSize = barLabelSize(width);
   const current = state.routes[state.index]?.name ?? '';
   const active = barItemForRoute(current);
   const router = useRouter();
@@ -55,7 +57,7 @@ export function BottomBar({ state, emitter, navigateToTab }: BottomTabBarProps) 
             <View style={[s.iconWrap, on && s.iconWrapOn]}>
               <MaterialCommunityIcons name={on ? it.iconOn : it.icon} size={22} color={on ? color.primary : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
             </View>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[type.labelSm, { color: on ? color.primary : color.onSurfaceVariant }]}>{it.label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[type.labelSm, { fontSize: labelSize, lineHeight: Math.ceil(labelSize * 1.4), letterSpacing: 0, color: on ? color.primary : color.onSurfaceVariant }]}>{it.label}</Text>
           </Pressable>
         );
       })}
@@ -67,7 +69,7 @@ const makeStyles = ({ color, radius, floatingBottomBar }: Theme) => StyleSheet.c
   bar: floatingBottomBar
     ? { flexDirection: 'row', backgroundColor: color.surfaceContainer, borderRadius: radius.xl, marginHorizontal: 12, paddingTop: space.xs }
     : { flexDirection: 'row', backgroundColor: color.surfaceLowest, borderTopWidth: 1, borderTopColor: color.outlineVariant, paddingTop: space.xs },
-  item: { flex: 1, paddingHorizontal: 2, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  item: { flex: 1, paddingHorizontal: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 2 },
   iconWrap: { width: 52, height: 28, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   iconWrapOn: { backgroundColor: floatingBottomBar ? color.primaryContainer : color.surfaceContainer },
 });

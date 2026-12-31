@@ -1,4 +1,4 @@
-import { barPressAction } from '@/components/bottomBarMap';
+import { barLabelSize, barPressAction } from '@/components/bottomBarMap';
 
 // 11.12 mobile web spec: on an order detail (/orders/<id>, inside the Seyahatlerim tab's own stack), tapping
 // "Seyahatlerim" again kept the detail open; it now goes back to the list, as on iOS and Android.
@@ -18,4 +18,15 @@ test('the active tab at its first screen stays', () => {
 
 test('a sibling path that only starts with the same letters is not a deeper screen', () => {
   expect(barPressAction(true, '/ordersx', '/orders')).toBe('none');
+});
+
+// Live 31.12: at 412 px the active "Seyahatlerim" was cut. 12 letters at about 0.6 em must fit a fifth of the bar.
+test('the tab labels fit their fifth of the bar at 360 and 412 px', () => {
+  for (const w of [320, 360, 390, 412, 600]) {
+    const size = barLabelSize(w);
+    expect(size).toBeGreaterThanOrEqual(10);
+    if (w >= 360) expect(12 * 0.6 * size).toBeLessThanOrEqual(w / 5 + 0.01);
+  }
+  expect(barLabelSize(412)).toBeGreaterThan(barLabelSize(360));
+  expect(barLabelSize(1200)).toBe(13);
 });

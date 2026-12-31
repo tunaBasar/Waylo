@@ -28,7 +28,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], enabled = tru
       .catch((e: unknown) => {
         if (!alive) return;
         setData(null);
-        if (e instanceof ApiError && e.isNetwork) setOffline(true);
+        if (e instanceof ApiError && e.isOffline) setOffline(true);
         setError(e instanceof Error ? e.message : 'Bir hata oluştu');
       })
       .finally(() => { if (alive) setLoading(false); });

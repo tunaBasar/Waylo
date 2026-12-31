@@ -5,18 +5,20 @@ import type { AvailableOffer } from '@/api';
 import { Button } from '@/components/ui';
 import { money } from '@/features/format';
 import { capacityText, nightlyAmount, roomCancelLine, roomMealText } from '@/features/hotels/rooms';
+import { roomSplitText } from '@/features/hotels/roomsParty';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 
 /** One room type, one card: the name once, then one row per rate plan with its own "Seç" button. */
-export function RoomGroupCard({ group, checkIn, busy, onPick }: { group: AvailableOffer[]; checkIn: string | undefined; busy: string | null; onPick: (o: AvailableOffer, key: string) => void }) {
+export function RoomGroupCard({ group, checkIn, busy, onPick, rooms = 1 }: { rooms?: number; group: AvailableOffer[]; checkIn: string | undefined; busy: string | null; onPick: (o: AvailableOffer, key: string) => void }) {
   const s = useStyles(makeStyles);
   const { color, type } = useTheme();
   return (
     <View style={s.card}>
       <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{group[0].roomTypeName}</Text>
       {capacityText(group[0]) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{capacityText(group[0])}</Text> : null}
+      {roomSplitText(group[0].roomGuests) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{roomSplitText(group[0].roomGuests)}</Text> : null}
       {group.map((o) => {
         const key = `${o.roomTypeId}:${o.ratePlanId}`;
         const { free, text } = roomCancelLine(o, checkIn);
@@ -31,7 +33,7 @@ export function RoomGroupCard({ group, checkIn, busy, onPick }: { group: Availab
                 <Text style={[type.bodyMd, { color: free ? color.success : color.onSurfaceVariant, flex: 1 }]}>{text}</Text>
               </View>
               <Text style={[type.monoMd, { color: color.onSurface }]}>{`${money(o.totalAmount, o.currency)} toplam`}</Text>
-              {nightly ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${nightly} / gece`}</Text> : null}
+              {nightly ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{rooms >= 2 ? `${rooms} oda, gecelik ${nightly}` : `${nightly} / gece`}</Text> : null}
             </View>
             <Button title={busy === key ? 'Alınıyor...' : 'Seç'} disabled={busy !== null} onPress={() => onPick(o, key)} />
           </View>
