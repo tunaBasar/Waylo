@@ -91,7 +91,7 @@ export default function PlanHotelPage() {
     let alive = true;
     planApi.calendar(id, { from, adults, rooms, ...(childrenAges.length ? { childrenAges } : {}) })
       .then(res => { if (alive) setDays({ key: calKey, list: res.data ?? [], error: null }); })
-      .catch((err: unknown) => { if (alive) setDays({ key: calKey, list: [], error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : t('Takvim yüklenemedi.') }); });
+      .catch((err: unknown) => { if (alive) setDays({ key: calKey, list: [], error: err instanceof ApiError ? planErrorText(err.code, err.message, t) : err instanceof Error ? err.message : t('Takvim yüklenemedi.') }); });
     return () => { alive = false; };
     // childrenAges is covered by calKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -201,8 +201,8 @@ export default function PlanHotelPage() {
         <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6" aria-label={t('Takvim')}>
           <h3 className="font-display text-2xl text-on-surface">{t('Ne zaman kalacaksınız?')}</h3>
           <p className="mb-4 mt-1 text-sm text-on-surface-variant">{rooms >= 2
-            ? t('İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({party}, {count} oda, tüm odalar için).', { party: planPartyText(adults, plan), count: rooms })
-            : t('İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({party}).', { party: planPartyText(adults, plan) })}</p>
+            ? t('İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({party}, {count} oda, tüm odalar için).', { party: planPartyText(adults, plan, t), count: rooms })
+            : t('İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({party}).', { party: planPartyText(adults, plan, t) })}</p>
           <div className="mb-5 grid grid-cols-2 gap-3 sm:max-w-md">
             <div className="rounded-xl border border-outline-variant bg-surface px-4 py-2">
               <p className="text-xs text-on-surface-variant">{t('Giriş')}</p>

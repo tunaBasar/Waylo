@@ -7,7 +7,7 @@ import { FormEvent, Suspense, useEffect, useId, useMemo, useState } from 'react'
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
-import { fetchFlightPlaceOptions, resolvePlace } from '@/lib/places';
+import { flightPlaceFetcher, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import { flightRecentAgesField, flightRecentParty, flightRecentReturn, type FlightRecent } from '@/lib/recent-searches';
@@ -125,6 +125,7 @@ function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filter
 
 function FlightsContent() {
   const { t, locale } = useT();
+  const fetchFlightPlaceOptions = useMemo(() => flightPlaceFetcher(t), [t]);
   const dateId = useId();
   const params = useSearchParams();
   const router = useRouter();
@@ -222,7 +223,7 @@ function FlightsContent() {
     if (returnDateOf(params.get('trip'), params.get('returnDate'))) return; // round trip legs load themselves
     const p = partyFromParams(parseAdults(params.get('adults')), params.get('childAges'), params.get('infantAges'));
     if (f && t && d) void Promise.resolve().then(() => run(f, t, d, p.adults, searchCabin(params.get('cabin')), agesOf(p)));
-  }, [searchKey, searchNonce]);
+  }, [searchKey, searchNonce]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per search key
 
   useEffect(() => {
     const params = new URLSearchParams(searchKey);

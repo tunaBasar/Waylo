@@ -316,7 +316,7 @@ function QuoteContent() {
             <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Giriş')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkIn, locale)}</dd></div>
             <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Çıkış')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkOut, locale)}</dd></div>
             <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Süre')}</dt><dd className="num">{t('{count} gece', { count: quote.nights })}</dd></div>
-            <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Misafir')}</dt><dd>{t('{rooms} oda, {adults} yetişkin', { rooms: quote.rooms, adults: quote.adults })}</dd></div>
+            <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Misafir')}</dt><dd>{`${t('{count} oda', { count: quote.rooms })}, ${t('{count} yetişkin', { count: quote.adults })}`}</dd></div>
             {roomSplitText(quote.roomGuests) && (
               <div className="flex justify-between gap-4"><dt className="text-on-surface-variant">{t('Odalar')}</dt><dd className="text-right" data-testid="quote-room-split">{roomSplitText(quote.roomGuests)}</dd></div>
             )}

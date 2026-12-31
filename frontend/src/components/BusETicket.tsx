@@ -58,7 +58,7 @@ export function BusETicketView({ bookingId, rule }: { bookingId: string; rule?: 
         ))}
       </ul>
       <p className="font-medium">{t('Toplam: {amount}', { amount: formatMoney(ticket.booking.totalAmount, ticket.booking.currency, lang) })}</p>
-      {rule && <p>{t('İptal koşulları: {rule}', { rule: busPolicyText(rule, startInstant) })}</p>}
+      {rule && <p>{t('İptal koşulları: {rule}', { rule: busPolicyText(rule, startInstant, undefined, t) })}</p>}
     </div>
   );
 }

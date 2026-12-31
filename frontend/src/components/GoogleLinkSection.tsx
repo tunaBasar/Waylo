@@ -36,7 +36,7 @@ export function GoogleLinkSection() {
       setMessage(googleLinkDone(t));
       load();
     } catch (cause) {
-      setMessage(errorText(cause, t, lang, googleFailedMessage()));
+      setMessage(errorText(cause, t, lang, googleFailedMessage(t)));
     } finally {
       setBusy(false);
     }

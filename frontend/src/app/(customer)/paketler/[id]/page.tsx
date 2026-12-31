@@ -142,7 +142,7 @@ export default function PackageDetailPage() {
                   aria-invalid={startError ? true : undefined}
                   className="mt-1 min-h-11 w-full rounded-lg border border-outline-variant bg-surface px-3 text-sm text-on-surface" />
                 <p id="pkg-start-help" className="mt-1 text-xs text-on-surface-variant">
-                  {stay ? stayText(stay.checkIn, stay.checkOut) : t('Çıkış tarihi giriş tarihinden {nights} sonradır.', { nights: nightsText(pkg.nights, t) })}
+                  {stay ? stayText(stay.checkIn, stay.checkOut, t) : t('Çıkış tarihi giriş tarihinden {nights} sonradır.', { nights: nightsText(pkg.nights, t) })}
                 </p>
                 {!start && firstFree && (
                   <button type="button" onClick={() => setStart(firstFree)} className="mt-1 min-h-11 text-sm font-medium text-primary underline underline-offset-4">

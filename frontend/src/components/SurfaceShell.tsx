@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
 import { loginUrl } from '@/lib/surface';
 import { groupNav, isNavActive } from '@/lib/panel-nav';
+import { useT } from '@/lib/i18n-context';
 
 export interface NavItem {
   href: string;
@@ -36,8 +37,10 @@ interface SurfaceShellProps {
 export const PANEL_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
 export function Spinner() {
+  // customer pages wait here too; partner and admin stay Turkish (their paths are always "tr")
+  const { t } = useT();
   return (
-    <div className="min-h-screen flex items-center justify-center" role="status" aria-label="Yükleniyor">
+    <div className="min-h-screen flex items-center justify-center" role="status" aria-label={t('Yükleniyor')}>
       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
     </div>
   );

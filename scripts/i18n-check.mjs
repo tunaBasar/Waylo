@@ -6,7 +6,8 @@
 //   node scripts/i18n-check.mjs --app web|app    one side only
 //   node scripts/i18n-check.mjs --list missing   every text without translation ("unwrapped", "patterns", "server", "stale" too)
 //   node scripts/i18n-check.mjs --json out.json  every collected text with its files (input for translating)
-//   node scripts/i18n-check.mjs --strict         exit 1 when a wrapped text has no entry or en.json has a problem
+//   node scripts/i18n-check.mjs --strict         exit 1 when a wrapped text has no entry, en.json has a problem or a
+//                                                customer .tsx shows Turkish text and never uses the helper ("no helper")
 //
 // Partner and admin screens stay Turkish (9.3) and are not scanned.
 
@@ -39,6 +40,29 @@ const SIDES = {
     exclude: [/^i18n\/(i18n|fx)\.ts$/, /^locales\//],
   },
 };
+
+/**
+ * Customer .tsx files that may hold Turkish text without ever using the helper (useT, a `t: TFn` parameter or trT).
+ * Everything else with a Turkish letter in its code fails --strict (31.12: "Sepete ekle" stayed Turkish that way).
+ * Layouts whose only Turkish is the metadata title pass by themselves: DocumentTitle translates the tab title.
+ */
+const NO_HELPER_OK = {
+  web: [
+    [/^app\/layout\.tsx$/, 'root layout: title by DocumentTitle, the description is for Turkish search engines'],
+    [/^app\/\(customer\)\/(bus|ucus)\/yolcu-aydinlatma\/page\.tsx$/, 'privacy notice: Turkish is binding (9.4), TurkishBindingNote says so'],
+    [/^components\/tours\/TourEditor\.tsx$/, 'tour editor of the partner and admin panels (9.3)'],
+    [/^lib\/auth\.tsx$/, 'fallback messages; every caller shows them through errorText(err, t, lang, ...)'],
+  ],
+  app: [],
+};
+
+/** True when the file shows Turkish text (outside comments and the metadata title of a layout) and never uses the helper. */
+function withoutHelper(src, rel) {
+  if (!rel.endsWith('.tsx') || /\buseT\s*\(|\bTFn\b|\btrT\b/.test(src)) return false;
+  let code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  if (/(^|\/)layout\.tsx$/.test(rel)) code = code.replace(/\btitle:\s*(\{[^}]*\}|'[^']*'|"[^"]*")/g, '');
+  return TR_LETTER.test(code);
+}
 
 /** JSX attributes and call targets whose strings are code, not text. */
 const CODE_ATTRS = new Set(['className', 'href', 'id', 'key', 'type', 'name', 'role', 'icon', 'style', 'src', 'autoComplete',
@@ -153,7 +177,9 @@ function scanSide(name) {
   const unwrapped = [];
   const patterns = [];
   const server = [];
+  const noHelper = [];
   for (const { f, rel } of files) {
+    if (withoutHelper(readFileSync(f, 'utf8'), rel) && !(NO_HELPER_OK[name] ?? []).some(([re]) => re.test(rel))) noHelper.push(rel);
     const r = scanFile(f, rel);
     for (const x of r.found) {
       const e = texts.get(x.text) ?? { kinds: new Set(), files: new Set(), wrapped: false };
@@ -167,7 +193,7 @@ function scanSide(name) {
   const missing = [...texts.keys()].filter(k => !Object.prototype.hasOwnProperty.call(dict, k)).sort();
   const missingWrapped = missing.filter(k => texts.get(k).wrapped);
   const stale = Object.keys(dict).filter(k => !texts.has(k)).sort();
-  return { name, files: files.length, texts, dict, missing, missingWrapped, unwrapped, patterns, server, stale };
+  return { name, files: files.length, texts, dict, missing, missingWrapped, unwrapped, patterns, server, stale, noHelper };
 }
 
 const args = process.argv.slice(2);
@@ -233,8 +259,9 @@ for (const name of only ? [only] : ['web', 'app']) {
   const withTr = [...r.texts.keys()].filter(k => TR_LETTER.test(k)).length;
   console.log(`${name}: ${r.files} files, ${r.texts.size} texts (${withTr} with Turkish letters), ${Object.keys(r.dict).length} entries`);
   console.log(`  without translation ${r.missing.length} (wrapped ${r.missingWrapped.length}), not wrapped ${r.unwrapped.length} places,`
-    + ` built from parts ${r.patterns.length}, server messages shown ${r.server.length}, unused entries ${r.stale.length}, dictionary problems ${problems.length}`);
-  const lists = { missing: r.missing, unwrapped: r.unwrapped, patterns: r.patterns, server: r.server, stale: r.stale, problems };
+    + ` built from parts ${r.patterns.length}, server messages shown ${r.server.length}, unused entries ${r.stale.length}, dictionary problems ${problems.length},`
+    + ` no helper ${r.noHelper.length}`);
+  const lists = { missing: r.missing, unwrapped: r.unwrapped, patterns: r.patterns, server: r.server, stale: r.stale, problems, 'no-helper': r.noHelper };
   // app-only: app texts that the web does not have (those are translated in the app file); with "missing" only the open ones
   if (name === 'app' && (list === 'app-only' || list === 'app-only-missing')) {
     const web = scan('web');
@@ -242,8 +269,11 @@ for (const name of only ? [only] : ['web', 'app']) {
       .filter(k => list === 'app-only' || !Object.prototype.hasOwnProperty.call(r.dict, k)).sort((a, b) => a.localeCompare(b, 'tr'));
   }
   if (list) for (const line of lists[list] ?? []) console.log(`  ${line}`);
-  else for (const p of problems.slice(0, 20)) console.log(`  ! ${p}`);
-  if (strict && (r.missingWrapped.length || problems.length)) failed = true;
+  else {
+    for (const p of problems.slice(0, 20)) console.log(`  ! ${p}`);
+    for (const f of r.noHelper) console.log(`  ! Turkish text without the helper (useT): ${f}`);
+  }
+  if (strict && (r.missingWrapped.length || problems.length || r.noHelper.length)) failed = true;
   if (jsonOut) dump[name] = Object.fromEntries([...r.texts].sort(([a], [b]) => a.localeCompare(b, 'tr'))
     .map(([k, v]) => [k, { kinds: [...v.kinds], files: [...v.files].slice(0, 3), translated: k in r.dict }]));
 }

@@ -24,9 +24,10 @@ export default async function LegalTextPage({ params }: { params: Promise<{ slug
         className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
         <LegalT text={LEGAL_INDEX_TITLE} />
       </Link>
-      <h1 className="text-2xl font-semibold tracking-tight text-on-surface">{page.title}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-on-surface"><LegalT text={page.title} /></h1>
       <DraftNote />
-      <LegalSections sections={page.sections} />
+      {/* 9.4: the text itself stays Turkish (binding), marked so for screen readers */}
+      <div lang="tr"><LegalSections sections={page.sections} /></div>
     </article>
   );
 }

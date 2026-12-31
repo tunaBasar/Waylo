@@ -587,7 +587,7 @@ function BusContent() {
               <div className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant space-y-1" data-testid="bus-pre-contract">
                 {saleInfoLines(seatMap.saleInfo, t).map(l => <p key={l}>{l}</p>)}
                 <p>{t('Bilet fiyatlarına vergiler dahildir.')}</p>
-                {platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`) && <p>{platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`)}</p>}
+                {platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`, new Date(), t) && <p>{platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`, new Date(), t)}</p>}
                 <p>{t(NO_WITHDRAWAL_NOTE)}</p>
               </div>
             )}

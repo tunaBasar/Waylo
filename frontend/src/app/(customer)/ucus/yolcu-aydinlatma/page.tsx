@@ -1,8 +1,10 @@
-/** Flight passenger privacy notice (DUFFEL-ADAPTER-CONTRACT.md section 5), public, linked from the flight offer page. */
+/** Flight passenger privacy notice (DUFFEL-ADAPTER-CONTRACT.md section 5), public, linked from the flight offer page. Turkish only (9.4). */
+import { TurkishBindingNote } from '@/components/bus/TurkishBindingNote';
 
 export default function FlightPassengerPrivacyPage() {
   return (
-    <article className="max-w-2xl space-y-4 text-sm text-on-surface">
+    <article lang="tr" className="max-w-2xl space-y-4 text-sm text-on-surface">
+      <TurkishBindingNote />
       <h1 className="text-xl font-semibold tracking-tight">Uçuş yolcu aydınlatma metni</h1>
       <p>
         Waylo üzerinden uçak bileti satın alırken girdiğiniz yolcu bilgileri, veri sorumlusu Waylo tarafından 6698 sayılı

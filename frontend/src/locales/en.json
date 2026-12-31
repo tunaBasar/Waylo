@@ -2802,10 +2802,6 @@
     "one": "{count} day · {price} per day",
     "other": "{count} days · {price} per day"
   },
-  "{rooms} oda, {adults} yetişkin": {
-    "one": "{rooms} room, {adults} adults",
-    "other": "{rooms} rooms, {adults} adults"
-  },
   "{title}: {name}, başka bir yolcuda kullanıldı": "{title}: {name}, already used for another passenger",
   "İşletmelerin ve Waylo'nun hazırladığı otel, ulaşım ve araç içeren tatil paketleri. Fiyat, seçtiğiniz tarihlere göre canlı olarak hesaplanır.": "Holiday packages prepared by businesses and Waylo, with a hotel, transport and a car. The price is calculated live for the dates you choose.",
   "Ay": "Month",
