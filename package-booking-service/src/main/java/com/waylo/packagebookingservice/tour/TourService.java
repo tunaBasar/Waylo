@@ -189,7 +189,7 @@ public class TourService {
         if (!before.equals(essentials(t)) && hasSoldFuture(t.id)) {
             // Paket Tur Sözleşmeleri Yönetmeliği m.10: an essential change lets the traveller step back; not on Waylo for now
             throw new TourException(409, "TOUR_ESSENTIALS_LOCKED", "Satılmış gelecek kalkışı olan bir turda gün sayısı, kalkış "
-                    + "şehri, gezilen yerler ve fiyata dahil olanlar değiştirilemez: bu, satın alan müşteriler için sözleşmenin "
+                    + "şehri, gezilen yerler, program, buluşma noktası ve fiyata dahil olanlar değiştirilemez: bu, satın alan müşteriler için sözleşmenin "
                     + "esaslı bir değişikliği olur. Fiyat, fotoğraf ve açıklamaları değiştirebilirsiniz.");
         }
         t.agencyName = organizationName(orgId);
@@ -197,9 +197,10 @@ public class TourService {
         return managed(tours.save(t), true);
     }
 
-    /** What the buyers bought (m.10): days, nights, departure city, places, what is included. */
-    private static String essentials(Tour t) {
-        return t.days + "|" + t.nights + "|" + t.departureCity + "|" + t.placesJson + "|" + t.includedJson;
+    /** What the buyers bought (m.10): days, nights, departure city, places, programme, meeting point, what is included. */
+    static String essentials(Tour t) {
+        return t.days + "|" + t.nights + "|" + t.departureCity + "|" + t.placesJson + "|" + t.planJson + "|" + t.meetingPoint
+                + "|" + t.includedJson;
     }
 
     private boolean hasSoldFuture(UUID tourId) {
