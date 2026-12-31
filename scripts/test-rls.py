@@ -57,6 +57,9 @@ def data(method, path, body=None, token=None):
     return result['data']
 
 
+ARCHIVE_ORG = '5a1e7a2c-0000-4000-8000-000000000001'  # "Waylo Arşiv" (auth V13), owner of the legacy hotels since hotel V19
+
+
 def psql(sql, db='hotel_db'):
     out = subprocess.run(['docker', 'exec', '-i', 'waylo-postgres', 'psql', '-U', 'waylo', '-d', db, '-v',
                           'ON_ERROR_STOP=1', '-qtA'], input=sql, capture_output=True, text=True)
@@ -141,8 +144,10 @@ try:
 
     ids = f"('{hotel_a}','{hotel_b}')"
     check(as_partner(org_a, f'SELECT id FROM hotels WHERE id IN {ids}') == [hotel_a], 'DB: partner A sees only hotel A')
-    check(as_partner(org_a, 'SELECT count(*) FROM hotels WHERE organization_id IS NULL') == ['0'],
-          'DB: partner sees no legacy NULL-org hotel')
+    # hotel V19 archived the legacy NULL-org hotels into the "Waylo Arşiv" organisation (organization_id NOT NULL now):
+    # a partner of another organisation must not see them
+    check(as_partner(org_a, f"SELECT count(*) FROM hotels WHERE organization_id = '{ARCHIVE_ORG}'") == ['0'],
+          'DB: partner sees no archived legacy hotel (Waylo Arşiv)')
     for table, row in (('room_types', room_b), ('rate_plans', plan_b)):
         check(as_partner(org_a, f"SELECT count(*) FROM {table} WHERE id = '{row}'") == ['0'], f'DB: A cannot see B {table}')
         check(as_partner(org_a, f"WITH u AS (UPDATE {table} SET name = 'pwned' WHERE id = '{row}' RETURNING 1) SELECT count(*) FROM u") == ['0'],
@@ -206,10 +211,13 @@ try:
     check(as_partner(org_b, f"SELECT count(*) FROM room_types WHERE id = '{room_b}' AND name <> 'pwned'") == ['1'],
           'DB: partner B still sees its own unmodified room type')
 
+    # public (catalogue) mode reads every row of every organisation; the API filters by publication status
     public = psql("BEGIN; SET LOCAL ROLE waylo_app; SELECT set_config('app.mode','public',true) \\g /dev/null\n"
-                  "SELECT count(*) FROM hotels WHERE organization_id IS NULL; COMMIT;")
-    legacy_total = psql('SELECT count(*) FROM hotels WHERE organization_id IS NULL')
-    check(public == legacy_total and int(legacy_total[0]) >= 22, f'DB: public mode still reads all {legacy_total[0]} legacy hotels')
+                  f"SELECT count(*), count(*) FILTER (WHERE organization_id = '{ARCHIVE_ORG}'), "
+                  f"count(*) FILTER (WHERE id IN {ids}) FROM hotels; COMMIT;")
+    total = psql(f"SELECT count(*), count(*) FILTER (WHERE organization_id = '{ARCHIVE_ORG}'), 2 FROM hotels")
+    archived = int(total[0].split('|')[1])
+    check(public == total and archived >= 22, f'DB: public mode reads all hotels, the {archived} archived legacy ones and A and B too')
     check(psql("BEGIN; SET LOCAL ROLE waylo_app; SELECT set_config('app.mode','public',true) \\g /dev/null\n"
                "WITH u AS (UPDATE hotels SET name = name RETURNING 1) SELECT count(*) FROM u; ROLLBACK;") == ['0'],
           'DB: public mode cannot update any hotel')

@@ -89,7 +89,7 @@ def main():
     print('\n=== grant + revoke ===')
     s, r, _ = call('POST', f'/api/organizations/{org_a}/role-grants',
                    {'email': 'nobody-' + tag + '@example.test', 'role': 'HOTEL_STAFF', 'hotelId': hotel}, tok['a'])
-    check('unknown email 404 kullanici bulunamadi', s == 404 and 'kullanici bulunamadi' in str(r), (s, r))
+    check('unknown email 404 Kullanıcı bulunamadı', s == 404 and 'Kullanıcı bulunamadı' in str(r), (s, r))
     s, r, _ = call('POST', f'/api/organizations/{org_a}/role-grants',
                    {'email': emails['staff'], 'role': 'HOTEL_STAFF', 'hotelId': hotel}, tok['a'])
     check('grant staff 201', s == 201, (s, err(r)))
@@ -116,13 +116,16 @@ def main():
     e = data(r) or {}
     rows = e.get('items', [])
     check('earnings 200 with one row', s == 200 and len(rows) == 1 and rows[0]['orderItemId'] == items[0]['orderItemId'], (s, e))
-    db = psql('payment_db', f"SELECT gross_amount||'|'||commission_amount||'|'||supplier_amount FROM escrow_items WHERE order_id='{oid}'")
-    g, c, n = (float(x) for x in db.split('|'))
+    db = psql('payment_db', f"SELECT gross_amount||'|'||commission_amount||'|'||supplier_amount||'|'||coalesce(withholding_tax_amount,0) "
+                            f"FROM escrow_items WHERE order_id='{oid}'")
+    g, c, n, w = (float(x) for x in db.split('|'))
     if rows:
         row = rows[0]
         check('row matches escrow', (float(row['gross']), float(row['commission']), float(row['partnerNet'])) == (g, c, n)
               and row['escrowState'] == 'HELD' and row['vertical'] == 'HOTEL', (row, db))
-        check('net = gross - commission', abs(g - c - n) < 0.005, db)
+        # D97/D99: the partner net also carries the 1 % e-commerce withholding (stopaj) on the base without VAT and
+        # accommodation tax, e.g. 2500.00 -> base 2252.25 -> 22.52
+        check('net = gross - commission - withholding', abs(g - c - w - n) < 0.005 and w > 0, db)
     t = e.get('totals', {})
     check('totals: held == net, others 0', float(t.get('held', -1)) == n and float(t.get('released', -1)) == 0
           and float(t.get('refunded', -1)) == 0, t)

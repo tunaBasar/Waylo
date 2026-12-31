@@ -2817,7 +2817,7 @@ Europe/Istanbul; `waylo.automation.enabled`, `waylo.automation.cron`; plus one c
 - Departures go through the normal trip rules; an existing departure of the code (also CANCELLED) is never recreated; a departure earlier than now + 60 min is skipped. `TripResponse.scheduleId`.
 - Errors: `SCHEDULE_CODE_TAKEN`, `INVALID_SCHEDULE`, plus `INVALID_STOPS`, `INVALID_FARES`, `INVALID_TERMINAL`, `BUS_INACTIVE`.
 
-**Flight (flight-service V3)** - reads public, writes admin-only (`AdminWriteFilter`):
+**Flight (flight-service V3)** - reads public, writes admin-only (`AdminWriteFilter`); the schedule list `GET /api/flights/schedules` is admin-only too (401/403, since 899f13b):
 - `GET /api/flights/schedules` (with `nextFlights`), `POST /api/flights/schedules` (201), `PUT /api/flights/schedules/{id}`,
   `POST /api/flights/schedules/{id}/activate`, `POST /api/flights/schedules/{id}/deactivate`, `POST /api/flights/schedules/apply`
 - body `{code ^[A-Z]{2}[0-9]{1,3}$, airline, departureAirportCode, arrivalAirportCode, weekdays, departureTime, durationMinutes 20-1200, validFrom, validTo?, horizonDays 1-120, cabins: [{seatType, price, fromRow, toRow, letters}]}`

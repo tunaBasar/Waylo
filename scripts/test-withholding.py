@@ -79,7 +79,7 @@ def fixture(owner, admin, tag):
     s, _ = req('PUT', f'/api/partner/organizations/{org}/payout-profile', {
         'legalForm': 'PERSONAL', 'legalTitle': f'Stopaj Test {tag}', 'contactFirstName': 'Stopaj', 'contactLastName': f'Test {tag}',
         'identityNumber': DEMO_TCKN, 'address': 'Atatürk Caddesi No 1 Konak', 'city': 'İzmir',
-        'email': f'wh-{tag}@example.test', 'gsmNumber': '+905321112233'}, owner)
+        'email': f'wh-{tag}@example.com', 'gsmNumber': '+905321112233'}, owner)  # PayoutProfileRules: no .test/.example TLD
     return {'org': org, 'hotel': hotel, 'room': room, 'plan': plan, 'start': start, 'nights': nights, 'profile': s}
 
 
@@ -206,8 +206,12 @@ def main():
 
         print('\n=== EXEMPT partner ===')
         b = fixture(owner_b, admin, 'b'); fixtures.append(b)
+        check('EXEMPT fixture: payout profile saved', b['profile'] == 200, b['profile'])
         psql('payment_db', f"UPDATE payout_profiles SET withholding_status='EXEMPT', exemption_reason='GVK 9/1-10 test' "
                            f"WHERE organization_id='{b['org']}'")
+        # the proof needs a real EXEMPT row: without a profile the UPDATE hits nothing and the partner is withheld
+        check('EXEMPT fixture: profile row is EXEMPT', psql('payment_db', f"SELECT withholding_status FROM payout_profiles "
+                                                                     f"WHERE organization_id='{b['org']}'") == 'EXEMPT')
         ob = paid_order(b, cust, order_ids)
         wb = psql('payment_db', f"SELECT withholding_tax_amount FROM escrow_items WHERE order_id='{ob}'")
         check('EXEMPT partner: stopaj 0', d2(wb or '0') == 0, wb)

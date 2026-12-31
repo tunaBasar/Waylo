@@ -42,6 +42,23 @@ def raw_status(path):
     return int(line.split()[1])
 
 
+def configured_register_limit():
+    """Register limit per IP and minute of the running gateway: WAYLO_TEST_REGISTER_LIMIT, else the container's
+    WAYLO_GATEWAY_REGISTER_PER_MINUTE (docker inspect), else the application.yml default 5."""
+    if os.environ.get("WAYLO_TEST_REGISTER_LIMIT"):
+        return int(os.environ["WAYLO_TEST_REGISTER_LIMIT"])
+    import subprocess
+    try:
+        out = subprocess.run(["docker", "inspect", "-f", "{{range .Config.Env}}{{println .}}{{end}}", "waylo-api-gateway"],
+                             capture_output=True, text=True, timeout=15).stdout
+        for line in out.splitlines():
+            if line.startswith("WAYLO_GATEWAY_REGISTER_PER_MINUTE="):
+                return int(line.split("=", 1)[1].strip().strip('"'))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return 5
+
+
 def main():
     # 1. /internal never reachable from outside
     for m, p in [("POST", "/internal/orders/1/paid"), ("GET", "/internal/hotels/1"),
@@ -121,18 +138,21 @@ def main():
         c, _ = req("GET", p)
         ok(c in (401, 403, 404), f"{p} not exposed ({c})")
 
-    # 5. XFF spoof must not bypass register limit (limit 5/min per IP). Skipped when the stack runs with a raised
-    # test limit (WAYLO_GATEWAY_REGISTER_PER_MINUTE > 9), because 9 attempts cannot reach it then.
-    reg_limit = int(os.environ.get("WAYLO_TEST_REGISTER_LIMIT", "5"))
-    codes = []
-    for i in range(9):
-        c, _ = req("POST", "/api/auth/register", {"email": f"x{secrets.token_hex(4)}@example.com", "password": "Aa1!aaaaaaaa", "firstName": "a", "lastName": "b"},
-                   {"X-Forwarded-For": f"198.51.100.{i + 1}"})
-        codes.append(c)
-    if reg_limit <= 8:
-        ok(429 in codes, f"XFF rotation still hits 429 on register: {codes}")
+    # 5. XFF spoof must not bypass register limit (default 5/min per IP). The limit is read from the running gateway
+    # (docker inspect of WAYLO_GATEWAY_REGISTER_PER_MINUTE, or WAYLO_TEST_REGISTER_LIMIT); the script sends limit + 4
+    # registrations with rotating X-Forwarded-For. A raised local test limit (stack.sh: 120) would need that many real
+    # accounts, so above 20 the check is skipped with the reason, never failed.
+    reg_limit = configured_register_limit()
+    if reg_limit <= 20:
+        codes = []
+        for i in range(reg_limit + 4):
+            c, _ = req("POST", "/api/auth/register", {"email": f"x{secrets.token_hex(4)}@example.com", "password": "Aa1!aaaaaaaa", "firstName": "a", "lastName": "b"},
+                       {"X-Forwarded-For": f"198.51.100.{i + 1}"})
+            codes.append(c)
+        ok(429 in codes, f"XFF rotation still hits 429 on register (limit {reg_limit}): {codes}")
     else:
-        print(f"SKIP: XFF/register-limit check (stack runs with a raised test limit {reg_limit})")
+        print(f"SKIP: XFF/register-limit check (gateway runs with a raised test limit of {reg_limit}/min, "
+              f"proving it would need {reg_limit + 4} real accounts)")
     print(f"\n{P} passed, {F} failed")
     sys.exit(1 if F else 0)
 

@@ -125,9 +125,18 @@ def make_partner(label, pw):
     return email
 
 
-def upload(P, token, dtype, number, valid, bus_id=None):
-    body, ctype = multipart({'type': dtype, 'documentNumber': number, 'validUntil': valid, 'busId': bus_id}, 'belge.pdf', PDF)
+def upload(P, token, dtype, number, valid, bus_id=None, auth_type=None):
+    # D64: a TRANSPORT_AUTHORIZATION needs its kind (D1/B1 scheduled; D2/B2 are refused), like seed-bus-partner.py
+    body, ctype = multipart({'type': dtype, 'documentNumber': number, 'validUntil': valid, 'busId': bus_id,
+                             'authorizationType': auth_type}, 'belge.pdf', PDF)
     s, b = call('POST', P + '/documents', token=token, raw=body, headers={'Content-Type': ctype})
+    for _ in range(2):  # a 503 is the gateway's timeout under load (auth-service slow), not an answer: ask again
+        if s != 503:
+            break
+        time.sleep(3)
+        s, b = call('POST', P + '/documents', token=token, raw=body, headers={'Content-Type': ctype})
+    if s != 201:
+        print(f'  upload {dtype} -> {s} {(b or {}).get("error") if isinstance(b, dict) else b}')
     return b['data']['id'] if s == 201 else None
 
 
@@ -164,10 +173,12 @@ def bus_part():
     check('bus created', s == 201, (s, b))
     bus = b['data']['id']
     far = str(datetime.date.today() + datetime.timedelta(days=400))
-    docs = [upload(P, pa, 'TRANSPORT_AUTHORIZATION', 'D1-S-1', far), upload(P, pa, 'TAX_CERTIFICATE', demo_tax.demo_vkn('sched-' + secrets.token_hex(4)), None)]
+    docs = [upload(P, pa, 'TRANSPORT_AUTHORIZATION', 'D1-S-1', far, auth_type='D1'), upload(P, pa, 'TAX_CERTIFICATE', demo_tax.demo_vkn('sched-' + secrets.token_hex(4)), None)]
     for ty, n in [('VEHICLE_REGISTRATION', 'RU'), ('VEHICLE_CARD', 'TK'), ('TRAFFIC_INSURANCE', 'TR'), ('SEAT_ACCIDENT_INSURANCE', 'KF')]:
         docs.append(upload(P, pa, ty, n + '-S-1', far, bus))
-    check('6 documents uploaded', all(docs), docs)
+    # BUS-COMPLIANCE: the agency contract (PDF) is the third required organisation document, else no trip is sellable
+    docs.append(upload(P, pa, 'AGENCY_CONTRACT', 'AC-S-1', None))
+    check('7 documents uploaded', all(docs), docs)
     for d in docs:
         call('POST', f'/api/admin/bus-documents/{d}/approve', token=admin)
 
@@ -317,8 +328,12 @@ def flight_part(partner_token):
     numbers = [fnum(code, d) for d in exp]
     nxt = sch.get('nextFlights') or []
     check('nextFlights numbers follow code + yy + day of year', len(nxt) > 0 and all(n['flightNumber'] in numbers for n in nxt), (nxt, numbers))
-    pub = next((x for x in (data(call('GET', '/api/flights/schedules')) or []) if x['code'] == code), {})
-    check('GET /api/flights/schedules is public and lists it', pub.get('id') == sid and len(pub.get('nextFlights') or []) > 0, pub)
+    # 899f13b (08.12, live gate): the schedule list is the admin screen's data, reads are admin-only too; the flight
+    # catalogue (/api/flights/number, search) stays public, checked below
+    check('anonymous GET /api/flights/schedules -> 401', call('GET', '/api/flights/schedules')[0] == 401)
+    check('partner GET /api/flights/schedules -> 403', call('GET', '/api/flights/schedules', token=partner_token)[0] == 403)
+    pub = next((x for x in (data(call('GET', '/api/flights/schedules', token=admin)) or []) if x['code'] == code), {})
+    check('admin GET /api/flights/schedules lists it with nextFlights', pub.get('id') == sid and len(pub.get('nextFlights') or []) > 0, pub)
     for n in (numbers[:1] + numbers[-1:]):
         s, b = call('GET', f'/api/flights/number/{n}')
         check(f'GET /api/flights/number/{n}', s == 200 and (data((s, b)) or {}).get('flightNumber') == n, (s, b))

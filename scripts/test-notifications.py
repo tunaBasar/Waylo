@@ -28,6 +28,11 @@ def tr_money(amount):
     return en.replace(',', '#').replace('.', ',').replace('#', '.') + ' TL'
 
 
+def tr_lira(amount):
+    # PERSONA-FIXES 9.4 refund wording: "₺1.234,50 iade edildi. ..."
+    return '₺' + tr_money(amount)[:-3]
+
+
 def wait_row(customer_id, subject_like):
     # The order confirmation is written once per channel (EMAIL needs the crm-service e-mail lookup, PUSH is a
     # one-line summary). Read the EMAIL row: it carries the item lines, the total and the refund amount.
@@ -95,7 +100,9 @@ def main():
 
     # access rules
     s, bd = call('GET', '/api/notifications/me', token=ta)
-    check('A /me lists own confirmation', s == 200 and any(n['id'] == nid for n in data((s, bd)) or []), s)
+    # PERSONA-FIXES 9.7: the bell merges the EMAIL and PUSH rows of one event into one entry (the PUSH row is shown)
+    mine = [n for n in (data((s, bd)) or []) if n.get('bookingId') == order['id'] and (n.get('subject') or '').startswith('Siparişiniz onayland')]
+    check('A /me lists own confirmation once (one entry per event)', s == 200 and len(mine) == 1, (s, len(mine)))
     s, bd = call('GET', '/api/notifications/me', token=tb)
     check('B /me does not contain A rows', s == 200 and not any(n['id'] == nid for n in data((s, bd)) or []), s)
     s, _ = call('GET', f'/api/notifications/{nid}', token=tb)
@@ -135,7 +142,7 @@ def main():
     row = wait_row(customer_id, 'Sipari%iptal%')
     rbody = row.split('|', 2)[2] if row else ''
     check('REFUND row exists, status SUPPRESSED (test domain)', row.split('|')[1:2] == ['SUPPRESSED'], row[:60])
-    check('refund body carries the refunded amount', refund and tr_money(refund) in rbody, f'{refund} / {rbody[:100]}')
+    check('refund body carries the refunded amount', refund and f'{tr_lira(refund)} iade edildi.' in rbody, f'{refund} / {rbody[:100]}')
 
     failed = [n for n, ok in t.results if not ok]
     print(f'\n{len(t.results) - len(failed)}/{len(t.results)} checks passed')

@@ -276,7 +276,8 @@ On `/partner/bus/trips`, add a section "Haftalik sefer planlari" above the trip 
 
 ### 4.5 API
 
-Writes are admin-only through the existing `AdminWriteFilter`, because the paths start with `/api/flights`. Reads are public.
+Writes are admin-only through the existing `AdminWriteFilter`, because the paths start with `/api/flights`. Reads are public,
+except the schedule list `GET /api/flights/schedules` (admin screen data, admin-only since 899f13b, 08.12.2026).
 
 | Method and path | Body | Response |
 |---|---|---|

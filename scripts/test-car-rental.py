@@ -201,6 +201,11 @@ def main():
     def upload(org_path, dtype, number, valid, vehicle=None, content=PDF, name='belge.pdf'):
         body, ctype = multipart({'type': dtype, 'documentNumber': number, 'validUntil': valid, 'vehicleId': vehicle}, name, content)
         r = call('POST', org_path + '/documents', token=partner, raw=body, headers={'Content-Type': ctype})
+        for _ in range(2):  # a 503 is the gateway's timeout under load, not an answer: ask again
+            if r[0] != 503:
+                break
+            time.sleep(3)
+            r = call('POST', org_path + '/documents', token=partner, raw=body, headers={'Content-Type': ctype})
         return r
 
     s, b, _ = upload(P, 'TAX_CERTIFICATE', demo_tax.demo_vkn('car-test-1'), None, content=b'<html>not a pdf</html>', name='x.pdf')

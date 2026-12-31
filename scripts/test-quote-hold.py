@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Live quote/hold acceptance checks against Waylo, including real PostgreSQL races.
 
-Requires WAYLO_ADMIN_TOKEN (an existing platform admin's access token), read from the environment and never
-printed. Direct /internal calls use a signed X-Service-Token (scripts/service_token.py, keys from .env).
+Uses WAYLO_ADMIN_TOKEN when set, else logs in as the bootstrap admin from .env (WAYLO_BOOTSTRAP_ADMIN_EMAIL/PASSWORD),
+never printed. Direct /internal calls use a signed X-Service-Token (scripts/service_token.py, keys from .env).
 Creates only dedicated test fixtures and deactivates its own hotel on exit.
 This is not a payment-provider or order-to-hold integration test.
 """
@@ -31,8 +31,33 @@ parser.add_argument('--hotel', default='http://localhost:8083')
 args = parser.parse_args()
 admin = os.environ.get('WAYLO_ADMIN_TOKEN')
 internal = True  # marker: send a signed package-booking-service token
+
+
+def _env_value(key):
+    """From the environment, else from the repository .env (never printed), like the other live scripts."""
+    if os.environ.get(key):
+        return os.environ[key]
+    env = pathlib.Path(__file__).resolve().parent.parent / '.env'
+    if env.exists():
+        for line in env.read_text().splitlines():
+            if line.startswith(key + '='):
+                return line.split('=', 1)[1].strip()
+    return None
+
+
 if not admin:
-    raise SystemExit('WAYLO_ADMIN_TOKEN must be set')
+    # log in as the bootstrap admin (WAYLO_BOOTSTRAP_ADMIN_EMAIL/PASSWORD) like test-payments.py and test-schedules.py
+    _email, _pw = _env_value('WAYLO_BOOTSTRAP_ADMIN_EMAIL'), _env_value('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')
+    if _email and _pw:
+        try:
+            with urlopen(Request(args.gateway + '/api/auth/login', data=json.dumps({'email': _email, 'password': _pw}).encode(),
+                                 method='POST', headers={'Content-Type': 'application/json'}), timeout=30) as _r:
+                _body = json.loads(_r.read() or b'{}')
+            admin = (_body.get('data') or _body).get('token')
+        except HTTPError as _e:
+            raise SystemExit(f'admin login failed ({_e.code})')
+if not admin:
+    raise SystemExit('set WAYLO_ADMIN_TOKEN or WAYLO_BOOTSTRAP_ADMIN_EMAIL/PASSWORD (.env)')
 passed = 0
 
 
