@@ -8,6 +8,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { space, MIN_TOUCH } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 /**
  * Tab variant (no onBack): brand band like SearchHeader with the screen title + optional right node.
@@ -17,10 +18,11 @@ export function AppHeader({ title, subtitle, onBack, right }: { title: string; s
   const insets = useSafeAreaInsets();
   const { color } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   if (!onBack) return <TabBand title={title} subtitle={subtitle} right={right} />;
   return (
     <View style={[s.bar, { paddingTop: insets.top + space.sm }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={onBack} hitSlop={8} style={s.back}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Geri')} onPress={onBack} hitSlop={8} style={s.back}>
         <MaterialCommunityIcons name="arrow-left" size={22} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
       </Pressable>
       <View style={s.text}>

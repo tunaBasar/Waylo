@@ -7,6 +7,7 @@ import { BAR_TAB_ROUTE, barItemForRoute, barLabelSize, barPressAction, type BarI
 import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 type TabBarFn = NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>;
 export type BottomTabBarProps = Parameters<TabBarFn>[0];
@@ -33,6 +34,7 @@ export function BottomBar({ state, emitter, navigateToTab }: BottomTabBarProps) 
   const active = barItemForRoute(current);
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useT();
 
   const press = (key: BarItem) => {
     const route = state.routes.find((r) => r.name === BAR_TAB_ROUTE[key]);
@@ -53,11 +55,11 @@ export function BottomBar({ state, emitter, navigateToTab }: BottomTabBarProps) 
         const on = active === it.key;
         return (
           // i5 sorun 8: a tab with its selected state, so the reader says which one is open
-          <Pressable key={it.key} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: on }} onPress={() => press(it.key)} style={s.item}>
+          <Pressable key={it.key} accessibilityRole="tab" accessibilityLabel={t(it.label)} accessibilityState={{ selected: on }} onPress={() => press(it.key)} style={s.item}>
             <View style={[s.iconWrap, on && s.iconWrapOn]}>
               <MaterialCommunityIcons name={on ? it.iconOn : it.icon} size={22} color={on ? color.primary : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
             </View>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[type.labelSm, { fontSize: labelSize, lineHeight: Math.ceil(labelSize * 1.4), letterSpacing: 0, color: on ? color.primary : color.onSurfaceVariant }]}>{it.label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[type.labelSm, { fontSize: labelSize, lineHeight: Math.ceil(labelSize * 1.4), letterSpacing: 0, color: on ? color.primary : color.onSurfaceVariant }]}>{t(it.label)}</Text>
           </Pressable>
         );
       })}

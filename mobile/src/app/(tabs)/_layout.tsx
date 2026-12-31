@@ -5,6 +5,7 @@ import { needsLogin, peekReturnTo, returnStep, setReturnTo, takeReturnTo } from 
 import { peekPendingOrderLink, pendingOrderAction } from '@/features/deeplinks';
 import { BottomBar } from '@/components/BottomBar';
 import { useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 /** The pending order link the guest was already sent to login for (module level: survives tab re-creation). */
 let promptedOrderLink: string | null = null;
@@ -13,6 +14,7 @@ export default function TabsLayout() {
   const router = useRouter();
   const { color, type } = useTheme();
   const { user, loading } = useAuth();
+  const { t: tr } = useT();
   // After login the protected stack lands here: open an order deep link that arrived while signed out.
   const pathname = usePathname();
   useEffect(() => {
@@ -56,15 +58,15 @@ export default function TabsLayout() {
           Flights, cars, bus and cart stay tab routes (deep links, cart inside the tabs) but are off the bar: the custom
           BottomBar draws only the five items. No `href: null` here: since expo-router 58 a hidden (href null) tab
           redirects to the first tab, so router.navigate('/cart') or '/flights' landed on Ana Sayfa (11.12 emulator). */}
-      <Tabs.Screen name="plan" options={{ title: 'Ana Sayfa' }} />
-      <Tabs.Screen name="hotels" options={{ title: 'Keşfet' }} />
-      <Tabs.Screen name="flights" options={{ title: 'Uçuşlar' }} />
-      <Tabs.Screen name="cars" options={{ title: 'Araç' }} />
-      <Tabs.Screen name="bus" options={{ title: 'Otobüs' }} />
-      <Tabs.Screen name="cart" options={{ title: 'Sepet' }} />
-      <Tabs.Screen name="orders" options={{ title: 'Seyahatlerim', headerShown: false }} listeners={guestTab('/orders')} />
-      <Tabs.Screen name="favourites" options={{ title: 'Favoriler' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Hesap' }} listeners={guestTab('/profile')} />
+      <Tabs.Screen name="plan" options={{ title: tr('Ana Sayfa') }} />
+      <Tabs.Screen name="hotels" options={{ title: tr('Keşfet') }} />
+      <Tabs.Screen name="flights" options={{ title: tr('Uçuşlar') }} />
+      <Tabs.Screen name="cars" options={{ title: tr('Araç') }} />
+      <Tabs.Screen name="bus" options={{ title: tr('Otobüs') }} />
+      <Tabs.Screen name="cart" options={{ title: tr('Sepet') }} />
+      <Tabs.Screen name="orders" options={{ title: tr('Seyahatlerim'), headerShown: false }} listeners={guestTab('/orders')} />
+      <Tabs.Screen name="favourites" options={{ title: tr('Favoriler') }} />
+      <Tabs.Screen name="profile" options={{ title: tr('Hesap') }} listeners={guestTab('/profile')} />
     </Tabs>
   );
 }

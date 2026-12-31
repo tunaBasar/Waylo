@@ -16,6 +16,7 @@ import { TripProvider } from '@/features/trip/TripContext';
 import { ToastProvider } from '@/components/Toast';
 import { NetworkProvider, OfflineBanner } from '@/features/network/NetworkContext';
 import { rememberOrderLink } from '@/features/deeplinks';
+import { LanguageProvider, useT } from '@/i18n/LanguageContext';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -30,9 +31,10 @@ function usePendingOrderLink(signedIn: boolean) {
 function Routes() {
   const { color, type } = useTheme();
   const { user, loading } = useAuth();
+  const { t } = useT();
   usePendingOrderLink(!!user);
   // The stored session is restored first: deciding earlier would send a signed-in visitor to login.
-  if (loading) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator accessibilityLabel="Yükleniyor" /></View>;
+  if (loading) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator accessibilityLabel={t('Yükleniyor')} /></View>;
   return (
     <Stack screenOptions={{
       headerShown: true,
@@ -44,36 +46,36 @@ function Routes() {
     }}>
       {/* open to guests: the catalog is served anonymously */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="hotel/[id]" options={{ title: 'Otel' }} />
-      <Stack.Screen name="flight/[id]" options={{ title: 'Uçuş teklifi' }} />
-      <Stack.Screen name="plan/hotel/[id]" options={{ title: 'Otel' }} />
-      <Stack.Screen name="plan/transport" options={{ title: 'Ulaşım' }} />
-      <Stack.Screen name="plan/car" options={{ title: 'Araç kiralama' }} />
-      <Stack.Screen name="yardim" options={{ title: 'Yardım' }} />
-      <Stack.Screen name="bus-privacy" options={{ title: 'Yolcu aydınlatma metni' }} />
-      <Stack.Screen name="ucus-privacy" options={{ title: 'Yolcu aydınlatma metni' }} />
+      <Stack.Screen name="hotel/[id]" options={{ title: t('Otel') }} />
+      <Stack.Screen name="flight/[id]" options={{ title: t('Uçuş teklifi') }} />
+      <Stack.Screen name="plan/hotel/[id]" options={{ title: t('Otel') }} />
+      <Stack.Screen name="plan/transport" options={{ title: t('Ulaşım') }} />
+      <Stack.Screen name="plan/car" options={{ title: t('Araç kiralama') }} />
+      <Stack.Screen name="yardim" options={{ title: t('Yardım') }} />
+      <Stack.Screen name="bus-privacy" options={{ title: t('Yolcu aydınlatma metni') }} />
+      <Stack.Screen name="ucus-privacy" options={{ title: t('Yolcu aydınlatma metni') }} />
       <Stack.Protected guard={!!user}>
-        <Stack.Screen name="quote/[id]" options={{ title: 'Teklif' }} />
-        <Stack.Screen name="order/[id]" options={{ title: 'Sipariş' }} />
-        <Stack.Screen name="bus-eticket/[id]" options={{ title: 'Otobüs e-bileti' }} />
-        <Stack.Screen name="reviews" options={{ title: 'Yorumlar' }} />
-        <Stack.Screen name="friends" options={{ title: 'Arkadaşlarım' }} />
-        <Stack.Screen name="split-invitations" options={{ title: 'Bölüşme davetleri' }} />
-        <Stack.Screen name="licence" options={{ title: 'Ehliyetim' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Bildirimler' }} />
-        <Stack.Screen name="settings" options={{ title: 'Ayarlar' }} />
-        <Stack.Screen name="support/index" options={{ title: 'Destek taleplerim' }} />
-        <Stack.Screen name="support/new" options={{ title: 'Destek talebi' }} />
-        <Stack.Screen name="support/[id]" options={{ title: 'Destek talebi' }} />
+        <Stack.Screen name="quote/[id]" options={{ title: t('Teklif') }} />
+        <Stack.Screen name="order/[id]" options={{ title: t('Sipariş') }} />
+        <Stack.Screen name="bus-eticket/[id]" options={{ title: t('Otobüs e-bileti') }} />
+        <Stack.Screen name="reviews" options={{ title: t('Yorumlar') }} />
+        <Stack.Screen name="friends" options={{ title: t('Arkadaşlarım') }} />
+        <Stack.Screen name="split-invitations" options={{ title: t('Bölüşme davetleri') }} />
+        <Stack.Screen name="licence" options={{ title: t('Ehliyetim') }} />
+        <Stack.Screen name="notifications" options={{ title: t('Bildirimler') }} />
+        <Stack.Screen name="settings" options={{ title: t('Ayarlar') }} />
+        <Stack.Screen name="support/index" options={{ title: t('Destek taleplerim') }} />
+        <Stack.Screen name="support/new" options={{ title: t('Destek talebi') }} />
+        <Stack.Screen name="support/[id]" options={{ title: t('Destek talebi') }} />
       </Stack.Protected>
       <Stack.Protected guard={!user}>
-        <Stack.Screen name="(auth)/login" options={{ title: 'Giriş' }} />
-        <Stack.Screen name="(auth)/register" options={{ title: 'Kayıt ol' }} />
-        <Stack.Screen name="(auth)/forgot" options={{ title: 'Şifremi unuttum' }} />
+        <Stack.Screen name="(auth)/login" options={{ title: t('Giriş') }} />
+        <Stack.Screen name="(auth)/register" options={{ title: t('Kayıt ol') }} />
+        <Stack.Screen name="(auth)/forgot" options={{ title: t('Şifremi unuttum') }} />
       </Stack.Protected>
       {/* Email links work signed in or out. */}
-      <Stack.Screen name="verify" options={{ title: 'E-posta doğrulama' }} />
-      <Stack.Screen name="reset-password" options={{ title: 'Şifre sıfırlama' }} />
+      <Stack.Screen name="verify" options={{ title: t('E-posta doğrulama') }} />
+      <Stack.Screen name="reset-password" options={{ title: t('Şifre sıfırlama') }} />
     </Stack>
   );
 }
@@ -129,7 +131,9 @@ export default function RootLayout() {
   if (!fontsReady) return null;
   return (
     <ThemeProvider>
+      <LanguageProvider>
       <Shell />
+      </LanguageProvider>
     </ThemeProvider>
   );
 }

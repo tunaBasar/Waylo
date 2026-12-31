@@ -5,6 +5,7 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { ApiError } from '@/api';
 import { Button, ErrorBanner, Field, Muted } from '@/components/ui';
+import { LiraPaymentNote } from '@/i18n/ForeignPrice';
 import { space } from '@/theme/tokens';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import type { Theme } from '@/theme/theme';
@@ -111,6 +112,7 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
         <Button title={busy ? 'İşleniyor...' : HOSTED_PAY_BUTTON} disabled={busy || disabled} onPress={() => void checkout()} />
       )}
       <Muted>{HOSTED_PAY_NOTE}</Muted>
+      <LiraPaymentNote />
       <ErrorBanner message={msg} />
     </View>
   );

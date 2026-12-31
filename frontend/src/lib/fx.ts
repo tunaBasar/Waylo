@@ -1,5 +1,5 @@
 // DECISIONS-3112-CONTRACT 9.2: the lira amount first, "yaklaşık € 65" next to it. The payment is always in lira.
-// Twin of mobile/src/i18n/fx.ts: same names, same behaviour. Change both together.
+// Byte-identical twins: frontend/src/lib/fx.ts and mobile/src/i18n/fx.ts (a test compares them). Change both together.
 
 export type DisplayCurrency = 'TRY' | 'EUR' | 'USD' | 'GBP';
 export const DISPLAY_CURRENCIES: readonly DisplayCurrency[] = ['TRY', 'EUR', 'USD', 'GBP'];

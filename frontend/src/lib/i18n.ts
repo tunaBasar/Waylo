@@ -1,5 +1,5 @@
 // DECISIONS-3112-CONTRACT 9.1: TR or EN. The key is the exact Turkish source text, locales/en.json holds the English.
-// Twin of mobile/src/i18n/i18n.ts: same names, same behaviour. Change both together.
+// Byte-identical twins: frontend/src/lib/i18n.ts and mobile/src/i18n/i18n.ts (a test compares them). Change both together.
 
 export type Lang = 'tr' | 'en';
 export const LANGS: readonly Lang[] = ['tr', 'en'];
