@@ -28,6 +28,16 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
 
     List<OrderItem> findByFulfillmentRef(UUID fulfillmentRef);
 
+    /**
+     * DECISIONS-3112 2.3: row locks of one item for a cancel, always in the order voucher, then item (the pickup scan takes
+     * them in the same order). Callers lock before they read the item, so they see the other side's committed outcome.
+     */
+    @Query(value = "SELECT CAST(id AS varchar) FROM vouchers WHERE order_item_id = :itemId FOR UPDATE", nativeQuery = true)
+    List<String> lockVoucherOfItem(@Param("itemId") UUID itemId);
+
+    @Query(value = "SELECT CAST(id AS varchar) FROM order_items WHERE id = :itemId FOR UPDATE", nativeQuery = true)
+    List<String> lockItem(@Param("itemId") UUID itemId);
+
 
     List<OrderItem> findByOrderId(UUID orderId);
 

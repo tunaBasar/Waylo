@@ -151,6 +151,17 @@ class PendingLicenceRentalsRaceIntegrationTest {
     }
 
     @Test
+    void heldRental_isNotCancelledWhilePaymentMayRun_butOnTheFirstRunAfterTheConfirm() {
+        UUID id = waitingRental();
+        jdbc.update("UPDATE rentals SET status = 'HELD' WHERE id = ?", id);
+        assertThat(asApp(() -> cancel(id))).isFalse();
+        assertThat(asApp(() -> pending.cancel(id, "LICENCE_CHECK_FAILED", null))).isFalse();
+        jdbc.update("UPDATE rentals SET status = 'CONFIRMED' WHERE id = ?", id); // HoldService.confirm after the payment
+        assertThat(asApp(() -> cancel(id))).isTrue();
+        assertThat(row(id).get("status")).isEqualTo("CANCELLED");
+    }
+
+    @Test
     void deadlineJobBeforeTheDeadline_andSecondRun_doNothing() {
         UUID id = waitingRental();
         assertThat(asApp(() -> pending.cancel(id, "LICENCE_DEADLINE", DEADLINE.minusSeconds(1)))).isFalse();

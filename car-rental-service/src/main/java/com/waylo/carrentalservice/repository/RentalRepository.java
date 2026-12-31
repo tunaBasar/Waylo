@@ -33,8 +33,8 @@ public interface RentalRepository extends JpaRepository<Rental, UUID> {
             + "and r.status in ('HELD', 'CONFIRMED') order by r.licenceDeadlineAt")
     List<Rental> findWaitingForLicence(@Param("customerId") UUID customerId);
 
-    /** DECISIONS-3112 2.3: ids of waiting rentals whose deadline passed. */
-    @Query("select r.id from Rental r where r.licencePending = true and r.status in ('HELD', 'CONFIRMED') "
+    /** DECISIONS-3112 2.3: ids of paid waiting rentals whose deadline passed (a HELD one waits for its confirm or expiry). */
+    @Query("select r.id from Rental r where r.licencePending = true and r.status = 'CONFIRMED' "
             + "and r.licenceDeadlineAt <= :now order by r.licenceDeadlineAt")
     List<UUID> findLicenceOverdue(@Param("now") Instant now);
 }

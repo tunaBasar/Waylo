@@ -182,6 +182,14 @@ public class PartnerDecisionListener {
                 else if ("REJECTED".equals(decision)) { subject = "Banka hesabınız onaylanmadı"; line = "Banka hesabınız onaylanmadı" + (name.isEmpty() ? "." : ": " + name + ".") + " Hesap bilgilerinizi düzeltip yeniden gönderebilirsiniz."; }
                 else return null;
             }
+            case "RENTAL" -> {
+                // DECISIONS-3112 2.3: Waylo cancelled a rental because the customer's licence was not approved
+                path = "/partner/car/rentals";
+                if (!"CANCELLED".equals(decision)) return null;
+                subject = "Kiralama Waylo tarafından iptal edildi";
+                line = "Bir kiralamanız Waylo tarafından ücretsiz iptal edildi" + (name.isEmpty() ? "." : " (" + name + ").")
+                        + " Araç yeniden satışa açıldı, müşteriye tutarın tamamı iade edilir.";
+            }
             default -> { return null; }
         }
         if (subject.endsWith(": ")) subject = subject.substring(0, subject.length() - 2);
@@ -194,6 +202,8 @@ public class PartnerDecisionListener {
     }
 
     /** "Ehliyetiniz onaylandı" / "Ehliyetiniz onaylanmadı" (6.3) with the reason and one link. */
+    static final java.time.format.DateTimeFormatter DEADLINE_FORMAT = java.time.format.DateTimeFormatter
+            .ofPattern("dd.MM.yyyy HH:mm").withZone(java.time.ZoneId.of("Europe/Istanbul"));
     static String[] licenceText(PartnerEvent e, String appBaseUrl) {
         boolean approved = "APPROVED".equals(e.getDecision());
         String subject = approved ? "Ehliyetiniz onaylandı" : "Ehliyetiniz onaylanmadı";
@@ -202,6 +212,11 @@ public class PartnerDecisionListener {
                 : "Ehliyetiniz onaylanmadı. Bilgilerinizi düzeltip yeniden gönderebilirsiniz.").append("\n");
         String reason = clean(e.getReason());
         if (!reason.isEmpty()) body.append("Açıklama: ").append(reason).append("\n");
+        if (!approved && e.getDeadline() != null) {
+            // DECISIONS-3112 2.2: a rental waits for this licence
+            body.append(DEADLINE_FORMAT.format(e.getDeadline()))
+                    .append(" tarihine kadar yeniden yükleyin, yoksa araç ücretsiz iptal edilir.\n");
+        }
         body.append("Ayrıntılar için: ").append(base(appBaseUrl)).append("/profile");
         return new String[] {subject, body.toString()};
     }

@@ -38,6 +38,10 @@ public class PartnerEvent extends BaseEvent {
     public void setLink(String v) { this.link = v; }
     public Boolean getRevoked() { return revoked; }
     public void setRevoked(Boolean v) { this.revoked = v; }
+    /** LICENCE_DECIDED REJECTED (DECISIONS-3112 2.2): nearest deadline of a rental waiting for the licence, else null. */
+    private java.time.Instant deadline;
+    public java.time.Instant getDeadline() { return deadline; }
+    public void setDeadline(java.time.Instant v) { this.deadline = v; }
     public UUID getUserId() { return userId; }
     public void setUserId(UUID v) { this.userId = v; }
 }

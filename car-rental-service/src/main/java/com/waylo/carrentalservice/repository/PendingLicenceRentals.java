@@ -33,6 +33,9 @@ public class PendingLicenceRentals {
     }
 
     /**
+     * Cancels a paid (CONFIRMED) rental (vehicle free again). A HELD rental is never cancelled here: its payment may be
+     * running, and a cancel then would fail the confirm. It is cancelled on the first run after it is confirmed, so the
+     * refund always takes the one path of a paid item (full refund to every payer), and an unpaid hold just expires.
      * Cancels the rental (vehicle free again). {@code deadlineReached} non-null additionally requires the deadline to be
      * at or before that time (the job); null cancels at once (approved data fails the rental rules). True when this call won.
      */
@@ -40,12 +43,12 @@ public class PendingLicenceRentals {
         if (deadlineReached == null) {
             return jdbc.update("UPDATE rentals SET licence_pending = false, status = 'CANCELLED', cancel_reason = ?, "
                             + "version = version + 1, updated_at = now() "
-                            + "WHERE id = ? AND licence_pending AND status IN ('HELD', 'CONFIRMED')",
+                            + "WHERE id = ? AND licence_pending AND status = 'CONFIRMED'",
                     reason, rentalId) == 1;
         }
         return jdbc.update("UPDATE rentals SET licence_pending = false, status = 'CANCELLED', cancel_reason = ?, "
                         + "version = version + 1, updated_at = now() WHERE id = ? AND licence_pending "
-                        + "AND status IN ('HELD', 'CONFIRMED') AND licence_deadline_at <= ?",
+                        + "AND status = 'CONFIRMED' AND licence_deadline_at <= ?",
                 reason, rentalId, Timestamp.from(deadlineReached)) == 1;
     }
 }

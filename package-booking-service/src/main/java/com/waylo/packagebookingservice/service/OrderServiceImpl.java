@@ -1372,6 +1372,9 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     public com.waylo.packagebookingservice.dto.CancelQuoteResponse itemCancel(UUID actorUserId, UUID orderId, UUID itemId) {
+        // DECISIONS-3112 2.3: same locks, same order as the licence deadline cancel and the pickup scan (voucher, then item)
+        orderItemRepository.lockVoucherOfItem(itemId);
+        orderItemRepository.lockItem(itemId);
         ItemCtx c = cancellableItemOf(actorUserId, orderId, itemId);
         Order order = c.order();
         OrderItem item = c.item();
@@ -1455,7 +1458,8 @@ public class OrderServiceImpl implements OrderService {
         boolean changed = false;
         List<PaymentEscrowClient.CancellationDto> refunds = new java.util.ArrayList<>();
         for (OrderItem item : items) {
-            if (item.getVertical() != OrderItemVertical.BUS || !busHoldIds.contains(item.getFulfillmentRef())
+            if ((item.getVertical() != OrderItemVertical.BUS && item.getVertical() != OrderItemVertical.CAR) // CAR: DECISIONS-3112 2.3
+                    || !busHoldIds.contains(item.getFulfillmentRef())
                     || item.getCancelOutcome() != null) continue;
             var policy = new PaymentEscrowClient.PolicyDto("FREE_CANCELLATION", null, CancellationPolicyResolver.serviceStart(item));
             var preview = paymentEscrowClient.preview(item.getId(), policy).data();
@@ -1465,6 +1469,7 @@ public class OrderServiceImpl implements OrderService {
             item.setCancelOutcome(r.outcome());
             item.setRefundAmount(r.refundAmount());
             orderItemRepository.save(item);
+            if (item.getVertical() == OrderItemVertical.CAR) voucherService.voidForItem(item.getId());
             if ("REFUND".equals(r.outcome())) pricingApplier.returnLoyalty(orderId, item, r.refundAmount()); // LOYALTY 4.1
             if ("REFUND".equals(r.outcome()) && r.refundAmount() != null) refunded = refunded.add(r.refundAmount());
             changed = true;
@@ -1477,7 +1482,8 @@ public class OrderServiceImpl implements OrderService {
             voucherService.voidForOrder(order.getId());
         }
         OrderCancelledEvent e = new OrderCancelledEvent(order.getId(), order.getCustomerId(), true, order.getCurrency(), refunded,
-                after.stream().filter(i -> i.getVertical() == OrderItemVertical.BUS && busHoldIds.contains(i.getFulfillmentRef()))
+                after.stream().filter(i -> (i.getVertical() == OrderItemVertical.BUS || i.getVertical() == OrderItemVertical.CAR)
+                                && busHoldIds.contains(i.getFulfillmentRef()))
                         .map(OrderServiceImpl::eventItem).toList());
         e.setCancelReason(message);
         e.setPayerRefunds(payerRefunds(order, refunds));
