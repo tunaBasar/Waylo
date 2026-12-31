@@ -33,6 +33,8 @@ import { carPrefill, foldCity, hasPrefill, istanbulToday } from '@/lib/trip-cont
 import { branchesOf, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { decodeCarSearch, encodeCarSearch, isCompleteCarSearch, licenceHrefFrom } from '@/lib/car-search';
+import { FilterFold, SEARCH_BUTTON, SEARCH_FIELD, SEARCH_LABEL, SearchSummaryButton, useSearchFold } from '@/components/search/SearchFold';
+import { formatDmy } from '@/components/calendar/calendar-utils';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
@@ -77,6 +79,14 @@ function VehiclesContent() {
   const [resultCity, setResultCity] = useState<string | null>(null);
   const paramsText = params.toString();
   const filters = useMemo(() => decodeCarFilters(new URLSearchParams(paramsText)), [paramsText]);
+  // Phones (hog 31.12): the search in the address as one line, read from the address so nothing jumps while loading
+  const urlSearch = useMemo(() => decodeCarSearch(new URLSearchParams(paramsText), istanbulToday()), [paramsText]);
+  const urlPlace = urlSearch.city ?? (urlSearch.pickupBranchId ? branches.find(b => b.id === urlSearch.pickupBranchId)?.name ?? t('Şube') : null);
+  const urlSummary = urlPlace && urlSearch.pickupDate && urlSearch.returnDate
+    ? `${urlPlace} · ${formatDmy(urlSearch.pickupDate)} ${urlSearch.pickupTime ?? ''} - ${formatDmy(urlSearch.returnDate)} ${urlSearch.returnTime ?? ''}`.replace(/ +/g, ' ').trim()
+    : null;
+  const searchFold = useSearchFold(urlSummary, 'car-results', 'car-search-form');
+  const activeCarFilters = (filters.sort !== 'price' ? 1 : 0) + filters.companies.length + filters.transmissions.length + filters.fuels.length + filters.categories.length;
   const shownCityOffers = useMemo(() => applyCarFilters(cityOffers, filters), [cityOffers, filters]);
   const cityMode = pickupBranchId === ALL_BRANCHES;
   const [unavailable, setUnavailable] = useState<CarUnavailable[]>([]);
@@ -256,6 +266,7 @@ function VehiclesContent() {
       pickupDate: q_pickupDate, pickupTime: q_pickupTime, returnDate: q_returnDate, returnTime: q_returnTime, driverAge,
     });
     router.replace(!event && !fromRecent ? `/vehicles?${encodeCarFilters(new URLSearchParams(address.split('?')[1] ?? ''), filters)}` : address, { scroll: false });
+    if (event || fromRecent) searchFold.fold();
     if (q_city) {
       try {
         const res = await getCityCarOffers({ city: q_city, pickupAt, returnAt, driverAge: age });
@@ -370,15 +381,17 @@ function VehiclesContent() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Araç Kiralama')}</h2>
+      <h2 id="car-results" className="text-xl font-semibold text-on-surface tracking-tight outline-none">{t('Araç Kiralama')}</h2>
+      <SearchSummaryButton summary={urlSummary} folded={searchFold.folded} onExpand={searchFold.expand} controls="car-search-form" />
+      <div id="car-search-form" className={`space-y-space-md ${searchFold.folded ? 'hidden lg:block' : ''}`}>
 
       {/* Search form */}
       <form noValidate onSubmit={searchOffers} onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-3 lg:grid-cols-4">
         {/* City select */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-city`}>{t('Şehir')}</label>
+          <label className={SEARCH_LABEL} htmlFor={`${fid}-city`}>{t('Şehir')}</label>
           <select id={`${fid}-city`} value={city} onChange={e => { setCity(e.target.value); resetForm(); setPickupBranchId(e.target.value ? ALL_BRANCHES : ''); fitTimes(e.target.value ? ALL_BRANCHES : '', '', e.target.value); }}
-            className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
+            className={SEARCH_FIELD}>
             <option value="">{t('Tüm şehirler')}</option>
             {cities.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -386,10 +399,10 @@ function VehiclesContent() {
 
         {/* Pickup branch */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-pickup`}>{t('Alış şubesi')}</label>
+          <label className={SEARCH_LABEL} htmlFor={`${fid}-pickup`}>{t('Alış şubesi')}</label>
           <select id={`${fid}-pickup`} value={pickupBranchId} aria-describedby={cityMode ? 'car-city-note' : undefined}
             onChange={e => { setPickupBranchId(e.target.value); setReturnBranchId(e.target.value === ALL_BRANCHES ? '' : e.target.value); fitTimes(e.target.value, e.target.value === ALL_BRANCHES ? '' : e.target.value, city); }}
-            className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
+            className={SEARCH_FIELD}>
             {city ? <option value={ALL_BRANCHES}>{t('Tüm şubeler')}</option> : <option value="">{t('Şube seçin')}</option>}
             {pickupBranches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.city})</option>)}
           </select>
@@ -400,9 +413,9 @@ function VehiclesContent() {
           <p id="car-city-note" className="self-end pb-2 text-sm text-on-surface-variant">{t('Aracı aldığınız şubeye teslim edersiniz.')}</p>
         )}
         <div hidden={cityMode}>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-return`}>{t('Teslim şubesi')}</label>
+          <label className={SEARCH_LABEL} htmlFor={`${fid}-return`}>{t('Teslim şubesi')}</label>
           <select id={`${fid}-return`} value={returnBranchId} onChange={e => { setReturnBranchId(e.target.value); fitTimes(pickupBranchId, e.target.value, city); }}
-            className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
+            className={SEARCH_FIELD}>
             <option value="">{t('Şube seçin')}</option>
             {returnBranches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.city})</option>)}
           </select>
@@ -415,9 +428,9 @@ function VehiclesContent() {
 
         {/* Pickup time */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-ptime`}>{t('Alış saati')}</label>
+          <label className={SEARCH_LABEL} htmlFor={`${fid}-ptime`}>{t('Alış saati')}</label>
           <select id={`${fid}-ptime`} value={pickupTime} onChange={e => setPickupTime(e.target.value)}
-            className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
+            className={SEARCH_FIELD}>
             {slotsWithin(TIME_SLOTS, pickupWindow).map(s => <option key={s} value={s}>{s}</option>)}
           </select>
           {pickupWindow && <p className="mt-1 text-xs text-on-surface-variant">{t('Açık: {open}–{close}', { open: pickupWindow.open, close: pickupWindow.close })}</p>}
@@ -430,9 +443,9 @@ function VehiclesContent() {
 
         {/* Return time */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-rtime`}>{t('Teslim saati')}</label>
+          <label className={SEARCH_LABEL} htmlFor={`${fid}-rtime`}>{t('Teslim saati')}</label>
           <select id={`${fid}-rtime`} value={returnTime} onChange={e => setReturnTime(e.target.value)}
-            className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
+            className={SEARCH_FIELD}>
             {slotsWithin(TIME_SLOTS, returnWindow).map(s => <option key={s} value={s}>{s}</option>)}
           </select>
           {returnWindow && <p className="mt-1 text-xs text-on-surface-variant">{t('Açık: {open}–{close}', { open: returnWindow.open, close: returnWindow.close })}</p>}
@@ -440,14 +453,14 @@ function VehiclesContent() {
 
         {/* Driver age */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-age`}>{t('Sürücü yaşı')}</label>
+          <label className={SEARCH_LABEL} htmlFor={`${fid}-age`}>{t('Sürücü yaşı')}</label>
           <input id={`${fid}-age`} type="number" min={18} max={99} value={driverAge} onChange={e => setDriverAge(e.target.value)}
-            className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
+            className={SEARCH_FIELD} />
         </div>
 
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="md:col-span-full" />}
         <div className="flex items-end">
-          <button className="w-full rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">
+          <button className={SEARCH_BUTTON}>
             {t('Ara')}
           </button>
         </div>
@@ -462,6 +475,7 @@ function VehiclesContent() {
       )}
 
       <RecentSearches kind="car" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
+      </div>
 
       {/* Status messages */}
       {(error || message) && (
@@ -488,7 +502,11 @@ function VehiclesContent() {
       ) : (
         /* Offer cards */
         <div className="space-y-space-sm">
-          {resultCity !== null && <CarFilterBar value={filters} onChange={setFilters} offers={cityOffers} shown={shownCityOffers.length} />}
+          {resultCity !== null && (
+            <FilterFold activeCount={activeCarFilters}>
+              <CarFilterBar value={filters} onChange={setFilters} offers={cityOffers} shown={shownCityOffers.length} />
+            </FilterFold>
+          )}
           {shownOffers.map((offer, idx) => (
             <div key={`${offerKey(offer)}-${idx}`} data-testid="car-offer-card"
               className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
