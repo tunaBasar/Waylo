@@ -81,6 +81,7 @@ public class DriverLicenceService {
         l.rejectReason = null;
         l.reviewedBy = null;
         l.reviewedAt = null;
+        l.submittedAt = clock.instant();
         DriverLicence saved = licences.save(l);
         oldKeys.forEach(this::deleteQuietly);
         return LicenceResponse.of(saved);
@@ -103,8 +104,8 @@ public class DriverLicenceService {
 
     @Transactional(readOnly = true)
     public List<AdminLicenceResponse> adminList(LicenceStatus status) {
-        List<DriverLicence> raw = status == null ? licences.findAllByOrderByCreatedAtDesc()
-                : licences.findByStatusOrderByCreatedAt(status);
+        List<DriverLicence> raw = status == null ? licences.findAllByOrderBySubmittedAtDesc()
+                : licences.findByStatusOrderBySubmittedAt(status);
         return raw.stream().map(AdminLicenceResponse::of).toList();
     }
 

@@ -63,6 +63,37 @@ class DriverLicenceServiceTest {
     }
 
     @Test
+    void uploadAgainAfterRejection_movesTheUploadTimeAndTheAdminRowShowsIt(@TempDir Path dir) {
+        DriverLicenceService s = service(dir);
+        DriverLicence old = new DriverLicence();
+        old.id = UUID.randomUUID();
+        old.userId = user;
+        old.status = LicenceStatus.REJECTED;
+        old.rejectReason = "Bulanık";
+        old.createdAt = Instant.parse("2027-01-20T09:00:00Z");
+        old.submittedAt = old.createdAt;
+        old.frontStorageKey = "old-front";
+        old.backStorageKey = "old-back";
+        when(licences.findByUserId(user)).thenReturn(Optional.of(old));
+
+        upload(s, JPEG, PNG);
+
+        assertThat(old.submittedAt).isEqualTo(clock.instant());
+        assertThat(old.createdAt).isEqualTo(Instant.parse("2027-01-20T09:00:00Z"));
+        assertThat(old.status).isEqualTo(LicenceStatus.PENDING);
+        assertThat(com.waylo.carrentalservice.dto.LicenceDtos.AdminLicenceResponse.of(old).createdAt()).isEqualTo(clock.instant());
+        assertThat(com.waylo.carrentalservice.dto.LicenceDtos.LicenceResponse.of(old).createdAt()).isEqualTo(clock.instant());
+    }
+
+    @Test
+    void pendingListIsOrderedByTheLatestUpload(@TempDir Path dir) {
+        DriverLicenceService s = service(dir);
+        when(licences.findByStatusOrderBySubmittedAt(LicenceStatus.PENDING)).thenReturn(java.util.List.of());
+        s.adminList(LicenceStatus.PENDING);
+        verify(licences).findByStatusOrderBySubmittedAt(LicenceStatus.PENDING);
+    }
+
+    @Test
     void upload_valid_isStoredPendingWithTwoFiles(@TempDir Path dir) throws Exception {
         DriverLicenceService s = service(dir);
         var res = s.upload(user, file("front", JPEG), file("back", PNG), " Ayse Yilmaz ", "BE",

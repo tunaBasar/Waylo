@@ -12,7 +12,8 @@ public interface DriverLicenceRepository extends JpaRepository<DriverLicence, UU
 
     Optional<DriverLicence> findByUserId(UUID userId);
 
-    List<DriverLicence> findByStatusOrderByCreatedAt(LicenceStatus status);
+    /** Oldest waiting upload first (submitted_at = latest upload, V12). */
+    List<DriverLicence> findByStatusOrderBySubmittedAt(LicenceStatus status);
 
-    List<DriverLicence> findAllByOrderByCreatedAtDesc();
+    List<DriverLicence> findAllByOrderBySubmittedAtDesc();
 }

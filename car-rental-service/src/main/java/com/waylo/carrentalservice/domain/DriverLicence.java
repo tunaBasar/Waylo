@@ -24,4 +24,6 @@ public class DriverLicence extends Audited {
     @Column(name = "reject_reason") public String rejectReason;
     @Column(name = "reviewed_by") public UUID reviewedBy;
     @Column(name = "reviewed_at") public Instant reviewedAt;
+    /** Time of the latest upload (first or again after a rejection), V12; createdAt stays the first one. */
+    @Column(name = "submitted_at", nullable = false) public Instant submittedAt;
 }
