@@ -1,0 +1,398 @@
+/**
+ * Legal texts as drafts (LEGAL-DRAFTS-CONTRACT, DECISIONS-3112 section 6). One source per platform.
+ * Import-free twins: frontend/src/lib/legal-texts.ts and mobile/src/features/legal/legalTexts.ts, keep both identical.
+ * Company details are "{unvan}" style tokens, the renderer fills them with fillCompany from legal-company / legalCompany.
+ * Every sentence describes what the software does today. Where the code has no rule the text says "[Süre belirlenecek]".
+ */
+
+export type LegalSlug =
+  | 'gizlilik' | 'kullanim-kosullari' | 'on-bilgilendirme' | 'mesafeli-satis' | 'iptal-iade' | 'cerezler' | 'hakkimizda' | 'iletisim';
+
+export interface LegalSection { title: string; body: string[] }
+export interface LegalPage { slug: LegalSlug; title: string; sections: LegalSection[] }
+
+/** Stored with every acceptance (V34 document_version). Change it whenever a contract text changes. */
+export const LEGAL_DOC_VERSION = 'taslak-2026-12-31';
+export const LEGAL_DRAFT_NOTE = 'Taslak metin. Avukat onayından geçmedi.';
+export const RETENTION_TBD = '[Süre belirlenecek]';
+export const LEGAL_INDEX_TITLE = 'Yasal metinler';
+export const LEGAL_BASE_PATH = '/yasal';
+
+/** Web path of a page; the app uses `yasal/${slug}`. */
+export const legalPath = (slug: LegalSlug): string => `${LEGAL_BASE_PATH}/${slug}`;
+/** Web path of the order's own documents (pre-information form and distance sales contract). */
+export const orderContractPath = (orderId: string): string => `/orders/${encodeURIComponent(orderId)}/sozlesme`;
+
+/** 6.3: the box before paying, never preticked. */
+export const LEGAL_ACCEPT_TEXT = 'Ön bilgilendirme formunu ve mesafeli satış sözleşmesini okudum, onaylıyorum.';
+export const LEGAL_ACCEPT_SHARE_TEXT = 'Bu onay yalnız sizin ödeyeceğiniz pay içindir.';
+export const LEGAL_ACCEPT_LINK = 'Ön bilgilendirme formu ve mesafeli satış sözleşmesi';
+export const LEGAL_ACCEPT_REQUIRED = 'Ödemeye geçmek için ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylayın.';
+export const LEGAL_ACCEPT_SAVE_ERROR = 'Onayınız kaydedilemedi. Bağlantınızı kontrol edip kutuyu yeniden işaretleyin.';
+export const LEGAL_ACCEPT_SAVING = 'Onayınız kaydediliyor...';
+
+/** 6.2: registration information line (no box). */
+export const REGISTER_NOTICE_TEXT = 'Kayıt olarak kullanım koşullarını kabul etmiş olursunuz. Kişisel verilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.';
+/** 6.2: one line on the flight, hotel and car guest forms and on the licence form. */
+export const GUEST_NOTICE_TEXT = 'Girdiğiniz bilgiler yalnız bu rezervasyon için işlenir ve hizmeti sağlayan firmaya aktarılır.';
+export const LICENCE_NOTICE_TEXT = 'Ehliyet bilgilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.';
+export const PRIVACY_LINK_TEXT = 'Gizlilik ve KVKK aydınlatma metni';
+export const TERMS_LINK_TEXT = 'Kullanım koşulları';
+
+/**
+ * 6.2, for lane otobus (bus passenger form): the box confirms reading the notice. The U-ETDS transfer is the carrier's legal duty
+ * (Karayolu Taşıma Yönetmeliği) and the ticket needs the passenger data, so neither is asked as consent (KVKK m.5/2-c, m.5/2-ç).
+ */
+export const BUS_PASSENGER_NOTICE_TEXT = 'Yolcu aydınlatma metnini okudum. Yolcu bilgilerinin biletin düzenlenmesi için otobüs firmasına aktarıldığını ve firmanın bunları yasal yükümlülüğü gereği U-ETDS sistemine bildirdiğini biliyorum.';
+
+/** Waylo's role on every item (seller box, order documents). The legal qualification is a question for the lawyer. */
+export const WAYLO_ROLE_TEXT = 'Waylo bu hizmetin satışına aracılık eder. Ödemeyi Waylo alır, hizmet kullanıldığında ya da hizmet zamanı geçtiğinde hizmeti sağlayan firmaya aktarır.';
+export const SELLER_MISSING = 'eklenecek';
+
+const COMPLAINT_TEXT = [
+  'Şikâyet ve taleplerinizi önce hesabınızdaki destek sayfasından ya da siparişin destek bölümünden bize iletebilirsiniz.',
+  'Uyuşmazlıkta, her yıl Ticaret Bakanlığının belirlediği parasal sınırın altındaki başvurular için yerleşim yerinizdeki ya da işlemi yaptığınız yerdeki tüketici hakem heyetine, sınırın üstündeki uyuşmazlıklar için tüketici mahkemesine başvurabilirsiniz (6502 sayılı Kanun m.68 ve m.73). Dava açmadan önce arabulucuya başvurmanız gerekebilir (m.73/A). Hakem heyetine e-Devlet üzerindeki Tüketici Bilgi Sistemi (TÜBİS) ile de başvurabilirsiniz.',
+];
+
+const COMPANY_LINES = [
+  'Unvan: {unvan}',
+  'Adres: {adres}',
+  'MERSİS numarası: {mersis}',
+  'Vergi dairesi ve numarası: {vergiDairesi}, {vergiNo}',
+  'Telefon: {telefon}',
+  'E-posta: {eposta}',
+  'KEP adresi: {kep}',
+  'Seyahat acentası belge numarası: {acenteBelgeNo}',
+];
+
+const NO_WITHDRAWAL_DATED = 'Konaklama, araç kiralama ve belirli bir tarihte ya da dönemde yapılması gereken boş zaman hizmetlerinde 14 günlük cayma hakkı yoktur (Mesafeli Sözleşmeler Yönetmeliği m.15/1-g). İptal ve iade, ödemeden önce gösterilen iptal koşuluna göre yapılır.';
+const NO_WITHDRAWAL_TRANSPORT = 'Uçak ve otobüs gibi yolcu taşıma hizmetleri cayma hakkı hükümlerinin dışındadır (Mesafeli Sözleşmeler Yönetmeliği m.2/2-h), 14 günlük cayma hakkı yoktur. İptal ve iade, taşıyıcının kuralına ve ödemeden önce gösterilen iptal koşuluna göre yapılır.';
+
+/** Why there is no 14 day withdrawal right for this item. */
+export function noWithdrawalText(vertical: string): string {
+  return vertical === 'FLIGHT' || vertical === 'BUS' ? NO_WITHDRAWAL_TRANSPORT : NO_WITHDRAWAL_DATED;
+}
+
+export const LEGAL_PAGES: LegalPage[] = [
+  {
+    slug: 'gizlilik',
+    title: 'Gizlilik ve KVKK aydınlatma metni',
+    sections: [
+      {
+        title: 'Veri sorumlusu',
+        body: [
+          'Kişisel verileriniz 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) m.10 gereği bu metinde anlatıldığı gibi işlenir. Veri sorumlusu Waylo hizmetini sunan şirkettir.',
+          ...COMPANY_LINES.slice(0, 3), 'E-posta: {eposta}', 'KEP adresi: {kep}',
+        ],
+      },
+      {
+        title: 'Hangi verileri hangi amaçla işliyoruz',
+        body: [
+          'Hesap: ad, soyad, e-posta adresi ve şifrenizin geri çevrilemeyen özeti. Google ile girişi seçerseniz Google hesabınızın kimliği ve e-posta adresi. Amaç hesabınızı açmak, girişinizi doğrulamak ve size sipariş bildirimleri göndermektir.',
+          'Rezervasyon: otelde misafir adı ve kişi sayısı; uçuşta yolcuların adı, soyadı, doğum tarihi, cinsiyeti, iletişim bilgileri ve gerektiğinde pasaport bilgileri; otobüste yolcuların adı, soyadı, cinsiyeti, koltuğu, T.C. kimlik numarası (yabancı yolcularda pasaport numarası ve uyruk), istenen yaş bilgisi ve iletişim bilgileri; araç kiralamada sürücü bilgileri. Amaç rezervasyonu yapmak ve hizmeti sağlayan firmaya iletmektir.',
+          'Ehliyet: ehliyetin ön ve arka yüzünün fotoğrafı ve ehliyet bilgileri. Amaç araç kiralamadan önce ehliyetin geçerliliğini kontrol etmektir. Fotoğrafları yalnız siz ve Waylo yetkilileri görür, ehliyet kaydınızı hesabınızdan silebilirsiniz.',
+          'Ödeme ve fatura: ödeme tutarları, ödeme durumu ve ödeme kuruluşunun istediği fatura bilgileri (telefon, adres, il). Kart bilgilerinizi ödeme kuruluşunun sayfasına girersiniz, Waylo kart numaranızı görmez ve saklamaz.',
+          'Hesabınızdaki diğer kayıtlar: destek talepleri ve yazışmalar, değerlendirmeler, favoriler, fiyat alarmları, arkadaş listesi ve bölüşülen ödemeler, puan hareketleri. Mobil uygulamada bildirim gönderebilmek için cihazınızın bildirim anahtarı.',
+          'Bu veriler sözleşmenin kurulması ve ifası (KVKK m.5/2-c), yasal yükümlülükler (m.5/2-ç), bir hakkın tesisi ve korunması (m.5/2-e) ve hizmetin güvenliği gibi meşru menfaatler (m.5/2-f) sebebiyle işlenir. Hangi verinin hangi sebebe dayandığı avukat onayıyla kesinleşecektir.',
+          'Waylo pazarlama amaçlı ticari ileti göndermez ve bunun için izin istemez. Fiyat alarmı yalnız sizin kurduğunuz alarm için bildirim gönderir.',
+        ],
+      },
+      {
+        title: 'Verileri nasıl topluyoruz',
+        body: ['Verilerinizi web sitesindeki ve mobil uygulamadaki formlara girdiğinizde elektronik ortamda topluyoruz. Ödeme sonucu ödeme kuruluşundan, uçuş bileti bilgileri Duffel ve havayolundan gelir.'],
+      },
+      {
+        title: 'Kimlere aktarıyoruz',
+        body: [
+          'Rezervasyonun ilgili olduğu otele, araç kiralama firmasına veya otobüs firmasına, yalnız o rezervasyonun bilgilerini.',
+          'Uçuşta Duffel Technology Ltd. (Birleşik Krallık) ve ilgili havayoluna. Bu bir yurt dışına aktarımdır ve KVKK m.9 hükümlerine göre yapılır.',
+          'Ödeme için ödeme kuruluşuna (iyzico), e-posta gönderimi için e-posta hizmeti sağlayıcısına, mobil bildirimler için Expo bildirim hizmetine, Google ile girişte Google\'a, sitedeki haritalar için harita sağlayıcısına (OpenFreeMap). Haritalar açıldığında harita sağlayıcısı IP adresinizi ve görüntülenen bölgeyi görür.',
+          'Sunucu altyapısı: {barindirma}.',
+          'Kanunen yetkili kamu kurum ve kuruluşlarına, talep ettiklerinde ve yalnız kanunun öngördüğü ölçüde.',
+          'Yurt dışında bulunan alıcılara aktarımın hangi KVKK m.9 güvencesine dayandığı avukat onayıyla kesinleşecektir.',
+        ],
+      },
+      {
+        title: 'Ne kadar saklıyoruz',
+        body: [
+          'Süresi dolan veya kapatılan oturum anahtarları 7 gün sonra silinir.',
+          'Hesabınızı sildiğinizde adınız ve e-posta adresiniz hesaptan kaldırılır, giriş yapılamaz. Siparişler ve ödeme kayıtları yasal saklama yükümlülükleri için kalır: [Süre belirlenecek].',
+          `Hesap, rezervasyon, yolcu, ödeme, destek ve diğer kayıtlar: ${RETENTION_TBD}. Süre dolduğunda veriler silinir, yok edilir veya anonim hale getirilir.`,
+        ],
+      },
+      {
+        title: 'Haklarınız',
+        body: [
+          'KVKK m.11 gereği verilerinizin işlenip işlenmediğini öğrenme, bilgi isteme, işleme amacını öğrenme, aktarıldığı kişileri bilme, eksik veya yanlış verinin düzeltilmesini, şartları varsa silinmesini isteme, bu işlemlerin aktarılan kişilere bildirilmesini isteme, otomatik analizle aleyhinize bir sonuç çıkmasına itiraz etme ve zararınızın giderilmesini isteme haklarına sahipsiniz.',
+          'Başvurunuzu destek sayfasından, {eposta} adresine veya {kep} KEP adresine iletebilirsiniz. Başvurunuz en geç 30 gün içinde ücretsiz yanıtlanır (KVKK m.13). Yanıt sizi tatmin etmezse Kişisel Verileri Koruma Kuruluna şikâyette bulunabilirsiniz (m.14).',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'kullanim-kosullari',
+    title: 'Kullanım koşulları',
+    sections: [
+      {
+        title: 'Waylo nedir',
+        body: [
+          'Waylo; otel, uçak bileti, otobüs bileti ve araç kiralama hizmetlerini tek bir yerde aramanızı, sepete eklemenizi ve ödemenizi sağlayan bir platformdur. Hizmetin kendisini otel, havayolu, otobüs firması veya araç kiralama firması sağlar. Her kalemde kimin sağladığı ödemeden önce gösterilir.',
+          'Platformu sunan şirket: {unvan}, {adres}, MERSİS {mersis}.',
+        ],
+      },
+      {
+        title: 'Hesap',
+        body: [
+          'Sipariş vermek için bir hesap açmanız ve e-posta adresinizi doğrulamanız gerekir. Hesap bilgilerinizin doğru olmasından ve şifrenizin gizliliğinden siz sorumlusunuz.',
+          'Hesabınızı hesap ayarlarından silebilirsiniz. Bir işletmenin tek sahibiyseniz önce başka bir sahip eklemeniz gerekir.',
+        ],
+      },
+      {
+        title: 'Fiyat, ödeme ve sepet',
+        body: [
+          'Gösterilen fiyatlara vergiler dahildir. Uçuşlarda Waylo hizmet bedeli ayrı satırda gösterilir. Kesin tutar satın alırken hizmeti sağlayan firmadan alınır ve ödemeden önce siparişte gösterilir.',
+          'Sepetteki kalemleri tek ödemeyle alırsınız, ama her kalem ayrı bir hizmettir: kendi sağlayıcısı, kendi fiyatı ve kendi iptal koşulu vardır. Ödenmeyen sipariş süresi dolunca düşer.',
+          'Ödemeyi ödeme kuruluşunun sayfasında yaparsınız. Waylo ödemeyi alır ve hizmet kullanıldığında ya da hizmet zamanı geçtiğinde hizmeti sağlayan firmaya aktarır.',
+          'Hesabı bölüştürürseniz her kişi kendi payını öder ve kendi payı için ön bilgilendirme formunu ve sözleşmeyi onaylar. Payını ödemeyen kişi olursa sipariş süresi dolunca ödenen paylar iade edilir.',
+        ],
+      },
+      {
+        title: 'Puanlar ve değerlendirmeler',
+        body: [
+          'Puanlar Waylo siparişlerinde kullanılır. Bir kalem iptal edilirse o kalemde kullanılan ve kazanılan puan geri alınır.',
+          'Değerlendirmeyi yalnız hizmeti kullanmış müşteriler yazabilir. Değerlendirmeler Waylo tarafından incelenebilir, hakaret, kişisel veri veya reklam içerenler yayından kaldırılabilir.',
+        ],
+      },
+      {
+        title: 'Kullanım kuralları',
+        body: ['Platformu başkası adına izinsiz rezervasyon yapmak, sahte bilgi girmek, sistemi aşırı yüklemek veya güvenliğini aşmaya çalışmak için kullanamazsınız. Bu durumda hesabınız kapatılabilir.'],
+      },
+      {
+        title: 'Sorumluluk',
+        body: ['Hizmetin kendisinden onu sağlayan firma sorumludur. Waylo, satışa aracılığından, ödemenin güvenle alınıp aktarılmasından ve ödemeden önce verdiği bilgilerin doğruluğundan sorumludur. Sorumluluğun sınırı avukat onayıyla kesinleşecektir.'],
+      },
+      { title: 'Uyuşmazlıklar', body: ['Bu koşullara Türk hukuku uygulanır.', ...COMPLAINT_TEXT] },
+      { title: 'Değişiklikler', body: ['Koşullar değişirse yeni metin bu sayfada yayımlanır. Verilmiş siparişlere, siparişi verdiğiniz andaki metin uygulanır.'] },
+    ],
+  },
+  {
+    slug: 'on-bilgilendirme',
+    title: 'Ön bilgilendirme formu',
+    sections: [
+      {
+        title: 'Bu form ne işe yarar',
+        body: [
+          '6502 sayılı Kanun m.48 ve Mesafeli Sözleşmeler Yönetmeliği m.5 gereği, ödeme yapmadan önce aşağıdaki bilgileri okumanız gerekir. Bu sayfa genel metindir. Siparişinize özel form, ödeme ekranındaki bağlantıda siparişinizin kalemleri, fiyatları ve iptal koşullarıyla birlikte açılır.',
+        ],
+      },
+      { title: 'Aracı hizmet sağlayıcı', body: [WAYLO_ROLE_TEXT, ...COMPANY_LINES] },
+      {
+        title: 'Hizmeti sağlayan',
+        body: ['Her kalemi sağlayan firma (otel, havayolu, otobüs firması, araç kiralama firması), adı ve bilindiğinde belge numarası ile siparişte kalem kalem gösterilir. Bilgisi henüz olmayan alanlarda "eklenecek" yazar.'],
+      },
+      {
+        title: 'Hizmetin temel nitelikleri ve fiyat',
+        body: [
+          'Kalemin tarihi, yeri, kişi sayısı ve içeriği siparişte yazar. Fiyata vergiler dahildir, vergi kırılımı ve varsa hizmet bedeli ayrı satırda gösterilir. Toplam tutar ödeme ekranında yazan tutardır, sonradan ek ücret alınmaz.',
+          'Ödeme, ödeme kuruluşunun güvenli sayfasında kartla bir kerede yapılır. Hesap bölüştürüldüyse her kişi kendi payını öder.',
+        ],
+      },
+      { title: 'Cayma hakkı', body: [NO_WITHDRAWAL_DATED, NO_WITHDRAWAL_TRANSPORT, 'Paket turlar Mesafeli Sözleşmeler Yönetmeliği kapsamı dışındadır (m.2/2-f). Waylo bugün paket tur sözleşmesi düzenlemez.'] },
+      { title: 'İptal ve iade', body: ['Her kalemin iptal koşulu ödemeden önce tarih ve saatiyle gösterilir. Ayrıntılar İptal ve iade sayfasındadır.'] },
+      { title: 'Şikâyet ve başvuru yolları', body: COMPLAINT_TEXT },
+    ],
+  },
+  {
+    slug: 'mesafeli-satis',
+    title: 'Mesafeli satış sözleşmesi',
+    sections: [
+      {
+        title: 'Taraflar',
+        body: [
+          'Tüketici: siparişi veren ve ödeyen Waylo hesabı sahibi. Hesap bölüştürüldüyse her ödeyen kendi payı kadar taraftır.',
+          'Hizmeti sağlayan: siparişte kalem kalem yazan otel, havayolu, otobüs firması veya araç kiralama firması.',
+          'Aracı hizmet sağlayıcı: {unvan}, {adres}, MERSİS {mersis}, {eposta}.',
+        ],
+      },
+      { title: 'Konu', body: ['Sözleşmenin konusu, siparişte yazan hizmetlerin mesafeli olarak satışı ve tarafların hak ve yükümlülükleridir (6502 sayılı Kanun m.48, Mesafeli Sözleşmeler Yönetmeliği).'] },
+      { title: 'Bedel ve ödeme', body: ['Bedel, ödeme ekranında ve sipariş belgesinde yazan vergiler dahil toplam tutardır. Ödemeyi Waylo ödeme kuruluşu aracılığıyla alır ve hizmet kullanıldığında ya da hizmet zamanı geçtiğinde sağlayıcıya aktarır.'] },
+      { title: 'Hizmetin sunulması', body: ['Hizmet, siparişte yazan tarih ve yerde, hizmeti sağlayan tarafından sunulur. Rezervasyon kodu veya QR kod sipariş sayfasında ve onay e-postasında yer alır.'] },
+      { title: 'Cayma hakkı', body: [NO_WITHDRAWAL_DATED, NO_WITHDRAWAL_TRANSPORT] },
+      { title: 'İptal ve iade', body: ['İptal ve iade, kalemin ödemeden önce gösterilen iptal koşuluna göre yapılır. Sağlayıcı hizmeti sunamazsa ödediğiniz tutar iade edilir.'] },
+      { title: 'Uyuşmazlıklar', body: COMPLAINT_TEXT },
+      {
+        title: 'Yürürlük',
+        body: ['Sözleşme, ödeme ekranında onay kutusunu işaretleyip ödemeyi tamamladığınızda kurulur. Onayınız sipariş, kullanıcı, metin sürümü, zaman ve kanal (web veya uygulama) ile kaydedilir. Sözleşmenin siparişe özel hali sipariş sayfasında ve onay e-postasındaki bağlantıda her zaman açılır ve yazdırılabilir.'],
+      },
+    ],
+  },
+  {
+    slug: 'iptal-iade',
+    title: 'İptal ve iade',
+    sections: [
+      {
+        title: 'İptal koşulu',
+        body: [
+          'Her kalemin iptal koşulu ödemeden önce sepet ve siparişte, ödemeden sonra sipariş sayfasında ve onay e-postasında tarih ve saatiyle yazar. Saatler Türkiye saatidir.',
+          'Otel ve araç kiralamada koşulu sağlayıcının seçtiği kural belirler: belirli bir tarihe kadar ücretsiz iptal ya da iade edilmez.',
+          'Otobüste kalkıştan belirli bir süre öncesine kadar tam iade yapılır. Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.',
+          'Uçuşta havayolunun ücret kuralları geçerlidir. Waylo hizmet bedeli müşterinin iptalinde iade edilmez, havayolu veya Waylo uçuşu iptal ederse iade edilir.',
+        ],
+      },
+      {
+        title: 'Nasıl iptal edilir',
+        body: ['Siparişi veya tek bir kalemi sipariş sayfasından iptal edebilirsiniz. İptalden önce iade edilecek tutar gösterilir, onayınızla iptal yapılır.'],
+      },
+      {
+        title: 'İade',
+        body: [
+          'İade, ödemeyi yaptığınız karta ödeme kuruluşu üzerinden aynı anda başlatılır ve e-postayla bildirilir. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.',
+          'Hesap bölüştürüldüyse her ödeyene kendi payı oranında iade yapılır.',
+          'Hizmete gitmezseniz ve iptal etmezseniz, hizmet zamanı geçtiğinde tutar sağlayıcıya aktarılır ve iade yapılmaz.',
+        ],
+      },
+      { title: 'Cayma hakkı', body: [NO_WITHDRAWAL_DATED, NO_WITHDRAWAL_TRANSPORT] },
+    ],
+  },
+  {
+    slug: 'cerezler',
+    title: 'Çerezler ve tarayıcı depolama',
+    sections: [
+      {
+        title: 'Çerez kullanıyor muyuz',
+        body: ['Waylo web sitesi kendi çerezini yerleştirmez. Reklam, ziyaretçi analizi veya takip aracı kullanmaz. Bu nedenle çerez tercihi sorulmaz. Bu durum değişirse önce bu metin ve tercih seçeneği eklenir.'],
+      },
+      {
+        title: 'Tarayıcıda sakladıklarımız',
+        body: [
+          'Siteyi çalıştırmak için tarayıcınızın depolama alanına (localStorage, sessionStorage) şunları yazarız: oturum bilgileriniz ("Beni hatırla" seçiliyse tarayıcı kapansa da kalır, seçili değilse tarayıcı kapanınca silinir), sepetiniz, son aramalarınız, son baktığınız oteller, seyahat planınız, tema tercihiniz ve bildirimleri son görme zamanınız.',
+          'Bu bilgiler sizin cihazınızda kalır. Çıkış yaptığınızda oturum bilgileri silinir. Hepsini tarayıcı ayarlarından silebilirsiniz.',
+          'Mobil uygulama aynı amaçlarla cihazınızın kendi depolama alanını kullanır.',
+        ],
+      },
+      {
+        title: 'Üçüncü taraflar',
+        body: ['Haritalı sayfalarda harita görüntüleri harita sağlayıcısından (OpenFreeMap) yüklenir, sağlayıcı IP adresinizi ve görüntülenen bölgeyi görür. Ödeme sayfası ödeme kuruluşunun sitesindedir ve kendi çerez kuralları geçerlidir.'],
+      },
+    ],
+  },
+  {
+    slug: 'hakkimizda',
+    title: 'Hakkımızda',
+    sections: [
+      {
+        title: 'Waylo',
+        body: [
+          'Waylo; otel, uçuş, otobüs ve araç kiralamayı tek sepette bir araya getiren bir seyahat platformudur. Seyahatinizi planlar, kalemleri tek ödemeyle alır, isterseniz hesabı arkadaşlarınızla bölüşürsünüz.',
+          'Oteller, otobüs firmaları ve araç kiralama firmaları Waylo İşletme ile kendi ürünlerini yayımlar. Uçuşlar havayollarından Duffel üzerinden alınır.',
+        ],
+      },
+      { title: 'Şirket bilgileri', body: [...COMPANY_LINES, 'ETBİS kayıt numarası: {etbis}'] },
+    ],
+  },
+  {
+    slug: 'iletisim',
+    title: 'İletişim',
+    sections: [
+      {
+        title: 'Bize ulaşın',
+        body: [
+          'Siparişinizle ilgili sorular için en hızlı yol hesabınızdaki destek sayfasıdır. Talebiniz siparişinize bağlanır ve yanıtı aynı yerde görürsünüz.',
+          'Telefon: {telefon}', 'E-posta: {eposta}', 'KEP adresi: {kep}', 'Adres: {adres}',
+        ],
+      },
+      { title: 'Kişisel veri başvuruları', body: ['KVKK m.11 kapsamındaki başvurularınızı destek sayfasından, {eposta} adresine veya {kep} KEP adresine iletebilirsiniz.'] },
+      { title: 'Şikâyet ve başvuru yolları', body: COMPLAINT_TEXT },
+    ],
+  },
+];
+
+export function legalPage(slug: string): LegalPage | null {
+  return LEGAL_PAGES.find((p) => p.slug === slug) ?? null;
+}
+
+/** Facts of one item for the seller box and the order documents; the caller computes the texts it already shows. */
+export interface ContractItemFacts {
+  vertical: string;
+  title: string;
+  /** who provides the service (hotel, airline, bus company, car company), null when unknown */
+  provider?: string | null;
+  /** the provider's licence or authorization number when the item has one */
+  licence?: string | null;
+  amountText: string;
+  taxText?: string | null;
+  feeText?: string | null;
+  cancelText?: string | null;
+}
+
+export interface ContractOrderFacts {
+  orderId: string;
+  createdText: string;
+  totalText: string;
+  items: ContractItemFacts[];
+  /** split: the reader's own share, shown as the amount he accepts */
+  shareText?: string | null;
+}
+
+const PROVIDER_LABEL: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Taşıyıcı havayolu', BUS: 'Taşıyıcı otobüs firması', CAR: 'Araç kiralama firması' };
+const LICENCE_LABEL: Record<string, string> = { HOTEL: 'Turizm işletme belgesi no', FLIGHT: 'Belge no', BUS: 'Yetki belgesi no', CAR: 'Yetki belgesi no' };
+
+/** 6.5: the seller box lines of an item. Unknown values say "eklenecek", never a sample. */
+export function sellerBoxLines(i: { vertical: string; provider?: string | null; licence?: string | null }): { label: string; value: string }[] {
+  const provider = i.provider && i.provider.trim() ? i.provider.trim() : SELLER_MISSING;
+  const licence = i.licence && i.licence.trim() ? i.licence.trim() : SELLER_MISSING;
+  const lines = [
+    { label: `Hizmeti sağlayan (${PROVIDER_LABEL[i.vertical] ?? 'Sağlayıcı'})`, value: provider },
+    { label: LICENCE_LABEL[i.vertical] ?? 'Belge no', value: licence },
+  ];
+  if (i.vertical === 'FLIGHT') lines.push({ label: 'Bilet sağlayıcısı', value: 'Duffel Technology Ltd.' });
+  lines.push({ label: 'Satışa aracılık eden', value: 'Waylo, {unvan}' });
+  lines.push({ label: 'Acente belge no', value: '{acenteBelgeNo}' });
+  return lines;
+}
+
+/** 6.3: the order's own pre-information form and distance sales contract, as sections. */
+export function orderContractSections(o: ContractOrderFacts): LegalSection[] {
+  const verticals = [...new Set(o.items.map((i) => i.vertical))];
+  const items: LegalSection[] = o.items.map((i, n) => ({
+    title: `${n + 1}. ${i.title}`,
+    body: [
+      ...sellerBoxLines(i).map((l) => `${l.label}: ${l.value}`),
+      `Tutar: ${i.amountText}`,
+      ...(i.taxText ? [`Vergiler dahil: ${i.taxText}`] : []),
+      ...(i.feeText ? [i.feeText] : []),
+      `İptal koşulu: ${i.cancelText && i.cancelText.trim() ? i.cancelText : 'Ödemeden önce sipariş sayfasında gösterilir.'}`,
+      noWithdrawalText(i.vertical),
+    ],
+  }));
+  return [
+    {
+      title: 'Ön bilgilendirme formu',
+      body: [
+        `Sipariş ${o.orderId}, ${o.createdText}. Bu form 6502 sayılı Kanun m.48 ve Mesafeli Sözleşmeler Yönetmeliği m.5 gereği ödemeden önce okunmak içindir.`,
+        WAYLO_ROLE_TEXT,
+        ...COMPANY_LINES,
+      ],
+    },
+    ...items,
+    {
+      title: 'Toplam ve ödeme',
+      body: [
+        `Vergiler dahil toplam: ${o.totalText}. Sonradan ek ücret alınmaz.`,
+        ...(o.shareText ? [`Sizin payınız: ${o.shareText}. Onayınız yalnız bu pay içindir.`] : []),
+        'Ödeme ödeme kuruluşunun güvenli sayfasında kartla yapılır. Waylo kart numaranızı görmez.',
+      ],
+    },
+    {
+      title: 'Mesafeli satış sözleşmesi',
+      body: [
+        'Taraflar: siz (tüketici), her kalemin yukarıda yazan sağlayıcısı ve aracı hizmet sağlayıcı olarak Waylo.',
+        'Konu: yukarıdaki kalemlerin yazan tarih, yer ve fiyatla mesafeli satışı. Hizmeti, kalemde yazan sağlayıcı sunar.',
+        ...verticals.map(noWithdrawalText).filter((t, n, all) => all.indexOf(t) === n),
+        'İptal ve iade her kalemin yukarıdaki iptal koşuluna göre yapılır, iade ödemeyi yaptığınız karta yapılır.',
+        'Sözleşme, onay kutusunu işaretleyip ödemeyi tamamladığınızda kurulur. Onayınız metin sürümü, zaman ve kanal ile kaydedilir.',
+      ],
+    },
+    { title: 'Şikâyet ve başvuru yolları', body: COMPLAINT_TEXT },
+  ];
+}

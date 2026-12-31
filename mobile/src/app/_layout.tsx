@@ -54,6 +54,8 @@ function Routes() {
       <Stack.Screen name="yardim" options={{ title: t('Yardım') }} />
       <Stack.Screen name="bus-privacy" options={{ title: t('Yolcu aydınlatma metni') }} />
       <Stack.Screen name="ucus-privacy" options={{ title: t('Yolcu aydınlatma metni') }} />
+      <Stack.Screen name="yasal/index" options={{ title: t('Yasal metinler') }} />
+      <Stack.Screen name="yasal/[slug]" options={{ title: t('Yasal metin') }} />
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="quote/[id]" options={{ title: t('Teklif') }} />
         <Stack.Screen name="order/[id]" options={{ title: t('Sipariş') }} />

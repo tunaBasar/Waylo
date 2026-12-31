@@ -1,0 +1,79 @@
+# LEGAL-DRAFTS-CONTRACT: legal texts as drafts (DECISIONS-3112 section 6, D123 answer 5)
+
+Status: draft texts, not approved by a lawyer. Every page and the order documents start with "Taslak metin. Avukat onayından
+geçmedi.". No company data is invented: every company value comes from one file with empty values and is shown as
+"[... eklenecek]". Where the code has no rule (retention times, refund durations) the text says "[Süre belirlenecek]".
+
+## 1. Sources (official, read on 31.12.2026)
+| Rule | What we use it for | Source |
+|---|---|---|
+| 6502 Tüketicinin Korunması Hakkında Kanun, m.48 (mesafeli sözleşme), m.51 (paket tur), m.68 (hakem heyeti, mahkeme), m.73 (mahkeme) | Pre-information, contract, complaint ways | https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6502&MevzuatTur=1&MevzuatTertip=5 |
+| Mesafeli Sözleşmeler Yönetmeliği (RG 27.11.2014, 29188) m.2/2-f (paket tur kapsam dışı), m.2/2-h (yolcu taşıma: yalnız m.5/1-a,b,d, m.18, m.19), m.5 and m.6 (ön bilgilendirme, onay), m.9 (kalıcı veri saklayıcısı ile teyit), m.15/1-g (konaklama, araç kiralama, belirli tarihli boş zaman hizmeti: cayma yok) | Withdrawal exception, the box, the order page | https://ticaret.gov.tr/data/5d42aa1613b87632542a2db3/575c6563fca6dc205ef582989cec3272.pdf |
+| 6563 Elektronik Ticaretin Düzenlenmesi Hakkında Kanun, m.3 (genel bilgi: unvan, MERSİS, adres, iletişim, meslek kuruluşu) | Company block in the footer, İletişim | https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6563&MevzuatTur=1&MevzuatTertip=5 |
+| 6698 Kişisel Verilerin Korunması Kanunu, m.5 (hukuki sebepler), m.9 (yurt dışına aktarım, 7499 s. Kanun m.34 ile yeniden yazıldı, RG 12.03.2024, yürürlük 01.06.2024, eski m.9/1 01.09.2024'e kadar), m.10 (aydınlatma), m.11 (haklar), m.13 (başvuru, 30 gün) | Gizlilik ve KVKK aydınlatma | https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6698&MevzuatTur=1&MevzuatTertip=5 , https://www.kvkk.gov.tr |
+| Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ, m.5 | Content list of the notice | https://www.kvkk.gov.tr |
+| KVKK Kurul kararı 2023/1041 (hizmeti açık rızaya bağlamamak) | Bus box wording: notice, not consent | https://www.kvkk.gov.tr/Icerik/7768/2023-1041 |
+| Paket Tur Sözleşmeleri Yönetmeliği (RG 31.01.2015, 29253) | Question for the lawyer only | https://teftis.ktb.gov.tr/TR-264121/paket-tur-sozlesmeleri-yonetmeligi.html |
+| 1618 Seyahat Acentaları ve Seyahat Acentaları Birliği Kanunu | Agency licence (TÜRSAB belge no) placeholder | https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=1618&MevzuatTur=1&MevzuatTertip=5 |
+
+Texts paraphrase the rules in our own words and cite article numbers. No passage is copied from a law.
+
+## 2. Pages (6.1)
+One source per platform, twin files identical in name and content (a test compares them):
+`frontend/src/lib/legal-texts.ts` = `mobile/src/features/legal/legalTexts.ts`, company values
+`frontend/src/lib/legal-company.ts` = `mobile/src/features/legal/legalCompany.ts`.
+Slugs: `gizlilik`, `kullanim-kosullari`, `on-bilgilendirme`, `mesafeli-satis`, `iptal-iade`, `cerezler`, `hakkimizda`, `iletisim`.
+Web `/yasal` (list) and `/yasal/{slug}`, app `yasal` (list, under Hesap) and `yasal/{slug}`.
+
+Facts the texts state, each read from the code:
+- Collected: account (ad, soyad, e-posta, şifre özeti; Google ile giriş), traveller data per product (otel misafir adı, uçuş yolcu
+  bilgileri ve pasaport, otobüs yolcu bilgileri ve T.C. kimlik no, ehliyet fotoğrafları), billing (telefon, adres, il, asked by
+  the hosted payment), support messages, reviews, favourites, price alerts, friends and split shares, loyalty points, app push token.
+- Card data is entered on the payment institution's page (iyzico hosted page), Waylo does not see the card number.
+- Recipients: the provider of each item (otel, araç kiralama firması, otobüs firması), Duffel Technology Ltd. (UK) and the
+  airline, the payment institution (iyzico), the e-mail sending provider, Expo push service (app), Google (only with Google
+  sign in), the map tile provider (web: OpenFreeMap). Hosting provider is not in the code: "[Barındırma hizmeti sağlayıcısı eklenecek]".
+- Retention rules in code: expired or revoked session renewal keys are deleted after 7 days (auth RefreshTokenPurgeJob). Account
+  deletion replaces name and e-mail (AccountService.deleteAccount), orders and payments stay. The licence can be deleted by the
+  customer. Everything else: "[Süre belirlenecek]".
+- Cookies: the web sets no cookie of its own. It keeps the session, cart, recent searches, recent hotels, theme, plan and
+  notification time in browser storage (localStorage, sessionStorage). No analytics or advertising code. Fonts are self hosted.
+- Money: the customer pays Waylo through the payment institution, Waylo holds the item amount and releases it to the provider
+  when the voucher is scanned or the service time has passed (no show); refunds go back to the card through the institution.
+
+## 3. Links and notices (6.2)
+Footer (web), registration (information line, no box), licence form (one link line, lane ehliyet's form), flight, hotel and car
+guest forms, app Hesap. Bus passenger box wording for lane otobus: `BUS_PASSENGER_NOTICE_TEXT` in `legal-texts.ts` (the box
+confirms reading the notice; the U-ETDS transfer is a legal duty and is not asked as consent).
+
+## 4. Before paying (6.3, 6.4)
+- Box `LegalAcceptBox` (web `components/legal/LegalAcceptBox.tsx`, app `features/legal/LegalAcceptBox.tsx`), never preticked:
+  "Ön bilgilendirme formunu ve mesafeli satış sözleşmesini okudum, onaylıyorum." with links to the order's own documents.
+  Ticking stores the acceptance (POST below); the pay buttons stay disabled until it is stored. Single order: the owner, split: each
+  payer for his own share (shareId).
+- Order documents: web `/orders/{id}/sozlesme` (printable), app `order/{id}/sozlesme`; built by `orderContractSections` in the twin.
+  Content: Waylo's role and seller per item, items, prices with taxes and fees, cancellation terms, no 14 day withdrawal for dated
+  travel services, complaint ways. Link in the order confirmation mail.
+- V34 `order_legal_acceptances` (package-booking): id, order_id, share_id (null for the whole order), user_id, document_version,
+  channel WEB|APP, accepted_at. Unique (order_id, user_id, share_id, document_version). No row level security (orders is not covered).
+- `POST /api/orders/{id}/legal-acceptance` {documentVersion, channel, shareId?} -> 200 with the stored row (idempotent). Owner, or
+  the payer of the share. `GET /api/orders/{id}/legal-acceptance` -> the caller's rows.
+- `waylo.legal.require-acceptance` (default false): when true, payment-service refuses `POST /api/payments/orders/{id}/intent`
+  and package-booking refuses the share payment intent without a row: 422 `LEGAL_ACCEPTANCE_REQUIRED`.
+
+## 5. Seller box (6.5)
+`SellerBox` per item in cart and order: provider, seller ("Waylo" as intermediary) and the licence number when the item has one,
+otherwise "eklenecek". Never a sample value.
+
+## 6. Questions for the lawyer
+1. Hotel plus transport in one cart with one payment: package tour (6502 m.51, Paket Tur Sözleşmeleri Yönetmeliği) or separate
+   contracts? Today every item has its own price, provider and cancellation rule. Not decided here.
+2. Waylo's role per product: intermediary platform (6563 aracı hizmet sağlayıcı), travel agency (1618) or seller. The texts say
+   "aracı" and leave the agency licence empty.
+3. Waylo holds the customer's money until the service is used: does this need a payment institution set up (6493) or is the
+   iyzico marketplace model enough?
+4. Legal grounds per data group (m.5/2-c, ç, f) and the m.9 basis for Duffel (UK), Expo and Google transfers.
+5. Flight service fee that is not refunded on customer cancellation: allowed and disclosed enough?
+6. Is the acceptance record (box + stored version) enough as m.6 confirmation and is the order page plus mail link a durable
+   medium under m.9?
+7. Retention times for every data group ("[Süre belirlenecek]" in the texts).

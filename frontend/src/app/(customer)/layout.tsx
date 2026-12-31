@@ -10,6 +10,7 @@ import { CustomerHeader } from '@/components/shell/CustomerHeader';
 import { CustomerBottomBar } from '@/components/shell/CustomerBottomBar';
 import { useT } from '@/lib/i18n-context';
 import { LanguageFooterLinks } from '@/components/i18n/LanguageChoice';
+import { LegalFooterLinks } from '@/components/legal/LegalSections';
 
 const footerLink = 'flex min-h-11 items-center rounded-lg font-semibold hover:text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
@@ -47,6 +48,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
             <Link href="/yardim" className={footerLink}>{t('Yardım')}</Link>
             <Link href="/isletme" className={footerLink}>{t('Waylo İşletme')}</Link>
             {member && <Link href="/partner" className={`${footerLink} lg:hidden`}>{t('İşletme Paneli')}</Link>}
+            <LegalFooterLinks />
             <LanguageFooterLinks className="ml-auto text-sm" />
           </footer>
         </main>
