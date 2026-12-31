@@ -574,7 +574,7 @@ function BusContent() {
               </div>
             )}
             {guardianMissing(picked, tripDay) && (
-              <p role="status" data-testid="bus-guardian-missing" className="text-sm font-medium text-error">
+              <p id="bus-guardian-missing" data-testid="bus-guardian-missing" className="text-sm font-medium text-error">
                 {t('Koltuk {seatNo}: {text}', { seatNo: guardianMissing(picked, tripDay)!.seatNo, text: t(guardianMissing(picked, tripDay)!.text) })}
               </p>
             )}
@@ -597,7 +597,8 @@ function BusContent() {
                   passengers: passengersPayload(), ...contactPayload(),
                 },
               })} />
-              <button onClick={buy} disabled={!ready || buying} className={OUTLINE_BUTTON}>
+              <button onClick={buy} disabled={!ready || buying} className={OUTLINE_BUTTON}
+                aria-describedby={guardianMissing(picked, tripDay) ? 'bus-guardian-missing' : undefined}>
                 {buying ? t('İşleniyor') : t('Satın al')}</button>
               </div>
             </div>
