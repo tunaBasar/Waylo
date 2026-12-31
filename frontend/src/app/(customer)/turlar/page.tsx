@@ -17,7 +17,7 @@ function Card({ t: tour }: { t: TourCard }) {
       {/* eslint-disable-next-line @next/next/no-img-element -- photos come from the API host */}
       {src ? <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
         : <div className="flex aspect-[4/3] w-full items-center justify-center bg-surface-container" aria-hidden="true">
-            <span className="material-symbols-outlined text-[40px] text-on-surface-variant">tour</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[40px] text-on-surface-variant">tour</span>
           </div>}
       <div className="space-y-1 p-4">
         <h2 className="text-base font-semibold text-on-surface group-hover:text-primary">{tour.title}</h2>

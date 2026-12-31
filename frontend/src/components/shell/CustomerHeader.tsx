@@ -146,7 +146,7 @@ export function AccountMenu({ hasMembership }: { hasMembership: boolean }) {
           {`${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`}
         </span>
         <span aria-hidden="true" className="hidden min-[1440px]:inline">{t('Hesap')}</span>
-        <span aria-hidden="true" className="hidden min-[1440px]:inline-flex"><span className="material-symbols-outlined text-[20px]">{open ? 'expand_less' : 'expand_more'}</span></span>
+        <span aria-hidden="true" className="hidden min-[1440px]:inline-flex"><span aria-hidden="true" className="material-symbols-outlined text-[20px]">{open ? 'expand_less' : 'expand_more'}</span></span>
       </button>
       {open && (
         <div ref={menu} id="account-menu" role="menu" aria-label={t('Hesap')} onKeyDown={onMenuKey}
@@ -191,7 +191,7 @@ export function CustomerHeader({ hasMembership }: { hasMembership: boolean }) {
             return (
               <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined} className={topLink(active)} data-header-entry>
                 {/* 1024-1279 px: words only, so seven entries (with Tur) and the account fit on one line */}
-                <span aria-hidden="true" className="hidden xl:inline-flex"><span className="material-symbols-outlined text-[20px]">{l.icon}</span></span>
+                <span aria-hidden="true" className="hidden xl:inline-flex"><span aria-hidden="true" className="material-symbols-outlined text-[20px]">{l.icon}</span></span>
                 {t(l.label)}
               </Link>
             );
@@ -205,7 +205,7 @@ export function CustomerHeader({ hasMembership }: { hasMembership: boolean }) {
               return (
                 <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined} aria-label={t(l.label)}
                   className={cn(topLink(active), 'group relative w-11 justify-center px-0 min-[1440px]:w-auto min-[1440px]:px-3')} data-header-entry>
-                  <span aria-hidden="true" className="inline-flex min-[1440px]:hidden"><span className="material-symbols-outlined text-[22px]">{l.icon}</span></span>
+                  <span aria-hidden="true" className="inline-flex min-[1440px]:hidden"><span aria-hidden="true" className="material-symbols-outlined text-[22px]">{l.icon}</span></span>
                   <span aria-hidden="true" className="hidden min-[1440px]:inline">{t(l.label)}</span>
                   <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-inverse-surface px-2 py-1 text-xs text-inverse-on-surface opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 min-[1440px]:hidden">{t(l.label)}</span>
                 </Link>
