@@ -58,7 +58,7 @@ async function createJsDecoder(): Promise<(video: HTMLVideoElement) => string | 
 }
 
 export default function RedeemPage() {
-  const { organizationId } = usePartner();
+  const { organizationId, isTourOrg } = usePartner();
   const [manual, setManual] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<RedeemResult | null>(null);
@@ -183,9 +183,9 @@ export default function RedeemPage() {
       )}
       {result && (
         <div role="status" className="rounded-xl bg-tertiary-container p-4 text-on-tertiary-container space-y-1">
-          <p className="font-semibold">Kupon kullanıldı</p>
+          <p className="font-semibold">{isTourOrg ? 'Bilet okutuldu, katılımcı tura katılabilir' : 'Kupon kullanıldı'}</p>
           <p className="text-sm">{displayItemText(result.description)}</p>
-          {guestLine(result.guestFirstName, result.guestLastName, result.adults, result.childrenCount) && (
+          {!isTourOrg && guestLine(result.guestFirstName, result.guestLastName, result.adults, result.childrenCount) && (
             <p className="text-sm">{guestLine(result.guestFirstName, result.guestLastName, result.adults, result.childrenCount)}</p>
           )}
           {result.amountReleased != null && (
