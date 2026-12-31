@@ -48,4 +48,19 @@ class MailBodyTest {
         assertThat(MailBody.toHtml("Bakın https://waylo.test/a?x=1&y=2."))
                 .contains("href=\"https://waylo.test/a?x=1&amp;y=2\"").contains("</a>.");
     }
+
+    @Test
+    void onlyOurOwnSiteBecomesALinkOrAButton() {
+        // abuse check 01.01.2027: a customer writes a phishing address into a support message that the mail quotes
+        String body = "Destek yanıtı: Lütfen https://evil.example/odeme adresine girin.\nKendi bağlantı: https://evil.example/x\n"
+                + "Talebinizi görün: https://waylo.com.tr/support/1";
+        String html = MailBody.toHtml(body, null, "https://waylo.com.tr");
+        assertThat(html).doesNotContain("href=\"https://evil.example").contains("https://evil.example/odeme");
+        assertThat(html).contains("href=\"https://waylo.com.tr/support/1\"");
+        // a lookalike host is not ours
+        assertThat(MailBody.toHtml("Bakın: https://waylo.com.tr.evil.example/a", null, "https://waylo.com.tr"))
+                .doesNotContain("href=");
+        // without an own site nothing changes (old callers)
+        assertThat(MailBody.toHtml("Bakın: https://evil.example/a")).contains("href=\"https://evil.example/a\"");
+    }
 }

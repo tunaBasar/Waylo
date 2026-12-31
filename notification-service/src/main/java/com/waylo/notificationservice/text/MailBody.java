@@ -28,6 +28,42 @@ public final class MailBody {
     }
 
     public static String toHtml(String body, String subject) {
+        return toHtml(body, subject, null);
+    }
+
+    /**
+     * Abuse check 01.01.2027: only a URL of our own site ({@code ownOrigin}, e.g. https://waylo.com.tr) becomes a link or a
+     * button; any other URL (typed by a customer or partner into a support message, group note or tour text that a mail
+     * quotes) stays plain text. {@code ownOrigin} null: every URL is linked (the old behaviour, for callers without a site).
+     */
+    public static String toHtml(String body, String subject, String ownOrigin) {
+        String previous = OWN.get();
+        OWN.set(origin(ownOrigin));
+        try {
+            return render(body, subject);
+        } finally {
+            if (previous == null) OWN.remove(); else OWN.set(previous);
+        }
+    }
+
+    private static final ThreadLocal<String> OWN = new ThreadLocal<>();
+
+    /** "https://waylo.com.tr/x" -> "https://waylo.com.tr" (lower case), null when none. */
+    static String origin(String url) {
+        if (url == null || url.isBlank()) return null;
+        Matcher m = Pattern.compile("^(https?://[^/?#\\s]+)").matcher(url.trim());
+        return m.find() ? m.group(1).toLowerCase(java.util.Locale.ROOT) : null;
+    }
+
+    /** A URL that may become a link: ours, or any when no own origin is known. */
+    static boolean linkable(String url) {
+        String own = OWN.get();
+        if (own == null) return true;
+        String o = origin(url);
+        return o != null && o.equals(own);
+    }
+
+    private static String render(String body, String subject) {
         StringBuilder out = new StringBuilder();
         String headline = subject == null ? "" : subject.strip();
         if (!headline.isEmpty()) {
@@ -63,7 +99,7 @@ public final class MailBody {
             if (text.isEmpty()) { flushPara(out, para); continue; }
             if (text.startsWith("- ")) { flushPara(out, para); item = new StringBuilder(inline(text.substring(2))); continue; }
             Matcher m = LABEL_LINK.matcher(text);
-            if (m.matches()) {
+            if (m.matches() && linkable(m.group(2))) {
                 flushPara(out, para);
                 if (i == groupStart && button >= 0) {
                     Matcher b = LABEL_LINK.matcher(lines[button].strip());
@@ -83,7 +119,9 @@ public final class MailBody {
     }
 
     private static boolean isLinkLine(String raw) {
-        return !raw.isEmpty() && !Character.isWhitespace(raw.charAt(0)) && LABEL_LINK.matcher(raw.strip()).matches();
+        if (raw.isEmpty() || Character.isWhitespace(raw.charAt(0))) return false;
+        Matcher m = LABEL_LINK.matcher(raw.strip());
+        return m.matches() && linkable(m.group(2));
     }
 
     /** "Subject. Rest" -> "Rest"; a line that is only the subject becomes empty. */
@@ -127,7 +165,8 @@ public final class MailBody {
             String url = m.group();
             String tail = "";
             while (!url.isEmpty() && ".,;)".indexOf(url.charAt(url.length() - 1)) >= 0) { tail = url.charAt(url.length() - 1) + tail; url = url.substring(0, url.length() - 1); }
-            sb.append("<a href=\"").append(url).append("\" style=\"").append(LINK_STYLE).append("\">").append(url).append("</a>").append(tail);
+            if (linkable(url)) sb.append("<a href=\"").append(url).append("\" style=\"").append(LINK_STYLE).append("\">").append(url).append("</a>").append(tail);
+            else sb.append(url).append(tail); // somebody else's address: plain text, never a link in a Waylo mail
             last = m.end();
         }
         sb.append(shortIds(e.substring(last)));

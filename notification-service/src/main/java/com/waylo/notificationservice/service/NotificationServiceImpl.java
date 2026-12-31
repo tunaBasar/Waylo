@@ -27,6 +27,10 @@ import java.util.UUID;
 @Transactional
 public class NotificationServiceImpl implements NotificationService {
 
+    /** Only links to our own site become links in a mail (abuse check 01.01.2027). */
+    @org.springframework.beans.factory.annotation.Value("${waylo.mail.app-base-url:http://localhost:3000}")
+    private String appBaseUrl;
+
     private static final Logger log = LoggerFactory.getLogger(NotificationServiceImpl.class);
 
     private final NotificationRepository repository;
@@ -87,7 +91,7 @@ public class NotificationServiceImpl implements NotificationService {
             return;
         }
         try {
-            String html = com.waylo.notificationservice.text.MailBody.toHtml(notification.getBody(), notification.getSubject());
+            String html = com.waylo.notificationservice.text.MailBody.toHtml(notification.getBody(), notification.getSubject(), appBaseUrl);
             EmailService.Delivery d = emailService.deliver(notification.getRecipient(), notification.getSubject(), html, notification.getLanguage());
             notification.setStatus(d == EmailService.Delivery.SENT ? NotificationStatus.SENT : NotificationStatus.SUPPRESSED);
             if (d == EmailService.Delivery.SENT) notification.setSentAt(Instant.now());
