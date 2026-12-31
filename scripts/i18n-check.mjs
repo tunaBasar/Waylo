@@ -28,13 +28,13 @@ const SIDES = {
       /^app\/(layout|not-found)\.tsx$/, /^components\//, /^lib\//],
     exclude: [/^components\/(admin|partner|panel)\//, /^components\/packages\/panel\//, /^components\/SurfaceShell\.tsx$/,
       /^lib\/(admin|partner|panel|org-|reconciliation|payout-profile|automation|publication-|calendar-bulk|catalog-form-errors|curated-packages-panel|withholding|tax-rates|commission)/,
-      /^lib\/i18n/, /^locales\//],
+      /^lib\/i18n\.ts$/, /^lib\/fx\.ts$/, /^locales\//],
   },
   app: {
     base: join(ROOT, 'mobile', 'src'),
     dict: join(ROOT, 'mobile', 'src', 'locales', 'en.json'),
-    include: [/^app\//, /^components\//, /^features\//, /^theme\//, /^api\//],
-    exclude: [/^i18n\//, /^locales\//],
+    include: [/^app\//, /^components\//, /^features\//, /^theme\//, /^api\//, /^i18n\//],
+    exclude: [/^i18n\/(i18n|fx)\.ts$/, /^locales\//],
   },
 };
 
@@ -94,7 +94,8 @@ function scanFile(file, rel) {
   };
   const isWrapped = node => {
     const p = node.parent;
-    return p && ts.isCallExpression(p) && p.arguments[0] === node && /(^|\.)t$|^translate$/.test(calleeName(p));
+    return p && ts.isCallExpression(p) && ((p.arguments[0] === node && /(^|\.)t$/.test(calleeName(p)))
+      || (p.arguments[2] === node && calleeName(p) === 'translate'));
   };
   const codeContext = node => {
     for (let p = node.parent, depth = 0; p && depth < 4; p = p.parent, depth++) {
