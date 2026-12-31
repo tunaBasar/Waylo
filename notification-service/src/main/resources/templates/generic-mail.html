@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: shell(null, ~{::content})}">
+<body>
+<!--/* content is an already escaped HTML fragment built by the caller (user data escaped there) */-->
+<th:block th:fragment="content"><div class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;" th:utext="${mailHtml}"><p>Mail</p></div></th:block>
+</body>
+</html>

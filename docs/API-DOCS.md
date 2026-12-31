@@ -1539,6 +1539,10 @@ snapshot at capture. `wayloPayableAmount` is 0 for a `REFUNDED` or open-ticket i
 `verticals` optional (`HOTEL,CAR,BUS`, default all). Response `data`: `[{vertical, rate, organizationSpecific, validFrom}]`. A vertical without
 a rate and FLIGHT are left out. 403 for another organization.
 
+#### `GET /api/public/commission-rates` - General commission rate per business type and payout days (public, no token)
+Returns `{ rates: [{ vertical: HOTEL|CAR|BUS|TOUR, rate }], payoutBusinessDays: number|null }`. Only the general rates, never a rate agreed with one company. A vertical without a rate is left out. `payoutBusinessDays` is null until an admin sets it. Used by `/isletme` at request time.
+#### `GET|PUT /api/admin/payout-settings` - "Paid within N business days" (ADMIN)
+Body `{ payoutBusinessDays: 1..60 | null }`, null clears it. Out of range gives `PAYOUT_BUSINESS_DAYS_INVALID`.
 #### `GET /api/admin/commission-rates` - List commission rates (ADMIN)
 #### `POST /api/admin/commission-rates` - Create commission rate (ADMIN)
 

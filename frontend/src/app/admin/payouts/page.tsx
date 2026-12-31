@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/utils';
 import { Button, DataTable, EmptyState, Field, focusRing, inputClass, LoadingRows, PageHeader, Section, StatusChip, Toolbar } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
 import { PayoutProfilesReview } from '@/components/admin/PayoutProfilesReview';
+import { PayoutDaySetting } from '@/components/admin/PayoutDaySetting';
 
 type Tab = 'REQUESTED' | 'APPROVED' | 'PROCESSING' | 'HISTORY' | 'BANKS';
 const TABS: Array<{ key: Tab; label: string; status?: string }> = [
@@ -132,6 +133,8 @@ export default function AdminPayoutsPage() {
   return (
     <div className="space-y-space-md">
       <PageHeader title="Partner Ödemeleri" subtitle="Talepleri siz onaylarsınız, ödemeyi banka havalesiyle gönderip burada işaretlersiniz." />
+
+      <PayoutDaySetting />
 
       <Toolbar>
         <FilterChips label="Ödeme durumu" options={TABS} value={tab} onChange={k => { setTab(k); setBalance(null); }} />

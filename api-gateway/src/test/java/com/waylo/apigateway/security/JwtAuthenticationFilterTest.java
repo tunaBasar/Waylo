@@ -1312,6 +1312,26 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void publicCommissionRatesGet_anon_passes_butAdminPayoutSettingsNeedAuth() {
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(new JwtVerifier(SECRET), new ObjectMapper());
+        for (String path : new String[]{"/api/public/commission-rates", "/api/admin/payout-settings"}) {
+            AtomicReference<ServerHttpRequest> captured = new AtomicReference<>();
+            GatewayFilterChain chain = exchange -> {
+                captured.set(exchange.getRequest());
+                return exchange.getResponse().setComplete();
+            };
+            ServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get(path).build());
+            filter.filter(exchange, chain).block();
+            if (path.startsWith("/api/public/")) {
+                assertThat(captured.get()).as(path).isNotNull();
+            } else {
+                assertThat(captured.get()).as(path).isNull();
+                assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            }
+        }
+    }
+
+    @Test
     void publicCarOffersGet_withValidToken_forwardIdentityHeaders() {
         AtomicReference<ServerHttpRequest> capturedRequest = new AtomicReference<>();
         GatewayFilterChain chain = exchange -> {

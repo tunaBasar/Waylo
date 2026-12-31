@@ -131,12 +131,27 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendGenericEmail(String to, String subject, String htmlContent) {
-        sendHtmlMail(to, subject, htmlContent);
+        sendHtmlMail(to, subject, wrapFragment(htmlContent));
     }
 
     @Override
     public Delivery deliver(String to, String subject, String htmlContent) {
-        return sendHtmlMail(to, subject, htmlContent) ? Delivery.SENT : Delivery.SUPPRESSED;
+        return sendHtmlMail(to, subject, wrapFragment(htmlContent)) ? Delivery.SENT : Delivery.SUPPRESSED;
+    }
+
+    /**
+     * Mails built in code (notification bodies, other services) arrive as a fragment: put them into the shared
+     * layout. Whole documents and a missing template pass through unchanged. Callers keep their signatures.
+     */
+    String wrapFragment(String html) {
+        if (html == null) return null;
+        String head = html.stripLeading().toLowerCase(Locale.ROOT);
+        if (head.startsWith("<!doctype") || head.startsWith("<html")) return html;
+        Context ctx = new Context();
+        ctx.setVariable("mailHtml", html);
+        ctx.setVariable("year", java.time.Year.now().getValue());
+        String wrapped = templateEngine.process("generic-mail", ctx);
+        return wrapped == null ? html : wrapped;
     }
 
     /** base URL without trailing slash + path (path starts with "/"). */

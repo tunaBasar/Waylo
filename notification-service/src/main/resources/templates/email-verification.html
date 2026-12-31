@@ -1,36 +1,16 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-</head>
-<body style="margin:0;padding:0;background:#faf7f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#faf7f2;padding:40px 0;">
-    <tr><td align="center">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #d9c9be;border-radius:16px;overflow:hidden;">
-        <!-- Header -->
-        <tr><td style="background:#973319;padding:32px 40px;text-align:center;">
-          <h1 style="color:#ffffff;font-family:Georgia,'Times New Roman',serif;font-size:28px;margin:0;">&#9992; Waylo</h1>
-          <p style="color:#ffffff;font-size:14px;margin:8px 0 0;">Seyahatinizi paketleyin</p>
-        </td></tr>
-        <!-- Body -->
-        <tr><td style="padding:40px;">
-          <h2 style="color:#241916;font-family:Georgia,'Times New Roman',serif;font-size:22px;margin:0 0 16px;"><span th:text="|Merhaba ${#strings.trim(name)},|">Merhaba Deniz,</span></h2>
-          <p style="color:#57423d;font-size:15px;line-height:1.6;margin:0 0 24px;">Waylo'ya kayıt olduğunuz için teşekkürler! Hesabınızı etkinleştirmek için aşağıdaki düğmeye dokunun:</p>
-          <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-            <a th:href="${verificationLink}" style="display:inline-block;background:#973319;color:#ffffff;text-decoration:none;padding:14px 40px;border-radius:100px;font-size:15px;font-weight:600;">E-posta adresinizi doğrulayın</a>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: shell('Seyahatinizi paketleyin', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+          <h2 class="wl-title" style="color:#1b1f24;font-weight:700;font-size:22px;margin:0 0 16px;"><span th:text="|Merhaba ${#strings.trim(name)},|">Merhaba Deniz,</span></h2>
+          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 24px;">Waylo'ya kayıt olduğunuz için teşekkürler! Hesabınızı etkinleştirmek için aşağıdaki düğmeye dokunun:</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+            <a th:href="${verificationLink}" style="display:inline-block;background-color:#0f766e;color:#ffffff;text-decoration:none;padding:14px 40px;border-radius:8px;font-size:15px;font-weight:600;">E-posta adresinizi doğrulayın</a>
           </td></tr></table>
-          <p style="color:#57423d;font-size:13px;line-height:1.5;margin:24px 0 0;">Bu bağlantı 24 saat geçerli. İsteği siz yapmadıysanız bu e-postayı dikkate almayın.</p>
-          <hr style="border:none;border-top:1px solid #d9c9be;margin:24px 0;">
-          <p style="color:#57423d;font-size:12px;margin:0;">Bağlantı açılmıyor mu? Bu adresi tarayıcınıza yapıştırın:</p>
-          <p style="color:#973319;font-size:12px;word-break:break-all;margin:4px 0 0;" th:text="${verificationLink}"></p>
-        </td></tr>
-        <!-- Footer -->
-        <tr><td style="background:#faf7f2;padding:20px 40px;text-align:center;">
-          <p style="color:#57423d;font-size:12px;margin:0;">&copy; <span th:text="${year}">2024</span> Waylo Travel. Tüm hakları saklıdır.</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
+          <p class="wl-muted" style="color:#4b5563;font-size:13px;line-height:1.5;margin:24px 0 0;">Bu bağlantı 24 saat geçerli. İsteği siz yapmadıysanız bu e-postayı dikkate almayın.</p>
+          <hr class="wl-rule" style="border:none;border-top:1px solid #e3e6ea;margin:24px 0;">
+          <p class="wl-muted" style="color:#4b5563;font-size:12px;margin:0;">Bağlantı açılmıyor mu? Bu adresi tarayıcınıza yapıştırın:</p>
+          <p class="wl-link" style="color:#0f766e;font-size:12px;word-break:break-all;margin:4px 0 0;" th:text="${verificationLink}"></p>
+</th:block>
 </body>
 </html>

@@ -42,7 +42,7 @@ class MailTemplateTurkishTest {
     void everyMailRendersWithoutAsciiFoldedTurkish() {
         for (String template : List.of("email-verification", "password-reset", "welcome", "email-change-notice")) {
             String html = render(template);
-            assertThat(html).as(template).contains("Deniz").contains("#973319");
+            assertThat(html).as(template).contains("Deniz").contains("#0f766e");
             for (String word : ASCII_FOLDED_WORDS) {
                 assertThat(html).as(template + " contains " + word).doesNotContain(word);
             }

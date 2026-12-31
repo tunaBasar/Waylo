@@ -152,6 +152,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 || path.equals("/api/car-settings")) {
             return true;
         }
+        // General commission rate per business type and payout day for /isletme (DECISIONS-3112-CONTRACT.md 10.2)
+        if (path.equals("/api/public/commission-rates")) {
+            return true;
+        }
         // Bus catalog (terminals, trip search, seat map). Bookings stay authenticated.
         if (path.equals("/api/bus-terminals") || path.equals("/api/bus-sales-status") || path.equals("/api/bus-trips")
                 || path.equals("/api/bus-trips/calendar")

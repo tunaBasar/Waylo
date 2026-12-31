@@ -1,0 +1,114 @@
+/**
+ * DECISIONS-3112-CONTRACT.md 10.2: the money section of /isletme. Pure rules (no React, no imports) so node --test can run
+ * them. The numbers come from the public endpoint at request time, nothing is invented here.
+ */
+
+export type PublicRateKey = 'HOTEL' | 'CAR' | 'BUS' | 'TOUR';
+export interface PublicRate { vertical: PublicRateKey; rate: number }
+export interface PublicPricing { rates: PublicRate[]; payoutBusinessDays: number | null }
+
+export const PAYOUT_DAYS_MIN = 1;
+export const PAYOUT_DAYS_MAX = 60;
+
+interface RowInfo { key: PublicRateKey; label: string; opens: string }
+
+/** Display order, name, and when the money opens for that business type. */
+export const MONEY_ROWS: RowInfo[] = [
+  { key: 'HOTEL', label: 'Otel', opens: 'Misafirin girişi QR ile okutulduğunda' },
+  { key: 'BUS', label: 'Otobüs firması', opens: 'Yolcu otobüse bindiğinde' },
+  { key: 'CAR', label: 'Araç kiralama', opens: 'İşletme aracın iadesini onayladığında' },
+  { key: 'TOUR', label: 'Tur', opens: 'Turun hareketinde QR okutulduğunda' },
+];
+
+export const PAYOUT_HOW = 'Talep ettiğinizde banka hesabınıza';
+
+/** 1 to 60 whole business days, anything else (empty, 0, 61, 2.5, text) is no value. */
+export function validPayoutDays(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value)) return null;
+  return value >= PAYOUT_DAYS_MIN && value <= PAYOUT_DAYS_MAX ? value : null;
+}
+
+/** Admin field text to the value: '' = clear (null), a valid whole number, or undefined for an invalid entry. */
+export function parsePayoutDaysInput(raw: string): number | null | undefined {
+  const t = raw.trim();
+  if (t === '') return null;
+  if (!/^\d{1,3}$/.test(t)) return undefined;
+  return validPayoutDays(Number(t)) ?? undefined;
+}
+
+/** The body of GET /api/public/commission-rates (ApiResponse data). Unknown shapes give null, never a guess. */
+export function parsePublicPricing(data: unknown): PublicPricing | null {
+  if (!data || typeof data !== 'object') return null;
+  const d = data as { rates?: unknown; payoutBusinessDays?: unknown };
+  if (!Array.isArray(d.rates)) return null;
+  const rates: PublicRate[] = [];
+  for (const r of d.rates) {
+    const row = r as { vertical?: unknown; rate?: unknown };
+    const info = MONEY_ROWS.find(m => m.key === row.vertical);
+    const rate = typeof row.rate === 'number' ? row.rate : Number(row.rate);
+    if (!info || !Number.isFinite(rate) || rate <= 0 || rate >= 1) continue;
+    if (rates.some(x => x.vertical === info.key)) continue;
+    rates.push({ vertical: info.key, rate });
+  }
+  return { rates, payoutBusinessDays: validPayoutDays(d.payoutBusinessDays) };
+}
+
+/** Reads the public endpoint. Any failure, timeout or odd answer is null: the page then shows no numbers. */
+export async function fetchPublicPricing(base: string, fetchImpl: typeof fetch = fetch, timeoutMs = 3000): Promise<PublicPricing | null> {
+  try {
+    const res = await fetchImpl(`${base}/api/public/commission-rates`, {
+      cache: 'no-store', signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { data?: unknown };
+    return parsePublicPricing(body.data);
+  } catch {
+    return null;
+  }
+}
+
+/** 0.1 -> "%10", 0.125 -> "%12,5". */
+export function percentText(rate: number): string {
+  return `%${String(Math.round(rate * 10000) / 100).replace('.', ',')}`;
+}
+
+export interface MoneyRow { key: PublicRateKey; label: string; percent: string; opens: string; example: string | null }
+
+const TL = (n: number) => `${n.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} TL`;
+
+/** Example on 1.000 TL with that row's rate: commission rounded half even to the kuruş, the rest is the company's. */
+export function exampleText(rate: number): string {
+  const cents = Math.round(rate * 100000);
+  const commission = roundHalfEven(cents) / 100;
+  return `1.000 TL'lik bir satışta komisyon ${TL(commission)}, işletmenize kalan ${TL(1000 - commission)} olur.`;
+}
+
+function roundHalfEven(x: number): number {
+  const f = Math.floor(x);
+  const diff = x - f;
+  if (Math.abs(diff - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1;
+  return Math.round(x);
+}
+
+/** One row per rate that exists (a TOUR row only with a TOUR rate), in the fixed order. No rates, no rows. */
+export function moneyRows(pricing: PublicPricing | null): MoneyRow[] {
+  if (!pricing) return [];
+  const out: MoneyRow[] = [];
+  for (const info of MONEY_ROWS) {
+    const r = pricing.rates.find(x => x.vertical === info.key);
+    if (r) out.push({ key: info.key, label: info.label, percent: percentText(r.rate), opens: info.opens, example: exampleText(r.rate) });
+  }
+  return out;
+}
+
+/** When the money opens: always for hotel, bus and car (also when the rates are missing), a tour only with a TOUR rate. */
+export function openingRows(pricing: PublicPricing | null): { key: PublicRateKey; label: string; opens: string }[] {
+  const hasTour = !!pricing?.rates.some(r => r.vertical === 'TOUR');
+  return MONEY_ROWS.filter(m => m.key !== 'TOUR' || hasTour).map(({ key, label, opens }) => ({ key, label, opens }));
+}
+
+/** "N iş günü" sentence, null when the admin gave no number: an empty value is no promise. */
+export function payoutPromise(pricing: PublicPricing | null): string | null {
+  const days = validPayoutDays(pricing?.payoutBusinessDays);
+  return days === null ? null : `Ödeme talebiniz ${days} iş günü içinde hesabınıza geçer.`;
+}

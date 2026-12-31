@@ -184,6 +184,9 @@ export function payoutActionsFor(status: PayoutStatus): { actions: PayoutActionS
 }
 
 export const adminApi = {
+  payoutSettings: () => api.get<{ payoutBusinessDays: number | null }>('/api/admin/payout-settings'),
+  setPayoutSettings: (payoutBusinessDays: number | null) =>
+    api.put<{ payoutBusinessDays: number | null }>('/api/admin/payout-settings', { payoutBusinessDays }),
   bankAccountIban: (id: string) => api.get<AdminBankAccountIban>(`/api/admin/bank-accounts/${enc(id)}/iban`),
   payouts: (f: { status?: string; organizationId?: string; currency?: string; page?: number; size?: number } = {}) => {
     const q = new URLSearchParams();
