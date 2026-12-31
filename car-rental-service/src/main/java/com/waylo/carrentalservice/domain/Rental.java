@@ -42,5 +42,10 @@ public class Rental extends Audited {
     @Column(name = "min_driver_age") public Integer minDriverAge;
     /** LICENCE_DEADLINE or LICENCE_CHECK_FAILED when Waylo cancelled the rental (V14), else null. */
     @Column(name = "cancel_reason") public String cancelReason;
+    @Column(name = "picked_up_at") public Instant pickedUpAt;
+    @Column(name = "pickup_odometer") public Integer pickupOdometer;
+    @Column(name = "pickup_fuel") public Integer pickupFuel;
+    @Column(name = "return_reminders_sent", nullable = false) public int returnRemindersSent;
+    @Column(name = "return_reminder_at") public Instant returnReminderAt;
     @Version public Long version;
 }

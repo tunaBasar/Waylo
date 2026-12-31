@@ -25,6 +25,10 @@ public interface RentalRepository extends JpaRepository<Rental, UUID> {
             + "or (r.status = 'HELD' and r.holdExpiresAt > :now))")
     List<Rental> findBlocking(@Param("ids") Collection<UUID> vehicleIds, @Param("now") Instant now);
 
+    /** DECISIONS-3112 1.6: picked up rentals whose planned return is before the cutoff (the caller drops recorded ones). */
+    @Query("select r from Rental r where r.status = 'CONFIRMED' and r.pickedUpAt is not null and r.returnAt < :cutoff")
+    List<Rental> findReturnOverdue(@Param("cutoff") Instant cutoff);
+
     @Query("select r from Rental r where r.status = 'HELD' and r.holdExpiresAt <= :now")
     List<Rental> findExpiredHolds(@Param("now") Instant now);
 
