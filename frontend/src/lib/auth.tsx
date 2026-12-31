@@ -118,7 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, loading, pathname, router]);
 
   /** rememberMe undefined keeps the storage of the current session (e.g. new tokens after a password change). */
-  const persistAuth = useCallback((authData: AuthData, rememberMe?: boolean) => {
+  const persistAuth = useCallback((authData: AuthData, rememberMe?: boolean, landing?: string) => {
     const userData: User = {
       id: authData.userId,
       firstName: authData.firstName,
@@ -137,7 +137,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       waylo_refresh: authData.refreshToken,
     }, remember);
     setSession({ user: userData, token: authData.token, loading: false });
-    void syncAccountLanguage(); // DECISIONS-3112 9.3: the browser's stored choice to an account without one
+    // DECISIONS-3112 9.3: account language without a stored choice (a full load of the landing page), else the choice to the account
+    void syncAccountLanguage(landing);
   }, []);
 
   const login = useCallback(async (email: string, password: string, next?: string | null, rememberMe = false) => {
@@ -150,11 +151,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new AuthError(res.message || 'Giriş başarısız', res.code);
     }
 
-    persistAuth(res.data, rememberMe);
     // an explicit next wins; otherwise a destination saved at sign-up (not expired) is used once
     const target = next || readPendingNext();
     clearPendingNext();
-    router.push(postLoginTarget(res.data.role, target));
+    const landing = postLoginTarget(res.data.role, target);
+    persistAuth(res.data, rememberMe, landing);
+    router.push(landing);
   }, [router, persistAuth]);
 
   const register = useCallback(async (data: RegisterData, next?: string | null) => {
@@ -225,10 +227,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new AuthError(res.message || 'Doğrulama başarısız', res.code);
     }
 
-    persistAuth(res.data, false);
     const target = next || readPendingNext();
     clearPendingNext();
-    router.push(postLoginTarget(res.data.role, target));
+    const landing = postLoginTarget(res.data.role, target);
+    persistAuth(res.data, false, landing);
+    router.push(landing);
   }, [router, persistAuth]);
 
   const resendVerification = useCallback(async (email: string) => {
@@ -264,10 +267,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!res.success || !res.data) {
       throw new AuthError(res.message || 'Google ile giriş yapılamadı. Lütfen tekrar deneyin.', res.code);
     }
-    persistAuth(res.data, rememberMe);
     const target = next || readPendingNext();
     clearPendingNext();
-    router.push(postLoginTarget(res.data.role, target));
+    const landing = postLoginTarget(res.data.role, target);
+    persistAuth(res.data, rememberMe, landing);
+    router.push(landing);
   }, [router, persistAuth]);
 
   return (
