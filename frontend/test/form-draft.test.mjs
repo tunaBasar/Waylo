@@ -21,7 +21,7 @@ test('the draft never touches storage or the URL', () => {
 test('a guest draft goes back once to whoever signs in, only for its own key', () => {
   dropFormDraft();
   const key = formDraftKey('flight', 'off_1', '2|5|');
-  saveFormDraft(key, { pax: ['Ali'] }, null);
+  saveFormDraft(key, { pax: ['Ali'] });
   assert.equal(takeFormDraft(key, null), null, 'nothing while still a guest');
   assert.equal(takeFormDraft(formDraftKey('flight', 'off_2', '2|5|'), 'u1'), null, 'another offer never gets it');
   assert.equal(takeFormDraft(formDraftKey('flight', 'off_1', '1||'), 'u1'), null, 'another party never gets it');
@@ -29,25 +29,12 @@ test('a guest draft goes back once to whoever signs in, only for its own key', (
   assert.equal(takeFormDraft(key, 'u1'), null, 'restored once');
 });
 
-test('a user draft goes only back to that user, another user drops it (both directions)', () => {
-  const key = formDraftKey('bus', 't1:1:3', '');
-  saveFormDraft(key, 'A', 'userA');
-  assert.equal(takeFormDraft(key, 'userB'), null);
-  assert.equal(takeFormDraft(key, 'userA'), null, 'dropped once B signed in');
-  saveFormDraft(key, 'B', 'userB');
-  formDraftUserChanged('userA');
-  assert.equal(peekFormDraftKey(), null);
-  saveFormDraft(key, 'B', 'userB');
-  formDraftUserChanged('userB');
-  assert.equal(takeFormDraft(key, 'userB'), 'B');
-});
-
 test('logout and adding to the cart drop the draft', () => {
   const key = formDraftKey('flight', 'off_1', '1||');
-  saveFormDraft(key, 1, null);
+  saveFormDraft(key, 1);
   formDraftUserChanged(null);
   assert.equal(peekFormDraftKey(), null, 'logout');
-  saveFormDraft(key, 1, null);
+  saveFormDraft(key, 1);
   dropFormDraft(formDraftKey('flight', 'other', '1||'));
   assert.equal(peekFormDraftKey(), key, 'another key keeps it');
   dropFormDraft(key);

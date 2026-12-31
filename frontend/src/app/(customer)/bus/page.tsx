@@ -264,7 +264,7 @@ function BusContent() {
   const busDraftKey = (o: TripOffer) => formDraftKey('bus', `${o.tripId}:${o.fromSeq}:${o.toSeq}`, params.get('adults') ?? '');
   function keepDraft() {
     if (!selected || !picked.length) return;
-    saveFormDraft(busDraftKey(selected), { picked, saveState, contactPhone: contactPhoneTyped, contactEmail, kvkkConsent, defaultGender } satisfies BusFormDraft, null);
+    saveFormDraft(busDraftKey(selected), { picked, saveState, contactPhone: contactPhoneTyped, contactEmail, kvkkConsent, defaultGender } satisfies BusFormDraft);
   }
   const userId = user ? String(user.id) : null;
   useEffect(() => { formDraftUserChanged(userId); }, [userId]);

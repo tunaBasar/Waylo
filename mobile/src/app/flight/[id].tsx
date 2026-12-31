@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -6,7 +6,8 @@ import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { passengerPrefill } from '@/features/auth/prefill';
 import { setReturnTo } from '@/features/auth/gate';
-import { dropFormDraft, formDraftKey, formDraftUserChanged, saveFormDraft, takeFormDraft } from '@/features/formDraft';
+import { dropFormDraft, formDraftKey, saveFormDraft } from '@/features/formDraft';
+import { useFormDraftRestore } from '@/features/useFormDraftRestore';
 import { activeStay, usePlan } from '@/features/plan/PlanContext';
 import { addedToast, ADD_FAILED_TEXT, afterTransportAdd } from '@/features/plan/flow';
 import { useToast } from '@/components/Toast';
@@ -286,16 +287,12 @@ export default function FlightOfferScreen() {
   const [bagPick, setBagPick] = useState<ChosenBag[]>([]);
   // Live 31.12: a guest's typed form survives the sign-in (memory only, features/formDraft; twin of the web offer page).
   const draftKey = formDraftKey('flight', id, `${adults}|${agesKey}`);
-  const keepDraft = () => saveFormDraft(draftKey, { typed, births, lapPick, dpEdits, bagPick, seatPick, offerSeatPick, chips, ticks } satisfies FlightFormDraft, null);
+  const keepDraft = () => saveFormDraft(draftKey, { typed, births, lapPick, dpEdits, bagPick, seatPick, offerSeatPick, chips, ticks } satisfies FlightFormDraft);
   const userId = user?.id ?? null;
-  useEffect(() => {
-    formDraftUserChanged(userId);
-    const d = takeFormDraft<FlightFormDraft>(draftKey, userId);
-    if (!d) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one restore after the sign-in, not a render loop
+  useFormDraftRestore<FlightFormDraft>(draftKey, userId, (d) => {
     setTyped(d.typed); setBirths(d.births); setLapPick(d.lapPick); setDpEdits(d.dpEdits); setBagPick(d.bagPick);
     setSeatPick(d.seatPick); setOfferSeatPick(d.offerSeatPick); setChips(d.chips); setTicks(d.ticks);
-  }, [draftKey, userId]);
+  });
   // PERSONA-FIXES-CONTRACT 7.4: exit rows only for adults of 18 and older without a lap infant (twin of the web offer page)
   const exitBarred = exitRowBarred(types.slice(0, seated), infantOf, dps.map((p) => p.birthDate), state.data ? state.data.departureTime.slice(0, 10) : '');
   const seatsPicked = dropBarredExitSeats(seatsForPassengers(offerSeatPick, seated), exitSeatKeys(offerSeats.data), exitBarred);

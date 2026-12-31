@@ -1,10 +1,10 @@
 /**
  * PERSONA-FIXES (live 31.12): what a guest typed into a booking form (passengers, birth dates, seats, bags) survives the
  * sign-in that "Sepete ekle" or the order button asks for. One draft, in memory only: never localStorage, AsyncStorage
- * or the URL, because it holds identity and passport numbers. Restored once after the sign-in, dropped on logout, when
- * another user signs in and once the item is in the cart. Twin of the other surface's copy, keep both identical.
+ * or the URL, because it holds identity and passport numbers. Restored once after the sign-in, dropped on logout and once the
+ * item is in the cart. Twin of the other surface's copy, keep both identical.
  */
-interface Draft { key: string; owner: string | null; data: unknown }
+interface Draft { key: string; data: unknown }
 
 let draft: Draft | null = null;
 
@@ -13,28 +13,22 @@ export function formDraftKey(kind: 'flight' | 'bus', id: string, party: string):
   return `${kind}:${id}:${party}`;
 }
 
-/** Keeps the form of `key`; `owner` is the signed-in user's id when the session ended, null for a guest. */
-export function saveFormDraft(key: string, data: unknown, owner: string | null): void {
-  draft = { key, owner, data };
+/** Keeps the form a guest typed under `key` (only guests are sent to the sign-in). */
+export function saveFormDraft(key: string, data: unknown): void {
+  draft = { key, data };
 }
 
-/**
- * The draft of `key` for the user who is signed in now, once (it is gone afterwards). A guest draft goes to whoever
- * signs in, a user's draft only back to that user; another user drops it. Nothing while nobody is signed in.
- */
+/** The draft of `key` for whoever signed in, once (it is gone afterwards). Nothing while nobody is signed in. */
 export function takeFormDraft<T>(key: string, userId: string | null): T | null {
-  if (!draft || userId === null) return null;
-  if (draft.owner !== null && draft.owner !== userId) { draft = null; return null; }
-  if (draft.key !== key) return null;
+  if (!draft || userId === null || draft.key !== key) return null;
   const data = draft.data as T;
   draft = null;
   return data;
 }
 
-/** A user signed in or out: a draft that belongs to somebody else is dropped (logout passes null). */
+/** Logout (null) drops the draft: a typed form never outlives the session. */
 export function formDraftUserChanged(userId: string | null): void {
-  if (!draft) return;
-  if (userId === null || (draft.owner !== null && draft.owner !== userId)) draft = null;
+  if (userId === null) draft = null;
 }
 
 /** Drops the draft (of `key` only, when given), e.g. once the item is in the cart. */
