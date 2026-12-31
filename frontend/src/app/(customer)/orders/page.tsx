@@ -41,6 +41,8 @@ import { Field, inputClass } from '@/components/partner/ui';
 import { supportApi, validateNewCase, SUBJECT_MAX, BODY_MAX } from '@/lib/support';
 import { OrderLoyaltyLines } from '@/components/OrderLoyaltyLines';
 import { HostedPay } from '@/components/HostedPay';
+import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
+import { OrderItemSeller } from '@/components/legal/OrderItemSeller';
 import { type CheckoutMode } from '@/lib/hosted-pay';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { TripPlanCard } from '@/components/trip/TripPlanEntry';
@@ -241,6 +243,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
   const [busy, setBusy] = useState(false);
   const payInFlight = useRef(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false); // DECISIONS-3112 6.3, stored by LegalAcceptBox
   // IYZICO-CONTRACT 3.1: GET /api/payments/checkout-mode (no side effect) tells whether to show the TEST buttons or the hosted payment page.
   const mode = useCheckoutMode();
   const intentCreate = useCallback(
@@ -269,15 +272,17 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
   };
 
   if (mode === null) return <p className="mt-3 text-xs text-on-surface-variant">Ödeme seçenekleri hazırlanıyor…</p>;
-  if (mode === 'HOSTED_PAGE') return <HostedPay createIntent={async () => (await intentCreate()).id} />;
+  const legalBox = <LegalAcceptBox orderId={order.id} onChange={setAccepted} />;
+  if (mode === 'HOSTED_PAGE') return <div className="mt-3 space-y-2">{legalBox}<HostedPay disabled={!accepted} createIntent={async () => (await intentCreate()).id} /></div>;
 
   return (
     <div className="mt-3 space-y-2">
+      {legalBox}
       <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.</p>
       <div className="flex flex-wrap gap-2">
-        <button disabled={busy} onClick={() => void pay('TEST_OK')}
+        <button disabled={busy || !accepted} onClick={() => void pay('TEST_OK')}
           className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Ödeme yap (TEST ÖDEME)</button>
-        <button disabled={busy} onClick={() => void pay('TEST_DECLINE')}
+        <button disabled={busy || !accepted} onClick={() => void pay('TEST_DECLINE')}
           className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">Reddedilen test ödemesi</button>
       </div>
       {msg && <p className="text-xs text-error">{msg}</p>}
@@ -685,6 +690,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           <p data-testid="item-policy">İptal koşulu: {orderItemPolicyText(item)}</p>
           {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">Vergiler dahil: {taxLinesText(item.taxLines, item.currency)}</p>}
           {item.taxNote && <p data-testid="item-tax-note">{item.taxNote}</p>}
+          <OrderItemSeller item={item} />
           {item.cancelOutcome && (
             <p data-testid="item-cancel-outcome">
               {cancelledItemPrefix(order.status, item.cancelOutcome)}{itemOutcomeText(item.cancelOutcome, money(item.refundAmount ?? 0, item.currency), item.openTicketCode)}

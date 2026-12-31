@@ -9,6 +9,7 @@ import {
   shareStatusLabel, splitApi, splitStatusLabel, type SplitShare, type SplitView,
 } from '@/lib/split';
 import { HostedPay } from '@/components/HostedPay';
+import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
@@ -93,6 +94,9 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
   const [reassignFor, setReassignFor] = useState<string | null>(null);
   /** Share whose intent is HOSTED_PAGE: the customer continues on iyzico's page (IYZICO-CONTRACT 3.5, 3.6). */
   const [hostedFor, setHostedFor] = useState<{ shareId: string; intentId: string } | null>(null);
+  /** DECISIONS-3112 6.3: shares whose payer ticked the legal box (each payer for his own share). */
+  const [accepted, setAccepted] = useState<Record<string, boolean>>({});
+  const acceptFor = (shareId: string) => (v: boolean) => setAccepted(a => ({ ...a, [shareId]: v }));
   // the "(TEST ÖDEME)" label belongs to the TEST buttons only
   const testLabel = useCheckoutMode() === 'HOSTED_PAGE' ? '' : ' (TEST ÖDEME)';
 
@@ -142,8 +146,9 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
             )}
             {open && (
               <div className="flex flex-wrap gap-2">
+                {mine && s.status === 'ACCEPTED' && <div className="basis-full"><LegalAcceptBox orderId={orderId} shareId={s.shareId} onChange={acceptFor(s.shareId)} /></div>}
                 {mine && s.status === 'ACCEPTED' && (
-                  <button type="button" disabled={busy} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}>{`Payımı öde${testLabel}`}</button>
+                  <button type="button" disabled={busy || !accepted[s.shareId]} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}>{`Payımı öde${testLabel}`}</button>
                 )}
                 {!mine && (s.status === 'ACCEPTED' || s.status === 'INVITED') && (
                   <button type="button" disabled={busy} onClick={() => { setConsentFor(s.shareId); setCodeSent(false); setCode(''); setMsg(null); }}
@@ -165,10 +170,11 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
                 ) : (
                   <>
                   <p className="text-xs text-on-surface-variant" data-testid="split-code-sent">Kod arkadaşının bildirimlerine ve e-postasına gönderildi. Kodu ondan iste.</p>
+                  <LegalAcceptBox orderId={orderId} shareId={s.shareId} onChange={acceptFor(s.shareId)} />
                   <div className="flex flex-wrap items-center gap-2">
                     <input inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="6 haneli kod" aria-label="Onay kodu" data-testid="split-code" className={`w-32 ${input}`} />
-                    <button type="button" disabled={busy || !isValidConsentCode(code)} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>{`Öde${testLabel}`}</button>
+                    <button type="button" disabled={busy || !isValidConsentCode(code) || !accepted[s.shareId]} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>{`Öde${testLabel}`}</button>
                   </div>
                   </>
                 )}

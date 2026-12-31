@@ -172,7 +172,7 @@ export function LicenceSection() {
             <FileDrop label={LICENCE_EXTRA_FILE_LABEL} value={extra} onChange={setExtra} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
           </div>
         )}
-        <p className="text-sm text-on-surface-variant">{LICENCE_KVKK_NOTE}</p>
+        <p className="text-sm text-on-surface-variant">{LICENCE_KVKK_NOTE} <Link href="/yasal/gizlilik" target="_blank" className="font-semibold text-primary underline">Aydınlatma metni</Link></p>
         <FormError id="lic-error" message={error} attempt={attempt} className="text-xs text-error" />
         {msg && <p className="text-xs text-success">{msg}</p>}
         <button onClick={submit} disabled={busy || !licenceDatesChosen(form)}

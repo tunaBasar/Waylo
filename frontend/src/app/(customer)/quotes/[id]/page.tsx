@@ -27,6 +27,7 @@ import { ddMMyyyy, type PlanTransport } from '@/lib/plan';
 import { usePlan } from '../../plan/usePlan';
 import { stepAfterHotel } from '@/lib/package-plan';
 import { currentLoginUrl } from '@/lib/surface';
+import { LegalNotice } from '@/components/legal/LegalNotice';
 
 /** "Antalya" -> "Antalya'ya", "Kaş" -> "Kaş'a", "İzmir" -> "İzmir'e" (dative suffix with vowel harmony). */
 function dative(city: string): string {
@@ -384,6 +385,7 @@ function QuoteContent() {
                         className="mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
                     </label>
                   </div>
+                  <LegalNotice kind="guest" />
                   <button type="button" onClick={bookQuote} disabled={booking || !user} aria-busy={booking}
                     className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-outline bg-surface-container-lowest px-5 py-2 text-sm font-bold text-on-surface transition-colors hover:bg-surface-container active:scale-[0.98] active:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50">
                     {booking && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-on-surface/30 border-t-on-surface" />}

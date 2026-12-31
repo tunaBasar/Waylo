@@ -35,6 +35,7 @@ import { checkoutPackageField, PACKAGE_TAG_REMOVE_TEXT, PACKAGE_UNAVAILABLE_TEXT
 import { activeTag, isPackageUnavailable, loadTag, loadTagHotel, saveTag, tagFollowsHotel } from '@/lib/package-plan';
 import { loadPlan, savePlan } from '@/lib/plan';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
+import { SellerBox } from '@/components/legal/SellerBox';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
@@ -362,6 +363,7 @@ export default function CartPage() {
                     <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
                   )}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'BUS') && <CartPlanLegNotes item={i} />}
+                  <SellerBox vertical={i.vertical} provider={i.vertical === 'BUS' ? i.place : null} />
                 </div>
                 <button onClick={() => { const rest = removeItem(items, i.id); if (rest.length === 0) dropPackage(); saveCart(rest); }} className="text-sm text-error underline">Kaldır</button>
                 {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' && (

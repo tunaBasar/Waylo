@@ -8,6 +8,7 @@ import { KeepNextLink } from '@/components/KeepNextLink';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { GOOGLE_FAILED_MESSAGE, googleButtonVisible } from '@/lib/google-signin';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
+import { LegalNotice } from '@/components/legal/LegalNotice';
 
 const MISMATCH = 'Şifreler uyuşmuyor';
 
@@ -129,6 +130,7 @@ export default function RegisterPage() {
               </div>
             </div>
 
+            <LegalNotice kind="register" />
             <button type="submit" disabled={loading}
               className="w-full min-h-11 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold shadow-md hover:shadow-lg active:scale-[0.98] transition-all disabled:opacity-50 mt-1">
               {loading ? (

@@ -53,6 +53,7 @@ import {
   type CardFields, type Traveller,
 } from '@/lib/travellers';
 import { runAfterOrder } from '@/lib/travellers-api';
+import { LegalNotice } from '@/components/legal/LegalNotice';
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
@@ -183,6 +184,7 @@ function DuffelNotices({ offer }: { offer: FlightOffer }) {
         {AIRLINE_RULES_NOTICE_AFTER}
       </p>
       <p data-testid="duffel-kvkk">{KVKK_TRANSFER_TEXT} <Link href={PRIVACY_PATH} className="text-primary underline">{KVKK_LINK_TEXT}</Link></p>
+      <LegalNotice kind="guest" />
     </div>
   );
 }
