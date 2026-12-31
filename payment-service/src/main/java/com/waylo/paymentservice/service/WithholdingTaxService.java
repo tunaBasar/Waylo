@@ -170,6 +170,8 @@ public class WithholdingTaxService {
 
     static String cell(String v) {
         if (v == null) return "";
+        // a legal title is typed by the partner: a leading = + - @ (or tab/CR) would run as a formula in Excel
+        if (!v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0) v = "'" + v;
         if (v.contains(";") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
             return "\"" + v.replace("\"", "\"\"") + "\"";
         }

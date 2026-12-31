@@ -119,6 +119,18 @@ class WithholdingTaxServiceTest {
     }
 
     @Test
+    void csvCellOfAPartnerTitleNeverRunsAsAFormula() {
+        // a partner can name its company "=HYPERLINK(...)": the admin opens the stopaj CSV in Excel (abuse check 01.01.2027)
+        assertThat(WithholdingTaxService.cell("=HYPERLINK(\"http://x\")")).isEqualTo("\"'=HYPERLINK(\"\"http://x\"\")\"");
+        assertThat(WithholdingTaxService.cell("+90 Turizm")).isEqualTo("'+90 Turizm");
+        assertThat(WithholdingTaxService.cell("-1+1")).isEqualTo("'-1+1");
+        assertThat(WithholdingTaxService.cell("@SUM(A1)")).isEqualTo("'@SUM(A1)");
+        assertThat(WithholdingTaxService.cell("\tcmd")).isEqualTo("'\tcmd");
+        assertThat(WithholdingTaxService.cell("Ege Otelcilik")).isEqualTo("Ege Otelcilik");
+        assertThat(WithholdingTaxService.cell("1234567890")).isEqualTo("1234567890");
+    }
+
+    @Test
     void splitRowsShareTheWithheldTaxExactly() {
         EscrowItem e = new EscrowItem();
         e.setChargedAmount(new BigDecimal("1000.00"));
