@@ -11,6 +11,10 @@
   ", başka bir yolcuda kullanıldı": ", used for another passenger",
   ", MERSİS {agentMersisNumber}": ", MERSIS {agentMersisNumber}",
   ", varsayılan": ", default",
+  "· {count} oda": {
+    "one": "· {count} room",
+    "other": "· {count} rooms"
+  },
   "· Aktarmasız": "· Direct",
   "· kişi başı fiyat": "· price per person",
   "\"Beni hatırla\" ne işe yarar?": "What does \"Remember me\" do?",
@@ -36,6 +40,10 @@
   "{amount} iade edildi.": "{amount} refunded.",
   "{amount} iade edilecek": "{amount} will be refunded",
   "{area} ({city}) otelleri": "Hotels in {area} ({city})",
+  "{area} ({count} otel)": {
+    "one": "{area} ({count} hotel)",
+    "other": "{area} ({count} hotels)"
+  },
   "{area} bölgesinde aramanıza uygun otel bulunamadı, {city} içindeki otelleri gösteriyoruz.": "We found no hotels for your search in {area}, so we are showing the hotels in {city}.",
   "{arrivalTime}, Aktarmasız": "{arrivalTime}, Direct",
   "{availableSeats} boş koltuk": "{availableSeats} seats available",
@@ -114,6 +122,10 @@
     "one": "{count} night from {price}",
     "other": "{count} nights from {price}"
   },
+  "{count} gece, toplam": {
+    "one": "{count} night, total",
+    "other": "{count} nights, total"
+  },
   "{count} gün": {
     "one": "{count} day",
     "other": "{count} days"
@@ -121,6 +133,10 @@
   "{count} gün × ": {
     "one": "{count} day × ",
     "other": "{count} days × "
+  },
+  "{count} gün öncesine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} day before",
+    "other": "Free cancellation up to {count} days before"
   },
   "{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.": {
     "one": "{count} day is charged. If you return by {time} on {date}, you pay for {days} days.",
@@ -142,9 +158,33 @@
     "one": "{count} person was already saved.",
     "other": "{count} people were already saved."
   },
+  "{count} oda": {
+    "one": "{count} room",
+    "other": "{count} rooms"
+  },
+  "{count} oda, gecelik": {
+    "one": "{count} room, per night",
+    "other": "{count} rooms, per night"
+  },
+  "{count} oda, gecelik {price}'den başlayan": {
+    "one": "{count} room, from {price} per night",
+    "other": "{count} rooms, from {price} per night"
+  },
+  "{count} odayla ara": {
+    "one": "Search with {count} room",
+    "other": "Search with {count} rooms"
+  },
+  "{count} odayla göster": {
+    "one": "Show with {count} room",
+    "other": "Show with {count} rooms"
+  },
   "{count} otelden {shown} tanesi gösteriliyor": {
     "one": "Showing {shown} of {count} hotel",
     "other": "Showing {shown} of {count} hotels"
+  },
+  "{count} otelin konumu henüz eklenmedi; bu oteller listede.": {
+    "one": "{count} hotel has no location yet; it is in the list.",
+    "other": "{count} hotels have no location yet; they are in the list."
   },
   "{count} puan = {amount} TL": {
     "one": "{count} point = {amount} TL",
@@ -202,6 +242,10 @@
     "one": "{count} star",
     "other": "{count} stars"
   },
+  "{count} yıldız ({hotels})": {
+    "one": "{count} star ({hotels})",
+    "other": "{count} stars ({hotels})"
+  },
   "{count} yolcu": {
     "one": "{count} passenger",
     "other": "{count} passengers"
@@ -214,12 +258,26 @@
     "one": "{count} passenger checked, no errors. You can save.",
     "other": "{count} passengers checked, no errors. You can save."
   },
+  "{count} yorum": {
+    "one": "{count} review",
+    "other": "{count} reviews"
+  },
+  "{count}. oda: {guests}": {
+    "one": "Room {count}: {guests}",
+    "other": "Room {count}: {guests}"
+  },
   "{currency}'den başlayan toplam": "Total from {currency}",
   "{d} gün {h} saat": "{d} d {h} h",
   "{d} gün öncesine kadar ücretsiz iptal": "Free cancellation up to {d} days before",
   "{d} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {d} days",
   "{date} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {date}",
   "{date}, dolu": "{date}, booked",
+  "{day} Ağustos'a kadar": "until {day} August",
+  "{day} Aralık'a kadar": "until {day} December",
+  "{day} Eylül'e kadar": "until {day} September",
+  "{day} Kasım'a kadar": "until {day} November",
+  "{day} Mayıs'a kadar": "until {day} May",
+  "{day} Şubat'a kadar": "until {day} February",
   "{day}, {status}": "{day}, {status}",
   "{day}, en düşük {price}": "{day}, lowest {price}",
   "{day}, en düşük {price}, hizmet bedeli dahil": "{day}, lowest {price}, service fee included",
@@ -246,6 +304,7 @@
   "{fromCity} - {toCity} otobüs bileti": "{fromCity} - {toCity} bus ticket",
   "{fullName} · {licenceClass} sınıfı": "{fullName} · Class {licenceClass}",
   "{group} seçenek, en düşük {currency} kişi başı": "{group} options, from {currency} per person",
+  "{guests} ({ages} yaş)": "{guests} (ages {ages})",
   "{hours} sa": "{hours} h",
   "{hours} sa {minutes} dk": "{hours} h {minutes} min",
   "{hours} saat {minutes} dk": "{hours} h {minutes} min",
@@ -289,8 +348,13 @@
   "{name} isteğini reddet": "Decline the request from {name}",
   "{name} Pasaport No": "{name} passport number",
   "{name}, {city}": "{name}, {city}",
+  "{name}, {city}, {count} oda, gecelik {price}'den başlayan": {
+    "one": "{name}, {city}, {count} room, from {price} per night",
+    "other": "{name}, {city}, {count} rooms, from {price} per night"
+  },
   "{name}, {city}, {toLowerCase} {from}'den başlayan": "{name}, {city}, {toLowerCase} from {from}",
   "{name}, {city}, gecelik {currency}'den başlayan": "{name}, {city}, from {currency} per night",
+  "{name}, {city}, gecelik {price}'den başlayan": "{name}, {city}, from {price} per night",
   "{name}, gecelik {price}'den": "{name}, from {price} per night",
   "{number}. bebeğin yaşı": "Age of infant {number}",
   "{number}. çocuğun yaşı": "Age of child {number}",
@@ -602,6 +666,10 @@
   "Bu bilgileri sonraki siparişlerim için kaydet": "Save these details for my next orders",
   "Bu bölümde ürün yok.": "There are no products in this section.",
   "Bu bütçeyle seçtiğiniz dönemde boş oda bulunamadı.": "No free rooms were found for this budget in the period you chose.",
+  "Bu dönemde bu kişi sayısı için {count} odada yer bulunamadı.": {
+    "one": "No space found in {count} room for this party in this period.",
+    "other": "No space found in {count} rooms for this party in this period."
+  },
   "Bu dönemde bu kişi sayısı için {rooms} odada yer bulunamadı.": {
     "one": "No space was found in {rooms} room for this number of people in this period.",
     "other": "No space was found in {rooms} rooms for this number of people in this period."
@@ -611,6 +679,18 @@
   "Bu firmanın seferi şu an satışa kapalı.": "This company's trip is closed for sale right now.",
   "Bu grup için uygun oda tipi yok.": "No room type is available for this group.",
   "Bu grup için uygun oda tipi yok. {why}.": "No suitable room type for this group. {why}.",
+  "Bu grup için uygun oda tipi yok. Bu tarihlerde {count} oda boş.": {
+    "one": "No room type fits this group. {count} room is free on these dates.",
+    "other": "No room type fits this group. {count} rooms are free on these dates."
+  },
+  "Bu grup için uygun oda tipi yok. En büyük oda {count} kişilik, bu tarihlerde {rooms} oda boş.": {
+    "one": "No room type fits this group. The largest room takes {count} guest, {rooms} free rooms on these dates.",
+    "other": "No room type fits this group. The largest room takes {count} guests, {rooms} free rooms on these dates."
+  },
+  "Bu grup için uygun oda tipi yok. En büyük oda {count} kişilik.": {
+    "one": "No room type fits this group. The largest room takes {count} guest.",
+    "other": "No room type fits this group. The largest room takes {count} guests."
+  },
   "Bu güzergah için fiyat yok.": "No price for this route.",
   "Bu güzergahta otobüs seferi bulunmuyor. Uçak ya da araç kiralama seçeneklerine bakın.": "There are no bus trips on this route. Look at the flight or car rental options.",
   "Bu hazır paket artık satışta değil. Ürünleri tek tek satın alabilirsiniz.": "This ready-made package is no longer on sale. You can buy the products one by one.",
@@ -622,6 +702,8 @@
   "Bu kiralama teslim edilemez.": "This rental cannot be handed over.",
   "Bu kiralamanın dönüşü kaydedilemez.": "The return of this rental cannot be recorded.",
   "Bu kiralamanın dönüşü zaten kaydedildi.": "The return of this rental has already been recorded.",
+  "Bu kişi sayısı için fiyat tanımlı değil ({date}).": "No price is set for this number of guests ({date}).",
+  "Bu kişi sayısı için fiyat tanımlı değil.": "No price is set for this number of guests.",
   "Bu kişi sayısı için fiyat tanımlı değil{d}.": "No price is set for this number of guests{d}.",
   "Bu kod bu sipariş için uygulanamıyor.": "This code cannot be applied to this order.",
   "Bu konaklama için araç sepette": "Car in the cart for this stay",
@@ -638,6 +720,10 @@
   "Bu otel olanak bilgisi girmedi.": "This hotel has not entered its amenities.",
   "Bu otel şu anda rezervasyona açık değil.": "This hotel is not open for bookings right now.",
   "Bu otel şu anda yayında değil": "This hotel is not published right now",
+  "Bu otelde bu kişi sayısı için en az {count} oda gerekir.": {
+    "one": "This hotel needs at least {count} room for this party.",
+    "other": "This hotel needs at least {count} rooms for this party."
+  },
   "Bu otelde bu kişi sayısı için en az {n} oda gerekir.": {
     "one": "This hotel needs at least {n} room for this number of people.",
     "other": "This hotel needs at least {n} rooms for this number of people."
@@ -680,6 +766,10 @@
     "other": "{freeRooms} rooms free on these dates"
   },
   "Bu tarihlerde araç bulunamadı.": "No cars found for these dates.",
+  "Bu tarihlerde bu kişi sayısı için {count} odada yer bulunamadı.": {
+    "one": "No space found in {count} room for this party on these dates.",
+    "other": "No space found in {count} rooms for this party on these dates."
+  },
   "Bu tarihlerde bu kişi sayısı için {rooms} odada yer bulunamadı.": {
     "one": "No space was found in {rooms} room for this number of people on these dates.",
     "other": "No space was found in {rooms} rooms for this number of people on these dates."
@@ -690,6 +780,8 @@
   "Bu tarihlerde dolu. {freeFrom} - {freeUntil} arası müsait.": "Booked on these dates. Available from {freeFrom} to {freeUntil}.",
   "Bu tarihlerde dolu. {from} - {to} arası müsait.": "Booked on these dates. Available from {from} to {to}.",
   "Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.": "No cars are available on these dates. The reasons and the nearest available dates are below.",
+  "Bu tarihlerde oda kalmadı ({date}).": "No rooms left on these dates ({date}).",
+  "Bu tarihlerde oda kalmadı.": "No rooms left on these dates.",
   "Bu tarihlerde oda kalmadı{d}.": "No rooms left for these dates{d}.",
   "Bu tarihlerde seçtiğiniz olanakları sunan boş oda yok. Diğer odalar aşağıda.": "No free room offers the amenities you chose on these dates. The other rooms are below.",
   "Bu tarihlerde uygun oda yok": "No suitable rooms on these dates",
@@ -760,6 +852,7 @@
   "Çocuk": "Child",
   "Çocuk (2-17 yaş)": "Child (2-17 years)",
   "Çocuk {i} yaşı": "Child {i} age",
+  "Çocuk {index} yaşı": "Child {index} age",
   "Çocuk bakım hizmeti": "Babysitting",
   "Çocuk havuzu": "Children's pool",
   "Çocuk kulübü": "Kids' club",
@@ -781,6 +874,8 @@
   "Değişiklik yapılamaz": "No changes allowed",
   "Değiştir": "Change",
   "Deniz manzarası": "Sea view",
+  "Denize {distance} km": "{distance} km to the sea",
+  "Denize {distance} m": "{distance} m to the sea",
   "Denize {replace} km": "{replace} km to the sea",
   "Denize {seaDistanceM} m": "{seaDistanceM} m to the sea",
   "Depo dolu": "Full tank",
@@ -930,6 +1025,7 @@
   "Elektrik": "Electric",
   "En az bir ihtiyaç seçin.": "Choose at least one need.",
   "En büyük oda {largestRoomGuests} kişilik": "The largest room sleeps {largestRoomGuests}",
+  "En dar kapı genişliği: {width} cm": "Narrowest door width: {width} cm",
   "En düşük depozito": "Lowest deposit",
   "En erken kalkış": "Earliest departure",
   "en fazla {amount} TL/gece": "up to {amount} TL per night",
@@ -937,6 +1033,7 @@
     "one": "You can choose at most {count} seat.",
     "other": "You can choose at most {count} seats."
   },
+  "En fazla {guests}": "Up to {guests}",
   "En fazla {MAX_SEATS} koltuk seçebilirsiniz.": "You can select up to {MAX_SEATS} seats.",
   "En fazla {maxAdults} yetişkin{ocuk}": "Up to {maxAdults} adults{ocuk}",
   "En fazla 10 aktif fiyat alarmınız olabilir.": "You can have up to 10 active price alerts.",
@@ -951,6 +1048,10 @@
   "En geç kalkış": "Latest departure",
   "En kısa süre": "Shortest duration",
   "En ucuz": "Cheapest",
+  "En uygun gece: {date} · {count} müsait gece": {
+    "one": "Best night: {date} · {count} night available",
+    "other": "Best night: {date} · {count} nights available"
+  },
   "En uygun gece: {fromDate} · {availableNights} müsait gece": "Best night: {fromDate} · {availableNights} nights available",
   "En yakın sefer: {date}": "Next trip: {date}",
   "En yakın sefer: {getDate} {getMonth} {getDay}": "Next trip: {getDate} {getMonth} {getDay}",
@@ -958,6 +1059,7 @@
   "En yüksek puan": "Highest rated",
   "Endonezya": "Indonesia",
   "Engelli odası": "Accessible room",
+  "Engelli odası sayısı: {count}": "Accessible rooms: {count}",
   "Engelli otoparkı": "Accessible parking",
   "Engelli yolcu": "Passenger with a disability",
   "English": "English",
@@ -1030,12 +1132,18 @@
   "Fiyatlar her zaman önce Türk lirası ile gösterilir, yanında yaklaşık tutar yer alır. Ödeme her zaman Türk lirası ile alınır.": "Prices are always shown in Turkish lira first, with an approximate amount next to them. Payment is always taken in Turkish lira.",
   "Formdaki işaretli alanları düzeltin.": "Correct the marked fields in the form.",
   "Fotoğraf {i} göster": "Show photo {i}",
+  "Fotoğraf {index} / {count}": "Photo {index} of {count}",
   "Fotoğraf {index} / {photos}": "Photo {index} of {photos}",
+  "Fotoğraf {index} göster": "Show photo {index}",
   "Fotoğraf izni verilmedi.": "Photo access was not allowed.",
   "Fotoğraf seçilemedi. Tekrar deneyin.": "The photo could not be selected. Please try again.",
+  "Fotoğraf: {credit}": "Photo: {credit}",
   "Fotoğraf: {i}": "Photo: {i}",
   "Fotoğraf: {t}": "Photo: {t}",
+  "Fotoğraflar ({count})": "Photos ({count})",
   "Fotoğraflar ({photos})": "Photos ({photos})",
+  "Fotoğrafları aç": "Open photos",
+  "Fotoğrafları aç, {caption}": "Open photos, {caption}",
   "Fotoğrafları aç{caption}": "Open photos{caption}",
   "Fransa": "France",
   "Galeri": "Gallery",
@@ -1048,6 +1156,7 @@
   "Gecelik {currency}'den başlayan": "From {currency} per night",
   "Gecelik {n}'den": "From {n} per night",
   "Gecelik {price}'den": "From {price} per night",
+  "Gecelik {price}'den başlayan": "From {price} per night",
   "Gecelik bütçe": "Budget per night",
   "Geç iade": "Late return",
   "Geçerli": "Valid",
@@ -1106,6 +1215,11 @@
   "Giriş yapılıyor...": "Signing in...",
   "Giriş yapın": "Sign in",
   "Girişe kadar ücretsiz iptal": "Free cancellation until check-in",
+  "Girişte {count} basamak var": {
+    "one": "{count} step at the entrance",
+    "other": "{count} steps at the entrance"
+  },
+  "Girişte basamak yok": "No steps at the entrance",
   "Gizlilik ve KVKK aydınlatma metni": "Privacy and KVKK notice",
   "Google ile devam et": "Continue with Google",
   "Google ile giriş bu sürümde kullanılamıyor.": "Sign in with Google is not available in this version.",
@@ -1170,6 +1284,7 @@
   "Henüz favori oteliniz yok.": "You have no favourite hotels yet.",
   "Henüz fiyat alarmınız yok. Uçuş veya otobüs aramasının altından kurabilirsiniz.": "You have no price alerts yet. You can set one below a flight or bus search.",
   "Henüz grup talebiniz yok.": "You have no group requests yet.",
+  "Henüz ödenen pay yok, kimseden para çekilmedi.": "No share has been paid yet, nobody has been charged.",
   "Henüz paketiniz yok. Otelinizi ulaşım ve araçla birlikte hazır paket olarak sunun.": "You have no packages yet. Offer your hotel as a ready-made package with transport and a car.",
   "Henüz puan hareketi yok.": "No points activity yet.",
   "Henüz siparişiniz yok.": "You have no orders yet.",
@@ -1177,6 +1292,7 @@
   "Henüz yorum yok.": "No reviews yet.",
   "Her çocuğun yaşı 0 ile 17 arasında olmalı. Yaşları virgülle ayırın.": "Each child's age must be between 0 and 17. Separate the ages with commas.",
   "Her odada {first}": "{first} in each room",
+  "Her odada {guests}": "{guests} in each room",
   "Her odada en az bir yetişkin olmalı.": "Each room must have at least one adult.",
   "Her otelin iptal koşulu farklıdır. Teklif ve siparişte \"gün sonuna kadar ücretsiz iptal\" tarihi yazar. Bu tarihten sonra iade yapılmaz. İade edilmeyen tarifelerde iptal hakkı yoktur.": "Each hotel has its own cancellation terms. The quote and the order show the \"free cancellation until the end of\" date. After that date there is no refund. Non-refundable rates have no right to cancel.",
   "Her şey dahil": "All inclusive",
@@ -1388,6 +1504,7 @@
   "kişi başı": "per person",
   "Kişiler": "People",
   "Kişisel bilgiler": "Personal details",
+  "Kişisel verilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.": "You can read how your personal data is processed in the privacy notice.",
   "Klima": "Air conditioning",
   "km başına {fee} (bugünkü tarife)": "{fee} per km (today's rate)",
   "Kod {displayName} kişisine gönderildi (10 dakika geçerli). Kodu ondan öğrenin.": "The code was sent to {displayName} (valid for 10 minutes). Ask them for the code.",
@@ -1449,6 +1566,7 @@
   },
   "Konu en fazla {SUBJECT_MAX} karakter olabilir.": "The topic can be at most {SUBJECT_MAX} characters.",
   "Konu: {t}": "Subject: {t}",
+  "Konu: {topic}": "Topic: {topic}",
   "Konum": "Location",
   "Konya": "Konya",
   "koridor kenarı": "aisle",
@@ -1478,6 +1596,7 @@
   "Kurumsal ve grup seyahatleri": "Business and group travel",
   "Kuzey Makedonya": "North Macedonia",
   "Kültür ve Turizm Bakanlığı belge no: {data}": "Ministry of Culture and Tourism licence no: {data}",
+  "Kültür ve Turizm Bakanlığı belge no: {number}": "Ministry of Culture and Tourism licence no: {number}",
   "Küvet": "Bathtub",
   "KVKK madde 11 kapsamında verilerinize erişme, düzeltilmesini veya silinmesini isteme ve işlemeye itiraz etme haklarına sahipsiniz. Taleplerinizi destek ekranından iletebilirsiniz.": "Under article 11 of the KVKK you have the right to access your data, ask for it to be corrected or deleted, and object to its processing. You can send your requests from the support screen.",
   "Liste": "List",
@@ -1516,6 +1635,7 @@
   "Minibar": "Minibar",
   "Minivan": "Minivan",
   "Misafirler": "Guests",
+  "Misafirler: {guests}": "Guests: {guests}",
   "Misafirler: {guestsText}": "Guests: {guestsText}",
   "Muğla": "Muğla",
   "Muğla / Bodrum": "Muğla / Bodrum",
@@ -1571,6 +1691,10 @@
   "Olanak filtresini kaldır": "Remove the amenity filter",
   "Olanaklar": "Amenities",
   "Olanaklar ({codes})": "Amenities ({codes})",
+  "Olanaklar ({count})": {
+    "one": "Amenities ({count})",
+    "other": "Amenities ({count})"
+  },
   "Oluşturuluyor...": "Creating...",
   "Onay bekliyor": "Awaiting approval",
   "Onayınız kaydedilemedi. Bağlantınızı kontrol edip kutuyu yeniden işaretleyin.": "Your acceptance could not be saved. Check your connection and tick the box again.",
@@ -1606,6 +1730,7 @@
   "Otele {date} saat {time} sonra varırsınız, {night} gecesi yolda geçer.": "You arrive at the hotel on {date} after {time}, so the night of {night} is spent on the road.",
   "Oteli görün": "See the hotel",
   "Oteli paylaş": "Share hotel",
+  "Otelin konumu: {place}. Haritada açın": "Hotel location: {place}. Open in maps",
   "Otelin konumu: {where}. Haritada açın": "Hotel location: {where}. Open in the map",
   "Otelin konumu. Haritada açın": "Hotel location. Open in the map",
   "Oteller": "Hotels",
@@ -1669,6 +1794,7 @@
   "Ödemesi başlamış sipariş bölüşülemez.": "An order whose payment has started cannot be split.",
   "Ödemeye geçmek için ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylayın.": "To continue to payment, accept the pre-information form and the distance sales contract.",
   "Ödendi": "Paid",
+  "Ödenen paylar tam iade edilir:": "Paid shares are refunded in full:",
   "Ödenmiş ya da iptal edilmiş sipariş bölüşülemez.": "A paid or cancelled order cannot be split.",
   "Ödeyen: {paidByDisplayName}": "Paid by: {paidByDisplayName}",
   "Öğle": "Noon",
@@ -1765,6 +1891,8 @@
   "Pt": "Mo",
   "Puan": "Points",
   "Puan 1 ile 5 arasında olmalı.": "The rating must be between 1 and 5.",
+  "Puan 5 üzerinden {score}, {reviews}": "Rated {score} out of 5, {reviews}",
+  "Puan 5 üzerinden {score}, {word}, {reviews}": "Rated {score} out of 5, {word}, {reviews}",
   "Puan 5 üzerinden {score}{word}, {countText}": "Rated {score} out of 5{word}, {countText}",
   "Puan bakiyemi ve geçmişimi nerede görürüm?": "Where do I see my points balance and history?",
   "Puan bakiyeniz bu kullanım için yetersiz.": "Your points balance is not enough for this.",
@@ -1772,6 +1900,7 @@
   "Puan kullanımı şu an yapılamıyor, puan kullanımını kapatıp yeniden deneyin.": "Points cannot be used right now, turn off points and try again.",
   "Puan nasıl kazanılır?": "How do I earn points?",
   "Puan yalnızca TL ile ödenen siparişlerde kullanılabilir.": "Points can only be used on orders paid in TL.",
+  "Puan: {score} / 5": "Rating: {score} / 5",
   "Puanı 4 ve üzeri": "Rated 4 or higher",
   "Puanla siparişinizin en fazla yarısı ödenir; 100 puan = 1 TL.{r}": "Points can pay for up to half of your order. 100 points = 1 TL.{r}",
   "Puanla, diğer indirimler düşüldükten sonra kalan tutarın en fazla yarısı ödenebilir. Biletinizi indirim kuponu zaten karşılıyorsa puan kullanılamaz. Puan kullanımını kapatıp yeniden deneyin.": "Points can pay at most half of the amount left after other discounts. If a discount coupon already covers your ticket, points cannot be used. Turn off points and try again.",
@@ -1838,6 +1967,7 @@
   "Seçtiğiniz dönemde bu şehirde boş oda bulunamadı.": "No rooms are available in this city for the period you chose.",
   "Seçtiğiniz koltuk artık boş değil. Lütfen başka bir koltuk seçin.": "The seat you chose is no longer free. Please choose another seat.",
   "Seçtiğiniz olanaklar: {join}": "Amenities you chose: {join}",
+  "Seçtiğiniz olanaklar: {list}": "Your amenities: {list}",
   "Seçtiğiniz olanakları sunmayan odalar": "Rooms without the amenities you chose",
   "Seçtiğiniz olanakların hepsi olan oteller gösterilir.": "Hotels with all the amenities you chose are shown.",
   "Seçtiğiniz olanakların hepsine sahip otel bulunamadı.": "No hotel has all the amenities you chose.",
@@ -2005,6 +2135,7 @@
   "Şu an kiralama şubesi yok.": "There are no rental branches at the moment.",
   "Şu an mesai dışındayız; talebiniz ilk iş saatinde ele alınacak.": "We are outside working hours now; your request will be handled at the start of the next working hours.",
   "Şu anda yayında hazır paket yok.": "There are no ready-made packages published right now.",
+  "Şu tarihleri göster: {date}": "Show these dates: {date}",
   "Şu tarihleri göster: {nextAvailableCheckIn}": "Show these dates: {nextAvailableCheckIn}",
   "Şub": "Feb",
   "Şubat": "February",
@@ -2134,6 +2265,10 @@
   "Tutunma barlı banyo": "Bathroom with grab bars",
   "Tuvalet": "Toilet",
   "Tüm alanlar zorunludur.": "All fields are required.",
+  "Tüm fotoğraflar, {count} fotoğraf": {
+    "one": "All photos, {count} photo",
+    "other": "All photos, {count} photos"
+  },
   "Tüm fotoğraflar, {photos} fotoğraf": "All photos, {photos} photos",
   "Tüm paketler": "All packages",
   "Tüm şubeler": "All branches",
@@ -2333,140 +2468,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Bu dönemde bu kişi sayısı için {count} odada yer bulunamadı.": {
-    "one": "No space found in {count} room for this party in this period.",
-    "other": "No space found in {count} rooms for this party in this period."
-  },
-  "Bu grup için uygun oda tipi yok. Bu tarihlerde {count} oda boş.": {
-    "one": "No room type fits this group. {count} room is free on these dates.",
-    "other": "No room type fits this group. {count} rooms are free on these dates."
-  },
-  "Bu grup için uygun oda tipi yok. En büyük oda {count} kişilik, bu tarihlerde {rooms} oda boş.": {
-    "one": "No room type fits this group. The largest room takes {count} guest, {rooms} free rooms on these dates.",
-    "other": "No room type fits this group. The largest room takes {count} guests, {rooms} free rooms on these dates."
-  },
-  "Bu grup için uygun oda tipi yok. En büyük oda {count} kişilik.": {
-    "one": "No room type fits this group. The largest room takes {count} guest.",
-    "other": "No room type fits this group. The largest room takes {count} guests."
-  },
-  "Bu kişi sayısı için fiyat tanımlı değil ({date}).": "No price is set for this number of guests ({date}).",
-  "Bu kişi sayısı için fiyat tanımlı değil.": "No price is set for this number of guests.",
-  "Bu otelde bu kişi sayısı için en az {count} oda gerekir.": {
-    "one": "This hotel needs at least {count} room for this party.",
-    "other": "This hotel needs at least {count} rooms for this party."
-  },
-  "Bu tarihlerde bu kişi sayısı için {count} odada yer bulunamadı.": {
-    "one": "No space found in {count} room for this party on these dates.",
-    "other": "No space found in {count} rooms for this party on these dates."
-  },
-  "Bu tarihlerde oda kalmadı ({date}).": "No rooms left on these dates ({date}).",
-  "Bu tarihlerde oda kalmadı.": "No rooms left on these dates.",
-  "Denize {distance} km": "{distance} km to the sea",
-  "Denize {distance} m": "{distance} m to the sea",
-  "En fazla {guests}": "Up to {guests}",
-  "En uygun gece: {date} · {count} müsait gece": {
-    "one": "Best night: {date} · {count} night available",
-    "other": "Best night: {date} · {count} nights available"
-  },
-  "Fotoğraf {index} / {count}": "Photo {index} of {count}",
-  "Fotoğraf {index} göster": "Show photo {index}",
-  "Fotoğraf: {credit}": "Photo: {credit}",
-  "Fotoğraflar ({count})": "Photos ({count})",
-  "Fotoğrafları aç": "Open photos",
-  "Fotoğrafları aç, {caption}": "Open photos, {caption}",
-  "Gecelik {price}'den başlayan": "From {price} per night",
-  "Girişte basamak yok": "No steps at the entrance",
-  "Girişte {count} basamak var": {
-    "one": "{count} step at the entrance",
-    "other": "{count} steps at the entrance"
-  },
-  "Her odada {guests}": "{guests} in each room",
-  "Kültür ve Turizm Bakanlığı belge no: {number}": "Ministry of Culture and Tourism licence no: {number}",
-  "Misafirler: {guests}": "Guests: {guests}",
-  "Olanaklar ({count})": {
-    "one": "Amenities ({count})",
-    "other": "Amenities ({count})"
-  },
-  "Otelin konumu: {place}. Haritada açın": "Hotel location: {place}. Open in maps",
-  "Puan 5 üzerinden {score}, {reviews}": "Rated {score} out of 5, {reviews}",
-  "Puan 5 üzerinden {score}, {word}, {reviews}": "Rated {score} out of 5, {word}, {reviews}",
-  "Puan: {score} / 5": "Rating: {score} / 5",
-  "Seçtiğiniz olanaklar: {list}": "Your amenities: {list}",
-  "Tüm fotoğraflar, {count} fotoğraf": {
-    "one": "All photos, {count} photo",
-    "other": "All photos, {count} photos"
-  },
-  "{area} ({count} otel)": {
-    "one": "{area} ({count} hotel)",
-    "other": "{area} ({count} hotels)"
-  },
-  "{count} gece, toplam": {
-    "one": "{count} night, total",
-    "other": "{count} nights, total"
-  },
-  "{count} gün öncesine kadar ücretsiz iptal": {
-    "one": "Free cancellation up to {count} day before",
-    "other": "Free cancellation up to {count} days before"
-  },
-  "{count} oda": {
-    "one": "{count} room",
-    "other": "{count} rooms"
-  },
-  "{count} oda, gecelik": {
-    "one": "{count} room, per night",
-    "other": "{count} rooms, per night"
-  },
-  "{count} oda, gecelik {price}'den başlayan": {
-    "one": "{count} room, from {price} per night",
-    "other": "{count} rooms, from {price} per night"
-  },
-  "{count} odayla ara": {
-    "one": "Search with {count} room",
-    "other": "Search with {count} rooms"
-  },
-  "{count} odayla göster": {
-    "one": "Show with {count} room",
-    "other": "Show with {count} rooms"
-  },
-  "{count} otelin konumu henüz eklenmedi; bu oteller listede.": {
-    "one": "{count} hotel has no location yet; it is in the list.",
-    "other": "{count} hotels have no location yet; they are in the list."
-  },
-  "{count} yorum": {
-    "one": "{count} review",
-    "other": "{count} reviews"
-  },
-  "{count} yıldız ({hotels})": {
-    "one": "{count} star ({hotels})",
-    "other": "{count} stars ({hotels})"
-  },
-  "{count}. oda: {guests}": {
-    "one": "Room {count}: {guests}",
-    "other": "Room {count}: {guests}"
-  },
-  "{day} Aralık'a kadar": "until {day} December",
-  "{day} Ağustos'a kadar": "until {day} August",
-  "{day} Eylül'e kadar": "until {day} September",
-  "{day} Kasım'a kadar": "until {day} November",
-  "{day} Mayıs'a kadar": "until {day} May",
-  "{day} Şubat'a kadar": "until {day} February",
-  "{guests} ({ages} yaş)": "{guests} (ages {ages})",
-  "{name}, {city}, gecelik {price}'den başlayan": "{name}, {city}, from {price} per night",
-  "{name}, {city}, {count} oda, gecelik {price}'den başlayan": {
-    "one": "{name}, {city}, {count} room, from {price} per night",
-    "other": "{name}, {city}, {count} rooms, from {price} per night"
-  },
-  "· {count} oda": {
-    "one": "· {count} room",
-    "other": "· {count} rooms"
-  },
-  "Çocuk {index} yaşı": "Child {index} age",
-  "Şu tarihleri göster: {date}": "Show these dates: {date}",
-  "Konu: {topic}": "Topic: {topic}",
-  "Kişisel verilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.": "You can read how your personal data is processed in the privacy notice.",
-  "En dar kapı genişliği: {width} cm": "Narrowest door width: {width} cm",
-  "Engelli odası sayısı: {count}": "Accessible rooms: {count}",
-  "Henüz ödenen pay yok, kimseden para çekilmedi.": "No share has been paid yet, nobody has been charged.",
-  "Ödenen paylar tam iade edilir:": "Paid shares are refunded in full:"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
