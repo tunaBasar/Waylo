@@ -4,12 +4,13 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
 import { connStub } from './_conn.mjs';
+import { rewireI18n } from './_i18n.mjs';
 
 let sequence = 0;
 async function load(path, rewrite = s => s) {
   const source = rewrite(await readFile(new URL(path, import.meta.url), 'utf8'));
   const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
-  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}#${sequence++}`);
+  return import(`data:text/javascript;base64,${Buffer.from(await rewireI18n(outputText)).toString('base64')}#${sequence++}`);
 }
 const cart = () => load('../src/lib/cart.ts');
 const connSource = await connStub();

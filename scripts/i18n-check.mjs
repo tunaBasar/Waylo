@@ -117,7 +117,7 @@ function scanFile(file, rel) {
   };
   const visit = node => {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-      if (!codeContext(node) && looksLikeText(node.text, false)) add(node, node.text.trim(), 'string', isWrapped(node));
+      if (!codeContext(node) && (isWrapped(node) || looksLikeText(node.text, false))) add(node, node.text.trim(), 'string', isWrapped(node));
     } else if (ts.isTemplateExpression(node)) {
       if (!codeContext(node)) {
         const used = new Set();
@@ -185,6 +185,27 @@ const scans = {};
 const scan = name => (scans[name] ??= scanSide(name));
 
 // --sync-app: a text found on web and app is translated once, in the web file; copy those entries into the app file.
+// --merge-web file.json: adds or replaces web entries from a JSON object (a reviewed batch of translations), sorted.
+if (opt('--merge-web')) {
+  const add = JSON.parse(readFileSync(opt('--merge-web'), 'utf8'));
+  const web = scan('web');
+  const merged = { ...web.dict, ...add };
+  const sorted = Object.fromEntries(Object.entries(merged).sort(([a], [b]) => a.localeCompare(b, 'tr')));
+  writeFileSync(SIDES.web.dict, `${JSON.stringify(sorted, null, 2)}\n`);
+  console.log(`merge-web: ${Object.keys(add).length} entries`);
+  web.dict = sorted;
+  web.missing = [...web.texts.keys()].filter(k => !Object.prototype.hasOwnProperty.call(sorted, k)).sort();
+  web.missingWrapped = web.missing.filter(k => web.texts.get(k).wrapped);
+  web.stale = Object.keys(sorted).filter(k => !web.texts.has(k)).sort();
+}
+if (args.includes('--prune-web')) {
+  // Removes web entries no code uses any more (a key renamed while wrapping).
+  const web = scan('web');
+  const kept = Object.fromEntries(Object.entries(web.dict).filter(([k]) => web.texts.has(k)));
+  writeFileSync(SIDES.web.dict, `${JSON.stringify(kept, null, 2)}\n`);
+  console.log(`prune-web: ${web.stale.length} unused entries removed`);
+  web.dict = kept; web.stale = [];
+}
 if (args.includes('--sync-app')) {
   const web = scan('web');
   const app = scan('app');

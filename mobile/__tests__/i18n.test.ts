@@ -34,9 +34,12 @@ describe('i18n twins (DECISIONS-3112-CONTRACT 9.1)', () => {
     expect(translate(en, 'en', 'Ayarlar')).toBe('Settings');
     expect(translate(en, 'tr', 'Ayarlar')).toBe('Ayarlar');
     expect(translate(en, 'en', 'Hiç olmayan metin')).toBe('Hiç olmayan metin');
-    expect(resolveLang(null, ['en-US'])).toBe('en');
-    expect(resolveLang(null, ['de-DE'])).toBe('tr');
-    expect(resolveLang('tr', ['en-US'])).toBe('tr');
+    expect(resolveLang(null, ['en-US'], true)).toBe('en');
+    expect(resolveLang(null, ['de-DE'], true)).toBe('tr');
+    expect(resolveLang('tr', ['en-US'], true)).toBe('tr');
+    // Phase 1: no detection yet, without a stored choice the app is Turkish.
+    expect(resolveLang(null, ['en-US'])).toBe('tr');
+    expect(resolveLang('en', ['tr-TR'])).toBe('en');
   });
 
   it('a missing or old rate shows no foreign amount', () => {

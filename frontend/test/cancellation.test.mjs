@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
+import { rewireI18n } from './_i18n.mjs';
 
 async function load() {
   const source = await readFile(new URL('../src/lib/cancellation.ts', import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
-  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+  return import(`data:text/javascript;base64,${Buffer.from(await rewireI18n(outputText)).toString('base64')}`);
 }
 
 test('policy text per policy', async () => {
@@ -72,4 +73,22 @@ test('cancel dialog: open ticket amount, departed reason, item outcome with code
   assert.equal(cancelBlockedText('DEPARTED'), 'Otobüs kalkış yaptı, bilet iptal edilemez.');
   assert.equal(itemOutcomeText('OPEN_TICKET', '0 TL', 'ACIK-ABC'), 'Açık bilet verildi: ACIK-ABC (6 ay geçerli)');
   assert.equal(itemOutcomeText('REFUND', '₺5.800,00'), '₺5.800,00 iade edildi. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.');
+});
+
+test('English: whole sentences with a date, a time and singular or plural hours (DECISIONS-3112-CONTRACT 9)', async () => {
+  const { offerPolicyText, orderPolicyText, platformPolicyText } = await load();
+  const { translate } = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(
+    await readFile(new URL('../src/lib/i18n.ts', import.meta.url), 'utf8'),
+    { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText).toString('base64')}`);
+  const en = JSON.parse(await readFile(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
+  const t = (s, v) => translate(en, 'en', s, v);
+  const NOW = new Date('2026-11-25T12:00:00');
+  assert.equal(offerPolicyText('FREE_CANCELLATION', 2, '2026-12-05', NOW, t), 'Free cancellation until the end of 02.12.2026');
+  assert.equal(orderPolicyText('FREE_UNTIL', 1, null, NOW, t), 'Free cancellation up to 1 hour before the start');
+  assert.equal(orderPolicyText('FREE_UNTIL', 24, null, NOW, t), 'Free cancellation up to 24 hours before the start');
+  assert.equal(platformPolicyText('FLIGHT', { policy: 'FREE_UNTIL', freeHoursBefore: 24 }, null, NOW, t), 'Free cancellation up to 24 hours before departure');
+  assert.equal(platformPolicyText('CAR', { policy: 'FREE_UNTIL', freeHoursBefore: 1 }, null, NOW, t), 'Free cancellation up to 1 hour before pick-up');
+  assert.equal(platformPolicyText('CAR', { policy: 'NON_REFUNDABLE', freeHoursBefore: null }, null, NOW, t), 'Non-refundable');
+  // Turkish stays exactly as before.
+  assert.equal(platformPolicyText('CAR', { policy: 'FREE_UNTIL', freeHoursBefore: 24 }, null, NOW), 'Teslimden 24 saat öncesine kadar ücretsiz iptal');
 });

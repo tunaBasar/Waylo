@@ -5,7 +5,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '@/lib/api';
-import { LANG_COOKIE, localeOf, translate, type Dictionary, type Lang, type Values } from '@/lib/i18n';
+import { usePathname } from 'next/navigation';
+import { LANG_COOKIE, isTurkishOnlyPath, localeOf, translate, type Dictionary, type Lang, type Values } from '@/lib/i18n';
 import { CURRENCY_COOKIE, foreignAmount, istanbulToday, type DisplayCurrency, type FxRate } from '@/lib/fx';
 
 type Ctx = {
@@ -33,17 +34,19 @@ function loadRates(): Promise<FxRate[] | null> {
   return ratesRequest;
 }
 
-export function LanguageProvider({ lang, dict, currency, persistLang, children }: {
+export function LanguageProvider({ lang: chosen, dict, currency, persistLang, children }: {
   lang: Lang; dict: Dictionary | null; currency: DisplayCurrency;
   /** First visit: the browser decided, the cookie keeps that so later visits match. */
   persistLang: boolean;
   children: ReactNode;
 }) {
+  // Partner, admin and /isletme stay Turkish, also in <html lang>, whatever the cookie says.
+  const lang: Lang = isTurkishOnlyPath(usePathname()) ? 'tr' : chosen;
   const [rates, setRates] = useState<readonly FxRate[] | null>(null);
   useEffect(() => {
     document.documentElement.lang = lang;
-    if (persistLang) writeCookie(LANG_COOKIE, lang);
-  }, [lang, persistLang]);
+    if (persistLang) writeCookie(LANG_COOKIE, chosen);
+  }, [lang, chosen, persistLang]);
   useEffect(() => {
     if (currency === 'TRY') return;
     let alive = true;

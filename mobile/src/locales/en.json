@@ -1,6 +1,12 @@
 {
-  ", {children} çocuk": ", {children} children",
-  ", {maxChildren} çocuk": ", {maxChildren} children",
+  ", {children} çocuk": {
+    "one": ", {children} child",
+    "other": ", {children} children"
+  },
+  ", {maxChildren} çocuk": {
+    "one": ", {maxChildren} child",
+    "other": ", {maxChildren} children"
+  },
   ", başka bir yolcuda kullanıldı": ", used for another passenger",
   ", MERSİS {agentMersisNumber}": ", MERSIS {agentMersisNumber}",
   "· Aktarmasız": "· Direct",
@@ -8,33 +14,75 @@
   "(ertesi gün)": "(next day)",
   "{a11y}, adedi artırın": "{a11y}, increase the quantity",
   "{a11y}, adedi azaltın": "{a11y}, decrease the quantity",
-  "{adults} yetişkin": "{adults} adults",
-  "{adults} yetişkin{ocuk}": "{adults} adults{ocuk}",
+  "{adults} yetişkin": {
+    "one": "{adults} adult",
+    "other": "{adults} adults"
+  },
+  "{adults} yetişkin{ocuk}": {
+    "one": "{adults} adult{ocuk}",
+    "other": "{adults} adults{ocuk}"
+  },
   "{age} · {age2} yaş": "{age} · {age2} years old",
-  "{age} yaş": "{age} years old",
+  "{age} yaş": {
+    "one": "{age} year old",
+    "other": "{age} years old"
+  },
   "{area} bölgesinde aramanıza uygun otel bulunamadı, {city} içindeki otelleri gösteriyoruz.": "We found no hotels for your search in {area}, so we are showing the hotels in {city}.",
   "{arrivalTime} · Aktarmasız": "{arrivalTime} · Direct",
-  "{c} çocuk": "{c} children",
-  "{CARD_ADULTS} yetişkin · {nights} gece konaklama {amount} {unit}'den": "{CARD_ADULTS} adults · {nights} nights from {amount} {unit}",
-  "{childAges} çocuk": "{childAges} children",
-  "{children} çocuk": "{children} children",
+  "{c} çocuk": {
+    "one": "{c} child",
+    "other": "{c} children"
+  },
+  "{CARD_ADULTS} yetişkin · {nights} gece konaklama {amount} {unit}'den": "{CARD_ADULTS} adults · {nights}-night stay from {amount} {unit}",
+  "{childAges} çocuk": {
+    "one": "{childAges} child",
+    "other": "{childAges} children"
+  },
+  "{children} çocuk": {
+    "one": "{children} child",
+    "other": "{children} children"
+  },
   "{city} için {province} havalimanları gösteriliyor.": "Showing {province} airports for {city}.",
   "{city} için {province} otogarları gösteriliyor.": "Showing {province} bus stations for {city}.",
   "{city} için en yakın havalimanları gösteriliyor.": "Showing the nearest airports for {city}.",
   "{city} içindeki diğer oteller": "Other hotels in {city}",
   "{d} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {d} days",
-  "{dayCount} gün": "{dayCount} days",
-  "{days} gün sonra": "in {days} days",
-  "{days} gün ücretlenir. {when} veya öncesinde bırakırsanız {days2} gün ödersiniz.": "{days} days are charged. If you return it on or before {when}, you pay {days2} days.",
+  "{dayCount} gün": {
+    "one": "{dayCount} day",
+    "other": "{dayCount} days"
+  },
+  "{days} gün sonra": {
+    "one": "in {days} day",
+    "other": "in {days} days"
+  },
+  "{days} gün ücretlenir. {when} veya öncesinde bırakırsanız {days2} gün ödersiniz.": {
+    "one": "{days} day is charged. If you return the car on or before {when}, you pay for {days2} days.",
+    "other": "{days} days are charged. If you return the car on or before {when}, you pay for {days2} days."
+  },
   "{dayText}, en düşük {priceText}{dahil}": "{dayText}, lowest {priceText}{dahil}",
   "{deadline} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {deadline} days",
-  "{n} odayla göster": "Show with {n} rooms",
-  "{n} otelin konumu henüz eklenmedi; bu oteller listede.": "The location of {n} hotels has not been added yet; these hotels are in the list.",
-  "{n} satış": "{n} sales",
-  "{n} yetişkin": "{n} adults",
+  "{n} odayla göster": {
+    "one": "Show with {n} room",
+    "other": "Show with {n} rooms"
+  },
+  "{n} otelin konumu henüz eklenmedi; bu oteller listede.": {
+    "one": "The location of {n} hotel has not been added yet; it is in the list.",
+    "other": "The location of {n} hotels has not been added yet; they are in the list."
+  },
+  "{n} satış": {
+    "one": "{n} sale",
+    "other": "{n} sales"
+  },
+  "{n} yetişkin": {
+    "one": "{n} adult",
+    "other": "{n} adults"
+  },
   "{name} (tüm havalimanları, {iataCode})": "{name} (all airports, {iataCode})",
   "{p} için": "for {p}",
-  "{partySize} kişi": "{partySize} people",
+  "{partySize} kişi": {
+    "one": "{partySize} person",
+    "other": "{partySize} people"
+  },
   "{stamp} saatine kadar ücretsiz iptal": "Free cancellation until {stamp}",
   "{toISOString} saatine kadar ücretsiz iptal": "Free cancellation until {toISOString}",
   "{word} {freeHoursBefore} saat öncesine kadar ücretsiz iptal": "{word} free cancellation up to {freeHoursBefore} hours before",
@@ -167,13 +215,19 @@
   "Bölüşmeyi ve siparişi iptal et": "Cancel the split and the order",
   "Bu aracı iptal et": "Cancel this car",
   "Bu araç için B sınıfı ehliyet gerekir.": "This car requires a class B driving licence.",
-  "Bu araç sınıfı için ehliyetiniz en az {n} yıllık olmalı.": "For this car class your licence must be at least {n} years old.",
+  "Bu araç sınıfı için ehliyetiniz en az {n} yıllık olmalı.": {
+    "one": "For this car class you must have held your licence for at least {n} year.",
+    "other": "For this car class you must have held your licence for at least {n} years."
+  },
   "Bu belge bilgilendirme amaçlıdır, fatura yerine geçmez.": "This document is for information only and is not an invoice.",
   "Bu bilet çevrim içi iptal edilemiyor. Destek talebi açabilirsiniz.": "This ticket cannot be cancelled online. You can open a support request.",
   "Bu bileti iptal et": "Cancel this ticket",
   "Bu bölümde ürün yok.": "There are no products in this section.",
   "Bu bütçeyle seçtiğiniz dönemde boş oda bulunamadı.": "No free rooms were found for this budget in the period you chose.",
-  "Bu dönemde bu kişi sayısı için {rooms} odada yer bulunamadı.": "No space was found in {rooms} rooms for this number of people in this period.",
+  "Bu dönemde bu kişi sayısı için {rooms} odada yer bulunamadı.": {
+    "one": "No space was found in {rooms} room for this number of people in this period.",
+    "other": "No space was found in {rooms} rooms for this number of people in this period."
+  },
   "Bu e-posta adresi zaten kullanılıyor": "This email address is already in use",
   "Bu filtrelerle sonuç yok.": "No results with these filters.",
   "Bu firmanın seferi şu an satışa kapalı.": "This company's trip is closed for sale right now.",
@@ -189,7 +243,10 @@
   "Bu oda şu anda satışa kapalı. Başka bir oda seçin.": "This room is closed for sale right now. Choose another room.",
   "Bu otel şu anda rezervasyona açık değil.": "This hotel is not open for bookings right now.",
   "Bu otel şu anda yayında değil": "This hotel is not published right now",
-  "Bu otelde bu kişi sayısı için en az {n} oda gerekir.": "This hotel needs at least {n} rooms for this number of people.",
+  "Bu otelde bu kişi sayısı için en az {n} oda gerekir.": {
+    "one": "This hotel needs at least {n} room for this number of people.",
+    "other": "This hotel needs at least {n} rooms for this number of people."
+  },
   "Bu oteli iptal et": "Cancel this hotel",
   "Bu otelle hazır paketler": "Ready-made packages with this hotel",
   "Bu pay için bu işlem şu an yapılamaz.": "This action cannot be done for this share right now.",
@@ -206,8 +263,14 @@
   "Bu şehre otobüs seferi yok. Uçak ya da araç kiralama seçeneklerine bakın.": "There are no bus trips to this city. Look at the flight or car rental options.",
   "bu tarifeye dahil değil": "not included in this fare",
   "Bu tarihlerde {city} için müsait araç yok. Bir şube seçerseniz nedenlerini görürsünüz.": "No cars are available in {city} on these dates. Choose a branch to see why.",
-  "bu tarihlerde {freeRooms} oda boş": "{freeRooms} rooms free on these dates",
-  "Bu tarihlerde bu kişi sayısı için {rooms} odada yer bulunamadı.": "No space was found in {rooms} rooms for this number of people on these dates.",
+  "bu tarihlerde {freeRooms} oda boş": {
+    "one": "{freeRooms} room free on these dates",
+    "other": "{freeRooms} rooms free on these dates"
+  },
+  "Bu tarihlerde bu kişi sayısı için {rooms} odada yer bulunamadı.": {
+    "one": "No space was found in {rooms} room for this number of people on these dates.",
+    "other": "No space was found in {rooms} rooms for this number of people on these dates."
+  },
   "Bu tarihlerde bu odadan yeterli sayıda boş oda kalmadı.": "Not enough rooms of this type are left free on these dates.",
   "Bu tarihlerde dolu olanlar": "Booked on these dates",
   "Bu tarihlerde dolu.": "Booked on these dates.",
@@ -886,7 +949,7 @@
   "Süre dolduğunda ödeme tamamlanmamışsa sipariş iptal edilir ve yapılan her ödeme iade edilir.": "If the payment is not complete when the time is up, the order is cancelled and every payment made is refunded.",
   "Süresi doldu": "Expired",
   "Sürücü yaşı": "Driver's age",
-  "Sürücü yaşı en az {minDriverAge} olmalı.": "The driver must be at least {minDriverAge}.",
+  "Sürücü yaşı en az {minDriverAge} olmalı.": "The driver must be at least {minDriverAge} years old.",
   "Şehir": "City",
   "Şehir seçin": "Choose a city",
   "Şifre": "Password",
@@ -945,7 +1008,10 @@
   "Test havayolu": "Test airline",
   "Test modu: gerçek bilet kesilmez": "Test mode: no real ticket is issued",
   "Toplam": "Total",
-  "Toplam · {partySize} kişi": "Total · {partySize} people",
+  "Toplam · {partySize} kişi": {
+    "one": "Total · {partySize} person",
+    "other": "Total · {partySize} people"
+  },
   "Trabzon": "Trabzon",
   "Tutarı yeniden hesapla": "Recalculate the amount",
   "Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.": "Depending on your bank it can take a few working days for the amount to appear on your card.",
@@ -1018,6 +1084,7 @@
   "Yayından kaldır": "Unpublish",
   "Yayınla": "Publish",
   "Yazdır veya PDF olarak kaydedin": "Print or save as PDF",
+  "Yeni e-posta": "New email",
   "Yeni kod gönderildi.": "A new code was sent.",
   "Yeni paket": "New package",
   "Yeni seçimde cinsiyet:": "Gender in the new choice:",

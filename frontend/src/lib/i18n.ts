@@ -37,10 +37,27 @@ export function langFromPreferred(list: string | readonly string[] | null | unde
   return 'tr';
 }
 
-/** The choice wins, otherwise the browser or phone. */
-export function resolveLang(stored: string | null | undefined, preferred: string | readonly string[] | null | undefined): Lang {
-  return parseLang(stored) ?? langFromPreferred(preferred);
+/**
+ * First visit without a stored choice: follow the browser or phone. Off until every customer screen is wrapped (phase 2),
+ * so nobody sees an English header over Turkish pages. One switch for the web server, the head script and the app.
+ */
+export const DETECT_FIRST_VISIT = false;
+
+/** The choice wins; without one the browser or phone decides when DETECT_FIRST_VISIT is on, otherwise Turkish. */
+export function resolveLang(stored: string | null | undefined, preferred: string | readonly string[] | null | undefined,
+  detect: boolean = DETECT_FIRST_VISIT): Lang {
+  return parseLang(stored) ?? (detect ? langFromPreferred(preferred) : 'tr');
 }
+
+/** Partner, admin and business (/isletme) pages stay Turkish whatever the choice (DECISIONS-3112-CONTRACT 9.3). */
+export function isTurkishOnlyPath(path: string | null | undefined): boolean {
+  return /^\/(partner|admin|isletme)(\/|$)/.test(path ?? '');
+}
+
+/** The helper type: lib functions take `t` and default to Turkish, so their Turkish output never changes. */
+export type TFn = (text: string, values?: Values) => string;
+/** Turkish `t`: fills the placeholders of the Turkish source text. */
+export const trT: TFn = (text, values) => interpolate(text, values);
 
 /** Locale for dates and numbers. */
 export function localeOf(lang: Lang): string {
@@ -60,14 +77,17 @@ export function interpolate(text: string, values?: Values): string {
 
 /**
  * The text in the language. Turkish, a missing entry and an empty entry give the Turkish source text. A plural entry
- * takes `one` when values.count is 1, otherwise `other`.
+ * takes `one` when the number is 1, otherwise `other`; the number is values.count, else the first numeric value.
  */
 export function translate(dict: Dictionary | null | undefined, lang: Lang, text: string, values?: Values): string {
   if (lang === 'tr' || !dict) return interpolate(text, values);
   const entry = Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] : undefined;
   let chosen: string | undefined;
   if (typeof entry === 'string') chosen = entry;
-  else if (entry && typeof entry === 'object') chosen = Number(values?.count) === 1 ? entry.one : entry.other;
+  else if (entry && typeof entry === 'object') {
+    const n = values?.count ?? Object.values(values ?? {}).find(v => typeof v === 'number');
+    chosen = Number(n) === 1 ? entry.one : entry.other;
+  }
   return interpolate(chosen && chosen.trim() ? chosen : text, values);
 }
 

@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '@/api';
-import { LANG_STORAGE_KEY, localeOf, resolveLang, translate, type Dictionary, type Lang, type Values } from './i18n';
+import { DETECT_FIRST_VISIT, LANG_STORAGE_KEY, localeOf, resolveLang, translate, type Dictionary, type Lang, type Values } from './i18n';
 import { CURRENCY_STORAGE_KEY, foreignAmount, istanbulToday, parseCurrency, type DisplayCurrency, type FxRate } from './fx';
 import en from '@/locales/en.json';
 
@@ -46,7 +46,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         if (!alive) return;
         const lang = resolveLang(m[LANG_STORAGE_KEY], phoneLanguages());
         setState({ lang, currency: parseCurrency(m[CURRENCY_STORAGE_KEY]) });
-        if (!m[LANG_STORAGE_KEY]) AsyncStorage.setItem(LANG_STORAGE_KEY, lang).catch(() => {});
+        if (!m[LANG_STORAGE_KEY] && DETECT_FIRST_VISIT) AsyncStorage.setItem(LANG_STORAGE_KEY, lang).catch(() => {});
       })
       .catch(() => { if (alive) setState({ lang: resolveLang(null, phoneLanguages()), currency: 'TRY' }); });
     return () => { alive = false; };

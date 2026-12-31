@@ -27,14 +27,24 @@ test('translate: Turkish source, English entry, fallback, placeholders, plural',
   assert.equal(i18n.interpolate('{a} ve {b}', { a: 1 }), '1 ve {b}');
 });
 
-test('language choice: cookie first, then the browser list, Turkish otherwise', () => {
+test('language choice: cookie first, then the browser list (when detection is on), Turkish otherwise', () => {
+  assert.equal(i18n.DETECT_FIRST_VISIT, false, 'detection stays off until phase 2 is complete');
+  assert.equal(i18n.resolveLang(null, 'en-GB,en;q=0.9'), 'tr');
   assert.equal(i18n.resolveLang('en', 'tr-TR'), 'en');
-  assert.equal(i18n.resolveLang('xx', 'en-GB,en;q=0.9,tr;q=0.8'), 'en');
-  assert.equal(i18n.resolveLang(null, 'de-DE,tr;q=0.5,en;q=0.4'), 'tr');
-  assert.equal(i18n.resolveLang(null, 'tr;q=0.2,en;q=0.9'), 'en');
-  assert.equal(i18n.resolveLang(null, 'de-DE'), 'tr');
-  assert.equal(i18n.resolveLang(undefined, ['fr-FR', 'en-US']), 'en');
-  assert.equal(i18n.resolveLang(undefined, null), 'tr');
+  assert.equal(i18n.isTurkishOnlyPath('/partner/orders'), true);
+  assert.equal(i18n.isTurkishOnlyPath('/admin'), true);
+  assert.equal(i18n.isTurkishOnlyPath('/isletme/basvuru'), true);
+  assert.equal(i18n.isTurkishOnlyPath('/partnerler'), false);
+  assert.equal(i18n.isTurkishOnlyPath('/hotels'), false);
+  assert.equal(i18n.translate({ '{n} gece': { one: '{n} night', other: '{n} nights' } }, 'en', '{n} gece', { n: 1 }), '1 night');
+  assert.equal(i18n.trT('{a} x', { a: 2 }), '2 x');
+  assert.equal(i18n.resolveLang('en', 'tr-TR', true), 'en');
+  assert.equal(i18n.resolveLang('xx', 'en-GB,en;q=0.9,tr;q=0.8', true), 'en');
+  assert.equal(i18n.resolveLang(null, 'de-DE,tr;q=0.5,en;q=0.4', true), 'tr');
+  assert.equal(i18n.resolveLang(null, 'tr;q=0.2,en;q=0.9', true), 'en');
+  assert.equal(i18n.resolveLang(null, 'de-DE', true), 'tr');
+  assert.equal(i18n.resolveLang(undefined, ['fr-FR', 'en-US'], true), 'en');
+  assert.equal(i18n.resolveLang(undefined, null, true), 'tr');
   assert.equal(i18n.localeOf('en'), 'en-GB');
   assert.equal(i18n.localeOf('tr'), 'tr-TR');
 });

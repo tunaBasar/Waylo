@@ -15,6 +15,9 @@ export default defineConfig({
   globalTeardown: './e2e/global-teardown.ts',
   use: {
     baseURL: process.env.E2E_BASE_URL || 'http://localhost:3000',
+    // Chromium would run as en-US; the specs read Turkish texts (and English detection comes with phase 2 of 9.3).
+    locale: 'tr-TR',
+    timezoneId: 'Europe/Istanbul',
     headless: true,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

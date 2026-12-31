@@ -11,6 +11,17 @@ Partner and admin screens stay Turkish. Legal drafts stay Turkish (9.4).
 - Names stay: Waylo, Waylo İşletme, city and country proper names only translated where English has its own (İstanbul -> Istanbul,
   Almanya -> Germany), airline and company names, e-Devlet, KVKK, U-ETDS, MERSİS -> MERSIS, TCMB, PNR, QR, Duffel, iyzico.
 
+## Keys and placeholders (binding for web and app, 31.12)
+- Placeholder names by meaning: `{count}` for the number that decides singular or plural, otherwise `{amount}`, `{price}`,
+  `{date}`, `{time}`, `{duration}`, `{city}`, `{name}`, `{hours}`, `{days}`. No names from code (`{join}`, `{TR}`, `{i}`, `{d}`).
+  When wrapping a text, rename the placeholder in the code and the key in the dictionary together.
+- Every counted text gets the forms `one` and `other`; both keep the placeholders (`"{count} hour"`, never a literal `1`).
+  Without `{count}` the first numeric value decides.
+- Fragments glued into a sentence become whole sentences per case ("Teslimden {count} saat ..." and "Kalkıştan {count} saat ...").
+- Lib functions take `t: TFn = trT` as last parameter; their Turkish output never changes.
+- Seat letters: map and legend use the first letter of `t('Kadın')` and `t('Erkek')`, so K and E become F and M in English.
+- Server messages: never shown raw; `errorText(code, t)` from the error map (twin web/app) gives the text.
+
 ## Tone
 - Plain, friendly British English. Address the user as "you". Short sentences, no exclamation marks except in confirmations.
 - Buttons are verbs in sentence case: "Add to cart", "Sign in", "Pay now". Titles in sentence case too, unless the Turkish key is
