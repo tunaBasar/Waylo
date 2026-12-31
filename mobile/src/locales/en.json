@@ -16,10 +16,6 @@
     "one": "{adults} adult",
     "other": "{adults} adults"
   },
-  "{adults} yetişkin · {count} gece konaklama {price}'den": {
-    "one": "{adults} adults · {count} night stay from {price}",
-    "other": "{adults} adults · {count} nights stay from {price}"
-  },
   "{adults} yetişkin{ocuk}": {
     "one": "{adults} adult{ocuk}",
     "other": "{adults} adults{ocuk}"
@@ -1772,5 +1768,9 @@
   "Ödeme açıldı": "Payment released",
   "İade fotoğrafı {i}": "Return photo {i}",
   "Şirket adresi": "Company address",
-  "Şirket unvanı": "Company name"
+  "Şirket unvanı": "Company name",
+  "{count} gece konaklama {price}'den": {
+    "one": "{count} night from {price}",
+    "other": "{count} nights from {price}"
+  }
 }

@@ -66,5 +66,5 @@ export function priceLineText(stay: StayPrice | null, nights: number, t: TFn = t
   if (!stay) return null;
   const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(stay.total));
   const unit = stay.currency === 'TRY' ? 'TL' : stay.currency;
-  return t("{adults} yetişkin · {count} gece konaklama {price}'den", { adults: CARD_ADULTS, count: nights, price: `${amount} ${unit}` });
+  return `${t('{count} yetişkin', { count: CARD_ADULTS })} · ${t("{count} gece konaklama {price}'den", { count: nights, price: `${amount} ${unit}` })}`;
 }
