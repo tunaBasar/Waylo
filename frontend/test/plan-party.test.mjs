@@ -9,8 +9,9 @@ const read = p => readFile(new URL(p, import.meta.url), 'utf8');
 
 const partyUrl = toUrl(transpile(await read('../src/lib/flight-party.ts')));
 const tripUrl = toUrl(transpile(await read('../src/lib/trip-context.ts')));
+const fareUrl = toUrl(transpile(await read('../src/lib/flight-child-fare.ts')));
 const m = await import(toUrl(transpile((await read('../src/lib/plan-party.ts'))
-  .replace("from './flight-party'", `from '${partyUrl}'`).replace("from './trip-context'", `from '${tripUrl}'`))));
+  .replace("from './flight-child-fare'", `from '${fareUrl}'`).replace("from './flight-party'", `from '${partyUrl}'`).replace("from './trip-context'", `from '${tripUrl}'`))));
 const pkg = await import(toUrl(transpile(await read('../src/lib/package-plan.ts'))));
 
 const apiStub = 'const api = { get: async () => ({}), getWithTotal: async () => ({}) };\n';
@@ -58,6 +59,8 @@ test('legTotalsText counts every seated passenger', () => {
   const perSeat = { totalAmount: 1000, currency: 'TRY', adults: 2, groupTotal: 2000 };
   assert.equal(nbsp(m.legTotalsText(perSeat, { adults: 2, childAges: [5] })), '2 yetişkin, 1 çocuk: ₺3.000,00');
   assert.equal(nbsp(m.legTotalsText(perSeat, { adults: 2 })), '2 yolcu: ₺2.000,00');
+  // D124: an INTERNAL offer not priced for this party adds the child fare of the server, never the adult fare
+  assert.equal(nbsp(m.legTotalsText({ ...perSeat, childFare: 750 }, { adults: 2, childAges: [5], infantAges: [0] })), '2 yetişkin, 1 çocuk, 1 bebek: ₺2.750,00');
   assert.equal(m.legTotalsText({ totalAmount: 1000, currency: 'TRY', adults: 1, groupTotal: 1000 }, { adults: 1 }), null);
   assert.equal(m.legSeated({ adults: 2, childAges: [3, 4] }), 4);
   assert.equal(m.planPartyText(2, { childAges: [3], infantAges: [0] }), '2 yetişkin, 1 çocuk, 1 bebek');

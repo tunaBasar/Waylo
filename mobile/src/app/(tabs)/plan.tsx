@@ -37,6 +37,7 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { hotelPrefill, tripFlightAges } from '@/features/trip/trip';
+import { CHILD_FARE_HINT, showChildFareHint } from '@/features/flights/childFare';
 import { planPeople, childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AGE, PLAN_CHILD_LABEL, PLAN_INFANT_LABEL, planHotelChildAges, planHotelQuery, planPartyLimits, planPartyText, resizeAges, type PlanAges } from '@/features/plan/planParty';
 import { usePlanRooms } from '@/features/plan/usePlanRooms';
 import { MAX_PLAN_ROOMS, nextRooms, plannerNoRoomsText, roomsSubtitle, searchWithRoomsText } from '@/features/hotels/roomsParty';
@@ -196,6 +197,7 @@ export default function Plan() {
               {infantAges.map((a, i) => (
                 <Stepper key={`i${i}`} label={infantAgeLabel(i, t)} value={a} min={0} max={1} onChange={(n) => { edit(); setInfantAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
               ))}
+              {showChildFareHint(childAges.length, infantAges.length) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="child-fare-hint">{t(CHILD_FARE_HINT)}</Text> : null}
               <Stepper label={t('Oda')} value={rooms} min={1} max={Math.min(MAX_PLAN_ROOMS, adults)} onChange={(n) => { edit(); setRooms(n); }} />
               <FieldRow icon="cash" label={t('Gecelik bütçe')} value={t(PLAN_BUDGETS.find((o) => o.key === budgetChoice)?.label ?? '')} onPress={() => setSheet('budget')} />
               <TripHint visible={prefill.filled} onClear={clearPrefill} />

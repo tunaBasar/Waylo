@@ -137,6 +137,8 @@ export interface FlightOffer {
   /** FLIGHT-CHILDREN-CONTRACT 1: children and lap infants the offer was priced for; groupTotal is for everyone. */
   children?: number;
   infants?: number;
+  /** FLIGHT-CHILDREN-CONTRACT 8: fare of one child (INTERNAL, always filled); null on DUFFEL, missing from an old server. */
+  childFare?: number | null;
   /** DUFFEL-ADAPTER-CONTRACT 2.5, all nullable (INTERNAL fills segments with one direct segment and international=false) */
   segments?: DuffelSegment[] | null;
   stops?: number | null;

@@ -26,6 +26,7 @@ import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { areaOf } from '@/lib/hotel-area';
 import { PackagesShelf } from '@/components/packages/PackagesShelf';
 import { PartyAgesField } from '@/components/plan/PartyAgesField';
+import { CHILD_FARE_HINT, showChildFareHint } from '@/lib/flight-child-fare';
 import { PLAN_ADULT_LABEL, planPartyLimits } from '@/lib/plan-party';
 import { useT } from '@/lib/i18n-context';
 
@@ -280,6 +281,7 @@ export default function CustomerHome() {
       </div>
       <PartyAgesField part="ages" kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPlanChildAges(a); }} />
       <PartyAgesField part="ages" kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPlanInfantAges(a); }} />
+      {showChildFareHint(planChildAges.length, planInfantAges.length) && <p className="text-xs text-on-surface-variant" data-testid="child-fare-hint">{t(CHILD_FARE_HINT)}</p>}
     </div>
   );
 

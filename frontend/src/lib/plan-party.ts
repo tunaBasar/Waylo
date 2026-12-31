@@ -2,6 +2,7 @@
  * Children and infants of the web trip planner (FLIGHT-CHILDREN-CONTRACT 1 and 5). Web copy of
  * mobile/src/features/plan/planParty.ts. Pure, unit tested; imports only import-free modules.
  */
+import { partyFareTotal } from './flight-child-fare';
 import { partyText } from './flight-party';
 import { tripFlightAges } from './trip-context';
 
@@ -59,15 +60,13 @@ const moneyText = (v: number, currency: string, locale = 'tr-TR') => new Intl.Nu
 /**
  * Leg total of an offer: one-type parties "N yolcu: X" (null for one passenger); a party with children or infants
  * shows the group total for everyone, "2 yetişkin, 1 çocuk, 1 bebek: X". The group total is the offer's own when it was
- * priced for the whole party, else the per-seat price times the seated passengers.
+ * priced for the whole party, else adults x the per-seat price + children x the child fare (FLIGHT-CHILDREN-CONTRACT 8).
  */
-export function legTotalsText(o: { totalAmount: number; currency: string; adults?: number; groupTotal?: number; children?: number; infants?: number },
+export function legTotalsText(o: { totalAmount: number; currency: string; adults?: number; groupTotal?: number; children?: number; infants?: number; childFare?: number | null },
   q: { adults: number; childAges?: number[]; infantAges?: number[] }, t: TFn = trT, locale = 'tr-TR'): string | null {
   const children = q.childAges?.length ?? 0;
   const infants = q.infantAges?.length ?? 0;
-  const priced = typeof o.groupTotal === 'number' && (o.adults ?? 0) === q.adults && (o.children ?? 0) === children && (o.infants ?? 0) === infants;
-  const seated = legSeated(q);
-  const total = priced ? (o.groupTotal as number) : o.totalAmount * seated;
+  const total = partyFareTotal(o, q.adults, children, infants);
   if (children + infants === 0) return q.adults > 1 ? t('{count} yolcu: {amount}', { count: q.adults, amount: moneyText(total, o.currency, locale) }) : null;
   return t('{party}: {amount}', { party: partyText({ adults: q.adults, children, infants }, t), amount: moneyText(total, o.currency, locale) });
 }

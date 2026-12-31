@@ -16,6 +16,7 @@ export const faqGroups = (t: TFn = trT): FaqGroup[] => [
       { q: t('Biletim ve QR kodum nerede?'), a: t('Ödeme tamamlanınca siparişiniz onaylanır. QR kodunuz Seyahatlerim sayfasında, onay e-postasında da sipariş bilgileriniz yer alır.') },
       { q: t('Aynı sepette otel, uçuş, araç ve otobüs alabilir miyim?'), a: t('Evet. Sepete farklı türden ürünler ekleyip tek siparişte satın alabilirsiniz. Sepetteki ürünlerin para birimi aynı olmalıdır.') },
       { q: t('Uçuş için online check-in ne zaman açılır?'), a: t('Waylo\'nun kendi uçuşlarında check-in uçuştan 24 saat önce açılır ve 1 saat önce kapanır. Check-in yaptığınız uçuşu artık iptal edemezsiniz. Havayolundan alınan biletlerde check-in işlemini havayolunun sitesinden yaparsınız.') },
+      { q: t('Çocuk ve bebek bileti ne kadar?'), a: t('Waylo\'nun kendi uçuşlarında 2-17 yaş çocuklar yetişkin fiyatından %25 indirimli öder, kucakta seyahat eden 2 yaşından küçük bebek ücretsizdir. Hizmet bedeli koltukta oturan her yolcu için alınır, kucaktaki bebek için alınmaz. Havayolundan alınan biletlerde çocuk ve bebek fiyatını havayolu belirler, toplam fiyatı teklifte görürsünüz.') },
       { q: t('Seçtiğim fiyat ne kadar süre geçerli?'), a: t('Teklifler ve sizin için ayrılan yerler kısa süre geçerlidir. Teklif sayfasındaki geri sayım bitince aramayı yenilemeniz gerekir.') },
     ],
   },

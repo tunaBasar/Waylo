@@ -56,6 +56,7 @@ import {
 import { runAfterOrder } from '@/lib/travellers-api';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
+import { fareBreakdownText, partyCounts } from '@/lib/flight-child-fare';
 
 const dateTime = (iso: string, locale = 'tr-TR') => new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
@@ -659,6 +660,7 @@ function OfferContent() {
               <div className="ml-auto text-right">
                 <p className="text-lg font-bold text-primary">{money(withServiceFee(mixed ? offer.groupTotal : offer.totalAmount, feePerPax, mixed ? seated : 1, offer.currency), offer.currency)}</p>
                 <p className="text-xs text-on-surface-variant" data-testid={mixed ? 'offer-party-line' : undefined}>{priceNoteText(mixed ? partyForText(party, t) : t('kişi başı'), feePerPax, offer.currency, t)}</p>
+                {mixed && fareBreakdownText(offer, partyCounts(party), feePerPax, withServiceFee(offer.groupTotal, feePerPax, seated, offer.currency), (v) => money(v, offer.currency), t) && <p className="text-xs text-on-surface-variant" data-testid="offer-fare-breakdown">{fareBreakdownText(offer, partyCounts(party), feePerPax, withServiceFee(offer.groupTotal, feePerPax, seated, offer.currency), (v) => money(v, offer.currency), t)}</p>}
               </div>
             </div>
             <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {t(cabinText(offer.cabin))}</p>

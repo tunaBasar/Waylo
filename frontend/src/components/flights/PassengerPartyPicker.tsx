@@ -1,5 +1,6 @@
 'use client';
 
+import { CHILD_FARE_HINT, showChildFareHint } from '@/lib/flight-child-fare';
 import { useEffect, useId, useRef, useState } from 'react';
 import { GroupLimitLink } from '@/components/group/GroupLimitLink';
 import {
@@ -75,6 +76,7 @@ export function PassengerPartyPicker({ value, onChange }: { value: Party; onChan
           {value.childAges.map((a, i) => age('CHILD', i, a, CHILD_AGE_OPTIONS))}
           {stepper('INFANT', INFANT_STEPPER_LABEL, value.infantAges.length, lim.infants)}
           {value.infantAges.map((a, i) => age('INFANT', i, a, INFANT_AGE_OPTIONS))}
+          {showChildFareHint(value.childAges.length, value.infantAges.length) && <p className="text-xs text-on-surface-variant" data-testid="child-fare-hint">{t(CHILD_FARE_HINT)}</p>}
           {seatedCount(value) >= MAX_SEATED && <p className="text-xs text-on-surface-variant" data-testid="party-limit">{t(MAX_PASSENGERS_TEXT)} <GroupLimitLink /></p>}
           <div className="flex justify-end">
             <button type="button" onClick={() => setOpen(false)}

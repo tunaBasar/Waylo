@@ -109,6 +109,10 @@
     "one": "{count} infant",
     "other": "{count} infants"
   },
+  "{count} bebek kucakta ücretsiz": {
+    "one": "{count} lap infant free",
+    "other": "{count} lap infants free"
+  },
   "{count} boş koltuk": {
     "one": "{count} seat free",
     "other": "{count} seats free"
@@ -467,6 +471,7 @@
   "{star} yıldız ({count})": "{star} stars ({count})",
   "{starRating} yıldız": "{starRating} stars",
   "{stars} yıldız": "{stars} stars",
+  "{text} (hizmet bedeli dahil)": "{text} (service fee included)",
   "{text} için QR kod. Girişte görevliye bu ekranı gösterin.": "QR code for {text}. Show this screen to the staff at check-in.",
   "{title} yalnızca ödemesi tamamlanmış siparişler için hazırlanır.": "The {title} is only prepared for orders that have been paid.",
   "{title}, fotoğraf {n}": "{title}, photo {n}",
@@ -483,6 +488,7 @@
   "{weight} kg valiz": "{weight} kg suitcase",
   "{which} Ehliyetinizi silerseniz{kadar} yeni bir ehliyet onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": "{which} If you delete your driving licence and no new licence is approved{kadar}, the car is cancelled free of charge and the amount is refunded.",
   "{which}: {base}. Hiçbir ayırma yapılmadı.": "{which}: {base}. Nothing was reserved.",
+  "{who} için kişi başı {amount}": "{who} at {amount} each",
   "{word} {freeHoursBefore} saat öncesine kadar ücretsiz iptal": "{word} free cancellation up to {freeHoursBefore} hours before",
   "{za} göre ayarlandı: alış {pickupAt}, teslim {returnAt}": "Adjusted to {za}: pick-up {pickupAt}, return {returnAt}",
   "%{rate}": "{rate}%",
@@ -976,6 +982,7 @@
   "Çocuk bakım hizmeti": "Babysitting",
   "Çocuk havuzu": "Children's pool",
   "Çocuk kulübü": "Kids' club",
+  "Çocuk ve bebek bileti ne kadar?": "How much do child and infant tickets cost?",
   "Çocukların yaşları": "Children's ages",
   "Çocukların yaşları (ör. 8, 12)": "Children's ages (e.g. 8, 12)",
   "Çok fazla başarısız deneme. Bir dakika sonra tekrar deneyin.": "Too many failed attempts. Try again in a minute.",
@@ -2636,6 +2643,8 @@
   "Waylo": "Waylo",
   "Waylo bu hizmetin satışına aracılık eder. Ödemeyi Waylo alır ve hizmeti sağlayan firmaya aktarır: hizmet kullanıldığında (QR kod okutulduğunda), araç kiralamada firma aracın dönüşünü onayladığında, gelinmeyen hizmette hizmet zamanı geçtiğinde.": "Waylo acts as an intermediary in the sale of this service. Waylo receives the payment and passes it on to the company providing the service: when the service is used (when the QR code is scanned), for car rental when the company confirms the return of the car, and for a no-show when the service time has passed.",
   "Waylo üzerinden uçak bileti satın alırken girdiğiniz yolcu bilgileri, veri sorumlusu Waylo tarafından 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aşağıdaki amaçlarla işlenir.": "The passenger details you enter when buying a flight ticket on Waylo are processed by Waylo, the data controller, under the Personal Data Protection Law No. 6698 (KVKK) for the purposes below.",
+  "Waylo'nun kendi uçuşlarında 2-17 yaş çocuklar %25 indirimli, kucaktaki bebek ücretsizdir. Diğer havayollarında fiyatı havayolu belirler.": "On Waylo's own flights children aged 2-17 get 25% off and a lap infant flies free. On other airlines the airline sets the price.",
+  "Waylo'nun kendi uçuşlarında 2-17 yaş çocuklar yetişkin fiyatından %25 indirimli öder, kucakta seyahat eden 2 yaşından küçük bebek ücretsizdir. Hizmet bedeli koltukta oturan her yolcu için alınır, kucaktaki bebek için alınmaz. Havayolundan alınan biletlerde çocuk ve bebek fiyatını havayolu belirler, toplam fiyatı teklifte görürsünüz.": "On Waylo's own flights children aged 2-17 pay 25% less than the adult fare, and an infant under 2 travelling on a lap flies free. The service fee is charged for every passenger with a seat, not for a lap infant. On tickets bought from an airline the airline sets the child and infant price, and you see the total price in the offer.",
   "Waylo'nun kendi uçuşlarında check-in uçuştan 24 saat önce açılır ve 1 saat önce kapanır. Check-in yaptığınız uçuşu artık iptal edemezsiniz. Havayolundan alınan biletlerde check-in işlemini havayolunun sitesinden yaparsınız.": "For Waylo's own flights, check-in opens 24 hours before the flight and closes 1 hour before. You can no longer cancel a flight you have checked in for. For tickets bought from an airline you check in on the airline's website.",
   "Waylo'ya giriş": "Sign in to Waylo",
   "ya da satırları yapıştırın (başlık satırıyla)": "or paste the rows (with the header row)",

@@ -14,6 +14,7 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
 import { GroupLimitLink } from '@/features/group/GroupLimitLink';
+import { CHILD_FARE_HINT, showChildFareHint } from '@/features/flights/childFare';
 
 /**
  * "Yolcular" field of the flight search (FLIGHT-CHILDREN-CONTRACT 5): the summary "2 yetişkin, 1 çocuk, 1 bebek" on the
@@ -61,6 +62,7 @@ function PartySheet({ value, onChange, onClose }: { value: Party; onChange: (p: 
           {value.infantAges.map((age, i) => (
             <AgePicker key={`i${i}`} label={t('{number}. bebeğin yaşı', { number: i + 1 })} options={INFANT_AGE_OPTIONS} value={age} onPick={(a) => onChange(setPartyAge(value, 'INFANT', i, a))} />
           ))}
+          {showChildFareHint(value.childAges.length, value.infantAges.length) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="child-fare-hint">{t(CHILD_FARE_HINT)}</Text> : null}
           {seatedCount(value) >= MAX_SEATED ? <><Text accessibilityLiveRegion="polite" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(MAX_PASSENGERS_TEXT)}</Text><GroupLimitLink /></> : null}
         </ScrollView>
         <Button title={t('Tamam')} onPress={onClose} />

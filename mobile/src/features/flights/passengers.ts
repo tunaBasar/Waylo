@@ -29,12 +29,16 @@ export const planFlightLimitNote = (planAdults: number, t: TFn = trT): string | 
 
 export const passengerCountText = (n: number, t: TFn = trT): string => t('{count} yolcu', { count: n });
 
-interface Priced { totalAmount: number; currency: string; adults?: number; groupTotal?: number }
+interface Priced { totalAmount: number; currency: string; adults?: number; groupTotal?: number; childFare?: number | null }
 
-/** Group total of an offer: the server's groupTotal, else the per-passenger price times the passengers. */
-export function offerGroupTotal(o: Priced, adults: number): number {
+/**
+ * Group total of an offer: the server's groupTotal, else the per-passenger price times the adults plus the child fare
+ * (FLIGHT-CHILDREN-CONTRACT 8; the adult price when the offer has none) times the children. Infants pay nothing.
+ */
+export function offerGroupTotal(o: Priced, adults: number, children = 0): number {
   if (typeof o.groupTotal === 'number') return o.groupTotal;
-  return Math.round(o.totalAmount * adults * 100) / 100;
+  const child = typeof o.childFare === 'number' ? o.childFare : o.totalAmount;
+  return (Math.round(o.totalAmount * 100) * adults + Math.round(child * 100) * children) / 100;
 }
 
 /**

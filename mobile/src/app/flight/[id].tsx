@@ -36,6 +36,7 @@ import { bagsLineText, bagsRequest, bagsTotal, duffelPassengersPayload, passenge
 import { BagsSection } from '@/components/flights/BagsSection';
 import { Price } from '@/components/Price';
 import { fmtLocal, money, platformPolicyText } from '@/features/format';
+import { fareBreakdownText, partyCounts } from '@/features/flights/childFare';
 import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { minutesText } from '@/features/flights/duffel';
@@ -320,7 +321,7 @@ export default function FlightOfferScreen() {
     const trip = tripOf(o, total);
     const ok = cart.add({
       vertical: 'FLIGHT', label: cartLabel(o), detail: tripDetail(localIso(o.departureTime), localIso(o.arrivalTime)),
-      when: { departAt: localIso(o.departureTime), arriveAt: localIso(o.arrivalTime), from: o.departureAirport, to: o.arrivalAirport }, amount: offerGroupTotal(o, adults) + (isDuffelOffer(o) ? extrasTotal : 0), currency: o.currency,
+      when: { departAt: localIso(o.departureTime), arriveAt: localIso(o.arrivalTime), from: o.departureAirport, to: o.arrivalAirport }, amount: offerGroupTotal(o, adults, party.childAges.length) + (isDuffelOffer(o) ? extrasTotal : 0), currency: o.currency,
       ...(isDuffelOffer(o) && seatsPicked.length > 0 ? { seats: seatsPicked } : {}),
       ...(isDuffelOffer(o) && bagsRequest(bagPick).length > 0 ? { bags: bagPick } : {}),
       request: isDuffelOffer(o)
@@ -361,11 +362,12 @@ export default function FlightOfferScreen() {
             <Card>
               <View style={s.rowBetween}>
                 <Text style={s.title}>{`${o.airline} ${o.flightNumber}`}</Text>
-                <Price amount={withServiceFee(mixed ? offerGroupTotal(o, adults) : o.totalAmount, feePerPax, mixed ? seated : 1, o.currency)} currency={o.currency} />
+                <Price amount={withServiceFee(mixed ? offerGroupTotal(o, adults, party.childAges.length) : o.totalAmount, feePerPax, mixed ? seated : 1, o.currency)} currency={o.currency} />
               </View>
               {/* 7.7 (live 31.12): the offer header carries the fee like the list card */}
-              {o.currency === 'TRY' ? <ApproxForeign amount={withServiceFee(mixed ? offerGroupTotal(o, adults) : o.totalAmount, feePerPax, mixed ? seated : 1, o.currency)} /> : null}
+              {o.currency === 'TRY' ? <ApproxForeign amount={withServiceFee(mixed ? offerGroupTotal(o, adults, party.childAges.length) : o.totalAmount, feePerPax, mixed ? seated : 1, o.currency)} /> : null}
               <Text style={s.muted}>{priceNoteText(mixed ? partyForText(party, t) : t('kişi başı'), feePerPax, o.currency, t)}</Text>
+              {mixed && fareBreakdownText(o, partyCounts(party), feePerPax, withServiceFee(offerGroupTotal(o, adults, party.childAges.length), feePerPax, seated, o.currency), (v) => money(v, o.currency), t) ? <Text style={s.muted} testID="offer-fare-breakdown">{fareBreakdownText(o, partyCounts(party), feePerPax, withServiceFee(offerGroupTotal(o, adults, party.childAges.length), feePerPax, seated, o.currency), (v) => money(v, o.currency), t)}</Text> : null}
               <View style={s.route}>
                 <Text style={s.mono}>{`${o.departureAirport} ${fmtLocal(o.departureTime)}`}</Text>
                 <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
@@ -451,7 +453,7 @@ export default function FlightOfferScreen() {
               {isDuffelOffer(o) && seatsLineText(seatsPicked, (v) => money(v, o.currency), t) ? <Text style={s.muted}>{seatsLineText(seatsPicked, (v) => money(v, o.currency), t)}</Text> : null}
               {isDuffelOffer(o) && bagsLineText(bagPick, (v) => money(v, o.currency), t) ? <Text style={s.muted}>{bagsLineText(bagPick, (v) => money(v, o.currency), t)}</Text> : null}
               {total > 1 || feePerPax > 0 || (isDuffelOffer(o) && extrasTotal > 0) ? (
-                <Text style={s.title}>{`${feePerPax > 0 ? t(SERVICE_FEE_TOTAL_LABEL) : t('Toplam')}: ${money(offerGroupTotal(o, adults) + (isDuffelOffer(o) ? extrasTotal : 0) + serviceFeeTotal(feePerPax, seated), o.currency)}`}</Text>
+                <Text style={s.title}>{`${feePerPax > 0 ? t(SERVICE_FEE_TOTAL_LABEL) : t('Toplam')}: ${money(offerGroupTotal(o, adults, party.childAges.length) + (isDuffelOffer(o) ? extrasTotal : 0) + serviceFeeTotal(feePerPax, seated), o.currency)}`}</Text>
               ) : null}
               {pendingReturn ? <Muted>{onlyOutboundText(pendingReturn, t)}</Muted> : null}
               <Button title={pendingReturn ? t(ADD_AND_PICK_RETURN_TEXT) : t('Sepete ekle')} disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => addFlight(o, pendingReturn !== null)} />
