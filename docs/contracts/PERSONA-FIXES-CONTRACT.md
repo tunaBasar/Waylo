@@ -224,3 +224,25 @@ birbirini tutuyor" or the difference in kuruş. The ledger account names are Tur
 10.4 The commission list per company shows names (`lib/org-names.ts`).
 10.5 Withholding report: a month whose 26th has passed says "Beyan süresi 26.12.2026'da doldu.", a button "Bu ay" opens the
 running month with "Ay henüz kapanmadı, tutarlar değişebilir.".
+
+## 11. People can reach Waylo before they buy or apply (crm-service, support and application pages, web and app)
+
+11.1 A support case needs no order. `POST /api/me/support-cases` takes either `orderId` (as today) or `topic`: `GENERAL`
+"Genel soru", `BEFORE_ORDER` "Satın almadan önce bir soru", `ACCESSIBILITY` "Erişilebilirlik ve özel ihtiyaç", `BUSINESS`
+"İşletme başvurusu ve panel". Both or neither: 400. New crm migration: `order_id` nullable, `topic` nullable, a check that
+exactly one is set. A case without an order belongs to Waylo alone (no supplier organization, never visible to partners).
+At most 5 open cases without an order per person: 422 `SUPPORT_LIMIT` "Açık 5 talebiniz var. Yenisini açmadan önce birini
+kapatın.". Messages, answers, mails and closing work as today, mails say the topic where they say the order today.
+11.2 `/support` (web) and the support screen of the app get "Yeni talep": topic, subject, message. The empty state offers it
+instead of sending people to their orders.
+11.3 The partner support page has two parts: customer cases (as today) and "Waylo'ya yazın" with the person's own BUSINESS
+cases. The page after "Başvuru alındı" and the "Başvurunuz inceleniyor" box link to it.
+11.4 One text about support: the working hours sentence stays, "Destek kanalları ... henüz belirlenmedi" becomes "Telefonla
+destek henüz yok. Talebinize bu sayfadan yanıt verilir." (web and app).
+11.5 Private persons learn before they apply that private car listings are closed: public `GET /api/car-settings` with
+`{individualListingsOpen}` (car-rental-service, gateway route), `/isletme` and the application form show, as soon as car
+rental and "Şahıs" are chosen: "Şahıs araç ilanları yasal düzenleme tamamlanana kadar satışa kapalı. Şimdi başvurursanız
+aracınız açılış gününe kadar müşterilere gösterilmez.". `/isletme` lists the documents per kind of business and per legal
+form, not in one row.
+11.6 notification-service: sender address, name, SMTP host and port come from the environment (`MAIL_FROM`, `MAIL_FROM_NAME`,
+`MAIL_HOST`, `MAIL_PORT`), today's values stay the defaults, `.env.example` and the compose file name them.
