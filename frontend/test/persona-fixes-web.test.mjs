@@ -80,7 +80,9 @@ test('8.5 and 9.5 licence: no dates means no sending, gate texts', async () => {
   assert.equal(l.validateLicenceForm(f, new Date(2026, 11, 31)), 'Doğum, veriliş ve geçerlilik tarihini seçin.');
   assert.equal(l.needsLicence(undefined), false);
   assert.equal(l.needsLicence(null), true);
-  assert.equal(l.needsLicence({ status: 'PENDING' }), true);
+  // DECISIONS-3112 2.1 (user's answer 2b): a licence under review may order, the 24 hour rule is checked per pickup
+  assert.equal(l.needsLicence({ status: 'PENDING' }), false);
+  assert.equal(l.needsLicence({ status: 'REJECTED' }), true);
   assert.equal(l.needsLicence({ status: 'APPROVED' }), false);
   assert.match(l.licenceGateText(null), /onaylı ehliyet gerekir/);
   assert.equal(l.licenceGateText({ status: 'PENDING' }), l.LICENCE_PENDING_TEXT);
