@@ -6,8 +6,8 @@ import { currentLoginUrl } from '@/lib/surface';
 import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { usePlan } from '../plan/usePlan';
-import { busPlanHint } from '@/lib/plan';
+import { useCartItems, usePlan } from '../plan/usePlan';
+import { arrivesAfterCheckIn, busDateLabel, busPlanHint, BUS_NEXT_DAY_TEXT, outboundBusPhone, parseBusParty, planBusParams } from '@/lib/plan';
 import { cartWhen } from '@/lib/trip-timeline';
 import { useAuth } from '@/lib/auth';
 import { passengerPrefill } from '@/lib/passenger-prefill';
@@ -95,7 +95,7 @@ function BusContent() {
   const [picked, setPicked] = useState<Picked[]>([]);
   const [defaultGender, setDefaultGender] = useState<Gender>('MALE');
   // booking contact and KVKK consent (BUS-COMPLIANCE section 3); e-mail prefilled from the account
-  const [contactPhone, setContactPhone] = useState('');
+  const [contactPhoneTyped, setContactPhone] = useState<string | null>(null);
   const [contactEmail, setContactEmail] = useState<string | null>(null);
   const [kvkkConsent, setKvkkConsent] = useState(false);
   const [buying, setBuying] = useState(false);
@@ -179,8 +179,7 @@ function BusContent() {
       if (key !== ranKey.current) {
         ranKey.current = key;
         const current = new URLSearchParams(window.location.search);
-        const planAdults = current.get('adults');
-        const next = new URLSearchParams({ from: fromCity, to: toCity, date: day, ...(busPlanHint(planAdults) && planAdults ? { adults: planAdults } : {}) });
+        const next = new URLSearchParams({ from: fromCity, to: toCity, date: day, ...planBusParams(k => current.get(k)) });
         // Changing the day on the fare strip keeps the sort and filters (section 25); a new search starts clean.
         router.push(`/bus?${keepFilters ? encodeFilters('bus', next, decodeFilters('bus', current)) : next}`);
       }
@@ -275,6 +274,9 @@ function BusContent() {
   }, [picked, seatMap]);
 
   const email = contactEmail ?? user?.email ?? '';
+  // PERSONA-FIXES 12.9: the return search of the planner starts with the phone typed for the outbound bus.
+  const cart = useCartItems();
+  const contactPhone = contactPhoneTyped ?? (params.get('leg') === 'return' ? outboundBusPhone(cart, plan) : '');
   const contactErr = contactErrors(contactPhone, email);
   const identities = picked.map(p => ({ identityType: p.identityType, identityNumber: p.identityNumber, nationality: p.nationality }));
   const duplicateAt = duplicateIdentityIndex(identities);
@@ -323,7 +325,9 @@ function BusContent() {
   }
 
   const total = selected ? picked.length * selected.price : 0;
-  const planHint = busPlanHint(params.get('adults'));
+  const planHint = busPlanHint(k => params.get(k));
+  // PERSONA-FIXES 12.3: opened from the planner, a trip arriving after the check-in day says the first night is on the road.
+  const fromPlanner = !!parseBusParty(k => params.get(k));
   // D108: route vs date from the loaded low-fare strip (unknown while it loads or after a failure).
   const busEmpty = !searched || faresLoading ? { kind: 'unknown' as const } : busEmptyDecision(fares, searched.date);
   const nearestDay = busEmpty.kind === 'date' ? busEmpty.nearest : null;
@@ -337,7 +341,7 @@ function BusContent() {
         <SwapPlacesButton onClick={swap} />
         <PlaceTypeahead label="Nereye" text={toText} onTextChange={t => { touch(); setToText(t); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder="Şehir"
           labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
-        <DateField kind="travel" label="Tarih" min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
+        <DateField kind="travel" label={busDateLabel(k => params.get(k))} min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="w-full" />}
         <button type="submit" disabled={searching} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
           {searching ? 'Aranıyor' : 'Sefer ara'}</button>
@@ -378,6 +382,7 @@ function BusContent() {
               {terminalsLine(o) && <p className="text-xs text-on-surface-variant" data-testid="bus-terminals">{terminalsLine(o)}</p>}
             </div>
             <p className="text-xs text-on-surface-variant">{o.availableSeats} boş koltuk</p>
+            {fromPlanner && arrivesAfterCheckIn(plan?.checkIn, o.departureAt, o.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="bus-next-day-night">{BUS_NEXT_DAY_TEXT}</p>}
             <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency)}</p>
             <button onClick={() => choose(o)} className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-on-secondary">Koltuk seç</button>
             <BusRoute stops={o.stops} fromSeq={o.fromSeq} toSeq={o.toSeq} />

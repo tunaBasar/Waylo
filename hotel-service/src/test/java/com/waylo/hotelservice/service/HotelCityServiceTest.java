@@ -160,6 +160,20 @@ class HotelCityServiceTest {
     }
 
     @Test
+    void districtRowCountsOnlyTheDistrictsOwnHotels_personaFixes121() {
+        only(hotel("Antalya", "Türkiye"), hotel("Antalya", "Türkiye"),
+                new HotelResponse(UUID.randomUUID(), UUID.randomUUID(), "Lykia Butik", "Antalya", "Türkiye", "Hükümet Cad. 5, KAŞ", 4, "d",
+                        BigDecimal.ONE, BigDecimal.ONE, true, 0, null, null),
+                new HotelResponse(UUID.randomUUID(), UUID.randomUUID(), "Kaşıkçı Otel", "Antalya", "Türkiye", "Lara", 4, "d",
+                        BigDecimal.ONE, BigDecimal.ONE, true, 0, null, null));
+        assertThat(service.suggest("Kaş", null)).extracting(CitySuggestion::label, CitySuggestion::hotelCount)
+                .containsExactly(tuple("Kaş (Antalya)", 1));
+        // a district without an own hotel keeps its row (9.6 fallback text on the list), with 0 hotels
+        assertThat(service.suggest("Side", null)).extracting(CitySuggestion::label, CitySuggestion::hotelCount)
+                .containsExactly(tuple("Side (Antalya)", 0));
+    }
+
+    @Test
     void regionRowSaysWhereItLeads() {
         only(hotel("Nevşehir", "Türkiye"));
         assertThat(service.suggest("Kapadokya", null)).extracting(CitySuggestion::city, CitySuggestion::label)

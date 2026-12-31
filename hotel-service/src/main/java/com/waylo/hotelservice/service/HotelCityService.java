@@ -92,7 +92,10 @@ public class HotelCityService {
                     continue;
                 }
                 String country = mostFrequent(hotels.stream().map(HotelResponse::country).toList());
-                rows.add(new Row(new CitySuggestion(town.getValue(), country, hotels.size(),
+                // PERSONA-FIXES 12.1: the row counts the district's own hotels (same rule as the web/app grouping:
+                // the folded district name as a word of the address or name), 0 keeps the 9.6 fallback text.
+                int own = (int) hotels.stream().filter(h -> inArea(h, townKey)).count();
+                rows.add(new Row(new CitySuggestion(town.getValue(), country, own,
                         town.getKey() + " (" + town.getValue() + ")"), r, townKey));
             }
         }
@@ -101,6 +104,14 @@ public class HotelCityService {
                 ? Comparator.<Row>comparingInt(r -> -r.suggestion().hotelCount()).thenComparing(Row::sortKey)
                 : Comparator.<Row>comparingInt(Row::rank).thenComparing(Row::sortKey);
         return rows.stream().sorted(order).limit(max).map(Row::suggestion).toList();
+    }
+
+    /** A hotel is in the (folded) district when the name is a whole word of its address or name (web lib/hotel-area.ts inArea). */
+    static boolean inArea(HotelResponse hotel, String areaKey) {
+        String text = PlaceNames.normalizeForSearch((hotel.address() == null ? "" : hotel.address()) + " "
+                + (hotel.name() == null ? "" : hotel.name()));
+        return text != null && java.util.regex.Pattern.compile("(^|[^a-z0-9])" + java.util.regex.Pattern.quote(areaKey) + "([^a-z0-9]|$)")
+                .matcher(text).find();
     }
 
     /** Hotels stored under a known tourist town of the given (folded) province. */

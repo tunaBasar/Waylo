@@ -26,6 +26,7 @@ import { TEST_MODE_BADGE } from '@/lib/flight-duffel';
 import { seatsLineText } from '@/lib/seat-map';
 import { bagsLineText, passengerNamesText, seatNumbersText } from '@/lib/flight-extras';
 import { TripPlanLink } from '@/components/trip/TripPlanEntry';
+import { CartPlanLegNotes } from '@/components/trip/PlanLegNotes';
 import { useToast } from '@/components/Toast';
 import { SAVE_FAILED_TEXT, takePending } from '@/lib/travellers';
 import { runAfterOrder } from '@/lib/travellers-api';
@@ -359,6 +360,7 @@ export default function CartPage() {
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
                     <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
                   )}
+                  {(i.vertical === 'FLIGHT' || i.vertical === 'BUS') && <CartPlanLegNotes item={i} />}
                 </div>
                 <button onClick={() => { const rest = removeItem(items, i.id); if (rest.length === 0) dropPackage(); saveCart(rest); }} className="text-sm text-error underline">Kaldır</button>
                 {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' && (

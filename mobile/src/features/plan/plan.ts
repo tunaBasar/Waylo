@@ -255,8 +255,121 @@ export function parseAdultsParam(v: string | string[] | undefined): number | nul
   return n >= 1 ? n : null;
 }
 
-/** Hint on the bus tab for a planner trip (not enforced). */
-export const busAdultsHint = (n: number): string => `Planınızda ${n} yolcu var: ${n} koltuk seçin.`;
+// ── Planner bus party and travel days (PERSONA-FIXES 12.2, 12.3, 12.9; same cases as web lib/plan.ts) ──
+
+/** Heading of the planner's hotel list: "Kaş (Antalya) otelleri" for a district, else "Antalya otelleri" (12.1). */
+export const planListHeading = (city: string, area?: string | null): string => (area?.trim() ? `${area.trim()} (${city}) otelleri` : `${city} otelleri`);
+
+export interface BusParty { adults: number; children: number; infants: number }
+type Params = Record<string, string | string[] | undefined>;
+const count = (v: string | string[] | undefined): number => {
+  const raw = Array.isArray(v) ? v[0] : v;
+  return raw && /^\d{1,2}$/.test(raw.trim()) ? Number(raw) : 0;
+};
+
+/** The party of a planner bus link: `adults` 1..99 is required (old links carry only it), `children` and `infants`
+ *  (0..adults) are optional; null when the link is not from the planner. */
+export function parseBusParty(p: Params): BusParty | null {
+  const adults = parseAdultsParam(p.adults);
+  if (adults === null) return null;
+  return { adults, children: count(p.children), infants: Math.min(count(p.infants), adults) };
+}
+
+/** Seats of a bus party: adults and children (2-17); a baby (0-1) sits on a lap. */
+export const busSeatsNeeded = (p: BusParty): number => p.adults + p.children;
+
+/** "Planınızda 2 yetişkin, 1 çocuk, 1 bebek var: 3 koltuk seçin. Bebek kucakta yolculuk eder." (zero parts left out). */
+export function busPartyHint(p: BusParty | null): string | null {
+  if (!p) return null;
+  const parts = [`${p.adults} yetişkin`, ...(p.children ? [`${p.children} çocuk`] : []), ...(p.infants ? [`${p.infants} bebek`] : [])];
+  return `Planınızda ${parts.join(', ')} var: ${busSeatsNeeded(p)} koltuk seçin.${p.infants ? ' Bebek kucakta yolculuk eder.' : ''}`;
+}
+
+/** The date label of the bus search: "Dönüş tarihi" for the planner's return leg (12.9). */
+export const busDateLabel = (fromPlanner: boolean, leg: 'OUT' | 'RETURN' | undefined): string => (fromPlanner && leg === 'RETURN' ? 'Dönüş tarihi' : 'Gidiş tarihi');
+
+export const busSeatShortText = (needed: number, chosen: number): string | null =>
+  (chosen < needed ? `Planınızda ${needed} kişi için koltuk gerekiyor, bu seferde ${chosen} koltuk seçtiniz.` : null);
+
+const UNIT_ABL = ['dan', 'den', 'den', 'ten', 'ten', 'ten', 'dan', 'den', 'den', 'dan'];
+const TEN_ABL: Record<number, string> = { 1: 'dan', 2: 'den', 3: 'dan', 4: 'tan', 5: 'den' };
+/** "05:00'ten", "21:30'dan": the ablative suffix follows the last number read aloud. */
+export function clockFrom(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  const n = m ? m : h;
+  const suffix = n % 10 ? UNIT_ABL[n % 10] : n ? TEN_ABL[Math.floor(n / 10)] ?? 'dan' : 'dan';
+  return `${hhmm}'${suffix}`;
+}
+
+const localDay = (t: string | null | undefined) => (t && /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : null);
+const localClock = (t: string) => (/T(\d{2}:\d{2})/.exec(t)?.[1] ?? '00:00');
+
+/** Outbound leg arriving (Istanbul local time) on a later day than the check-in: the first night is spent on the road. */
+export function arrivalNightText(checkIn: string, arriveAt: string | null | undefined): string | null {
+  const day = localDay(arriveAt);
+  if (!arriveAt || !day || day <= checkIn) return null;
+  return `Otele ${ddMM(day)} saat ${clockFrom(localClock(arriveAt))} sonra varırsınız, ${ddMM(checkIn)} gecesi yolda geçer.`;
+}
+
+/** Return leg leaving (Istanbul local time) before the check-out day: the last night is not spent at the hotel. */
+export function returnNightText(checkOut: string, departAt: string | null | undefined): string | null {
+  const day = localDay(departAt);
+  if (!day || day >= checkOut) return null;
+  return `Dönüşünüz ${ddMM(day)}, otel çıkışınız ${ddMM(checkOut)}: son gece otelde kalmazsınız.`;
+}
+
+export const BUS_NEXT_DAY_TEXT = 'Ertesi gün varır, ilk gece yolda geçer';
+/** A trip of the bus list opened from the planner that leaves by the check-in day and arrives after it. */
+export function arrivesAfterCheckIn(checkIn: string | null | undefined, departAt: string, arriveAt: string | null | undefined): boolean {
+  const d = localDay(departAt), a = localDay(arriveAt);
+  return !!checkIn && !!d && !!a && d <= checkIn && a > checkIn;
+}
+
+export interface PlanLegFields { checkIn?: string; checkOut?: string; hotel?: { city: string }; route?: { mode: string; origin: { value: string } }; adults?: number; childAges?: number[] }
+
+/** The planned leg a cart item is: a bus into the hotel city is the outbound, out of it the return; a flight by the
+ *  plan's origin airport at its ends, else by its day against the stay. */
+export function itemLeg(i: CartItem, plan: PlanLegFields | null | undefined): 'OUT' | 'RETURN' | null {
+  if (!plan?.checkIn || !plan.checkOut) return null;
+  if (i.vertical === 'FLIGHT') {
+    const o = plan.route?.mode === 'FLIGHT' ? plan.route.origin.value : null;
+    if (o && i.when?.from === o) return 'OUT';
+    if (o && i.when?.to === o) return 'RETURN';
+    const d = i.trip?.departureDate;
+    if (!d) return null;
+    return d <= plan.checkIn ? 'OUT' : d >= plan.checkOut ? 'RETURN' : null;
+  }
+  const city = fold(plan.hotel?.city ?? '');
+  if (i.vertical === 'BUS' && city) {
+    const m = /(?:^|· )([^·]+?) - ([^·]+)$/.exec(i.label);
+    const from = fold(i.when?.from ?? m?.[1] ?? ''), to = fold(i.when?.to ?? m?.[2] ?? '');
+    if (to === city) return 'OUT';
+    if (from === city) return 'RETURN';
+  }
+  return null;
+}
+
+const busSeats = (i: CartItem): number => (Array.isArray(i.request.passengers) ? i.request.passengers.length : 0);
+
+/** Hints under a planned leg (transport step and cart, 12.2 and 12.3); information only, [] when nothing to say. */
+export function legNotes(i: CartItem, plan: PlanLegFields | null | undefined): string[] {
+  const leg = itemLeg(i, plan);
+  if (!leg || !plan?.checkIn || !plan.checkOut) return [];
+  const out: string[] = [];
+  if (i.vertical === 'BUS' && plan.adults) {
+    const short = busSeatShortText(busSeatsNeeded({ adults: plan.adults, children: plan.childAges?.length ?? 0, infants: 0 }), busSeats(i));
+    if (short) out.push(short);
+  }
+  const t = leg === 'OUT' ? arrivalNightText(plan.checkIn, i.when?.arriveAt) : returnNightText(plan.checkOut, i.when?.departAt);
+  if (t) out.push(t);
+  return out;
+}
+
+/** The contact phone typed for the planned outbound bus, filled into the return search (12.9); '' when none. */
+export function outboundBusPhone(items: CartItem[], plan: PlanLegFields | null | undefined): string {
+  const hit = [...items].reverse().find((i) => i.vertical === 'BUS' && itemLeg(i, plan) === 'OUT' && typeof i.request.contactPhone === 'string');
+  return hit ? String(hit.request.contactPhone) : '';
+}
 
 export interface PlanStay { checkIn: string; checkOut: string }
 

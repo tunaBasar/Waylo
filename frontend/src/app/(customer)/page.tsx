@@ -129,13 +129,13 @@ export default function CustomerHome() {
   const onEdit = (e: { target: EventTarget }) => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); };
   const hint = trip.filled ? <TripPrefillHint onClear={clearTrip} className="sm:col-span-full" /> : null;
 
-  function goPlan(cityValue: string) {
+  function goPlan(cityValue: string, area?: string | null) {
     const start = addDays(todayIso(), planOffset);
     const ages = { ...(planChildAges.length ? { childAges: planChildAges } : {}), ...(planInfantAges.length ? { infantAges: planInfantAges } : {}) };
-    savePlan({ city: cityValue, adults: planAdults, from: start, ...(planBudget ? { maxPrice: planBudget } : {}), ...ages });
+    savePlan({ city: cityValue, ...(area ? { area } : {}), adults: planAdults, from: start, ...(planBudget ? { maxPrice: planBudget } : {}), ...ages });
     // FLIGHT-CHILDREN-CONTRACT 5: the party fills the flight forms too.
     saveTrip({ adults: planAdults, childAges: planChildAges, infantAges: planInfantAges }, 'HOTEL');
-    router.push(planUrl(cityValue, planAdults, start, planBudget));
+    router.push(planUrl(cityValue, planAdults, start, planBudget, area));
   }
 
   async function startPlan(event: FormEvent) {
@@ -143,7 +143,8 @@ export default function CustomerHome() {
     const pick = await resolvePlace(planCity, planCitySel, fetchCityOptions);
     if (!pick) { setPlanError('Listeden bir şehir seçin.'); return; }
     setPlanError(null);
-    goPlan(pick.value);
+    // PERSONA-FIXES 12.1: "Kaş (Antalya)" plans Antalya with the Kaş hotels first
+    goPlan(pick.value, areaOf(pick));
   }
 
   /** "Öne çıkan" and popular city cards: Tatil with that city, the current party, window and budget. */

@@ -23,9 +23,10 @@ import { busLegInCart, outboundSummary, RETURN_LATER_TEXT, RETURN_TITLE } from '
 import { cabinLabel } from '@/features/results/filters';
 import { planApi } from '@/features/plan/api';
 import { resolveCityAirports } from '@/features/plan/airports';
-import { busCityFor, busFallbackNote, ddMM, fallbackPlace, flightLegOfferHref, flightQuery, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
+import { busCityFor, busFallbackNote, ddMM, fallbackPlace, flightLegOfferHref, flightQuery, itemLeg, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
 import { useTrip } from '@/features/trip/TripContext';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
+import { PlanLegNotes } from '@/components/PlanLegNotes';
 import { legTotalsText, planLegAges, planPartyText } from '@/features/plan/planParty';
 import { planFlightLimitNote } from '@/features/flights/passengers';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
@@ -266,13 +267,14 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
   const onCollapsedRef = useRef(onCollapsed);
   useEffect(() => { onCollapsedRef.current = onCollapsed; });
   useEffect(() => { if (collapsed) onCollapsedRef.current?.(); }, [collapsed]);
-  if (summary) return <LegSummary text={summary} onChange={() => setLeg('OUT')} />;
+  if (summary) return <View style={{ gap: space.sm }}><LegSummary text={summary} onChange={() => setLeg('OUT')} /><LegNotesFor vertical="FLIGHT" leg={leg} /></View>;
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ gap: space.xs }}>
         <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{`${title} · ${ddMM(date)}`}</Text>
         {inCart ? <Text accessibilityLabel={inCart.text} style={[type.labelLg, { color: color.success }]}>{`✓ ${inCart.text}`}</Text> : null}
       </View>
+      <LegNotesFor vertical="FLIGHT" leg={leg} />
       {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} feePerPax={stripFee} /> : null}
       <View style={s.rowBetween}>
         <View style={{ flex: 1 }}><Button kind="secondary" title="Önceki gün" disabled={!prev} onPress={() => { if (prev) setDate(prev); }} /></View>
@@ -388,14 +390,23 @@ function BusLeg({ title, leg, from, to, initialDate, adults, primary, onFlights,
     return from && to && start ? busApi.calendar(from, to, start, FARE_STRIP_DAYS) : Promise.resolve(null);
   }, [from, to, date]);
   const summary = leg === 'OUT' && from && to ? outboundSummary(busLegInCart(items, from, to), plan?.leg === 'RETURN') : null;
-  if (summary) return <LegSummary text={summary} onChange={() => setLeg('OUT')} />;
+  if (summary) return <View style={{ gap: space.sm }}><LegSummary text={summary} onChange={() => setLeg('OUT')} /><LegNotesFor vertical="BUS" leg={leg} /></View>;
   return (
     <View style={{ gap: space.sm }}>
+      <LegNotesFor vertical="BUS" leg={leg} />
       {from && to && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} emptyText="Sefer yok" /> : null}
-      <Button kind={primary ? undefined : 'secondary'} title={`${title} · ${ddMM(date)}`} disabled={!from || !to} onPress={() => { if (from && to) { setLeg(leg); router.navigate(buildBusReturn({ from, to, date, adults }) as Href); } }} />
+      <Button kind={primary ? undefined : 'secondary'} title={`${title} · ${ddMM(date)}`} disabled={!from || !to} onPress={() => { if (from && to) { setLeg(leg); router.navigate(buildBusReturn({ from, to, date, adults, children: plan?.childAges?.length, infants: plan?.infantAges?.length }) as Href); } }} />
       {from && to && noBusOnDate(strip.data, date) ? <NoBusAlternatives text={NO_BUS_TEXT} onFlights={onFlights} onCars={onCars} /> : null}
     </View>
   );
+}
+
+/** Hints of the planned legs of this kind in the cart (PERSONA-FIXES 12.2, 12.3). */
+function LegNotesFor({ vertical, leg }: { vertical: 'FLIGHT' | 'BUS'; leg: PlanLeg }) {
+  const { plan } = usePlan();
+  const { items } = useCart();
+  const stay = activeStay(plan);
+  return <>{items.filter((i) => i.vertical === vertical && itemLeg(i, stay) === leg).map((i) => <PlanLegNotes key={i.id} item={i} plan={stay} />)}</>;
 }
 
 const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({

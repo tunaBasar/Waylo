@@ -15,7 +15,8 @@ import { setReturnTo } from '@/features/auth/gate';
 import { FavouriteError } from '@/features/favourites/HeartButton';
 import { HotelPhotoCard } from '@/components/explore/HotelPhotoCard';
 import { usePlan } from '@/features/plan/PlanContext';
-import { ddMM, budgetMaxPrice, budgetSubtitle, emptyText, PLAN_BUDGETS, PLAN_MAX_ADULTS, PLAN_MIN_ADULTS, PLAN_PAGE_SIZE, PLAN_WINDOWS, planWindow, windowEnd, type PlanWindow, type PlanBudgetChoice, type PlanWindowChoice } from '@/features/plan/plan';
+import { ddMM, budgetMaxPrice, budgetSubtitle, emptyText, PLAN_BUDGETS, PLAN_MAX_ADULTS, PLAN_MIN_ADULTS, PLAN_PAGE_SIZE, PLAN_WINDOWS, planListHeading, planWindow, windowEnd, type PlanWindow, type PlanBudgetChoice, type PlanWindowChoice } from '@/features/plan/plan';
+import { areaEmptyText, areaHeading, areaOf, othersHeading, splitByArea } from '@/features/hotels/area';
 import { PopularCities, usePopularCities } from '@/features/plan/PopularCities';
 import { homeGreeting, pickFeatured, pickHero } from '@/features/plan/home';
 import { OptionSheet } from '@/components/OptionSheet';
@@ -44,7 +45,7 @@ const SORTS: { key: DiscoverSort; label: string }[] = [
   { key: 'stars', label: 'Yıldız' },
 ];
 
-type Search = { city: string; adults: number; window: PlanWindow; maxPrice: number | null; kids: number[]; party: PlanAges };
+type Search = { city: string; area: string | null; adults: number; window: PlanWindow; maxPrice: number | null; kids: number[]; party: PlanAges };
 type Results = { items: HotelDiscoveryItem[]; total: number | null; lastPageSize: number };
 
 /**
@@ -115,11 +116,12 @@ export default function Plan() {
     // The city field sits on top of the home, scroll back so the error is seen.
     if (!picked) { setCityError('Tatil şehri seçin'); scrollRef.current?.scrollTo({ y: 0, animated: true }); return; }
     setCitySel(picked); setCity(picked.title); setCityError(undefined);
-    const q: Search = { city: picked.value, adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice), kids: planHotelChildAges({ childAges, infantAges }), party: { childAges, infantAges } };
+    // PERSONA-FIXES 12.1: "Kaş (Antalya)" plans Antalya with the Kaş hotels first (rule of features/hotels/area.ts).
+    const q: Search = { city: picked.value, area: areaOf(picked), adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice), kids: planHotelChildAges({ childAges, infantAges }), party: { childAges, infantAges } };
     startPlan(q.city, q.adults, q.window.from, q.maxPrice, { childAges, infantAges });
     writeTrip({ source: 'HOTEL', city: q.city, adults: q.adults, childAges, infantAges });
     setShowResults(true);
-    if (!search || search.city !== q.city || search.adults !== q.adults || search.window.from !== q.window.from || search.maxPrice !== q.maxPrice || search.kids.join(',') !== q.kids.join(',') || !results) {
+    if (!search || search.city !== q.city || search.area !== q.area || search.adults !== q.adults || search.window.from !== q.window.from || search.maxPrice !== q.maxPrice || search.kids.join(',') !== q.kids.join(',') || !results) {
       setSearch(q);
       void load(q, sort, 0);
     }
@@ -141,7 +143,7 @@ export default function Plan() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       {showResults && search ? (
-        <AppHeader title={`${search.city} otelleri`} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${planPartyText(search.adults, search.party)}${budgetSubtitle(search.maxPrice)}`} onBack={() => setShowResults(false)} />
+        <AppHeader title={planListHeading(search.city, search.area)} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${planPartyText(search.adults, search.party)}${budgetSubtitle(search.maxPrice)}`} onBack={() => setShowResults(false)} />
       ) : null}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={!showResults || !search ? s.homeContent : s.content} keyboardShouldPersistTaps="handled">
         {!showResults || !search ? (
@@ -200,7 +202,22 @@ export default function Plan() {
                 );
               })}
             </View>
-            {items.map((h) => <DiscoverCard key={h.id} h={h} onPress={() => router.push(`/plan/hotel/${h.id}?${planHotelQuery(search.adults, search.party)}` as Href)} />)}
+            {(() => {
+              const card = (h: HotelDiscoveryItem) => <DiscoverCard key={h.id} h={h} onPress={() => router.push(`/plan/hotel/${h.id}?${planHotelQuery(search.adults, search.party)}` as Href)} />;
+              const split = splitByArea(items, search.area);
+              if (!split || items.length === 0) return items.map(card);
+              return (
+                <>
+                  {split.inside.length > 0
+                    ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{areaHeading(split.area, split.inside.length)}</Text>
+                    : <Muted>{areaEmptyText(split.area, search.city)}</Muted>}
+                  {split.inside.map(card)}
+                  {split.inside.length > 0 && split.others.length > 0
+                    ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{othersHeading(search.city)}</Text> : null}
+                  {split.others.map(card)}
+                </>
+              );
+            })()}
             <FavouriteError />
             {loading ? <ActivityIndicator accessibilityLabel="Yükleniyor" color={color.primary} style={{ padding: space.lg }} /> : null}
             {error ? (

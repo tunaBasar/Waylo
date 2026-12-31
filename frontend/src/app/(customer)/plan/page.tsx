@@ -10,9 +10,10 @@ import { HotelPhotoCard } from '@/components/hotel/HotelPhotoCard';
 import { agesOf, planPartyText } from '@/lib/plan-party';
 import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import {
-  PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, ddMM, emptyText, loadPlan, parseFrom, parseMaxPrice, parseSort, planApi, planChildrenAges, savePlan, windowText,
+  PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, ddMM, emptyText, loadPlan, parseFrom, parseMaxPrice, parseSort, planApi, planChildrenAges, planListHeading, savePlan, windowText,
   type DiscoverItem, type PlanSort,
 } from '@/lib/plan';
+import { areaEmptyText, areaHeading, othersHeading, splitByArea } from '@/lib/hotel-area';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const SORTS: Array<{ key: PlanSort; label: string }> = [
@@ -25,6 +26,7 @@ function PlanResults() {
   const params = useSearchParams();
   const { favouriteIds, busyIds, toggle: toggleFavourite, error: favouriteError, clearError: clearFavouriteError } = useFavourites();
   const city = (params.get('city') ?? '').trim();
+  const area = (params.get('area') ?? '').trim() || null;
   const adults = clampAdults(params.get('adults'));
   const [today] = useState(todayIso);
   const from = parseFrom(params.get('from'), today);
@@ -68,7 +70,7 @@ function PlanResults() {
     // The party's children and infants (home form) stay with the plan of the same city.
     const prev = loadPlan();
     const ages = prev && prev.city === city && prev.adults === adults ? agesOf(prev) : {};
-    savePlan({ city, adults, from, ...(maxPrice ? { maxPrice } : {}), ...ages, hotel: { id: h.id, name: h.name, city: h.city } });
+    savePlan({ city, ...(area ? { area } : {}), adults, from, ...(maxPrice ? { maxPrice } : {}), ...ages, hotel: { id: h.id, name: h.name, city: h.city } });
   }
 
   if (!city) {
@@ -89,7 +91,7 @@ function PlanResults() {
         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Şehri değiştir
       </Link>
       <div>
-        <h2 className="text-xl font-semibold tracking-tight text-on-surface">{city} otelleri</h2>
+        <h2 className="text-xl font-semibold tracking-tight text-on-surface">{planListHeading(city, area)}</h2>
         <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today)} · {planPartyText(adults, partyNow)}{budgetText(maxPrice)}</p>
       </div>
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
@@ -110,9 +112,8 @@ function PlanResults() {
           <p className="text-sm text-on-surface-variant">{emptyText(maxPrice)}</p>
         </div>
       )}
-      {current && current.items.length > 0 && (
-        <ul className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-3">
-          {current.items.map(h => (
+      {current && current.items.length > 0 && (() => {
+        const card = (h: DiscoverItem) => (
             <li key={h.id}>
               <HotelPhotoCard href={`/plan/hotel/${encodeURIComponent(h.id)}`} onClick={() => pick(h)} testId="plan-hotel-card"
                 name={h.name} town={h.city} coverUrl={hotelCoverUrl(API_BASE, h)} coverCredit={h.coverCredit}
@@ -124,9 +125,30 @@ function PlanResults() {
                 </>}
                 action={<FavouriteHeart hotelId={h.id} favourite={favouriteIds.includes(h.id)} busy={busyIds.includes(h.id)} onToggle={toggleFavourite} />} />
             </li>
-          ))}
-        </ul>
-      )}
+        );
+        const grid = 'grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-3';
+        // PERSONA-FIXES 12.1: a district picked in the city box lists its hotels first (rule of lib/hotel-area.ts, as on /hotels).
+        const split = splitByArea(current.items, area);
+        if (!split) return <ul className={grid}>{current.items.map(card)}</ul>;
+        return (
+          <div className="space-y-space-md" data-testid="plan-area-groups">
+            {split.inside.length > 0 ? (
+              <section aria-labelledby="plan-area-inside" className="space-y-space-md">
+                <h3 id="plan-area-inside" className="text-base font-semibold text-on-surface">{areaHeading(split.area, split.inside.length)}</h3>
+                <ul className={grid}>{split.inside.map(card)}</ul>
+              </section>
+            ) : (
+              <p role="status" className="text-sm text-on-surface-variant">{areaEmptyText(split.area, city)}</p>
+            )}
+            {split.others.length > 0 && (
+              <section aria-labelledby="plan-area-others" className="space-y-space-md">
+                {split.inside.length > 0 && <h3 id="plan-area-others" className="text-base font-semibold text-on-surface">{othersHeading(city)}</h3>}
+                <ul className={grid}>{split.others.map(card)}</ul>
+              </section>
+            )}
+          </div>
+        );
+      })()}
       {hasMore && (
         <div className="text-center">
           <button type="button" onClick={more} disabled={loadingMore}

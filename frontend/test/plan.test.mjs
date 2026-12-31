@@ -214,10 +214,80 @@ test('legQuery carries adults, flightLegAdults caps at 9, busPlanHint', () => {
   assert.equal(m.flightLegAdults(12), 9);
   assert.equal(m.flightLegAdults(0), 1);
   assert.equal(m.FLIGHT_LEG_LIMIT_NOTE, 'Uçak ayağı en fazla 9 yolcu için aranır.');
-  assert.equal(m.busPlanHint('3'), 'Planınızda 3 yolcu var: 3 koltuk seçin.');
-  assert.equal(m.busPlanHint(null), null);
-  assert.equal(m.busPlanHint('0'), null);
-  assert.equal(m.busPlanHint('abc'), null);
+  // PERSONA-FIXES 12.2: the hint names the party; old links with only `adults` keep working.
+  const get = o => k => o[k] ?? null;
+  assert.equal(m.busPlanHint(get({ adults: '3' })), 'Planınızda 3 yetişkin var: 3 koltuk seçin.');
+  assert.equal(m.busPlanHint(get({})), null);
+  assert.equal(m.busPlanHint(get({ adults: '0' })), null);
+  assert.equal(m.busPlanHint(get({ adults: 'abc' })), null);
+});
+
+// Same cases as mobile __tests__/plan-travel.test.ts (PERSONA-FIXES 12.1, 12.2, 12.3, 12.9).
+const P = { get: o => k => o[k] ?? null };
+
+test('12.2 bus party: seats for adults and children, a baby on a lap, link carries the party', () => {
+  const fam = m.parseBusParty(P.get({ adults: '2', children: '1', infants: '1' }));
+  assert.deepEqual(fam, { adults: 2, children: 1, infants: 1 });
+  assert.equal(m.busSeatsNeeded(fam), 3);
+  assert.equal(m.busPartyHint(fam), 'Planınızda 2 yetişkin, 1 çocuk, 1 bebek var: 3 koltuk seçin. Bebek kucakta yolculuk eder.');
+  assert.equal(m.busPartyHint({ adults: 2, children: 1, infants: 0 }), 'Planınızda 2 yetişkin, 1 çocuk var: 3 koltuk seçin.');
+  assert.equal(m.busPartyHint({ adults: 1, children: 0, infants: 1 }), 'Planınızda 1 yetişkin, 1 bebek var: 1 koltuk seçin. Bebek kucakta yolculuk eder.');
+  assert.deepEqual(m.parseBusParty(P.get({ adults: '1', infants: '3' })), { adults: 1, children: 0, infants: 1 });
+  assert.equal(m.parseBusParty(P.get({ children: '2' })), null);
+  assert.equal(m.legQuery('Ankara', 'Antalya', '2027-01-20', 2, { children: 1, infants: 1 }), 'from=Ankara&to=Antalya&date=2027-01-20&adults=2&children=1&infants=1');
+  assert.equal(m.legQuery('Antalya', 'Ankara', '2027-01-23', 2, { ret: true }), 'from=Antalya&to=Ankara&date=2027-01-23&adults=2&leg=return');
+  assert.deepEqual(m.planBusParams(P.get({ adults: '2', children: '1', leg: 'return', sort: 'price' })), { adults: '2', children: '1', leg: 'return' });
+  assert.deepEqual(m.planBusParams(P.get({ leg: 'return' })), {});
+  assert.equal(m.busSeatShortText(3, 2), 'Planınızda 3 kişi için koltuk gerekiyor, bu seferde 2 koltuk seçtiniz.');
+  assert.equal(m.busSeatShortText(3, 3), null);
+});
+
+test('12.3 travel days against hotel nights: first night on the road, last night missed', () => {
+  assert.equal(m.arrivalNightText('2027-01-20', '2027-01-21T05:00'), "Otele 21.01 saat 05:00'ten sonra varırsınız, 20.01 gecesi yolda geçer.");
+  assert.equal(m.arrivalNightText('2027-01-20', '2027-01-20T23:30'), null);
+  assert.equal(m.returnNightText('2027-01-23', '2027-01-22T21:00'), 'Dönüşünüz 22.01, otel çıkışınız 23.01: son gece otelde kalmazsınız.');
+  assert.equal(m.returnNightText('2027-01-23', '2027-01-23T10:00'), null);
+  assert.equal(m.clockFrom('05:00'), "05:00'ten");
+  assert.equal(m.clockFrom('21:30'), "21:30'dan");
+  assert.equal(m.clockFrom('06:40'), "06:40'tan");
+  assert.equal(m.clockFrom('09:00'), "09:00'dan");
+  assert.equal(m.clockFrom('12:00'), "12:00'den");
+  assert.equal(m.BUS_NEXT_DAY_TEXT, 'Ertesi gün varır, ilk gece yolda geçer');
+  assert.equal(m.arrivesAfterCheckIn('2027-01-20', '2027-01-20T21:00:00', '2027-01-21T05:00:00'), true);
+  assert.equal(m.arrivesAfterCheckIn('2027-01-20', '2027-01-20T08:00:00', '2027-01-20T16:00:00'), false);
+  assert.equal(m.arrivesAfterCheckIn('2027-01-20', '2027-01-23T21:00:00', '2027-01-24T05:00:00'), false);
+  assert.equal(m.arrivesAfterCheckIn(null, '2027-01-20T21:00:00', '2027-01-21T05:00:00'), false);
+});
+
+test('12.2/12.3 legNotes under a planned bus or flight item; 12.9 phone of the outbound bus', () => {
+  const plan = { city: 'Antalya', adults: 2, childAges: [14], infantAges: [1], checkIn: '2027-01-20', checkOut: '2027-01-23', hotel: { id: 'h', name: 'H', city: 'Antalya' } };
+  const bus = (id, label, departAt, arriveAt, seats, phone) => ({ id, vertical: 'BUS', label, amount: 1, currency: 'TRY',
+    when: { departAt, arriveAt, from: '', to: '' }, request: { tripId: 't', passengers: Array.from({ length: seats }, () => ({})), ...(phone ? { contactPhone: phone } : {}) } });
+  const out = bus('o', 'Ankara - Antalya koltuk 3, 4', '2027-01-20T21:00', '2027-01-21T05:00', 2, '05321234567');
+  assert.deepEqual(m.legNotes(out, plan), [
+    'Planınızda 3 kişi için koltuk gerekiyor, bu seferde 2 koltuk seçtiniz.',
+    "Otele 21.01 saat 05:00'ten sonra varırsınız, 20.01 gecesi yolda geçer.",
+  ]);
+  const back = bus('r', 'Antalya - Ankara koltuk 1, 2, 3', '2027-01-22T21:00', '2027-01-23T05:00', 3);
+  assert.deepEqual(m.legNotes(back, plan), ['Dönüşünüz 22.01, otel çıkışınız 23.01: son gece otelde kalmazsınız.']);
+  assert.deepEqual(m.legNotes(bus('x', 'Ankara - İzmir koltuk 1', '2027-01-20T21:00', '2027-01-21T05:00', 1), plan), []);
+  assert.deepEqual(m.legNotes(out, null), []);
+  const flight = { id: 'f', vertical: 'FLIGHT', label: 'x', amount: 1, currency: 'TRY', request: {}, trip: { flightNumber: 'TK1', departureDate: '2027-01-22' },
+    when: { departAt: '2027-01-22T19:00', arriveAt: '2027-01-22T20:10', from: 'AYT', to: 'ESB' } };
+  assert.deepEqual(m.legNotes(flight, { ...plan, origin: { mode: 'FLIGHT', value: 'ESB', text: 'Ankara' } }), ['Dönüşünüz 22.01, otel çıkışınız 23.01: son gece otelde kalmazsınız.']);
+  assert.equal(m.outboundBusPhone([out, back], plan), '05321234567');
+  assert.equal(m.outboundBusPhone([back], plan), '');
+  assert.equal(m.busDateLabel(P.get({ adults: '2', leg: 'return' })), 'Dönüş tarihi');
+  assert.equal(m.busDateLabel(P.get({ leg: 'return' })), 'Tarih');
+});
+
+test('12.1 the district survives the planner: url, heading, stored plan', () => {
+  assert.equal(m.planUrl('Antalya', 2, '2027-01-01', null, 'Kaş'), '/plan?city=Antalya&adults=2&from=2027-01-01&area=Ka%C5%9F');
+  assert.equal(m.planUrl('Antalya', 2, '2027-01-01'), '/plan?city=Antalya&adults=2&from=2027-01-01');
+  assert.equal(m.planListHeading('Antalya', 'Kaş'), 'Kaş (Antalya) otelleri');
+  assert.equal(m.planListHeading('Antalya', null), 'Antalya otelleri');
+  assert.equal(m.parsePlan(JSON.stringify({ city: 'Antalya', area: 'Kaş', adults: 2 })).area, 'Kaş');
+  assert.equal(m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 2 })).area, undefined);
 });
 
 test('legCartEntries carry the passenger count, legEntryText shows it only above 1', () => {

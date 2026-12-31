@@ -34,6 +34,7 @@ import { seatsLineText } from '@/features/flights/seatMap';
 import { bagsLineText, passengerNamesText, seatNumbersText } from '@/features/flights/extras';
 import { hasTripPlan } from '@/features/plan/timeline';
 import { Tap } from '@/components/Tap';
+import { CartPlanLegNotes } from '@/components/PlanLegNotes';
 import { useToast } from '@/components/Toast';
 import { runAfterOrder } from '@/features/travellers/api';
 import { SAVE_FAILED_TEXT } from '@/features/travellers/helpers';
@@ -189,6 +190,7 @@ export default function CartScreen() {
                 {i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
                   <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null), i.vertical === 'FLIGHT' && feePerPax > 0 ? SERVICE_FEE_NOT_REFUNDED : null)}</Text>
                 ) : null}
+                {i.vertical === 'FLIGHT' || i.vertical === 'BUS' ? <CartPlanLegNotes item={i} /> : null}
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Kaldır: ${cartItemView(i).title}`} onPress={() => cart.remove(i.id)} style={s.remove}>
                 <Text style={[type.labelLg, { color: color.error }]}>Kaldır</Text>

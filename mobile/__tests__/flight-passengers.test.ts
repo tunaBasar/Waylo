@@ -3,7 +3,7 @@ import {
   clampAdults, draftsFor, duplicatePassengerIndex, flightCartLabel, flightErrorText, flightPassengersRequest, offerGroupTotal,
   passengerForms, passengersValid, planFlightAdults, planFlightLimitNote, totalsText, tripPassengers, type PassengerDraft,
 } from '@/features/flights/passengers';
-import { busAdultsHint, flightQuery, parseAdultsParam } from '@/features/plan/plan';
+import { busPartyHint, flightQuery, parseAdultsParam, parseBusParty } from '@/features/plan/plan';
 import { buildBusReturn } from '@/features/returnState';
 
 const mockGet = jest.fn();
@@ -46,7 +46,7 @@ describe('passenger count', () => {
     expect(parseAdultsParam('0')).toBeNull();
     expect(parseAdultsParam('x')).toBeNull();
     expect(parseAdultsParam(undefined)).toBeNull();
-    expect(busAdultsHint(3)).toBe('Plan\u0131n\u0131zda 3 yolcu var: 3 koltuk se\u00e7in.');
+    expect(busPartyHint(parseBusParty({ adults: '3' }))).toBe('Plan\u0131n\u0131zda 3 yeti\u015fkin var: 3 koltuk se\u00e7in.');
     expect(buildBusReturn({ from: 'A', to: 'B', date: '2026-12-01', adults: 2 })).toBe('/bus?from=A&to=B&date=2026-12-01&adults=2');
     expect(buildBusReturn({ from: 'A', to: 'B', date: '2026-12-01' })).toBe('/bus?from=A&to=B&date=2026-12-01');
   });

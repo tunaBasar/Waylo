@@ -17,9 +17,10 @@ import { FARE_STRIP_DAYS, stripStart, type FareDay } from '@/lib/flight-fares';
 import { airportByCode, airportDecision, fallbackPlace, terminalFallbackNote } from '@/lib/plan-area';
 import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
 import {
-  airportsForCity, busCityFor, busLegInCart, cartLegs, ddMM, flightInCart, flightLegAdults, FLIGHT_LEG_LIMIT_NOTE, legCartEntries, legEntryText, legQuery, legStatusText, offersInCart, planApi, RETURN_LATER, RETURN_PROMPT, savedOrigin, shiftDate, stayText,
-  type PlanAirport, type PlanTransport,
+  airportsForCity, arrivesAfterCheckIn, BUS_NEXT_DAY_TEXT, busCityFor, busLegInCart, busLegItems, cartLegs, flightLegItems, ddMM, flightInCart, flightLegAdults, FLIGHT_LEG_LIMIT_NOTE, legCartEntries, legEntryText, legQuery, legStatusText, offersInCart, planApi, RETURN_LATER, RETURN_PROMPT, savedOrigin, shiftDate, stayText,
+  type PlanAirport, type PlanState, type PlanTransport,
 } from '@/lib/plan';
+import { PlanLegNotes } from '@/components/trip/PlanLegNotes';
 import { useCartItems, usePlan } from '../usePlan';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { NO_BUS_CITY_TEXT, NO_BUS_TEXT } from '@/lib/no-bus';
@@ -81,7 +82,7 @@ function LegStrip({ kind, from, to, date, today, adults, ages, onSelect }: { kin
   return <FareStrip days={cur ? cur.days : null} selected={date} onSelect={onSelect} emptyText={kind === 'bus' ? 'Sefer yok' : undefined} feePerPax={kind === 'flight' ? feePerPax : 0} />;
 }
 
-function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges }: { title: string; from: string; to: string; initialDate: string; today: string; adults: number; cart: CartItem[]; planAges: PlanAges }) {
+function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges, plan }: { title: string; from: string; to: string; initialDate: string; today: string; adults: number; cart: CartItem[]; planAges: PlanAges; plan: PlanState }) {
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string | null } | null>(null);
   // PERSONA-FIXES-CONTRACT 7.7: the planner's flight cards show the price with the fee, like the flights page
@@ -124,6 +125,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
       </div>
       {ages && <LegStrip kind="flight" from={from} to={to} date={date} today={today} adults={adults} ages={ages} onSelect={setDate} />}
       {entries.length > 0 && <p className="text-xs font-semibold text-primary">Sepette: {entries.map(e => legEntryText(e, time(e.departureTime), e.cabin ? CABIN_LABEL[e.cabin] : undefined)).join(', ')}</p>}
+      {cur && flightLegItems(cart, cur.offers).map(i => <PlanLegNotes key={i.id} item={i} plan={plan} />)}
       {!cur && <p className="text-sm text-on-surface-variant">Uçuşlar aranıyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
@@ -142,7 +144,8 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
   );
 }
 
-function BusLeg({ title, from, to, initialDate, today, adults, cart, onFlights, onCars }: { title: string; from: string; to: string; initialDate: string; today: string; adults: number; cart: CartItem[]; onFlights: () => void; onCars: () => void }) {
+function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlights, onCars }: { title: string; from: string; to: string; initialDate: string; today: string; plan: PlanState; ret?: boolean; cart: CartItem[]; onFlights: () => void; onCars: () => void }) {
+  const adults = plan.adults;
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; trips: TripOffer[]; error: string | null } | null>(null);
   const key = `${from}|${to}|${date}`;
@@ -162,6 +165,7 @@ function BusLeg({ title, from, to, initialDate, today, adults, cart, onFlights, 
       </div>
       <LegStrip kind="bus" from={from} to={to} date={date} today={today} adults={adults} onSelect={setDate} />
       {cur && busLegInCart(cart, from, to, cur.trips.map(t => t.tripId)) && <p className="text-xs font-semibold text-primary">Sepette</p>}
+      {cur && busLegItems(cart, from, to, cur.trips.map(t => t.tripId)).map(i => <PlanLegNotes key={i.id} item={i} plan={plan} />)}
       {!cur && <p className="text-sm text-on-surface-variant">Seferler aranıyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
       {cur && !cur.error && cur.trips.length === 0 && <NoBusAlternatives text={NO_BUS_TEXT} flights={{ onClick: onFlights }} cars={{ href: '/plan/car', onClick: onCars }} />}
@@ -170,11 +174,12 @@ function BusLeg({ title, from, to, initialDate, today, adults, cart, onFlights, 
           <div>
             <p className="num text-sm text-on-surface">{formatClock(t.departureAt)} - {formatClock(t.arrivalAt)}{arrivalDayOffset(t.departureAt, t.arrivalAt) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(t.departureAt, t.arrivalAt)}</sup>} · {durationText(travelMinutes(t.departureAt, t.arrivalAt))} · {t.companyName ?? t.code}</p>
             <p className="text-xs text-on-surface-variant">{t.availableSeats} boş koltuk</p>
+            {!ret && arrivesAfterCheckIn(plan.checkIn, t.departureAt, t.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="plan-bus-next-day">{BUS_NEXT_DAY_TEXT}</p>}
           </div>
           <span className="num-strong text-sm text-primary">{formatMoney(t.price, t.currency)}</span>
         </div>
       ))}
-      <Link href={`/bus?${legQuery(from, to, date, adults)}`} className="inline-flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">
+      <Link href={`/bus?${legQuery(from, to, date, adults, { children: plan.childAges?.length, infants: plan.infantAges?.length, ret })}`} className="inline-flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">
         Koltuk seçimi (otobüs araması)
       </Link>
     </section>
@@ -408,15 +413,15 @@ export default function PlanTransportPage() {
 
       {mode === 'FLIGHT' && origin && dest && origin !== dest && (
         <div className="grid gap-space-sm lg:grid-cols-2">
-          <FlightLeg key={`go-${origin}-${dest}`} title="Gidiş" from={origin} to={dest} initialDate={checkIn} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} />
-          <FlightLeg key={`back-${origin}-${dest}`} title="Dönüş" from={dest} to={origin} initialDate={checkOut} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} />
+          <FlightLeg key={`go-${origin}-${dest}`} title="Gidiş" from={origin} to={dest} initialDate={checkIn} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} plan={plan} />
+          <FlightLeg key={`back-${origin}-${dest}`} title="Dönüş" from={dest} to={origin} initialDate={checkOut} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} plan={plan} />
         </div>
       )}
       {mode === 'FLIGHT' && plan.adults > 9 && <p className="text-xs text-on-surface-variant">{FLIGHT_LEG_LIMIT_NOTE}</p>}
       {mode === 'BUS' && origin && busDest?.value && (
         <div className="grid gap-space-sm lg:grid-cols-2">
-          <BusLeg key={`go-${origin}`} title="Gidiş" from={origin} to={busDest.value} initialDate={checkIn} today={today} adults={plan.adults} cart={cart} onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} />
-          <BusLeg key={`back-${origin}`} title="Dönüş" from={busDest.value} to={origin} initialDate={checkOut} today={today} adults={plan.adults} cart={cart} onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} />
+          <BusLeg key={`go-${origin}`} title="Gidiş" from={origin} to={busDest.value} initialDate={checkIn} today={today} plan={plan} cart={cart} onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} />
+          <BusLeg key={`back-${origin}`} title="Dönüş" from={busDest.value} to={origin} initialDate={checkOut} today={today} plan={plan} ret cart={cart} onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} />
         </div>
       )}
 

@@ -158,7 +158,7 @@ export default function PlanHotelPage() {
   if (!hotel) return <p className="py-16 text-center text-sm text-on-surface-variant">Yükleniyor...</p>;
 
   const cover = hotelCoverUrl(API_BASE, hotel);
-  const back = plan ? planUrl(plan.city, plan.adults, from, plan.maxPrice) : '/';
+  const back = plan ? planUrl(plan.city, plan.adults, from, plan.maxPrice, plan.area) : '/';
 
   return (
     <div className="space-y-space-md">

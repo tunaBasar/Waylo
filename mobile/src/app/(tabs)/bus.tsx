@@ -39,7 +39,7 @@ import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type BusRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
 import { PlanReturnBanner } from '@/features/plan/PlanReturnBanner';
-import { busAdultsHint, NO_BUS_TEXT, parseAdultsParam } from '@/features/plan/plan';
+import { arrivesAfterCheckIn, BUS_NEXT_DAY_TEXT, busDateLabel, busPartyHint, NO_BUS_TEXT, outboundBusPhone, parseBusParty } from '@/features/plan/plan';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { ResultFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { applyFilters, busRow, companyCounts, DEFAULT_FILTERS, type ResultFilters } from '@/features/results/filters';
@@ -129,13 +129,16 @@ function SeatPicker({ offer, search, onBar, register }: {
   const map = useAsync<SeatMap>(() => busApi.seats(offer.tripId, offer.fromSeq, offer.toSeq), [offer.tripId, offer.fromSeq, offer.toSeq]);
   const [picked, setPicked] = useState<Picked[]>(() => takeBusDraft(busTripKey(offer)) ?? []);
   const [defaultGender, setDefaultGender] = useState<Gender>('MALE');
-  // booking contact and KVKK consent (BUS-COMPLIANCE section 3), e-mail prefilled from the account
-  const [contact, setContact] = useState<BusContact>(() => ({ phone: '', email: user?.email ?? '', kvkkConsent: false }));
-  const [err, setErr] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
   const toast = useToast();
   const { plan, setLeg } = usePlan();
   const inPlan = !!activeStay(plan) && plan?.transport === 'BUS';
+  // booking contact and KVKK consent (BUS-COMPLIANCE section 3), e-mail prefilled from the account; the planner's
+  // return leg starts with the phone typed for the outbound bus (PERSONA-FIXES 12.9)
+  const [contact, setContact] = useState<BusContact>(() => ({
+    phone: inPlan && plan?.leg === 'RETURN' ? outboundBusPhone(cart.items, activeStay(plan)) : '', email: user?.email ?? '', kvkkConsent: false,
+  }));
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
   const seatData = map.data;
   const conflicts = useMemo(() => (seatData ? conflictSeats(seatData.layout, seatData.seats, picked, seatData.allowMixedGenderNeighbours) : new Set<number>()), [seatData, picked]);
   const ready = passengersReady(picked, conflicts) && contactReady(contact);
@@ -364,9 +367,13 @@ export default function Bus() {
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const status = useAsync(() => busApi.salesStatus(), []);
-  const params = useLocalSearchParams<{ from?: string; to?: string; date?: string; trip?: string; adults?: string }>();
-  // Planner trips carry the passenger count: a hint only, the seat count is not enforced.
-  const planAdults = parseAdultsParam(params.adults);
+  const params = useLocalSearchParams<{ from?: string; to?: string; date?: string; trip?: string; adults?: string; children?: string; infants?: string }>();
+  // Planner trips carry the party (PERSONA-FIXES 12.2): a hint only, the seat count is not enforced.
+  const planParty = parseBusParty(params);
+  const planAdults = planParty?.adults ?? null;
+  const partyLink = planParty ? { adults: planParty.adults, children: planParty.children, infants: planParty.infants } : {};
+  const { plan: tripPlan } = usePlan();
+  const planStay = planParty ? activeStay(tripPlan) : null;
   // State restored after the login detour (see features/returnState.ts): on mount, and again below for a later push.
   const [restored] = useState(() => parseBusReturn(params));
   const [from, setFrom] = useState(restored?.from ?? '');
@@ -474,7 +481,7 @@ export default function Bus() {
           onBack={() => setSelected(null)} />
       ) : (
         <>
-          <SearchHeader active="bus" onLogin={() => { setReturnTo(q ? buildBusReturn({ from: q.from, to: q.to, date: q.date, adults: planAdults }) : '/bus'); router.navigate('/(auth)/login'); }} />
+          <SearchHeader active="bus" onLogin={() => { setReturnTo(q ? buildBusReturn({ from: q.from, to: q.to, date: q.date, ...partyLink }) : '/bus'); router.navigate('/(auth)/login'); }} />
           <PlanReturnBanner />
         </>
       )}
@@ -496,7 +503,7 @@ export default function Bus() {
                     fetchSuggestions={busCitySuggestions}
                     onChangeText={(v) => { edit(); setTo(v); setToSel(null); setToError(undefined); }}
                     onSelect={(sg) => { edit(); setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
-                  <DateField label="Gidiş tarihi" value={date} minimumDate={istanbulToday()} onChange={(d) => { edit(); setDate(d); }} />
+                  <DateField label={busDateLabel(!!planStay, tripPlan?.leg)} value={date} minimumDate={istanbulToday()} onChange={(d) => { edit(); setDate(d); }} />
                   <View style={s.quickRow}>
                     {([['Bugün', 0], ['Yarın', 1]] as const).map(([l, n]) => {
                       const on = isoDate(date) === isoDate(addDays(istanbulToday(), n));
@@ -507,7 +514,7 @@ export default function Bus() {
                       );
                     })}
                   </View>
-                  {planAdults !== null ? <Muted>{busAdultsHint(planAdults)}</Muted> : null}
+                  {planParty ? <Muted>{busPartyHint(planParty)}</Muted> : null}
                   <TripHint visible={prefill.filled} onClear={clearPrefill} />
                   <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={searchTrips} />
                 </SearchCard>
@@ -538,6 +545,7 @@ export default function Bus() {
                           {terminalLine(t) ? <Text style={s.body}>{terminalLine(t)}</Text> : null}
                           {showRoute(t) ? <RouteToggle trip={t} /> : null}
                           <Text style={s.muted}>{`${t.availableSeats} boş koltuk`}</Text>
+                          {planStay && arrivesAfterCheckIn(planStay.checkIn, t.departureAt, t.arrivalAt) ? <Text style={s.body}>{BUS_NEXT_DAY_TEXT}</Text> : null}
                           <Button kind="secondary" title="Koltuk seç" onPress={() => setSelected(key)} />
                         </Card>
                       );
@@ -567,7 +575,7 @@ export default function Bus() {
                   }
                   return <NoBusAlternatives text={NO_BUS_TEXT} onFlights={onFlights} onCars={onCars} />;
                 })() : null}
-                {q ? <PriceAlertButton request={busAlertRequest({ fromCity: q.from, toCity: q.to, date: q.date })} returnPath={buildBusReturn({ from: q.from, to: q.to, date: q.date, adults: planAdults })} /> : null}
+                {q ? <PriceAlertButton request={busAlertRequest({ fromCity: q.from, toCity: q.to, date: q.date })} returnPath={buildBusReturn({ from: q.from, to: q.to, date: q.date, ...partyLink })} /> : null}
               </>
             )}
           </AsyncView>

@@ -9,8 +9,10 @@ export interface BusReturn { from: string; to: string; date: string; trip?: { tr
 
 export const busTripKey = (t: { tripId: string; fromSeq: number; toSeq: number }) => `${t.tripId}-${t.fromSeq}-${t.toSeq}`;
 
-export function buildBusReturn(s: { from: string; to: string; date: string; tripKey?: string | null; adults?: number | null }): string {
-  const qs = `from=${enc(s.from)}&to=${enc(s.to)}&date=${enc(s.date)}${s.tripKey ? `&trip=${enc(s.tripKey)}` : ''}${s.adults ? `&adults=${s.adults}` : ''}`;
+/** `adults`, `children` and `infants` are the planner's party (PERSONA-FIXES 12.2); zero counts are left out. */
+export function buildBusReturn(s: { from: string; to: string; date: string; tripKey?: string | null; adults?: number | null; children?: number | null; infants?: number | null }): string {
+  const party = s.adults ? `&adults=${s.adults}${s.children ? `&children=${s.children}` : ''}${s.infants ? `&infants=${s.infants}` : ''}` : '';
+  const qs = `from=${enc(s.from)}&to=${enc(s.to)}&date=${enc(s.date)}${s.tripKey ? `&trip=${enc(s.tripKey)}` : ''}${party}`;
   return `/bus?${qs}`;
 }
 
