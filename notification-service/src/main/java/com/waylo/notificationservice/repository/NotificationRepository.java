@@ -15,6 +15,8 @@ import java.util.UUID;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
     List<Notification> findByCustomerId(UUID customerId);
+    /** The customer's own list and the bell: newest first, then id (PERSONA-FIXES, bell order 31.12). */
+    List<Notification> findByCustomerIdOrderByCreatedAtDescIdDesc(UUID customerId);
     List<Notification> findByBookingId(UUID bookingId);
     List<Notification> findByStatus(NotificationStatus status);
     /** Admin list (F58): newest first, capped. The unsorted findAll() put October seed rows above today's mails. */

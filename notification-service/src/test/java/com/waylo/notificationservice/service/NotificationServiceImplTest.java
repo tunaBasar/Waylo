@@ -146,7 +146,7 @@ class NotificationServiceImplTest {
         Notification notification = buildNotification(notificationId, NotificationStatus.SENT);
         NotificationResponse response = mock(NotificationResponse.class);
 
-        when(repository.findByCustomerId(customerId)).thenReturn(List.of(notification));
+        when(repository.findByCustomerIdOrderByCreatedAtDescIdDesc(customerId)).thenReturn(List.of(notification));
         when(mapper.toResponse(notification)).thenReturn(response);
 
         List<NotificationResponse> result = service.getByCustomerId(customerId);
@@ -168,11 +168,44 @@ class NotificationServiceImplTest {
         other.setSubject("Siparişiniz iptal edildi");
         NotificationResponse pushResp = mock(NotificationResponse.class);
         NotificationResponse otherResp = mock(NotificationResponse.class);
-        when(repository.findByCustomerId(customerId)).thenReturn(List.of(email, push, other));
-        when(mapper.toResponse(push)).thenReturn(pushResp);
-        when(mapper.toResponse(other)).thenReturn(otherResp);
+        when(repository.findByCustomerIdOrderByCreatedAtDescIdDesc(customerId)).thenReturn(List.of(email, push, other));
+        when(mapper.toResponse(any())).thenAnswer(i -> response(i.getArgument(0)));
 
-        assertThat(service.getInbox(customerId)).containsExactly(pushResp, otherResp);
+        assertThat(service.getInbox(customerId)).extracting(NotificationResponse::id)
+                .containsExactlyInAnyOrder(push.getId(), other.getId());
+    }
+
+    static NotificationResponse response(Notification n) {
+        return new NotificationResponse(n.getId(), n.getCustomerId(), n.getBookingId(), n.getType(), n.getRecipient(), n.getSubject(),
+                n.getBody(), n.getStatus(), n.getRetryCount(), n.getSentAt(), n.getCreatedAt(), n.getUpdatedAt(), n.getNextAttemptAt(),
+                n.getLastError());
+    }
+
+    @Test
+    void getInbox_newestFirst_mergedEntryTakesTheTimeOfItsNewestRow() {
+        service = newService();
+        java.time.Instant t0 = java.time.Instant.parse("2026-12-31T07:00:00Z");
+        Notification old = buildNotification(UUID.randomUUID(), NotificationStatus.SENT);
+        old.setSubject("Siparişiniz onaylandı");
+        old.setCreatedAt(t0);
+        Notification push = buildNotification(UUID.randomUUID(), NotificationStatus.SENT);
+        push.setSubject("Biletiniz iptal edildi");
+        push.setType(NotificationType.PUSH);
+        push.setCreatedAt(t0.plusSeconds(300));
+        Notification email = buildNotification(UUID.randomUUID(), NotificationStatus.SENT);
+        email.setSubject("Biletiniz iptal edildi");
+        email.setCreatedAt(t0.plusSeconds(330)); // the e-mail row of the same event is 30 s newer than its push row
+        Notification middle = buildNotification(UUID.randomUUID(), NotificationStatus.SENT);
+        middle.setSubject("Payınızdan iade yapıldı");
+        middle.setCreatedAt(t0.plusSeconds(310));
+        // repository order: created_at desc
+        when(repository.findByCustomerIdOrderByCreatedAtDescIdDesc(customerId)).thenReturn(List.of(email, middle, push, old));
+        when(mapper.toResponse(any())).thenAnswer(i -> response(i.getArgument(0)));
+
+        List<NotificationResponse> inbox = service.getInbox(customerId);
+        assertThat(inbox).extracting(NotificationResponse::id).containsExactly(push.getId(), middle.getId(), old.getId());
+        assertThat(inbox.get(0).createdAt()).isEqualTo(t0.plusSeconds(330));
+        assertThat(inbox.get(0).type()).isEqualTo(NotificationType.PUSH);
     }
 
     @Test
@@ -191,11 +224,11 @@ class NotificationServiceImplTest {
         secondEmail.setCreatedAt(t0.plusSeconds(600));
         NotificationResponse a = mock(NotificationResponse.class);
         NotificationResponse b = mock(NotificationResponse.class);
-        when(repository.findByCustomerId(customerId)).thenReturn(List.of(firstEmail, firstPush, secondEmail));
-        when(mapper.toResponse(firstPush)).thenReturn(a);
-        when(mapper.toResponse(secondEmail)).thenReturn(b);
+        when(repository.findByCustomerIdOrderByCreatedAtDescIdDesc(customerId)).thenReturn(List.of(secondEmail, firstPush, firstEmail));
+        when(mapper.toResponse(any())).thenAnswer(i -> response(i.getArgument(0)));
 
-        assertThat(service.getInbox(customerId)).containsExactly(a, b);
+        assertThat(service.getInbox(customerId)).extracting(NotificationResponse::id)
+                .containsExactly(secondEmail.getId(), firstPush.getId()); // newest first
     }
 
     // --- getByBookingId ---

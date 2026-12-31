@@ -148,12 +148,27 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override @Transactional(readOnly = true)
     public List<NotificationResponse> getByCustomerId(UUID customerId) {
-        return repository.findByCustomerId(customerId).stream().map(mapper::toResponse).toList();
+        return repository.findByCustomerIdOrderByCreatedAtDescIdDesc(customerId).stream().map(mapper::toResponse).toList();
     }
 
     @Override @Transactional(readOnly = true)
     public List<NotificationResponse> getInbox(UUID customerId) {
-        return inboxRows(repository.findByCustomerId(customerId)).stream().map(mapper::toResponse).toList();
+        return inbox(repository.findByCustomerIdOrderByCreatedAtDescIdDesc(customerId), mapper::toResponse);
+    }
+
+    /**
+     * The bell, newest first: one entry per event (see {@link #inboxRows}); a merged entry takes the time of the event's
+     * newest row, then entries are ordered by that time descending, then id descending (string order, like PostgreSQL).
+     */
+    static List<NotificationResponse> inbox(List<Notification> rows, java.util.function.Function<Notification, NotificationResponse> map) {
+        return groups(rows).stream().map(g -> {
+            NotificationResponse r = map.apply(shown(g));
+            Instant newest = g.stream().map(Notification::getCreatedAt).filter(java.util.Objects::nonNull)
+                    .max(java.util.Comparator.naturalOrder()).orElse(r.createdAt());
+            return new NotificationResponse(r.id(), r.customerId(), r.bookingId(), r.type(), r.recipient(), r.subject(), r.body(),
+                    r.status(), r.retryCount(), r.sentAt(), newest, r.updatedAt(), r.nextAttemptAt(), r.lastError());
+        }).sorted(java.util.Comparator.comparing(NotificationResponse::createdAt, java.util.Comparator.nullsLast(java.util.Comparator.<Instant>reverseOrder()))
+                .thenComparing(r -> String.valueOf(r.id()), java.util.Comparator.reverseOrder())).toList();
     }
 
     /**
@@ -162,6 +177,14 @@ public class NotificationServiceImpl implements NotificationService {
      * is shown. Two events of one order with the same subject (two cancellations) stay two entries.
      */
     static List<Notification> inboxRows(List<Notification> rows) {
+        return groups(rows).stream().map(NotificationServiceImpl::shown).toList();
+    }
+
+    private static Notification shown(List<Notification> g) {
+        return g.stream().filter(x -> x.getType() == NotificationType.PUSH).findFirst().orElse(g.get(0));
+    }
+
+    private static List<List<Notification>> groups(List<Notification> rows) {
         List<List<Notification>> events = new java.util.ArrayList<>();
         for (Notification n : rows) {
             // rows without an order (licence and partner decisions) group the same way: bookingId null on both rows
@@ -173,7 +196,7 @@ public class NotificationServiceImpl implements NotificationService {
                 event.add(n);
             }
         }
-        return events.stream().map(g -> g.stream().filter(x -> x.getType() == NotificationType.PUSH).findFirst().orElse(g.get(0))).toList();
+        return events;
     }
 
     private static String firstLine(String body) {
