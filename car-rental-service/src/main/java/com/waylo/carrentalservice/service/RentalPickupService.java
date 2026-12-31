@@ -60,10 +60,10 @@ public class RentalPickupService {
     }
 
     /**
-     * Seam with lane ehliyet (DECISIONS-3112 2.3): LicenceRules.checkForPickup(Rental) is connected here at integration.
-     * It throws a BusinessRuleException with a code when the pickup must be refused; the scan then rolls back.
+     * DECISIONS-3112 2.3 (lane ehliyet's rule): a rental whose licence is not approved cannot be handed over. It throws
+     * 422 DRIVER_LICENCE_NOT_APPROVED; the scan then rolls back.
      */
     void checkForPickup(Rental r) {
-        // connected at integration: LicenceRules.checkForPickup(r);
+        com.waylo.carrentalservice.rules.LicenceRules.checkForPickup(r);
     }
 }

@@ -112,6 +112,14 @@ class RentalReturnServiceTest {
     }
 
     @Test
+    void pickupRefusesARentalWhoseLicenceIsNotApproved() {
+        rental.licencePending = true;
+        assertThatThrownBy(() -> pickups.pickup(rental.id, null))
+                .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.getRuleCode()).isEqualTo("DRIVER_LICENCE_NOT_APPROVED"));
+        assertThat(rental.pickedUpAt).isNull();
+    }
+
+    @Test
     void pickupRefusesFuelOutsideEighths() {
         assertThatThrownBy(() -> pickups.pickup(rental.id, new PickupRequest(null, 9)))
                 .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.getRuleCode()).isEqualTo("INVALID_FUEL"));
