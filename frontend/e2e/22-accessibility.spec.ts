@@ -5,6 +5,9 @@ import { loadState } from './helpers';
 // frontend/src/app/(customer)/layout.tsx (skip link, main#icerik), frontend/src/lib/form-errors.tsx (FormError), app/login/page.tsx.
 test('customer: skip link is the first Tab stop and jumps to main', async ({ page }) => {
   await page.goto('/hotels');
+  // The skip link is rendered by the client after the auth guard's spinner, so wait for the page first.
+  // Otherwise Tab can be pressed while nothing is focusable yet.
+  await expect(page.locator('main#icerik')).toBeVisible();
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'İçeriğe geç' });
   await expect(skip).toBeFocused();
