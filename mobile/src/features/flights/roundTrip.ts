@@ -1,30 +1,36 @@
 /** Round trip search "Gidiş-dönüş" (FLIGHT-SUPPLIER-CONTRACT.md section 11): pure helpers. No I/O. */
+
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 import type { CartItem } from '@/api';
 import { money } from '@/features/format';
 import { legCartTotal, type LegOffer } from '@/features/plan/legCart';
 
 export type TripMode = 'oneway' | 'round';
 
-const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+// Turkish source keys, translated where shown.
+const MONTHS_TR = [t('Ocak'), t('Şubat'), t('Mart'), t('Nisan'), t('Mayıs'), t('Haziran'), t('Temmuz'), t('Ağustos'), t('Eylül'), t('Ekim'), t('Kasım'), t('Aralık')];
 
 /** "8 Aralık" for yyyy-MM-dd, the raw text when malformed. */
-function dayMonthLong(iso: string): string {
+function dayMonthLong(iso: string, t: TFn = trT): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!m) return iso;
   const mo = Number(m[2]);
-  return mo >= 1 && mo <= 12 ? `${Number(m[3])} ${MONTHS_TR[mo - 1]}` : iso;
+  return mo >= 1 && mo <= 12 ? `${Number(m[3])} ${t(MONTHS_TR[mo - 1])}` : iso;
 }
 
 /** "Gidiş: IST → AYT, 8 Aralık" / "Dönüş: AYT → IST, 12 Aralık". */
-export function legTitle(leg: 'out' | 'back', from: string, to: string, dateIso: string): string {
-  return `${leg === 'out' ? 'Gidiş' : 'Dönüş'}: ${from} → ${to}, ${dayMonthLong(dateIso)}`;
+export function legTitle(leg: 'out' | 'back', from: string, to: string, dateIso: string, t: TFn = trT): string {
+  const date = dayMonthLong(dateIso, t);
+  return leg === 'out' ? t('Gidiş: {from} → {to}, {date}', { from, to, date }) : t('Dönüş: {from} → {to}, {date}', { from, to, date });
 }
 
 /** Null when the return date is fine: set, not before the departure date, not in the past (todayIso = Istanbul day). */
-export function returnDateError(departIso: string, returnIso: string | null | undefined, todayIso: string): string | null {
-  if (!returnIso || !/^\d{4}-\d{2}-\d{2}$/.test(returnIso)) return 'Dönüş tarihini seçin.';
-  if (returnIso < todayIso) return 'Geçmiş bir tarih seçilemez.';
-  if (returnIso < departIso) return 'Dönüş tarihi gidiş tarihinden önce olamaz.';
+export function returnDateError(departIso: string, returnIso: string | null | undefined, todayIso: string, t: TFn = trT): string | null {
+  if (!returnIso || !/^\d{4}-\d{2}-\d{2}$/.test(returnIso)) return t('Dönüş tarihini seçin.');
+  if (returnIso < todayIso) return t('Geçmiş bir tarih seçilemez.');
+  if (returnIso < departIso) return t('Dönüş tarihi gidiş tarihinden önce olamaz.');
   return null;
 }
 
@@ -34,22 +40,22 @@ export function clampReturn(departIso: string, returnIso: string): string {
 }
 
 /** "Gidiş ve dönüş sepette: ₺3.400,00" when both legs have an offer in the cart (same currency), else null. */
-export function bothInCartText(items: CartItem[], outOffers: LegOffer[], backOffers: LegOffer[]): string | null {
+export function bothInCartText(items: CartItem[], outOffers: LegOffer[], backOffers: LegOffer[], t: TFn = trT): string | null {
   const out = legCartTotal(items, outOffers);
   const back = legCartTotal(items, backOffers);
   if (!out || !back || out.currency !== back.currency) return null;
-  return `Gidiş ve dönüş sepette: ${money(out.total + back.total, out.currency)}`;
+  return t('Gidiş ve dönüş sepette: {amount}', { amount: money(out.total + back.total, out.currency) });
 }
 
 // ── PERSONA-FIXES-CONTRACT 7.9 (same texts as the web): nobody buys one way by mistake ──
-export const ONLY_OUTBOUND_BUY_TEXT = 'Yalnız gidişi al';
-export const ADD_AND_PICK_RETURN_TEXT = 'Sepete ekle ve dönüşü seç';
-export const RETURN_MISSING_TEXT = 'Dönüş uçuşu seçilmedi';
-export const PICK_RETURN_LINK_TEXT = 'Dönüşü seç';
+export const ONLY_OUTBOUND_BUY_TEXT = t('Yalnız gidişi al');
+export const ADD_AND_PICK_RETURN_TEXT = t('Sepete ekle ve dönüşü seç');
+export const RETURN_MISSING_TEXT = t('Dönüş uçuşu seçilmedi');
+export const PICK_RETURN_LINK_TEXT = t('Dönüşü seç');
 
 /** "Bu yalnız gidiş uçuşu. Dönüş: 20.02.2027" */
-export const onlyOutboundText = (returnDate: string): string =>
-  `Bu yalnız gidiş uçuşu. Dönüş: ${returnDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1')}`;
+export const onlyOutboundText = (returnDate: string, t: TFn = trT): string =>
+  t('Bu yalnız gidiş uçuşu. Dönüş: {date}', { date: returnDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1') });
 
 /** A valid yyyy-MM-dd return day from a link, else null. */
 export const returnDateParam = (raw: unknown): string | null => (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null);

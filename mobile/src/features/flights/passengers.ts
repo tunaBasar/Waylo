@@ -1,3 +1,7 @@
+
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 import type { CartTrip } from '@/api';
 import { identityError, identityPayload, type IdentityInput } from '@/features/bus/identity';
 import { money } from '@/features/format';
@@ -19,11 +23,11 @@ export function clampAdults(value: unknown): number {
 /** Passengers a planner flight leg is searched for: the plan adults, at most 9. */
 export const planFlightAdults = (planAdults: number): number => clampAdults(planAdults);
 
-export const PLAN_FLIGHT_LIMIT_TEXT = 'Uçak ayağı en fazla 9 yolcu için aranır.';
+export const PLAN_FLIGHT_LIMIT_TEXT = t('Uçak ayağı en fazla 9 yolcu için aranır.');
 /** The limit note is shown only when the plan has more adults than a flight can carry. */
-export const planFlightLimitNote = (planAdults: number): string | null => (planAdults > MAX_FLIGHT_PASSENGERS ? PLAN_FLIGHT_LIMIT_TEXT : null);
+export const planFlightLimitNote = (planAdults: number, t: TFn = trT): string | null => (planAdults > MAX_FLIGHT_PASSENGERS ? t(PLAN_FLIGHT_LIMIT_TEXT) : null);
 
-export const passengerCountText = (n: number): string => `${n} yolcu`;
+export const passengerCountText = (n: number, t: TFn = trT): string => t('{count} yolcu', { count: n });
 
 interface Priced { totalAmount: number; currency: string; adults?: number; groupTotal?: number }
 
@@ -37,15 +41,15 @@ export function offerGroupTotal(o: Priced, adults: number): number {
  * "2 yolcu: 3.300,00 TL" for 2 or more passengers, null for one (the per-passenger price is the whole price). With the
  * service fee per passenger (PERSONA-FIXES-CONTRACT 7.7) every passenger's fee is in: "2 yolcu: ₺3.398,00 (hizmet bedeli dahil)".
  */
-export function totalsText(o: Priced, adults: number, feePerPax = 0): string | null {
+export function totalsText(o: Priced, adults: number, feePerPax = 0, t: TFn = trT): string | null {
   if (adults <= 1) return null;
   const fee = o.currency === 'TRY' && feePerPax > 0 ? feePerPax : 0;
-  if (fee > 0) return `${passengerCountText(adults)}: ${money(withServiceFee(offerGroupTotal(o, adults), fee, adults, o.currency), o.currency)} (${FEE_INCLUDED_TEXT})`;
-  return `${passengerCountText(adults)}: ${money(offerGroupTotal(o, adults), o.currency)}`;
+  if (fee > 0) return `${passengerCountText(adults, t)}: ${money(withServiceFee(offerGroupTotal(o, adults), fee, adults, o.currency), o.currency)} (${t(FEE_INCLUDED_TEXT)})`;
+  return `${passengerCountText(adults, t)}: ${money(offerGroupTotal(o, adults), o.currency)}`;
 }
 
 /** PERSONA-FIXES-CONTRACT 7.7 (same as the web): the note next to a price that carries the service fee. */
-export const FEE_INCLUDED_TEXT = 'hizmet bedeli dahil';
+export const FEE_INCLUDED_TEXT = t('hizmet bedeli dahil');
 
 /** A flight price with the TRY service fee of `seated` passengers (adults and children; a lap infant pays none). */
 export function withServiceFee(amount: number, feePerPax: number, seated: number, currency = 'TRY'): number {
@@ -54,8 +58,8 @@ export function withServiceFee(amount: number, feePerPax: number, seated: number
 }
 
 /** "kişi başı" or "kişi başı (hizmet bedeli dahil)" (and the same after a party line) under a price. */
-export function priceNoteText(base: string, feePerPax: number, currency: string): string {
-  return currency === 'TRY' && feePerPax > 0 ? `${base} (${FEE_INCLUDED_TEXT})` : base;
+export function priceNoteText(base: string, feePerPax: number, currency: string, t: TFn = trT): string {
+  return currency === 'TRY' && feePerPax > 0 ? `${base} (${t(FEE_INCLUDED_TEXT)})` : base;
 }
 
 /** Cart label: "WD5335 IST → AYT" for one passenger, "WD5335 IST → AYT, 2 yolcu" for a group. */
@@ -89,7 +93,7 @@ export function passengerForms(drafts: PassengerDraft[], prefill: { first: strin
   }));
 }
 
-export const DUPLICATE_IDENTITY_TEXT = 'Aynı kimlik numarası birden fazla yolcuda kullanılamaz.';
+export const DUPLICATE_IDENTITY_TEXT = t('Aynı kimlik numarası birden fazla yolcuda kullanılamaz.');
 
 /** Index of the first passenger repeating an earlier identity; passengers that have not typed a number yet are ignored. -1 when none. */
 export function duplicatePassengerIndex(list: IdentityInput[]): number {
@@ -122,16 +126,19 @@ export const FLIGHT_ERROR_TEXT: Record<string, string> = {
   ...DUFFEL_ERROR_MESSAGES,
   ...PARTY_ERROR_MESSAGES,
   // offer problems (same texts as the web): never the English server message
-  OFFER_EXPIRED: 'Teklifin süresi doldu, lütfen yeniden arama yapın.',
-  INVALID_OFFER: 'Teklif geçersiz, lütfen yeniden arama yapın.',
-  FARE_CHANGED: 'Ücret değişti, lütfen yeniden arama yapın.',
-  PASSENGER_COUNT_UNSUPPORTED: 'En fazla 9 yolcu seçilebilir.',
+  OFFER_EXPIRED: t('Teklifin süresi doldu, lütfen yeniden arama yapın.'),
+  INVALID_OFFER: t('Teklif geçersiz, lütfen yeniden arama yapın.'),
+  FARE_CHANGED: t('Ücret değişti, lütfen yeniden arama yapın.'),
+  PASSENGER_COUNT_UNSUPPORTED: t('En fazla 9 yolcu seçilebilir.'),
   DUPLICATE_IDENTITY: DUPLICATE_IDENTITY_TEXT,
-  DUPLICATE_SEAT: 'Aynı koltuk iki yolcuya seçilemez.',
-  NO_SEAT_AVAILABLE: 'Bu kabinde yeterli boş koltuk kalmadı.',
+  DUPLICATE_SEAT: t('Aynı koltuk iki yolcuya seçilemez.'),
+  NO_SEAT_AVAILABLE: t('Bu kabinde yeterli boş koltuk kalmadı.'),
   // PERSONA-FIXES-CONTRACT 7.3: the checkout codes of the package path (same texts as the web)
-  CART_ITEM_EXPIRED: 'Bu ürünün ayırma süresi doldu. Ürünü kaldırıp yeniden seçin.',
-  HOLD_NOT_EXTENDABLE: 'Havayolunun ayırma süresi doldu. Uçuşu yeniden seçin.',
-  HOLD_EXPIRED: 'Ayırma süresi doldu. Uçuşu yeniden seçin.',
+  CART_ITEM_EXPIRED: t('Bu ürünün ayırma süresi doldu. Ürünü kaldırıp yeniden seçin.'),
+  HOLD_NOT_EXTENDABLE: t('Havayolunun ayırma süresi doldu. Uçuşu yeniden seçin.'),
+  HOLD_EXPIRED: t('Ayırma süresi doldu. Uçuşu yeniden seçin.'),
 };
-export const flightErrorText = (code: string | null | undefined): string | null => (code ? FLIGHT_ERROR_TEXT[code] ?? null : null);
+export const flightErrorText = (code: string | null | undefined, t: TFn = trT): string | null => {
+  const text = code ? FLIGHT_ERROR_TEXT[code] : undefined;
+  return text ? t(text) : null;
+};

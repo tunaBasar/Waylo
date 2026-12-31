@@ -1,3 +1,7 @@
+
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 import type { FlightOffer } from '@/api';
 import { baggageText, refundText, totalDurationText } from '@/features/flights/duffel';
 import { fmtLocal, money } from '@/features/format';
@@ -6,17 +10,17 @@ import { fmtLocal, money } from '@/features/format';
 export const clockText = (iso: string): string => { const t = fmtLocal(iso); const m = t.match(/(\d{2}:\d{2})$/); return m ? m[1] : t; };
 
 /** Short stop line for the card: "Direkt" or "1 aktarma" (the detail screen lists the airports). */
-export function shortStopsText(o: Pick<FlightOffer, 'segments' | 'stops'>): string {
+export function shortStopsText(o: Pick<FlightOffer, 'segments' | 'stops'>, t: TFn = trT): string {
   const n = o.segments && o.segments.length > 1 ? o.segments.length - 1 : o.stops ?? 0;
-  return n > 0 ? `${n} aktarma` : 'Aktarmasız';
+  return n > 0 ? t('{count} aktarma', { count: n }) : t('Aktarmasız');
 }
 
 /** Journey time for the card line, e.g. "1 sa 25 dk". */
-export const cardDurationText = (o: FlightOffer): string => totalDurationText(o);
+export const cardDurationText = (o: FlightOffer, t: TFn = trT): string => totalDurationText(o, t);
 
 /** Screen reader part of a multi-option card: "2 seçenek, en düşük ₺1.800,00 kişi başı" (group is cheapest first). */
-export const groupA11yText = (group: FlightOffer[]): string =>
-  `${group.length} seçenek, en düşük ${money(group[0].totalAmount, group[0].currency)} kişi başı`;
+export const groupA11yText = (group: FlightOffer[], t: TFn = trT): string =>
+  t('{count} seçenek, en düşük {price} kişi başı', { count: group.length, price: money(group[0].totalAmount, group[0].currency) });
 
 /** APP-HOME-CONTRACT 2.1: one card per flight. Offers of the same flight (other cabin or fare brand) share a group. */
 export const groupKey = (o: FlightOffer): string => `${o.supplier}|${o.flightNumber}|${o.departureTime}|${o.arrivalTime}`;
@@ -36,21 +40,21 @@ export function groupOffers(offers: FlightOffer[]): FlightOffer[][] {
 }
 
 /** "Son 3 koltuk" only when the cheapest option has 1..9 seats left. */
-export function seatsLeftText(o: FlightOffer): string | null {
+export function seatsLeftText(o: FlightOffer, t: TFn = trT): string | null {
   const n = o.availableSeats;
-  return n != null && n >= 1 && n <= 9 ? `Son ${n} koltuk` : null;
+  return n != null && n >= 1 && n <= 9 ? t('Son {count} koltuk', { count: n }) : null;
 }
 
-const CABIN: Record<string, string> = { ECONOMY: 'Ekonomi', BUSINESS: 'Business', PREMIUM_ECONOMY: 'Premium Ekonomi', FIRST: 'First' };
+const CABIN: Record<string, string> = { ECONOMY: t('Ekonomi'), BUSINESS: t('Business'), PREMIUM_ECONOMY: t('Premium Ekonomi'), FIRST: t('First') };
 
 /** "Ekonomi", "Ekonomi · Flex" when the offer carries a fare brand name. */
-export function optionLabel(o: FlightOffer): string {
+export function optionLabel(o: FlightOffer, t: TFn = trT): string {
   const brand = (o as FlightOffer & { fareBrandName?: string | null }).fareBrandName;
-  const cabin = CABIN[o.cabin] ?? o.cabin;
+  const cabin = t(CABIN[o.cabin] ?? o.cabin);
   return brand ? `${cabin} · ${brand}` : cabin;
 }
 
 /** The main known difference of an option: baggage, else refund. */
-export function optionDetail(o: FlightOffer): string | null {
-  return baggageText(o.baggage) ?? refundText(o.refund);
+export function optionDetail(o: FlightOffer, t: TFn = trT, locale = 'tr-TR'): string | null {
+  return baggageText(o.baggage, t) ?? refundText(o.refund, t, locale);
 }

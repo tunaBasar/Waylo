@@ -3,11 +3,15 @@
  * Copy of frontend/src/lib/flight-extras.ts, keep both in sync. No imports on purpose.
  */
 
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
+
 /** Cabins of the search form; Premium Ekonomi and First only show when Duffel returns them. */
 export type SearchCabin = 'ECONOMY' | 'BUSINESS';
 export const SEARCH_CABINS: readonly { key: SearchCabin; label: string }[] = [
-  { key: 'ECONOMY', label: 'Ekonomi' },
-  { key: 'BUSINESS', label: 'Business' },
+  { key: 'ECONOMY', label: t('Ekonomi') },
+  { key: 'BUSINESS', label: t('Business') },
 ];
 
 /** Any input to a search cabin; junk and missing mean ECONOMY. */
@@ -17,12 +21,12 @@ export function searchCabin(value: unknown): SearchCabin {
 }
 
 /** "Ekonomi", "Premium Ekonomi", "Business", "First" (as SEAT_TYPE_LABEL); unknown codes as sent. */
-export function cabinText(c: string | null | undefined): string {
+export function cabinText(c: string | null | undefined, t: TFn = trT): string {
   switch (c) {
-    case 'ECONOMY': return 'Ekonomi';
-    case 'PREMIUM_ECONOMY': return 'Premium Ekonomi';
-    case 'BUSINESS': return 'Business';
-    case 'FIRST': return 'First';
+    case 'ECONOMY': return t('Ekonomi');
+    case 'PREMIUM_ECONOMY': return t('Premium Ekonomi');
+    case 'BUSINESS': return t('Business');
+    case 'FIRST': return t('First');
     default: return c ?? '';
   }
 }
@@ -47,15 +51,18 @@ export interface OfferExtras { currency: string; bags: OfferBag[] }
 export interface ChosenBag { id: string; passengerIndex: number; quantity: number; price: number }
 
 /** "₺1.250" (whole lira, tr-TR grouping). */
-function shortTry(v: number): string {
-  return `₺${String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+function shortTry(v: number, locale = 'tr-TR'): string {
+  return `₺${String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, locale.startsWith('tr') ? '.' : ',')}`;
 }
 
 /** "23 kg valiz · ₺1.250"; carry-on "8 kg kabin bagajı · ₺400"; without a weight "Valiz · ₺1.250". */
-export function bagOptionText(b: Pick<OfferBag, 'kind' | 'maxWeightKg' | 'price'>): string {
-  const noun = b.kind === 'CARRY_ON' ? 'kabin bagajı' : 'valiz';
-  const head = b.maxWeightKg != null && b.maxWeightKg > 0 ? `${b.maxWeightKg} kg ${noun}` : noun.charAt(0).toLocaleUpperCase('tr-TR') + noun.slice(1);
-  return `${head} · ${shortTry(b.price)}`;
+export function bagOptionText(b: Pick<OfferBag, 'kind' | 'maxWeightKg' | 'price'>, t: TFn = trT, locale = 'tr-TR'): string {
+  const carry = b.kind === 'CARRY_ON';
+  const weight = b.maxWeightKg != null && b.maxWeightKg > 0 ? b.maxWeightKg : null;
+  const head = weight != null
+    ? (carry ? t('{weight} kg kabin bagajı', { weight }) : t('{weight} kg valiz', { weight }))
+    : (carry ? t('Kabin bagajı') : t('Valiz'));
+  return `${head} · ${shortTry(b.price, locale)}`;
 }
 
 /** Bags of one passenger, in the server's order. */
@@ -84,8 +91,8 @@ export function bagsRequest(chosen: ChosenBag[]): { id: string; quantity: number
 }
 
 /** "Ek bagaj ₺2.500"; null without bags. */
-export function bagsLineText(chosen: ChosenBag[], fmt: (v: number) => string): string | null {
-  return chosen.some((c) => c.quantity > 0) ? `Ek bagaj ${fmt(bagsTotal(chosen))}` : null;
+export function bagsLineText(chosen: ChosenBag[], fmt: (v: number) => string, t: TFn = trT): string | null {
+  return chosen.some((c) => c.quantity > 0) ? t('Ek bagaj {amount}', { amount: fmt(bagsTotal(chosen)) }) : null;
 }
 
 /** Keeps only choices the current extras still offer (quantity clamped); used after the extras reload. */
@@ -148,20 +155,21 @@ export function duffelPassengersPayload(
 export const passengerTitle = (index: number): string => `${index + 1}. yolcu`;
 
 /** Cart line of a group flight item: "Yolcular: Ayşe Yılmaz, Mehmet Yılmaz"; null for one passenger or no list. */
-export function passengerNamesText(request: Record<string, unknown>): string | null {
+export function passengerNamesText(request: Record<string, unknown>, t: TFn = trT): string | null {
   const list = request.flightPassengers;
   if (!Array.isArray(list) || list.length < 2) return null;
   const names = list.map((p) => {
     const r = (p ?? {}) as Record<string, unknown>;
     return [r.firstName, r.lastName].filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim()).join(' ');
   }).filter(Boolean);
-  return names.length > 0 ? `Yolcular: ${names.join(', ')}` : null;
+  return names.length > 0 ? t('Yolcular: {names}', { names: names.join(', ') }) : null;
 }
 
 /** Cart line of the chosen seats: "Koltuklar: 14C, 14D" (segment then passenger order); null without seats. */
-export function seatNumbersText(seats: { designator: string }[] | null | undefined): string | null {
+export function seatNumbersText(seats: { designator: string }[] | null | undefined, t: TFn = trT): string | null {
   if (!seats || seats.length === 0) return null;
-  return `${seats.length > 1 ? 'Koltuklar' : 'Koltuk'}: ${seats.map((s) => s.designator).join(', ')}`;
+  const list = seats.map((s) => s.designator).join(', ');
+  return seats.length > 1 ? t('Koltuklar: {seats}', { seats: list }) : t('Koltuk: {seats}', { seats: list });
 }
 
 
@@ -174,18 +182,21 @@ export interface OrderPassenger {
 }
 
 /** Order detail lines: "1. yolcu: Ayşe Yılmaz · Koltuk 2A · 1 x 23 kg valiz", "3. yolcu: Can Yılmaz · Bebek, kucakta"; [] without a list. */
-export function orderPassengerLines(passengers: OrderPassenger[] | null | undefined): string[] {
+export function orderPassengerLines(passengers: OrderPassenger[] | null | undefined, t: TFn = trT): string[] {
   if (!passengers || passengers.length === 0) return [];
   return [...passengers].sort((a, b) => a.index - b.index).map((p) => {
-    const parts = [`${p.index + 1}. yolcu: ${[p.firstName, p.lastName].filter(Boolean).join(' ')}`];
-    if (p.type === 'CHILD') parts.push('Çocuk');
-    else if (p.type === 'INFANT') parts.push('Bebek, kucakta');
+    const parts = [t('{number}. yolcu: {name}', { number: p.index + 1, name: [p.firstName, p.lastName].filter(Boolean).join(' ') })];
+    if (p.type === 'CHILD') parts.push(t('Çocuk'));
+    else if (p.type === 'INFANT') parts.push(t('Bebek, kucakta'));
     const seats = (p.seats ?? []).filter(Boolean);
-    if (seats.length > 0) parts.push(`Koltuk ${seats.join(', ')}`);
+    if (seats.length > 0) parts.push(t('Koltuk {seats}', { seats: seats.join(', ') }));
     for (const b of p.bags ?? []) {
       if (b.quantity <= 0) continue;
-      const noun = b.kind === 'CARRY_ON' ? 'kabin bagajı' : 'valiz';
-      parts.push(`${b.quantity} x ${b.maxWeightKg != null && b.maxWeightKg > 0 ? `${b.maxWeightKg} kg ` : ''}${noun}`);
+      const carry = b.kind === 'CARRY_ON';
+      const weight = b.maxWeightKg != null && b.maxWeightKg > 0 ? b.maxWeightKg : null;
+      const count = b.quantity;
+      if (weight != null) parts.push(carry ? t('{count} x {weight} kg kabin bagajı', { count, weight }) : t('{count} x {weight} kg valiz', { count, weight }));
+      else parts.push(carry ? t('{count} x kabin bagajı', { count }) : t('{count} x valiz', { count }));
     }
     return parts.join(' · ');
   });

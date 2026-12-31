@@ -1,3 +1,7 @@
+
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 import { addDays, isoDate, parseIsoDate } from '@/features/dates';
 
 /** One entry of GET /api/flight-offers/calendar (SEARCH-DISCOVERY-CONTRACT.md section 10). */
@@ -17,15 +21,16 @@ export interface FareChip {
 }
 
 export const FARE_STRIP_DAYS = 7;
-const DAYS_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
-const DAYS_FULL = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+// Turkish source keys, translated where shown: t(DAYS_FULL[i]).
+const DAYS_SHORT = [t('Paz'), t('Pzt'), t('Sal'), t('Çar'), t('Per'), t('Cum'), t('Cmt')];
+const DAYS_FULL = [t('Pazar'), t('Pazartesi'), t('Salı'), t('Çarşamba'), t('Perşembe'), t('Cuma'), t('Cumartesi')];
+const MONTHS_TR = [t('Ocak'), t('Şubat'), t('Mart'), t('Nisan'), t('Mayıs'), t('Haziran'), t('Temmuz'), t('Ağustos'), t('Eylül'), t('Ekim'), t('Kasım'), t('Aralık')];
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 /** "1.250" (rounded up so the strip never understates, dot thousands separator). */
-export function stripPrice(amount: number): string {
+export function stripPrice(amount: number, locale = 'tr-TR'): string {
   const n = Math.ceil(amount);
-  const digits = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const digits = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, locale.startsWith('tr') ? '.' : ',');
   return n < 0 ? `-${digits}` : digits;
 }
 
@@ -50,7 +55,8 @@ export function cheapestDates(days: FareDay[]): Set<string> {
 }
 
 /** PERSONA-FIXES-CONTRACT 7.7: `feePerPax` (TRY, per passenger) is in every TRY chip price, as in the list and the cart. */
-export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş yok', feePerPax = 0): FareChip[] {
+export function fareChips(days: FareDay[], selected: string, emptyText?: string, feePerPax = 0, t: TFn = trT, locale = 'tr-TR'): FareChip[] {
+  const emptyWord = emptyText ?? t('Uçuş yok');
   const cheapest = cheapestDates(days);
   const chips: FareChip[] = [];
   for (const d of days) {
@@ -58,13 +64,15 @@ export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş
     if (!date) continue;
     const hasPrice = d.minPrice !== null;
     const fee = d.currency === 'TRY' && feePerPax > 0 ? feePerPax : 0;
-    const priceText = hasPrice ? `${stripPrice(Math.round(((d.minPrice as number) + fee) * 100) / 100)} ${currencyText(d.currency)}` : emptyWord;
-    const dayText = `${DAYS_FULL[date.getDay()]} ${date.getDate()} ${MONTHS_TR[date.getMonth()]}`;
+    const priceText = hasPrice ? `${stripPrice(Math.round(((d.minPrice as number) + fee) * 100) / 100, locale)} ${currencyText(d.currency)}` : emptyWord;
+    const dayText = `${t(DAYS_FULL[date.getDay()])} ${date.getDate()} ${t(MONTHS_TR[date.getMonth()])}`;
     chips.push({
       date: d.date,
-      title: `${DAYS_SHORT[date.getDay()]} ${p2(date.getDate())}.${p2(date.getMonth() + 1)}`,
+      title: `${t(DAYS_SHORT[date.getDay()])} ${p2(date.getDate())}.${p2(date.getMonth() + 1)}`,
       priceText,
-      label: hasPrice ? `${dayText}, en düşük ${priceText}${fee > 0 ? ', hizmet bedeli dahil' : ''}` : `${dayText}, ${emptyWord.toLocaleLowerCase('tr-TR')}`,
+      label: hasPrice
+        ? (fee > 0 ? t('{day}, en düşük {price}, hizmet bedeli dahil', { day: dayText, price: priceText }) : t('{day}, en düşük {price}', { day: dayText, price: priceText }))
+        : t('{day}, {status}', { day: dayText, status: emptyWord.toLocaleLowerCase(locale) }),
       hasPrice,
       selected: d.date === selected,
       cheapest: cheapest.has(d.date),
