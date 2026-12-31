@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 import { travellersApi } from './api';
 import { CHIPS_TITLE, fullName, SAVE_TRAVELLER_TEXT, UPDATE_TRAVELLER_TEXT, type Traveller } from './helpers';
 
@@ -41,10 +42,11 @@ export function TravellerChips({ travellers, selectedId, disabledIds, onPick, a1
 }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
+  const { t: tx } = useT();
   if (!travellers || travellers.length === 0) return null;
   return (
     <View style={s.wrap}>
-      <Text style={s.title} {...subHeading}>{CHIPS_TITLE}</Text>
+      <Text style={s.title} {...subHeading}>{tx(CHIPS_TITLE)}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row} keyboardShouldPersistTaps="handled">
         {travellers.map((t) => {
           const selected = t.id === selectedId;
@@ -52,7 +54,7 @@ export function TravellerChips({ travellers, selectedId, disabledIds, onPick, a1
           const name = fullName(t);
           return (
             <Pressable key={t.id} disabled={off} onPress={() => onPick(t)} accessibilityRole="button"
-              accessibilityLabel={`${a11yPrefix ? `${a11yPrefix} ` : ''}${CHIPS_TITLE}: ${name}${off ? ', başka bir yolcuda kullanıldı' : ''}`}
+              accessibilityLabel={`${a11yPrefix ? `${a11yPrefix} ` : ''}${off ? tx('{title}: {name}, başka bir yolcuda kullanıldı', { title: tx(CHIPS_TITLE), name }) : tx('{title}: {name}', { title: tx(CHIPS_TITLE), name })}`}
               accessibilityState={{ selected, disabled: off }}
               style={[s.chip, selected && s.chipSelected, off && s.chipOff]}>
               {selected ? <MaterialCommunityIcons name="check" size={18} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" /> : null}
@@ -74,7 +76,8 @@ export function SaveTravellerCheck({ mode, checked, onChange, a11yPrefix }: {
 }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
-  const label = mode === 'save' ? SAVE_TRAVELLER_TEXT : UPDATE_TRAVELLER_TEXT;
+  const { t: tx } = useT();
+  const label = tx(mode === 'save' ? SAVE_TRAVELLER_TEXT : UPDATE_TRAVELLER_TEXT);
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={a11yPrefix ? `${a11yPrefix} ${label}` : label}
       onPress={() => onChange(!checked)} style={s.check}>

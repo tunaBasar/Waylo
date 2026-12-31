@@ -7,6 +7,7 @@ import { istanbulTodayIso } from '@/features/dates';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 import {
   isoToTrDate, trDateToIso, travellerFormErrors, type Traveller, type TravellerGender, type TravellerIdentityType, type TravellerInput,
 } from './helpers';
@@ -26,7 +27,7 @@ function Segment<K extends string>({ label, options, value, onChange }: {
         {options.map((o) => {
           const on = o.key === value;
           return (
-            <Pressable key={o.key} accessibilityRole="radio" accessibilityLabel={`${label}: ${o.label}`} accessibilityState={{ checked: on, selected: on }}
+            <Pressable key={o.key} accessibilityRole="radio" accessibilityLabel={`${label}, ${o.label}`} accessibilityState={{ checked: on, selected: on }}
               onPress={() => onChange(on ? null : o.key)} style={[s.segItem, on && s.segOn]}>
               <Text style={[s.segText, on && s.segTextOn]}>{o.label}</Text>
             </Pressable>
@@ -46,6 +47,8 @@ export function TravellerForm({ initial, busy, error, onSubmit, onCancel }: {
   onSubmit: (input: TravellerInput) => void; onCancel: () => void;
 }) {
   const s = useStyles(makeStyles);
+  const { t: tx } = useT();
+  const tm = (m: string | undefined) => (m ? tx(m) : m);
   const [first, setFirst] = useState(initial?.firstName ?? '');
   const [last, setLast] = useState(initial?.lastName ?? '');
   const [gender, setGender] = useState<TravellerGender | null>(initial?.gender ?? null);
@@ -69,7 +72,7 @@ export function TravellerForm({ initial, busy, error, onSubmit, onCancel }: {
   const errors = travellerFormErrors(input, istanbulTodayIso());
   const shown = tried ? errors : {};
   const options = idType === 'PASSPORT' && !country
-    ? COUNTRIES.filter((c) => !query.trim() || fold(c.name).includes(fold(query)) || c.code.toLowerCase() === fold(query)).slice(0, 6) : [];
+    ? COUNTRIES.filter((c) => !query.trim() || fold(c.name).includes(fold(query)) || fold(tx(c.name)).includes(fold(query)) || c.code.toLowerCase() === fold(query)).slice(0, 6) : [];
 
   function submit() {
     setTried(true);
@@ -79,49 +82,49 @@ export function TravellerForm({ initial, busy, error, onSubmit, onCancel }: {
 
   return (
     <View style={s.form}>
-      <Field label="Ad" value={first} onChangeText={setFirst} autoCapitalize="words" maxLength={80} autoComplete="off" />
-      <FieldError message={shown.firstName} />
-      <Field label="Soyad" value={last} onChangeText={setLast} autoCapitalize="words" maxLength={80} autoComplete="off" />
-      <FieldError message={shown.lastName} />
-      <FieldHint>Ad ve soyadı kimlikte yazdığı gibi girin.</FieldHint>
-      <Segment label="Cinsiyet" value={gender} onChange={setGender}
-        options={[{ key: 'FEMALE', label: 'Kadın' }, { key: 'MALE', label: 'Erkek' }]} />
-      <Field label="Doğum tarihi (GG.AA.YYYY)" value={birth} onChangeText={setBirth} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="01.05.1990" />
-      <FieldError message={shown.birthDate} />
-      <Segment label="Kimlik" value={idType} onChange={(k) => { setIdType(k); setIdNumber(''); setCountry(''); setQuery(''); setExpiry(''); }}
-        options={[{ key: 'TCKN', label: 'T.C. kimlik numarası' }, { key: 'PASSPORT', label: 'Pasaport' }]} />
+      <Field label={tx('Ad')} value={first} onChangeText={setFirst} autoCapitalize="words" maxLength={80} autoComplete="off" />
+      <FieldError message={tm(shown.firstName)} />
+      <Field label={tx('Soyad')} value={last} onChangeText={setLast} autoCapitalize="words" maxLength={80} autoComplete="off" />
+      <FieldError message={tm(shown.lastName)} />
+      <FieldHint>{tx('Ad ve soyadı kimlikte yazdığı gibi girin.')}</FieldHint>
+      <Segment label={tx('Cinsiyet')} value={gender} onChange={setGender}
+        options={[{ key: 'FEMALE', label: tx('Kadın') }, { key: 'MALE', label: tx('Erkek') }]} />
+      <Field label={tx('Doğum tarihi (GG.AA.YYYY)')} value={birth} onChangeText={setBirth} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="01.05.1990" />
+      <FieldError message={tm(shown.birthDate)} />
+      <Segment label={tx('Kimlik')} value={idType} onChange={(k) => { setIdType(k); setIdNumber(''); setCountry(''); setQuery(''); setExpiry(''); }}
+        options={[{ key: 'TCKN', label: tx('T.C. kimlik numarası') }, { key: 'PASSPORT', label: tx('Pasaport') }]} />
       {idType === 'TCKN' ? (
-        <Field label="T.C. Kimlik No" value={idNumber} keyboardType="number-pad" maxLength={11} autoCorrect={false}
+        <Field label={tx('T.C. Kimlik No')} value={idNumber} keyboardType="number-pad" maxLength={11} autoCorrect={false}
           onChangeText={(t) => setIdNumber(t.replace(/\D/g, ''))} />
       ) : null}
       {idType === 'PASSPORT' ? (
         <>
-          <Field label="Pasaport No" value={idNumber} autoCapitalize="characters" autoCorrect={false} maxLength={30} onChangeText={setIdNumber} />
+          <Field label={tx('Pasaport No')} value={idNumber} autoCapitalize="characters" autoCorrect={false} maxLength={30} onChangeText={setIdNumber} />
           {country ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Pasaportu veren ülke ${countryName(country)}, değiştir`} style={s.option}
+            <Pressable accessibilityRole="button" accessibilityLabel={tx('Pasaportu veren ülke {country}, değiştir', { country: tx(countryName(country)) })} style={s.option}
               onPress={() => { setCountry(''); setQuery(''); }}>
-              <Text style={s.optionText}>{`Pasaportu veren ülke: ${countryName(country)}`}</Text>
+              <Text style={s.optionText}>{tx('Pasaportu veren ülke: {country}', { country: tx(countryName(country)) })}</Text>
             </Pressable>
           ) : (
             <>
-              <Field label="Pasaportu veren ülke" placeholder="Ülke ara" value={query} onChangeText={setQuery} autoCorrect={false} />
+              <Field label={tx('Pasaportu veren ülke')} placeholder={tx('Ülke ara')} value={query} onChangeText={setQuery} autoCorrect={false} />
               {options.map((c) => (
-                <Pressable key={c.code} accessibilityRole="button" accessibilityLabel={`Ülke ${c.name}`} style={s.option} onPress={() => setCountry(c.code)}>
-                  <Text style={s.optionText}>{c.name}</Text>
+                <Pressable key={c.code} accessibilityRole="button" accessibilityLabel={tx('Ülke {name}', { name: tx(c.name) })} style={s.option} onPress={() => setCountry(c.code)}>
+                  <Text style={s.optionText}>{tx(c.name)}</Text>
                 </Pressable>
               ))}
             </>
           )}
-          <FieldError message={shown.passportCountry} />
-          <Field label="Geçerlilik tarihi (GG.AA.YYYY)" value={expiry} onChangeText={setExpiry} keyboardType="numbers-and-punctuation" maxLength={10} />
-          <FieldError message={shown.passportExpiry} />
+          <FieldError message={tm(shown.passportCountry)} />
+          <Field label={tx('Geçerlilik tarihi (GG.AA.YYYY)')} value={expiry} onChangeText={setExpiry} keyboardType="numbers-and-punctuation" maxLength={10} />
+          <FieldError message={tm(shown.passportExpiry)} />
         </>
       ) : null}
-      <FieldError message={shown.identityNumber} />
+      <FieldError message={tm(shown.identityNumber)} />
       <ErrorBanner message={error} />
       <View style={s.actions}>
-        <View style={s.flex}><Button title="Vazgeç" kind="secondary" onPress={onCancel} disabled={busy} /></View>
-        <View style={s.flex}><Button title="Kaydet" onPress={submit} loading={busy} /></View>
+        <View style={s.flex}><Button title={tx('Vazgeç')} kind="secondary" onPress={onCancel} disabled={busy} /></View>
+        <View style={s.flex}><Button title={tx('Kaydet')} onPress={submit} loading={busy} /></View>
       </View>
     </View>
   );

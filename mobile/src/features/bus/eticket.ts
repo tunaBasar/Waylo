@@ -1,5 +1,5 @@
 import type { BusSaleInfo, Gender } from '@/api';
-import { saleInfoLines } from './seats';
+import { fillIn, saleInfoLines } from './seats';
 
 /** GET /api/bus-bookings/{id}/e-ticket (BUS-COMPLIANCE-CONTRACT.md section 6.2), mirrored from frontend/src/lib/bus.ts. */
 export type BusBookingStatus = 'HELD' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
@@ -25,22 +25,24 @@ export function isETicketCancelled(t: BusETicket): boolean {
 }
 
 /** Carrier and seller lines (md. 36/3): carrier with authorization, agent with MERSİS, address, tax office and number. */
-export function eTicketPartyLines(t: BusETicket): string[] {
-  const out = [...saleInfoLines(t.sale)];
+export function eTicketPartyLines(t: BusETicket,
+  tr: (text: string, values?: Record<string, string | number>) => string = fillIn): string[] {
+  const out = [...saleInfoLines(t.sale, tr)];
   if (t.sale?.carrierAddress) {
-    const at = out.findIndex((l) => l.startsWith('Taşıyıcı:'));
-    out.splice(at + 1, 0, `Taşıyıcı adresi: ${t.sale.carrierAddress}`);
+    const at = out.findIndex((l) => l.startsWith(tr('Taşıyıcı: {name}', { name: '' })));
+    out.splice(at + 1, 0, tr('Taşıyıcı adresi: {address}', { address: t.sale.carrierAddress }));
   }
-  if (t.sale?.agentAddress) out.push(`Acente adresi: ${t.sale.agentAddress}`);
-  if (t.agentTaxNumber) out.push(`Acente vergi: ${t.agentTaxOffice ? `${t.agentTaxOffice} ` : ''}${t.agentTaxNumber}`);
+  if (t.sale?.agentAddress) out.push(tr('Acente adresi: {address}', { address: t.sale.agentAddress }));
+  if (t.agentTaxNumber) out.push(tr('Acente vergi: {number}', { number: `${t.agentTaxOffice ? `${t.agentTaxOffice} ` : ''}${t.agentTaxNumber}` }));
   return out;
 }
 
 /** "10.03.2027 20:00" from a local "yyyy-MM-ddTHH:mm" string; anything else is returned as it is. */
-export function eTicketTime(iso: string | null | undefined): string {
+export function eTicketTime(iso: string | null | undefined, lang: 'tr' | 'en' = 'tr'): string {
   if (!iso) return '';
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-  return m ? `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}` : iso;
+  const sep = lang === 'en' ? '/' : '.';
+  return m ? `${m[3]}${sep}${m[2]}${sep}${m[1]} ${m[4]}:${m[5]}` : iso;
 }
 
 /** Route of the e-ticket screen; the item's cancellation rule travels along for the cancellation text. */

@@ -14,6 +14,7 @@ import { ContactFields } from '@/features/bus/ContactFields';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
 import { routeRowLabel, routeRows, showRoute, terminalLine } from '@/features/bus/route';
 import { IdentityFields } from '@/features/bus/IdentityFields';
+import { useT } from '@/i18n/LanguageContext';
 import { GuardianFields } from '@/features/bus/GuardianFields';
 import { departureDay, GENDER_FIRST_TEXT } from '@/features/bus/guardian';
 import { duplicateIdentityIndex } from '@/features/bus/identity';
@@ -81,7 +82,6 @@ type TripQ = { from: string; to: string; date: string };
 const WEB_FRAME_MAX = 480;
 /** Seat edge from the available width: 4 seats + aisle column (32) + gaps inside page (20x2) and card (16x2) paddings, min 44 pt touch target. */
 const seatSize = (width: number) => Math.max(MIN_TOUCH, Math.min(52, Math.floor((Math.min(width, WEB_FRAME_MAX) - 72 - 32 - 2 * space.xs) / 4)));
-const GENDER_LETTER: Record<Gender, string> = { FEMALE: 'K', MALE: 'E' };
 const GENDER_WORD: Record<Gender, string> = { FEMALE: 'kadın', MALE: 'erkek' };
 const hhmm = (iso: string) => fmtLocal(iso).slice(-5);
 const dmy = (iso: string) => fmtLocal(iso).slice(0, 10);
@@ -104,16 +104,19 @@ function SeatBox({ bg, fg, border, children }: { bg: string; fg: string; border?
 function Legend() {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
+  const { t: tx } = useT();
+  const female = tx('Kadın').charAt(0);
+  const male = tx('Erkek').charAt(0);
   return (
-    <View accessible accessibilityLabel="Açıklama: boş, seçili, kadın yolcu K, erkek yolcu E" style={s.legend}>
-      <LegendItem label="Boş"><SeatBox bg={color.seatEmptyBg} fg={color.onSurface} border={color.seatEmptyBorder}>1</SeatBox></LegendItem>
-      <LegendItem label="Seçili">
+    <View accessible accessibilityLabel={tx('Açıklama: boş, seçili, kadın yolcu {female}, erkek yolcu {male}', { female, male })} style={s.legend}>
+      <LegendItem label={tx('Boş')}><SeatBox bg={color.seatEmptyBg} fg={color.onSurface} border={color.seatEmptyBorder}>1</SeatBox></LegendItem>
+      <LegendItem label={tx('Seçili')}>
         <View style={[s.legendBox, { backgroundColor: color.seatSelectedBg, borderColor: color.seatSelectedBg }]}>
           <MaterialCommunityIcons name="check" size={16} color={color.seatSelectedFg} accessibilityElementsHidden importantForAccessibility="no" />
         </View>
       </LegendItem>
-      <LegendItem label="Kadın dolu"><SeatBox bg={color.seatFemaleBg} fg={color.seatFemaleFg}>K</SeatBox></LegendItem>
-      <LegendItem label="Erkek dolu"><SeatBox bg={color.seatMaleBg} fg={color.seatMaleFg}>E</SeatBox></LegendItem>
+      <LegendItem label={tx('Kadın dolu')}><SeatBox bg={color.seatFemaleBg} fg={color.seatFemaleFg}>{female}</SeatBox></LegendItem>
+      <LegendItem label={tx('Erkek dolu')}><SeatBox bg={color.seatMaleBg} fg={color.seatMaleFg}>{male}</SeatBox></LegendItem>
     </View>
   );
 }
@@ -133,6 +136,7 @@ function SeatPicker({ offer, search, onBar, register }: {
   // 3.1: nobody is preselected, the gender is chosen before the first seat
   const [defaultGender, setDefaultGender] = useState<Gender | null>(null);
   const toast = useToast();
+  const { t: tx } = useT();
   const { plan, setLeg } = usePlan();
   const inPlan = !!activeStay(plan) && plan?.transport === 'BUS';
   // booking contact and KVKK consent (BUS-COMPLIANCE section 3), e-mail prefilled from the account; the planner's
@@ -204,7 +208,7 @@ function SeatPicker({ offer, search, onBar, register }: {
     }
     setMsg(null);
     const next = afterTransportAdd(inPlan, plan?.leg);
-    toast.show(addedToast(`${offer.fromCity} - ${offer.toCity} otobüs bileti`));
+    toast.show(addedToast(tx('{from} - {to} otobüs bileti', { from: offer.fromCity, to: offer.toCity })));
     if (next.nextLeg) setLeg(next.nextLeg);
     if (next.route === '/plan/transport') router.navigate(next.route as never); else router.push(next.route as never);
   }
@@ -220,7 +224,7 @@ function SeatPicker({ offer, search, onBar, register }: {
   useEffect(() => () => onBar(null), [onBar]);
 
   return (
-    <AsyncView<SeatMap> state={map} emptyText="Koltuk haritası alınamadı.">
+    <AsyncView<SeatMap> state={map} emptyText={tx('Koltuk haritası alınamadı.')}>
       {(m) => (
         <>
           <View style={s.card}>
@@ -229,16 +233,16 @@ function SeatPicker({ offer, search, onBar, register }: {
           <View style={s.infoBox}>
             <MaterialCommunityIcons name="information-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
             <View style={s.infoText}>
-              <Text style={s.body}>{seatRuleText(m.allowMixedGenderNeighbours)}</Text>
-              <Text style={s.label}>{`En fazla ${MAX_SEATS} koltuk seçebilirsiniz.`}</Text>
+              <Text style={s.body}>{tx(seatRuleText(m.allowMixedGenderNeighbours))}</Text>
+              <Text style={s.label}>{tx('En fazla {count} koltuk seçebilirsiniz.', { count: MAX_SEATS })}</Text>
             </View>
           </View>
           <View style={s.card}>
             <View style={s.mapHeader}>
-              <Text style={s.label}>Ön · Kaptan</Text>
-              <Text style={s.monoSm}>{`${m.layout === 'TWO_PLUS_TWO' ? '2+2' : '2+1'} · ${m.seats.length} koltuk`}</Text>
+              <Text style={s.label}>{tx('Ön · Kaptan')}</Text>
+              <Text style={s.monoSm}>{tx('{layout} · {count} koltuk', { layout: m.layout === 'TWO_PLUS_TWO' ? '2+2' : '2+1', count: m.seats.length })}</Text>
             </View>
-            <Text style={s.label}>Yeni seçimde cinsiyet:</Text>
+            <Text style={s.label}>{tx('Koltuk seçmeden önce cinsiyet:')}</Text>
             <GenderToggle value={defaultGender} onChange={setDefaultGender} />
             <View style={s.map}>
               {seatRows(m.layout, m.seats).map((row, i) => (
@@ -255,8 +259,8 @@ function SeatPicker({ offer, search, onBar, register }: {
                           const fg = taken ? (g === 'FEMALE' ? color.seatFemaleFg : g === 'MALE' ? color.seatMaleFg : color.onSurfaceVariant) : isPicked ? color.seatSelectedFg : color.onSurface;
                           const conflict = conflicts.has(st.seatNo);
                           const label = taken
-                            ? `Koltuk ${st.seatNo}, dolu${g ? `, ${GENDER_WORD[g]} yolcu` : ''}`
-                            : `Koltuk ${st.seatNo}, ${isPicked ? 'seçili' : 'boş'}`;
+                            ? (g ? tx('Koltuk {seat}, dolu, {gender} yolcu', { seat: st.seatNo, gender: tx(GENDER_WORD[g]) }) : tx('Koltuk {seat}, dolu', { seat: st.seatNo }))
+                            : isPicked ? tx('Koltuk {seat}, seçili', { seat: st.seatNo }) : tx('Koltuk {seat}, boş', { seat: st.seatNo });
                           return (
                             <Pressable key={st.seatNo} disabled={taken} onPress={() => toggle(st.seatNo)} accessibilityRole="button"
                               accessibilityLabel={label} accessibilityState={{ selected: isPicked, disabled: taken }}
@@ -266,7 +270,7 @@ function SeatPicker({ offer, search, onBar, register }: {
                                 : (
                                   <>
                                     <Text style={[s.seatNo, { color: fg }]}>{st.seatNo}</Text>
-                                    {taken && g ? <Text style={[s.seatLetter, { color: fg }]}>{GENDER_LETTER[g]}</Text> : null}
+                                    {taken && g ? <Text style={[s.seatLetter, { color: fg }]}>{tx(GENDER_LABEL[g]).charAt(0)}</Text> : null}
                                   </>
                                 )}
                             </Pressable>
@@ -279,30 +283,30 @@ function SeatPicker({ offer, search, onBar, register }: {
               ))}
             </View>
           </View>
-          <Text {...subHeading} style={s.section}>{`Yolcu bilgileri (${picked.length} / ${MAX_SEATS} koltuk)`}</Text>
-          {picked.length === 0 ? <Muted>Haritadan koltuk seçin.</Muted> : null}
+          <Text {...subHeading} style={s.section}>{tx('Yolcu bilgileri ({count} / {max} koltuk)', { count: picked.length, max: MAX_SEATS })}</Text>
+          {picked.length === 0 ? <Muted>{tx('Haritadan koltuk seçin.')}</Muted> : null}
           {picked.map((p, idx) => (
             <View key={p.seatNo} style={s.card}>
               <View style={s.passHead}>
-                <Text style={s.seatTitle}>{`Koltuk ${p.seatNo}`}</Text>
+                <Text style={s.seatTitle}>{tx('Koltuk {seat}', { seat: p.seatNo })}</Text>
                 <Text style={s.monoMd}>{money(offer.price, offer.currency)}</Text>
               </View>
               <TravellerChips travellers={saved} selectedId={stateOf(p.seatNo).chip?.id ?? null} disabledIds={usedElsewhere(chipIds, idx)}
-                onPick={(t) => pickTraveller(p, t)} a11yPrefix={`Koltuk ${p.seatNo}`} />
-              <Field label="Ad" value={p.firstName} onChangeText={(t) => patch(p.seatNo, { firstName: t })} maxLength={74} />
-              <Field label="Soyad" value={p.lastName} onChangeText={(t) => patch(p.seatNo, { lastName: t })} maxLength={74} />
+                onPick={(tr) => pickTraveller(p, tr)} a11yPrefix={tx('Koltuk {seat}', { seat: p.seatNo })} />
+              <Field label={tx('Ad')} value={p.firstName} onChangeText={(v) => patch(p.seatNo, { firstName: v })} maxLength={74} />
+              <Field label={tx('Soyad')} value={p.lastName} onChangeText={(v) => patch(p.seatNo, { lastName: v })} maxLength={74} />
               {/* gender comes from the seat choice and stays locked: drop the seat and pick it again to change it */}
-              <Text style={s.body} accessibilityLabel={`Koltuk ${p.seatNo} cinsiyet ${GENDER_LABEL[p.gender]}`}>{`Cinsiyet: ${GENDER_LABEL[p.gender]}`}</Text>
-              {conflicts.has(p.seatNo) ? <Text accessibilityRole="alert" style={s.conflict}>{SEAT_GENDER_CONFLICT_TEXT}</Text> : null}
-              <IdentityFields value={p} onChange={(d) => patch(p.seatNo, d)} duplicate={duplicateIdentityIndex(picked) === idx} />
+              <Text style={s.body} accessibilityLabel={tx('Koltuk {seat} cinsiyet {gender}', { seat: p.seatNo, gender: tx(GENDER_LABEL[p.gender]) })}>{tx('Cinsiyet: {gender}', { gender: tx(GENDER_LABEL[p.gender]) })}</Text>
+              {conflicts.has(p.seatNo) ? <Text accessibilityRole="alert" style={s.conflict}>{tx(SEAT_GENDER_CONFLICT_TEXT)}</Text> : null}
+              <IdentityFields value={p} onChange={(d) => patch(p.seatNo, d)} duplicate={duplicateIdentityIndex(picked) === idx} a11yPrefix={tx('Koltuk {seat}', { seat: p.seatNo })} />
               <GuardianFields p={p} all={picked} day={tripDay} onChange={(d) => patch(p.seatNo, d)} />
               <View style={s.switchRow}>
-                <Text style={s.body}>Engelli yolcu</Text>
-                <Switch value={p.disabled} accessibilityLabel={`Koltuk ${p.seatNo} engelli yolcu`} accessibilityRole="switch"
+                <Text style={s.body}>{tx('Engelli yolcu')}</Text>
+                <Switch value={p.disabled} accessibilityLabel={tx('Koltuk {seat} engelli yolcu', { seat: p.seatNo })} accessibilityRole="switch"
                   trackColor={{ true: color.primary }} onValueChange={(on) => patch(p.seatNo, { disabled: on })} />
               </View>
               {checkMode(p) ? (
-                <SaveTravellerCheck mode={checkMode(p) ?? 'save'} checked={stateOf(p.seatNo).ticked} a11yPrefix={`Koltuk ${p.seatNo}`}
+                <SaveTravellerCheck mode={checkMode(p) ?? 'save'} checked={stateOf(p.seatNo).ticked} a11yPrefix={tx('Koltuk {seat}', { seat: p.seatNo })}
                   onChange={(on) => setSaveState({ ...saveState, [p.seatNo]: { ...stateOf(p.seatNo), ticked: on } })} />
               ) : null}
             </View>
@@ -311,14 +315,14 @@ function SeatPicker({ offer, search, onBar, register }: {
           {picked.length > 0 ? (
             <View style={s.infoBox}>
               <View style={s.infoText}>
-                {saleInfoLines(m.saleInfo).map((l) => <Text key={l} style={s.label}>{l}</Text>)}
-                <Text style={s.label}>Bilet fiyatlarına vergiler dahildir.</Text>
+                {saleInfoLines(m.saleInfo, tx).map((l) => <Text key={l} style={s.label}>{l}</Text>)}
+                <Text style={s.label}>{tx('Bilet fiyatlarına vergiler dahildir.')}</Text>
                 {platformPolicyText('BUS', rules.BUS, `${offer.departureAt}+03:00`) ? <Text style={s.label}>{platformPolicyText('BUS', rules.BUS, `${offer.departureAt}+03:00`)}</Text> : null}
-                <Text style={s.label}>{NO_WITHDRAWAL_NOTE}</Text>
+                <Text style={s.label}>{tx(NO_WITHDRAWAL_NOTE)}</Text>
               </View>
             </View>
           ) : null}
-          <ErrorBanner message={err} />
+          <ErrorBanner message={err ? tx(err) : err} />
           {msg ? <Muted>{msg}</Muted> : null}
         </>
       )}
@@ -331,17 +335,18 @@ function RouteToggle({ trip }: { trip: TripOffer }) {
   const s = useStyles(makeStyles);
   const { color } = useTheme();
   const [open, setOpen] = useState(false);
+  const { t: tx } = useT();
   return (
     <View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Güzergah" accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => setOpen(!open)} style={s.routeToggle}>
+      <Pressable accessibilityRole="button" accessibilityLabel={tx('Güzergah')} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => setOpen(!open)} style={s.routeToggle}>
         <MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
-        <Text style={s.routeToggleText}>Güzergah</Text>
+        <Text style={s.routeToggleText}>{tx('Güzergah')}</Text>
       </Pressable>
       {open ? routeRows(trip).map((r) => (
-        <View key={r.key} style={s.routeRow} accessible accessibilityLabel={routeRowLabel(r)}>
+        <View key={r.key} style={s.routeRow} accessible accessibilityLabel={routeRowLabel(r, tx)}>
           <Text style={[s.monoSm, !r.muted && { color: color.onSurface }]}>{r.time || '--:--'}</Text>
           <Text style={[r.muted ? s.muted : s.body, { flex: 1 }]}>{`${r.city} · ${r.terminal}`}</Text>
-          {r.mark ? <Text style={s.routeMark}>{r.mark}</Text> : null}
+          {r.mark ? <Text style={s.routeMark}>{tx(r.mark)}</Text> : null}
         </View>
       )) : null}
     </View>
@@ -351,6 +356,7 @@ function RouteToggle({ trip }: { trip: TripOffer }) {
 function GenderToggle({ value, onChange }: { value: Gender | null; onChange: (g: Gender) => void }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
+  const { t: tx } = useT();
   return (
     <View style={s.toggleRow}>
       {GENDERS.map((g) => {
@@ -358,10 +364,10 @@ function GenderToggle({ value, onChange }: { value: Gender | null; onChange: (g:
         const bg = g === 'FEMALE' ? color.seatFemaleBg : color.seatMaleBg;
         const fg = g === 'FEMALE' ? color.seatFemaleFg : color.seatMaleFg;
         return (
-          <Pressable key={g} accessibilityRole="button" accessibilityLabel={GENDER_LABEL[g]} accessibilityState={{ selected: on }} onPress={() => onChange(g)}
+          <Pressable key={g} accessibilityRole="button" accessibilityLabel={tx(GENDER_LABEL[g])} accessibilityState={{ selected: on }} onPress={() => onChange(g)}
             style={[s.toggle, on ? { backgroundColor: bg, borderColor: fg } : null]}>
             {on ? <MaterialCommunityIcons name="check" size={16} color={fg} accessibilityElementsHidden importantForAccessibility="no" /> : null}
-            <Text style={[s.toggleText, { color: on ? fg : color.onSurface }]}>{GENDER_LABEL[g]}</Text>
+            <Text style={[s.toggleText, { color: on ? fg : color.onSurface }]}>{tx(GENDER_LABEL[g])}</Text>
           </Pressable>
         );
       })}
@@ -372,6 +378,7 @@ function GenderToggle({ value, onChange }: { value: Gender | null; onChange: (g:
 export default function Bus() {
   const router = useRouter();
   const s = useStyles(makeStyles);
+  const { t: tx } = useT();
   const insets = useSafeAreaInsets();
   const status = useAsync(() => busApi.salesStatus(), []);
   const params = useLocalSearchParams<{ from?: string; to?: string; date?: string; trip?: string; adults?: string; children?: string; infants?: string }>();
@@ -497,22 +504,23 @@ export default function Bus() {
           {open && q ? (
             <SeatPicker offer={open} search={{ from: q.from, to: q.to, date: q.date }} onBar={onBar} register={register} />
           ) : (
-          <AsyncView<{ enabled: boolean }> state={status} emptyText="Durum alınamadı.">
-            {(st) => !st.enabled ? <Muted>Otobüs satışı şu an kapalı.</Muted> : (
+          <AsyncView<{ enabled: boolean }> state={status} emptyText={tx('Durum alınamadı.')}>
+            {(st) => !st.enabled ? <Muted>{tx('Otobüs satışı şu an kapalı.')}</Muted> : (
               <>
                 <SearchCard>
                   <PlacePair onSwap={swap} first={
-                  <PlaceField recentKind="busCity" inFrame label="Nereden" placeholder="Şehir yazın, örn. Ankara" required value={from} selected={fromSel} error={fromError}
+                  <PlaceField recentKind="busCity" inFrame label={tx('Nereden')} placeholder={tx('Şehir yazın, örn. Ankara')} required value={from} selected={fromSel} error={fromError ? tx(fromError) : fromError}
                     fetchSuggestions={busCitySuggestions}
                     onChangeText={(v) => { edit(); setFrom(v); setFromSel(null); setFromError(undefined); }}
                     onSelect={(sg) => { edit(); setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
-                  <PlaceField recentKind="busCity" inFrame label="Nereye" placeholder="Şehir yazın, örn. İzmir" required value={to} selected={toSel} error={toError}
+                  <PlaceField recentKind="busCity" inFrame label={tx('Nereye')} placeholder={tx('Şehir yazın, örn. İzmir')} required value={to} selected={toSel} error={toError ? tx(toError) : toError}
                     fetchSuggestions={busCitySuggestions}
                     onChangeText={(v) => { edit(); setTo(v); setToSel(null); setToError(undefined); }}
                     onSelect={(sg) => { edit(); setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
                   <DateField label={busDateLabel(!!planStay, tripPlan?.leg)} value={date} minimumDate={istanbulToday()} onChange={(d) => { edit(); setDate(d); }} />
                   <View style={s.quickRow}>
-                    {([['Bugün', 0], ['Yarın', 1]] as const).map(([l, n]) => {
+                    {([['Bugün', 0], ['Yarın', 1]] as const).map(([key, n]) => {
+                      const l = tx(key);
                       const on = isoDate(date) === isoDate(addDays(istanbulToday(), n));
                       return (
                         <Pressable key={l} accessibilityRole="button" accessibilityLabel={l} accessibilityState={{ selected: on }} onPress={() => { edit(); setDate(addDays(istanbulToday(), n)); }} style={[s.quick, on && s.quickOn]}>
@@ -523,10 +531,10 @@ export default function Bus() {
                   </View>
                   {planParty ? <Muted>{busPartyHint(planParty)}</Muted> : null}
                   <TripHint visible={prefill.filled} onClear={clearPrefill} />
-                  <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={searchTrips} />
+                  <Button title={tx('Ara')} disabled={!from.trim() || !to.trim()} onPress={searchTrips} />
                 </SearchCard>
                 <RecentSearches items={recent.items} text={(e) => chipText('bus', e)} label={(e) => chipLabel('bus', e)} onPick={pickRecent} onClear={recent.clear} />
-                {q && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} emptyText="Sefer yok" /> : null}
+                {q && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} emptyText={tx('Sefer yok')} /> : null}
                 {q && trips.data && trips.data.length > 0 ? (
                   <ResultFilterBar value={filters} onChange={setFilters} companies={companyCounts(trips.data, busRow)} cabins={[]} />
                 ) : null}
@@ -547,13 +555,13 @@ export default function Bus() {
                             <Text style={s.title}>{t.companyName ?? `${t.fromCity} → ${t.toCity}`}</Text>
                             <Price amount={t.price} currency={t.currency} />
                           </View>
-                          <Text style={s.mono} accessibilityLabel={`${hhmm(t.departureAt)} ile ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' ertesi gün varış' : ''}, ${durationText(travelMinutes(t.departureAt, t.arrivalAt))}, ${dmy(t.departureAt)}`}>{`${hhmm(t.departureAt)} → ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' +1' : ''} · ${durationText(travelMinutes(t.departureAt, t.arrivalAt))}`}<Text style={s.muted}>{`  ${dmy(t.departureAt)}`}</Text></Text>
+                          <Text style={s.mono} accessibilityLabel={`${tx('{from} ile {to}', { from: hhmm(t.departureAt), to: hhmm(t.arrivalAt) })}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ` ${tx('ertesi gün varış')}` : ''}, ${durationText(travelMinutes(t.departureAt, t.arrivalAt))}, ${dmy(t.departureAt)}`}>{`${hhmm(t.departureAt)} → ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' +1' : ''} · ${durationText(travelMinutes(t.departureAt, t.arrivalAt))}`}<Text style={s.muted}>{`  ${dmy(t.departureAt)}`}</Text></Text>
                           {t.companyName ? <Text style={s.body}>{`${t.fromCity} → ${t.toCity}`}</Text> : null}
                           {terminalLine(t) ? <Text style={s.body}>{terminalLine(t)}</Text> : null}
                           {showRoute(t) ? <RouteToggle trip={t} /> : null}
-                          <Text style={s.muted}>{`${t.availableSeats} boş koltuk`}</Text>
+                          <Text style={s.muted}>{tx('{count} boş koltuk', { count: t.availableSeats })}</Text>
                           {planStay && arrivesAfterCheckIn(planStay.checkIn, t.departureAt, t.arrivalAt) ? <Text style={s.body}>{BUS_NEXT_DAY_TEXT}</Text> : null}
-                          <Button kind="secondary" title="Koltuk seç" onPress={() => setSelected(key)} />
+                          <Button kind="secondary" title={tx('Koltuk seç')} onPress={() => setSelected(key)} />
                         </Card>
                       );
                       })}
@@ -575,8 +583,8 @@ export default function Bus() {
                         {empty.nearest ? (
                           <Button kind="secondary" title={nearestBusText(empty.nearest)} onPress={() => { if (empty.nearest) pickDay(empty.nearest); }} />
                         ) : null}
-                        <Button kind="secondary" title="Uçak seçeneklerine bakın" onPress={onFlights} />
-                        <Button kind="secondary" title="Araç kiralama seçeneklerine bakın" onPress={onCars} />
+                        <Button kind="secondary" title={tx('Uçak seçeneklerine bakın')} onPress={onFlights} />
+                        <Button kind="secondary" title={tx('Araç kiralama seçeneklerine bakın')} onPress={onCars} />
                       </View>
                     );
                   }
@@ -591,7 +599,7 @@ export default function Bus() {
         </Screen>
       </View>
       {bar && selected !== null ? (
-        <StickyActionBar totalLabel={`Toplam (${bar.count} koltuk)`} amount={bar.amount} currency={bar.currency} actionLabel="Sepete ekle" disabled={!bar.ready} onAction={() => { if (action) action(); }} />
+        <StickyActionBar totalLabel={tx('Toplam ({count} koltuk)', { count: bar.count })} amount={bar.amount} currency={bar.currency} actionLabel={tx('Sepete ekle')} disabled={!bar.ready} onAction={() => { if (action) action(); }} />
       ) : null}
     </View>
   );

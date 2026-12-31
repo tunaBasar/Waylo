@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT } from '@/i18n/LanguageContext';
 import { StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { ApiError } from '@/api';
@@ -23,9 +24,10 @@ function TravellerRow({ t, today, onEdit, onDelete, busy, error }: {
   t: Traveller; today: string; onEdit: () => void; onDelete: () => void; busy: boolean; error: string | null;
 }) {
   const s = useStyles(makeStyles);
+  const { t: tx } = useT();
   const [confirm, setConfirm] = useState(false);
   const name = fullName(t);
-  const age = ageLine(t, today);
+  const age = ageLine(t, today, tx);
   const lines = [age, t.maskedIdentity].filter((x): x is string => !!x);
   return (
     <View style={s.card}>
@@ -33,27 +35,27 @@ function TravellerRow({ t, today, onEdit, onDelete, busy, error }: {
         <Text style={s.name}>{name}</Text>
         {lines.map((l) => <Text key={l} style={s.line}>{l}</Text>)}
       </View>
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.err}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.err}>{tx(error)}</Text> : null}
       {confirm ? (
         <View style={s.confirm}>
-          <Text style={s.confirmText} accessibilityRole="alert">{DELETE_CONFIRM_TEXT}</Text>
+          <Text style={s.confirmText} accessibilityRole="alert">{tx(DELETE_CONFIRM_TEXT)}</Text>
           <View style={s.actions}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Vazgeç" onPress={() => setConfirm(false)} style={s.action}>
-              <Text style={s.actionText}>Vazgeç</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={tx('Vazgeç')} onPress={() => setConfirm(false)} style={s.action}>
+              <Text style={s.actionText}>{tx('Vazgeç')}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Sil: ${name}`} accessibilityState={{ disabled: busy }} disabled={busy}
+            <Pressable accessibilityRole="button" accessibilityLabel={tx('Sil: {name}', { name })} accessibilityState={{ disabled: busy }} disabled={busy}
               onPress={onDelete} style={[s.action, s.dangerAction, busy && s.busy]}>
-              <Text style={s.dangerText}>Sil</Text>
+              <Text style={s.dangerText}>{tx('Sil')}</Text>
             </Pressable>
           </View>
         </View>
       ) : (
         <View style={s.actions}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Düzenle: ${name}`} onPress={onEdit} style={s.action}>
-            <Text style={s.actionText}>Düzenle</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tx('Düzenle: {name}', { name })} onPress={onEdit} style={s.action}>
+            <Text style={s.actionText}>{tx('Düzenle')}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Sil: ${name}`} onPress={() => setConfirm(true)} style={s.action}>
-            <Text style={s.deleteText}>Sil</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tx('Sil: {name}', { name })} onPress={() => setConfirm(true)} style={s.action}>
+            <Text style={s.deleteText}>{tx('Sil')}</Text>
           </Pressable>
         </View>
       )}
@@ -64,6 +66,7 @@ function TravellerRow({ t, today, onEdit, onDelete, busy, error }: {
 /** "Yolcularım" (SAVED-TRAVELLERS-CONTRACT.md 3): list, add, edit, delete saved travellers. */
 export default function TravellersScreen() {
   const s = useStyles(makeStyles);
+  const { t: tx } = useT();
   const state = useAsync(() => travellersApi.list(), []);
   const [local, setLocal] = useState<Traveller[] | null>(null);
   const [editing, setEditing] = useState<Traveller | 'new' | null>(null);
@@ -105,17 +108,17 @@ export default function TravellersScreen() {
   }
 
   return (
-    <StackScreen title={TRAVELLERS_TITLE}>
+    <StackScreen title={tx(TRAVELLERS_TITLE)}>
       {editing ? (
         <View style={s.card}>
-          <Text {...subHeading} style={s.name}>{editing === 'new' ? ADD_TRAVELLER_TEXT : 'Yolcuyu düzenle'}</Text>
-          <TravellerForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? null : editing} busy={busy} error={formError}
+          <Text {...subHeading} style={s.name}>{editing === 'new' ? tx(ADD_TRAVELLER_TEXT) : tx('Yolcuyu düzenle')}</Text>
+          <TravellerForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? null : editing} busy={busy} error={formError ? tx(formError) : formError}
             onSubmit={(i) => { void save(i); }} onCancel={() => { setEditing(null); setFormError(null); }} />
         </View>
       ) : (
         <>
-          <Button title={ADD_TRAVELLER_TEXT} disabled={full || state.loading || !!state.error} onPress={() => { setFormError(null); setEditing('new'); }} />
-          {full ? <Text style={s.line}>{LIMIT_TEXT}</Text> : null}
+          <Button title={tx(ADD_TRAVELLER_TEXT)} disabled={full || state.loading || !!state.error} onPress={() => { setFormError(null); setEditing('new'); }} />
+          {full ? <Text style={s.line}>{tx(LIMIT_TEXT)}</Text> : null}
         </>
       )}
       <AsyncView<Traveller[]> state={{ ...state, data: rows }} isEmpty={(d) => d.length === 0} emptyText="">
@@ -124,7 +127,7 @@ export default function TravellersScreen() {
             onEdit={() => { setFormError(null); setEditing(t); }} onDelete={() => { void remove(t.id); }} />
         ))}
       </AsyncView>
-      {!state.loading && !state.error && rows !== null && rows.length === 0 && !editing ? <EmptyNote icon="account-multiple-outline" text={EMPTY_TEXT} /> : null}
+      {!state.loading && !state.error && rows !== null && rows.length === 0 && !editing ? <EmptyNote icon="account-multiple-outline" text={tx(EMPTY_TEXT)} /> : null}
     </StackScreen>
   );
 }

@@ -5,6 +5,7 @@ import { Field, FieldError } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 import { isoToTrDate, trDateToIso } from '@/features/travellers/helpers';
 import { guardianCandidates, guardianErrors, needsGuardian, GUARDIAN_NOTE, type GuardianFields as Fields } from '@/features/bus/guardian';
 
@@ -27,46 +28,47 @@ export function GuardianFields<T extends Fields & { firstName: string; lastName:
   const errs = guardianErrors(p, all, day);
   const minor = needsGuardian(p.birthDate, day);
   const candidates = guardianCandidates(all, p.seatNo, day);
-  const a11y = (label: string) => `Koltuk ${p.seatNo} ${label}`;
+  const { t: tx } = useT();
+  const tm = (m: string | undefined) => (m ? tx(m) : null);
   return (
     <View style={s.wrap}>
-      <Field label="Doğum tarihi (GG.AA.YYYY)" accessibilityLabel={a11y('doğum tarihi')} value={text} placeholder="01.05.1990"
+      <Field label={tx('Doğum tarihi (GG.AA.YYYY)')} accessibilityLabel={tx('Koltuk {seat} doğum tarihi', { seat: p.seatNo })} value={text} placeholder="01.05.1990"
         keyboardType="numbers-and-punctuation" maxLength={10}
         onChangeText={(t) => { setText(t); onChange({ birthDate: t.trim() ? (trDateToIso(t) ?? 'invalid') : '' }); }} />
-      <FieldError message={text.trim().length >= 10 || p.birthDate ? errs.birthDate ?? null : null} />
+      <FieldError message={text.trim().length >= 10 || p.birthDate ? tm(errs.birthDate) : null} />
       {minor ? (
-        <View style={s.box} accessibilityLabel={a11y('veli bilgisi')}>
-          <Text style={s.title}>Veli bilgisi</Text>
-          <Text style={s.hint}>{GUARDIAN_NOTE}</Text>
+        <View style={s.box} accessibilityLabel={tx('Koltuk {seat} veli bilgisi', { seat: p.seatNo })}>
+          <Text style={s.title}>{tx('Veli bilgisi')}</Text>
+          <Text style={s.hint}>{tx(GUARDIAN_NOTE)}</Text>
           {candidates.length > 0 ? (
             <View style={s.options}>
               {candidates.map((c) => {
                 const on = p.guardianSeatNo === c.seatNo;
-                const name = `${c.firstName} ${c.lastName}`.trim() || `Koltuk ${c.seatNo}`;
+                const name = `${c.firstName} ${c.lastName}`.trim() || tx('Koltuk {seat}', { seat: c.seatNo });
                 return (
-                  <Pressable key={c.seatNo} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`Veli ${name}`}
+                  <Pressable key={c.seatNo} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={tx('Veli: {name}', { name })}
                     style={[s.option, on ? s.optionOn : null]} onPress={() => onChange({ guardianSeatNo: on ? null : c.seatNo })}>
-                    <Text style={s.optionText}>{`${name} (koltuk ${c.seatNo})`}</Text>
+                    <Text style={s.optionText}>{tx('{name} (koltuk {seat})', { name, seat: c.seatNo })}</Text>
                   </Pressable>
                 );
               })}
-              <Pressable accessibilityRole="radio" accessibilityState={{ selected: p.guardianSeatNo === null }} accessibilityLabel="Başka biri"
+              <Pressable accessibilityRole="radio" accessibilityState={{ selected: p.guardianSeatNo === null }} accessibilityLabel={tx('Başka biri')}
                 style={[s.option, p.guardianSeatNo === null ? s.optionOn : null]} onPress={() => onChange({ guardianSeatNo: null })}>
-                <Text style={s.optionText}>Başka biri</Text>
+                <Text style={s.optionText}>{tx('Başka biri')}</Text>
               </Pressable>
             </View>
           ) : null}
-          <FieldError message={errs.guardianSeatNo ?? null} />
+          <FieldError message={tm(errs.guardianSeatNo)} />
           {p.guardianSeatNo === null ? (
             <>
-              <Field label="Velinin adı soyadı" accessibilityLabel={a11y('velinin adı soyadı')} value={p.guardianName} maxLength={150}
+              <Field label={tx('Velinin adı soyadı')} accessibilityLabel={tx('Koltuk {seat} velinin adı soyadı', { seat: p.seatNo })} value={p.guardianName} maxLength={150}
                 autoCorrect={false} onChangeText={(t) => onChange({ guardianName: t })} />
-              <FieldError message={p.guardianName ? errs.guardianName ?? null : null} />
+              <FieldError message={p.guardianName ? tm(errs.guardianName) : null} />
             </>
           ) : null}
-          <Field label="Velinin telefonu" accessibilityLabel={a11y('velinin telefonu')} value={p.guardianPhone} maxLength={30}
+          <Field label={tx('Velinin telefonu')} accessibilityLabel={tx('Koltuk {seat} velinin telefonu', { seat: p.seatNo })} value={p.guardianPhone} maxLength={30}
             keyboardType="phone-pad" onChangeText={(t) => onChange({ guardianPhone: t })} />
-          <FieldError message={p.guardianPhone ? errs.guardianPhone ?? null : null} />
+          <FieldError message={p.guardianPhone ? tm(errs.guardianPhone) : null} />
         </View>
       ) : null}
     </View>

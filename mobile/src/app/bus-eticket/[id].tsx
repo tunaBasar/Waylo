@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { busApi } from '@/features/bus/api';
+import { useT } from '@/i18n/LanguageContext';
 import {
   boardingInstant, eTicketPartyLines, eTicketTime, ETICKET_CANCELLED_BAND, isETicketCancelled, type BusETicket,
 } from '@/features/bus/eticket';
@@ -15,8 +16,8 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 
 /** The part of a local "dd.MM.yyyy HH:mm" string left of / right of the blank. */
-function splitTime(iso: string | null): { date: string; clock: string } {
-  const [date = '', clock = ''] = eTicketTime(iso).split(' ');
+function splitTime(iso: string | null, lang: 'tr' | 'en'): { date: string; clock: string } {
+  const [date = '', clock = ''] = eTicketTime(iso, lang).split(' ');
   return { date, clock };
 }
 
@@ -34,28 +35,29 @@ function Perforation() {
 export function BusETicketCard({ ticket, policy }: { ticket: BusETicket; policy?: string | null }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t: tx, lang } = useT();
   const cancelled = isETicketCancelled(ticket);
-  const dep = splitTime(ticket.boardingAt);
-  const arr = splitTime(ticket.arrivalAt);
-  const party = eTicketPartyLines(ticket);
+  const dep = splitTime(ticket.boardingAt, lang);
+  const arr = splitTime(ticket.arrivalAt, lang);
+  const party = eTicketPartyLines(ticket, tx);
   return (
     <View style={s.ticket} testID="bus-eticket">
       {cancelled ? (
         <View style={s.band} accessibilityRole="alert" testID="bus-eticket-cancelled">
-          <Text style={s.bandText}>{ETICKET_CANCELLED_BAND}</Text>
+          <Text style={s.bandText}>{tx(ETICKET_CANCELLED_BAND)}</Text>
         </View>
       ) : null}
       <View style={[s.body, cancelled && s.dim]}>
         <View style={s.route}>
           <View style={s.end}>
             <Text style={[type.displayLgMobile, { color: color.onSurface }]}>{dep.clock || '-'}</Text>
-            <Text style={[type.labelLg, { color: color.onSurface }]} numberOfLines={2}>{ticket.boardingStop ?? 'Biniş durağı'}</Text>
+            <Text style={[type.labelLg, { color: color.onSurface }]} numberOfLines={2}>{ticket.boardingStop ?? tx('Biniş durağı')}</Text>
             <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{dep.date}</Text>
           </View>
           <View style={s.line} accessibilityElementsHidden importantForAccessibility="no" />
           <View style={[s.end, { alignItems: 'flex-end' }]}>
             <Text style={[type.displayLgMobile, { color: color.onSurface }]}>{arr.clock || '-'}</Text>
-            <Text style={[type.labelLg, { color: color.onSurface, textAlign: 'right' }]} numberOfLines={2}>{ticket.alightingStop ?? 'İniş durağı'}</Text>
+            <Text style={[type.labelLg, { color: color.onSurface, textAlign: 'right' }]} numberOfLines={2}>{ticket.alightingStop ?? tx('İniş durağı')}</Text>
             <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{arr.date}</Text>
           </View>
         </View>
@@ -64,25 +66,25 @@ export function BusETicketCard({ ticket, policy }: { ticket: BusETicket; policy?
       <View style={[s.body, cancelled && s.dim]}>
         <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>PNR</Text>
         <Text style={[s.pnr, { fontFamily: type.monoMd.fontFamily, fontVariant: type.monoMd.fontVariant, color: color.onSurface }, cancelled && s.struck]} accessibilityLabel={`PNR ${ticket.pnr}`} selectable>{ticket.pnr}</Text>
-        {ticket.booking.tickets.map((t) => (
-          <View key={t.id} style={s.seat} testID={`bus-eticket-seat-${t.seatNo}`}>
-            <View style={s.seatNo}><Text style={[type.titleMd, { fontVariant: type.monoMd.fontVariant, color: color.onPrimaryContainer }]}>{t.seatNo}</Text></View>
+        {ticket.booking.tickets.map((st) => (
+          <View key={st.id} style={s.seat} testID={`bus-eticket-seat-${st.seatNo}`}>
+            <View style={s.seatNo}><Text style={[type.titleMd, { fontVariant: type.monoMd.fontVariant, color: color.onPrimaryContainer }]}>{st.seatNo}</Text></View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[type.titleMd, { color: color.onSurface }]}>{t.passengerName}</Text>
+              <Text style={[type.titleMd, { color: color.onSurface }]}>{st.passengerName}</Text>
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>
-                {`${GENDER_LABEL[t.gender]}${t.identityNumber ? ` · ${t.identityNumber}` : ''} · ${money(t.price, ticket.booking.currency)}`}
+                {`${tx(GENDER_LABEL[st.gender])}${st.identityNumber ? ` · ${st.identityNumber}` : ''} · ${money(st.price, ticket.booking.currency)}`}
               </Text>
-              {guardianLine(t.guardianName) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{guardianLine(t.guardianName)}</Text> : null}
-              <Text style={[type.monoSm, { color: color.onSurfaceVariant }]} selectable>{`Bilet no: ${t.id}`}</Text>
+              {guardianLine(st.guardianName, tx) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{guardianLine(st.guardianName, tx)}</Text> : null}
+              <Text style={[type.monoSm, { color: color.onSurfaceVariant }]} selectable>{tx('Bilet no: {number}', { number: st.id })}</Text>
             </View>
           </View>
         ))}
-        <Text style={[type.titleMd, { color: color.onSurface }]}>{`Toplam: ${money(ticket.booking.totalAmount, ticket.booking.currency)}`}</Text>
+        <Text style={[type.titleMd, { color: color.onSurface }]}>{tx('Toplam: {amount}', { amount: money(ticket.booking.totalAmount, ticket.booking.currency) })}</Text>
       </View>
       {party.length > 0 || (!cancelled && policy) ? (
         <View style={[s.body, s.fine]}>
           {party.map((l) => <Text key={l} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{l}</Text>)}
-          {!cancelled && policy ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`İptal koşulları: ${policy}`}</Text> : null}
+          {!cancelled && policy ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{tx('İptal koşulları: {rule}', { rule: policy })}</Text> : null}
         </View>
       ) : null}
     </View>
@@ -95,16 +97,17 @@ export default function BusETicketScreen() {
   const { id, policy, hours } = useLocalSearchParams<{ id: string; policy?: string; hours?: string }>();
   const state = useAsync(() => busApi.eTicket(id), [id]);
   const rule = policy ? { policy, freeHoursBefore: hours ? Number(hours) : null } : null;
+  const { t: tx } = useT();
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Otobüs e-bileti" onBack={() => (router.canGoBack() ? router.back() : router.replace('/orders'))} />
+      <AppHeader title={tx('Otobüs e-bileti')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/orders'))} />
       <Screen>
-        <AsyncView<BusETicket> state={state} emptyText="E-bilet bulunamadı.">
+        <AsyncView<BusETicket> state={state} emptyText={tx('E-bilet bulunamadı.')}>
           {(t) => (
             <>
               <BusETicketCard ticket={t} policy={rule ? busPolicyText(rule, boardingInstant(t.boardingAt)) : null} />
-              <Muted>Biniş sırasında bu ekranı ve kimliğinizi gösterin.</Muted>
+              <Muted>{tx('Biniş sırasında bu ekranı ve kimliğinizi gösterin.')}</Muted>
             </>
           )}
         </AsyncView>

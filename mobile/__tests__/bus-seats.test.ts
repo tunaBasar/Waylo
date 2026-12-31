@@ -1,7 +1,7 @@
 import { ApiError, type SeatState } from '@/api';
 import { busPolicyText } from '@/features/format';
 import {
-  busCartRequest, newPassenger, busErrorMessage, conflictSeats, contactErrors, contactReady, KVKK_CONSENT_TEXT, neighborSeat,
+  busCartRequest, newPassenger, busErrorMessage, conflictSeats, contactErrors, contactReady, neighborSeat,
   NO_WITHDRAWAL_NOTE, passengersReady, saleInfoLines, seatBlockedByGender, seatRows, seatRuleText, seatsPerRow,
 } from '@/features/bus/seats';
 
@@ -67,7 +67,6 @@ describe('bus seat helpers', () => {
     expect(contactErrors('05320000000', 'yok').email).toBe('Geçerli bir e-posta adresi girin.');
     expect(contactReady({ phone: '05320000000', email: 'a@b.co', kvkkConsent: false })).toBe(false);
     expect(contactReady({ phone: '05320000000', email: 'a@b.co', kvkkConsent: true })).toBe(true);
-    expect(KVKK_CONSENT_TEXT).toMatch(/U-ETDS/);
   });
   it('pre-contract lines (section 6.1)', () => {
     const full = {

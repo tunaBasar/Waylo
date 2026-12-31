@@ -108,9 +108,10 @@ export function seatFromPassengerError(message: string | null | undefined): numb
 }
 
 /** "Veli: Ayşe Yılmaz" for e-ticket and booking document; null for adults and old tickets. */
-export function guardianLine(guardianName: string | null | undefined): string | null {
-  const n = (guardianName ?? '').trim();
-  return n ? `Veli: ${n}` : null;
+export function guardianLine(guardianName: string | null | undefined,
+  tr: (text: string, values: { name: string }) => string = (text, v) => text.replace('{name}', v.name)): string | null {
+  const name = (guardianName ?? '').trim();
+  return name ? tr('Veli: {name}', { name }) : null;
 }
 
 /** Manifest age cell: "17" or "Bilinmiyor" for old tickets without a birth date. */

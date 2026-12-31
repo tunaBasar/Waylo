@@ -49,28 +49,40 @@ export function seatRuleText(allowMixedGenderNeighbours: boolean | undefined): s
 }
 export const SEAT_GENDER_CONFLICT_TEXT = 'Firma kuralı: yan koltukta farklı cinsiyetten yolcu var. Başka koltuk seçin.';
 
-/** Section 3.2: KVKK consent next to the passenger form, with the bus passenger privacy notice. */
-export const KVKK_CONSENT_TEXT =
-  'Yolcu bilgilerinin bilet düzenlenmesi ve otobüs firmasının U-ETDS bildirimi için firmaya aktarılmasını kabul ediyorum.';
+/** Section 3.2: the passenger notice box text is BUS_PASSENGER_NOTICE_TEXT (features/legal/legalTexts). */
 export const KVKK_CONSENT_ERROR = 'Devam etmek için yolcu bilgileri aydınlatma metnini onaylayın.';
 
 /** Section 6.1: the missing withdrawal right; the cancellation rule comes from busPolicyText (features/format). */
 export const NO_WITHDRAWAL_NOTE = 'Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.';
 
-/** Section 6.1 lines: carrier with authorization, seller (agent) with MERSİS. Lines with unknown data are left out. */
-export function saleInfoLines(i: BusSaleInfo | null | undefined): string[] {
+/**
+ * Section 6.1 lines: carrier with authorization, seller (agent) with MERSİS. Lines with unknown data are left out.
+ * tr: the screen's t() (DECISIONS-3112 9); without it the Turkish whole sentences are filled in. Same as the web.
+ */
+export function saleInfoLines(i: BusSaleInfo | null | undefined,
+  tr: (text: string, values?: Record<string, string | number>) => string = fillIn): string[] {
   if (!i) return [];
   const out: string[] = [];
   if (i.carrierName) {
-    const auth = i.carrierAuthorizationNumber
-      ? `, yetki belgesi ${i.carrierAuthorizationType ? `${i.carrierAuthorizationType} ` : ''}${i.carrierAuthorizationNumber}` : '';
-    out.push(`Taşıyıcı: ${i.carrierName}${auth}`);
+    const name = i.carrierName;
+    if (!i.carrierAuthorizationNumber) out.push(tr('Taşıyıcı: {name}', { name }));
+    else out.push(tr('Taşıyıcı: {name}, yetki belgesi {number}', {
+      name, number: `${i.carrierAuthorizationType ? `${i.carrierAuthorizationType} ` : ''}${i.carrierAuthorizationNumber}` }));
   }
   if (i.agentTradeName) {
-    out.push(`Satıcı: ${i.agentTradeName}${i.agentMersisNumber ? `, MERSİS ${i.agentMersisNumber}` : ''}`
-      + `${i.agentAuthorizationNumber ? `, acente yetki belgesi ${i.agentAuthorizationNumber}` : ''}`);
+    const name = i.agentTradeName;
+    const mersis = i.agentMersisNumber ?? '';
+    const auth = i.agentAuthorizationNumber ?? '';
+    if (mersis && auth) out.push(tr('Satıcı: {name}, MERSİS {mersis}, acente yetki belgesi {number}', { name, mersis, number: auth }));
+    else if (mersis) out.push(tr('Satıcı: {name}, MERSİS {mersis}', { name, mersis }));
+    else if (auth) out.push(tr('Satıcı: {name}, acente yetki belgesi {number}', { name, number: auth }));
+    else out.push(tr('Satıcı: {name}', { name }));
   }
   return out;
+}
+
+export function fillIn(text: string, values?: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (all, k: string) => (values && k in values ? String(values[k]) : all));
 }
 
 const ERROR_TEXT: Record<string, string> = {

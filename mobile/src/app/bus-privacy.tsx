@@ -6,6 +6,7 @@ import { Screen } from '@/components/ui';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 const SECTIONS: { title: string; body: string }[] = [
   {
@@ -28,9 +29,12 @@ const SECTIONS: { title: string; body: string }[] = [
 
 export default function BusPrivacy() {
   const s = useStyles(makeStyles);
+  const { lang } = useT();
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Yolcu aydınlatma metni' }} />
+      {/* DECISIONS-3112 9: the notice stays Turkish, English readers get this one line */}
+      {lang === 'en' ? <Text style={s.body}>This notice is available in Turkish only. The Turkish text is binding.</Text> : null}
       <Text style={s.body}>
         Otobüs bileti satın alırken girdiğiniz yolcu bilgileri 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aşağıdaki amaçlarla işlenir.
       </Text>

@@ -36,11 +36,14 @@ function fold(s: string): string {
     .replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').trim();
 }
 
-/** Nationalities matching the query by name (any case, any Turkish diacritics) or by ISO code. */
-export function filterNationalities(query: string): { code: string; name: string }[] {
+/**
+ * Nationalities matching the query by name (any case, any Turkish diacritics) or by ISO code. shown: the name the
+ * screen shows (t(name) in English), matched too.
+ */
+export function filterNationalities(query: string, shown: (name: string) => string = (x) => x): { code: string; name: string }[] {
   const q = fold(query);
   if (!q) return NATIONALITIES;
-  return NATIONALITIES.filter((n) => fold(n.name).includes(q) || n.code.toLowerCase() === q);
+  return NATIONALITIES.filter((n) => fold(n.name).includes(q) || fold(shown(n.name)).includes(q) || n.code.toLowerCase() === q);
 }
 
 export function nationalityName(code: string): string | null {

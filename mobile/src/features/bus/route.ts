@@ -35,6 +35,6 @@ export function routeRows(t: Pick<TripOffer, 'stops' | 'fromSeq' | 'toSeq'>): Ro
   });
 }
 
-/** Screen reader text of one row: "08:30, Ankara, AŞTİ Otogarı, Biniş". */
-export const routeRowLabel = (r: RouteRow): string =>
-  [r.time, r.city, r.terminal, r.mark, r.muted ? 'yolculuğunuz dışında' : null].filter(Boolean).join(', ');
+/** Screen reader text of one row: "08:30, Ankara, AŞTİ Otogarı, Biniş". tr: the screen's t() for the mark words. */
+export const routeRowLabel = (r: RouteRow, tr: (text: string) => string = (x) => x): string =>
+  [r.time, r.city, r.terminal, r.mark ? tr(r.mark) : null, r.muted ? tr('yolculuğunuz dışında') : null].filter(Boolean).join(', ');
