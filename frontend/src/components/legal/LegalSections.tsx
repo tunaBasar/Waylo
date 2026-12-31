@@ -1,13 +1,11 @@
 import Link from 'next/link';
 import { fillCompany } from '@/lib/legal-company';
-import { LEGAL_DRAFT_NOTE, LEGAL_PAGES, legalPath, type LegalSection } from '@/lib/legal-texts';
+import { LEGAL_PAGES, legalPath, type LegalSection } from '@/lib/legal-texts';
+import { LegalLangNote, LegalT } from '@/components/legal/LegalLangNote';
 
 /** "Taslak metin. Avukat onayından geçmedi." on top of every legal page and order document (DECISIONS-3112 6.1). */
 export function DraftNote() {
-  return (
-    <p role="note" data-testid="legal-draft-note"
-      className="rounded-lg bg-warning-container p-3 text-sm font-semibold text-on-warning-container">{LEGAL_DRAFT_NOTE}</p>
-  );
+  return <LegalLangNote />;
 }
 
 /** Sections of a legal text; company tokens are filled from legal-company (empty values show "[... eklenecek]"). */
@@ -31,7 +29,7 @@ export function LegalFooterLinks() {
   return (
     <>
       {LEGAL_PAGES.map((p) => (
-        <Link key={p.slug} href={legalPath(p.slug)} className={footerLink}>{p.title}</Link>
+        <Link key={p.slug} href={legalPath(p.slug)} className={footerLink}><LegalT text={p.title} /></Link>
       ))}
       <p className="basis-full pb-2 text-xs" data-testid="footer-company">{fillCompany('{unvan} · MERSİS {mersis} · {adres}')}</p>
     </>

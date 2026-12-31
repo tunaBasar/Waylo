@@ -43,7 +43,7 @@ test('no placeholder numbers, phone numbers or e-mail addresses in the texts', (
 });
 
 test('every number in the texts is a law, article, date or rule from the code', () => {
-  const allowed = new Set(['6502', '6698', '6563', '1618', '29188', '14', '30', '7', '6', '11', '13', '10', '5', '48', '68', '73', '9', '15', '2', '1', '18', '24', '20', '12', '16', '51']);
+  const allowed = new Set(['6502', '6698', '6563', '1618', '29188', '14', '30', '7', '6', '11', '13', '10', '5', '48', '68', '73', '9', '15', '2', '1', '18', '24', '20', '12', '16', '51', '4']);
   const nums = (JSON.stringify(t.LEGAL_PAGES) + t.noWithdrawalText('HOTEL') + t.noWithdrawalText('BUS') + t.noWithdrawalText('TOUR')).match(/\d+/g) ?? [];
   for (const n of nums) assert.ok(allowed.has(n), `unexpected number ${n}`);
 });
@@ -139,4 +139,15 @@ test('order documents: items, prices, cancel terms, no withdrawal reason, compla
   assert.match(all, /tüketici hakem heyetine/);
   assert.match(all, /Sizin payınız: ₺1\.500,00/);
   assert.equal(t.orderContractPath('a b'), '/orders/a%20b/sozlesme');
+});
+
+test('round 3: package tour m.16 rules in plain words, veli, no "hiç ücretsiz iptal yoktur", binding note key', () => {
+  const tour = JSON.stringify(t.legalPage('paket-tur'));
+  assert.match(tour, /en az 30 gün önce feshederseniz, ödenmesi zorunlu vergi, harç/);
+  assert.match(tour, /yalnız sözleşmede, yani turun iptal koşulunda yazan kesinti/);
+  assert.match(tour, /en geç 14 gün içinde/);
+  assert.match(tour, /m\.16\/4\) bunu destek sayfasından yazın/);
+  assert.doesNotMatch(JSON.stringify(t.legalPage('iptal-iade')), /hiç ücretsiz iptal yoktur/);
+  assert.match(JSON.stringify(t.LEGAL_PAGES), /velinin veya vasinin adı ve telefonu/);
+  assert.equal(t.LEGAL_TURKISH_BINDING_NOTE, 'Bu metin Türkçedir. Bağlayıcı olan Türkçe metindir.');
 });

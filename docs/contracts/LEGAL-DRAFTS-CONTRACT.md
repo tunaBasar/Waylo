@@ -13,7 +13,7 @@ geçmedi.". No company data is invented: every company value comes from one file
 | 6698 Kişisel Verilerin Korunması Kanunu, m.5 (hukuki sebepler), m.9 (yurt dışına aktarım, 7499 s. Kanun m.34 ile yeniden yazıldı, RG 12.03.2024, yürürlük 01.06.2024, eski m.9/1 01.09.2024'e kadar), m.10 (aydınlatma), m.11 (haklar), m.13 (başvuru, 30 gün) | Gizlilik ve KVKK aydınlatma | https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6698&MevzuatTur=1&MevzuatTertip=5 , https://www.kvkk.gov.tr |
 | Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ, m.5 | Content list of the notice | https://www.kvkk.gov.tr |
 | KVKK Kurul kararı 2023/1041 (hizmeti açık rızaya bağlamamak) | Bus box wording: notice, not consent | https://www.kvkk.gov.tr/Icerik/7768/2023-1041 |
-| Paket Tur Sözleşmeleri Yönetmeliği (RG 31.01.2015, 29253) | Question for the lawyer only | https://teftis.ktb.gov.tr/TR-264121/paket-tur-sozlesmeleri-yonetmeligi.html |
+| Paket Tur Sözleşmeleri Yönetmeliği (RG 14.01.2015, 29236) | paket-tur page: m.5 brochure, m.6 contract, m.9 price change (20 days), m.10 essential change, m.11 cancellation, m.12-13 performance, m.15 transfer (7 days), m.16 termination (30 days, 14 day refund, 16/4 unavoidable circumstances) | https://ticaret.gov.tr/data/5d42aa1613b87632542a2db3/7116bd5e841e481e2e7c32f8146646d4.pdf |
 | 1618 Seyahat Acentaları ve Seyahat Acentaları Birliği Kanunu | Agency licence (TÜRSAB belge no) placeholder | https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=1618&MevzuatTur=1&MevzuatTertip=5 |
 
 Texts paraphrase the rules in our own words and cite article numbers. No passage is copied from a law.
@@ -54,8 +54,7 @@ Facts the texts state, each read from the code:
 
 ## 3. Links and notices (6.2)
 Footer (web), registration (information line, no box), licence form (one link line, lane ehliyet's form), flight, hotel and car
-guest forms, app Hesap. Bus passenger box wording for lane otobus: `BUS_PASSENGER_NOTICE_TEXT` in `legal-texts.ts` (the box
-confirms reading the notice; the U-ETDS transfer is a legal duty and is not asked as consent).
+guest forms, app Hesap. The bus passenger box uses `BUS_PASSENGER_NOTICE_TEXT` (connected by lane otobus, 43999f48).
 
 ## 4. Before paying (6.3, 6.4)
 - Box `LegalAcceptBox` (web `components/legal/LegalAcceptBox.tsx`, app `features/legal/LegalAcceptBox.tsx`), never preticked:
@@ -93,3 +92,7 @@ and TÜRSAB no. The app cart shows no seller box (the cart has no provider facts
 7. Retention times for every data group ("[Süre belirlenecek]" in the texts).
 8. Who invoices the flight service fee, which is Waylo's own income (not the airline's): Waylo's e-invoice/e-archive to the
    customer, and how it is shown beside the airline ticket in the order documents.
+9. Package tour: may the agency keep the whole price when the customer cancels in the last days before the start, if the
+   tour's cancel rule (the contract) says so (Yönetmelik m.16/2-3)?
+10. Language (contract 9.4): the legal texts stay Turkish, English visitors see "This text is in Turkish. The Turkish text is
+   binding." Is that enough for a foreign consumer?

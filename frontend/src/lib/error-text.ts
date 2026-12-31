@@ -23,6 +23,8 @@ export const ERROR_TEXT: Readonly<Record<string, string>> = {
   PROVIDER_UNAVAILABLE: 'Ödeme sağlayıcısına şu an ulaşılamıyor, birkaç dakika sonra tekrar deneyin.',
   CHECKOUT_REQUIRED: 'Ödeme başlatılamadı. Sayfayı yenileyip tekrar deneyin.',
   CHECKOUT_NOT_SUPPORTED: 'Ödeme başlatılamadı. Sayfayı yenileyip tekrar deneyin.',
+  LEGAL_ACCEPTANCE_REQUIRED: 'Ödemeye geçmek için ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylayın.',
+  LEGAL_ACCEPTANCE_UNAVAILABLE: 'Onayınız şu anda doğrulanamadı, ödeme alınmadı. Lütfen tekrar deneyin.',
   PAYMENT_SERVICE_UNAVAILABLE: 'Ödeme servisi şu an kullanılamıyor, kupon kullanılmadı. Tekrar deneyin.',
   // promo codes and points
   PROMO_CODE_INVALID: 'Promosyon kodu geçersiz veya bu ürün için kullanılamaz.',

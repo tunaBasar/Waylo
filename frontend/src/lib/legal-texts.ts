@@ -15,6 +15,8 @@ export interface LegalPage { slug: LegalSlug; title: string; sections: LegalSect
 export const LEGAL_DOC_VERSION = 'taslak-2026-12-31-2';
 export const LEGAL_DRAFT_NOTE = 'Taslak metin. Avukat onayından geçmedi.';
 export const RETENTION_TBD = '[Süre belirlenecek]';
+/** 9.4: shown above Turkish-only legal texts to visitors in another language (translated through t). */
+export const LEGAL_TURKISH_BINDING_NOTE = 'Bu metin Türkçedir. Bağlayıcı olan Türkçe metindir.';
 export const LEGAL_INDEX_TITLE = 'Yasal metinler';
 export const LEGAL_BASE_PATH = '/yasal';
 
@@ -101,7 +103,7 @@ export const LEGAL_PAGES: LegalPage[] = [
         title: 'Hangi verileri hangi amaçla işliyoruz',
         body: [
           'Hesap: ad, soyad, e-posta adresi ve şifrenizin geri çevrilemeyen özeti. Google ile girişi seçerseniz Google hesabınızın kimliği ve e-posta adresi. Amaç hesabınızı açmak, girişinizi doğrulamak ve size sipariş bildirimleri göndermektir.',
-          'Rezervasyon: otelde misafir adı ve kişi sayısı; uçuşta yolcuların adı, soyadı, doğum tarihi, cinsiyeti, iletişim bilgileri ve gerektiğinde pasaport bilgileri; otobüste yolcuların adı, soyadı, cinsiyeti, doğum tarihi, koltuğu, T.C. kimlik numarası (yabancı yolcularda pasaport numarası ve uyruk), 18 yaşından küçük yolcularda vasinin adı ve telefonu, iletişim bilgileri; turda katılımcıların kimlik bilgileri ve doğum tarihi (18 yaşından küçüklerde vasi bilgisi); araç kiralamada sürücü bilgileri. Kurumsal faturada şirket unvanı, vergi dairesi, vergi numarası, adres ve e-posta. Amaç rezervasyonu yapmak, faturayı düzenleyecek tarafa iletmek ve hizmeti sağlayan firmaya iletmektir.',
+          'Rezervasyon: otelde misafir adı ve kişi sayısı; uçuşta yolcuların adı, soyadı, doğum tarihi, cinsiyeti, iletişim bilgileri ve gerektiğinde pasaport bilgileri; otobüste yolcuların adı, soyadı, cinsiyeti, doğum tarihi, koltuğu, T.C. kimlik numarası (yabancı yolcularda pasaport numarası ve uyruk), 18 yaşından küçük yolcularda velinin veya vasinin adı ve telefonu, iletişim bilgileri; turda katılımcıların kimlik bilgileri ve doğum tarihi (18 yaşından küçüklerde veli veya vasi bilgisi); araç kiralamada sürücü bilgileri. Kurumsal faturada şirket unvanı, vergi dairesi, vergi numarası, adres ve e-posta. Amaç rezervasyonu yapmak, faturayı düzenleyecek tarafa iletmek ve hizmeti sağlayan firmaya iletmektir.',
           'Araç dönüşü: firmanın kaydettiği dönüş kaydı (dönüş zamanı, kilometre, yakıt, hasar durumu, not, fotoğraflar, ek bedeller) ve sizin itirazınız. Amaç kiralamanın kapatılması ve olası uyuşmazlığın kaydıdır.',
           'Grup talepleri: talep bilgileri ve yüklenen yolcu listesi. Yolcu listesi şifreli saklanır, ekranlarda maskeli gösterilir ve son seyahat gününden 30 gün sonra silinir.',
           'Yasal onay: ödeme öncesi ön bilgilendirme formu ve mesafeli satış sözleşmesi onayınız, metnin sürümü, zamanı ve kanalı (web veya uygulama) ile kaydedilir. Amaç sözleşmenin kurulduğunu ispat edebilmektir.',
@@ -255,7 +257,7 @@ export const LEGAL_PAGES: LegalPage[] = [
           CAR_CANCEL_TEXT,
           'Otobüste kalkıştan belirli bir süre öncesine kadar tam iade yapılır. Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.',
           FLIGHT_CANCEL_TEXT,
-          'Turda acentenin belirlediği iptal koşulu geçerlidir: hareketten belirli gün öncesine kadar ücretsiz iptal, sonrasında iade yapılmaz, ya da hiç ücretsiz iptal yoktur. Acente turu iptal ederse ödediğiniz tutarın tamamı iade edilir.',
+          'Turda acentenin belirlediği iptal koşulu geçerlidir: hareketten belirli gün (1 ile 30 gün arası) öncesine kadar ücretsiz iptal, sonrasında yalnız Paket Tur Sözleşmeleri Yönetmeliği m.16\'nın izin verdiği kesinti yapılır. Acente turu iptal ederse ödediğiniz tutarın tamamı iade edilir.',
         ],
       },
       {
@@ -367,7 +369,11 @@ export const LEGAL_PAGES: LegalPage[] = [
         title: 'Turun iptali ve fesih (Yönetmelik m.11, m.16)',
         body: [
           'Acente turu iptal ederse ödediğiniz tutarın tamamı iade edilir (Yönetmelik m.11).',
-          'Siz sözleşmeyi turdan önce istediğiniz zaman feshedebilirsiniz. Kesinti turun iptal koşuluna göre yapılır ve Yönetmelik m.16\'daki sınırları aşamaz. İade ödemeyi yaptığınız karta yapılır.',
+          'Siz sözleşmeyi turdan önce istediğiniz zaman, acenteye yazılı olarak veya kalıcı veri saklayıcısıyla bildirerek feshedebilirsiniz. Waylo\'da bu bildirim sipariş sayfasındaki iptal ile yapılır.',
+          'Turun başlamasından en az 30 gün önce feshederseniz, ödenmesi zorunlu vergi, harç ve benzeri yasal yükümlülükler dışında hiçbir kesinti yapılmaz.',
+          'Daha geç feshederseniz yalnız sözleşmede, yani turun iptal koşulunda yazan kesinti yapılabilir.',
+          'İade, fesih bildiriminizin acenteye ulaşmasından itibaren en geç 14 gün içinde ödemeyi yaptığınız karta yapılır.',
+          'Varış yerinde veya yakınında turu önemli ölçüde etkileyen kaçınılmaz ve olağanüstü bir durum varsa (Yönetmelik m.16/4) bunu destek sayfasından yazın. Bu durumda fesih için kesinti yapılmaz ve talebiniz acenteyle birlikte incelenir.',
         ],
       },
       {

@@ -8,10 +8,11 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { legalAcceptApi } from './api';
+import { useT } from '@/i18n/LanguageContext';
 import { sellerFacts, type SellerFacts, type SellerItem } from './sellerFacts';
 import { fillCompany } from './legalCompany';
 import {
-  LEGAL_ACCEPT_LINK, LEGAL_ACCEPT_SAVE_ERROR, LEGAL_ACCEPT_SAVING, LEGAL_ACCEPT_SHARE_TEXT, LEGAL_ACCEPT_TEXT, WAYLO_ROLE_TEXT, sellerBoxLines,
+  LEGAL_ACCEPT_LINK, LEGAL_ACCEPT_SAVE_ERROR, LEGAL_ACCEPT_SAVING, LEGAL_ACCEPT_SHARE_TEXT, LEGAL_ACCEPT_TEXT, LEGAL_TURKISH_BINDING_NOTE, WAYLO_ROLE_TEXT, sellerBoxLines,
 } from './legalTexts';
 
 /** Never preticked. Ticking stores the acceptance (channel APP) and only then reports true. In a split each payer ticks his share. */
@@ -19,6 +20,7 @@ export function LegalAcceptBox({ orderId, shareId, onChange }: { orderId: string
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   const router = useRouter();
+  const { t } = useT();
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export function LegalAcceptBox({ orderId, shareId, onChange }: { orderId: string
       onChange(true);
     } catch {
       onChange(false);
-      setError(LEGAL_ACCEPT_SAVE_ERROR);
+      setError(t(LEGAL_ACCEPT_SAVE_ERROR));
     } finally {
       setBusy(false);
     }
@@ -42,18 +44,18 @@ export function LegalAcceptBox({ orderId, shareId, onChange }: { orderId: string
 
   return (
     <View style={s.box} testID="legal-accept">
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked, busy }} accessibilityLabel={LEGAL_ACCEPT_TEXT}
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked, busy }} accessibilityLabel={t(LEGAL_ACCEPT_TEXT)}
         onPress={() => void toggle()} style={s.check} testID="legal-accept-box">
         <MaterialCommunityIcons name={checked ? 'checkbox-marked' : 'checkbox-blank-outline'} size={24}
           color={checked ? color.primary : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-        <Text style={s.text}>{LEGAL_ACCEPT_TEXT}</Text>
+        <Text style={s.text}>{t(LEGAL_ACCEPT_TEXT)}</Text>
       </Pressable>
-      <Pressable accessibilityRole="link" accessibilityLabel={LEGAL_ACCEPT_LINK} onPress={() => router.push(`/sozlesme/${encodeURIComponent(orderId)}` as Href)} style={s.link}
+      <Pressable accessibilityRole="link" accessibilityLabel={t(LEGAL_ACCEPT_LINK)} onPress={() => router.push(`/sozlesme/${encodeURIComponent(orderId)}` as Href)} style={s.link}
         testID="legal-accept-link">
-        <Text style={s.linkText}>{LEGAL_ACCEPT_LINK}</Text>
+        <Text style={s.linkText}>{t(LEGAL_ACCEPT_LINK)}</Text>
       </Pressable>
-      {shareId ? <Text style={s.muted}>{LEGAL_ACCEPT_SHARE_TEXT}</Text> : null}
-      {busy ? <Text style={s.muted} accessibilityLiveRegion="polite">{LEGAL_ACCEPT_SAVING}</Text> : null}
+      {shareId ? <Text style={s.muted}>{t(LEGAL_ACCEPT_SHARE_TEXT)}</Text> : null}
+      {busy ? <Text style={s.muted} accessibilityLiveRegion="polite">{t(LEGAL_ACCEPT_SAVING)}</Text> : null}
       {error ? <Text style={s.error} accessibilityLiveRegion="assertive">{error}</Text> : null}
     </View>
   );
@@ -62,14 +64,16 @@ export function LegalAcceptBox({ orderId, shareId, onChange }: { orderId: string
 /** 6.5: who provides and who sells one item; unknown values say "eklenecek". */
 export function SellerBox({ vertical, provider, licence, supplier }: { vertical: string; provider?: string | null; licence?: string | null; supplier?: string | null }) {
   const s = useStyles(makeStyles);
+  const { t, lang } = useT();
   const [open, setOpen] = useState(false);
   return (
     <View style={s.seller} testID="seller-box">
-      <Pressable accessibilityRole="button" accessibilityLabel="Satıcı ve hizmet sağlayıcı" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.link}>
-        <Text style={s.sellerTitle}>Satıcı ve hizmet sağlayıcı</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Satıcı ve hizmet sağlayıcı')} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.link}>
+        <Text style={s.sellerTitle}>{t('Satıcı ve hizmet sağlayıcı')}</Text>
       </Pressable>
       {open ? (
         <View style={s.sellerBody}>
+          {lang !== 'tr' ? <Text style={s.muted} testID="legal-binding-note">{t(LEGAL_TURKISH_BINDING_NOTE)}</Text> : null}
           {sellerBoxLines({ vertical, provider, licence, supplier }).map((l) => (
             <Text key={l.label} style={s.muted}>{`${l.label}: ${fillCompany(l.value)}`}</Text>
           ))}

@@ -6,8 +6,9 @@ import { subHeading } from '@/components/a11y';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 import { fillCompany } from './legalCompany';
-import { GUEST_NOTICE_TEXT, LEGAL_DRAFT_NOTE, LICENCE_NOTICE_TEXT, PRIVACY_LINK_TEXT, REGISTER_NOTICE_TEXT, type LegalSection } from './legalTexts';
+import { GUEST_NOTICE_TEXT, LEGAL_DRAFT_NOTE, LEGAL_TURKISH_BINDING_NOTE, LICENCE_NOTICE_TEXT, PRIVACY_LINK_TEXT, REGISTER_NOTICE_TEXT, type LegalSection } from './legalTexts';
 
 const NOTICE = { guest: GUEST_NOTICE_TEXT, register: REGISTER_NOTICE_TEXT, licence: LICENCE_NOTICE_TEXT } as const;
 
@@ -15,21 +16,25 @@ const NOTICE = { guest: GUEST_NOTICE_TEXT, register: REGISTER_NOTICE_TEXT, licen
 export function LegalNotice({ kind }: { kind: keyof typeof NOTICE }) {
   const s = useStyles(makeStyles);
   const router = useRouter();
+  const { t } = useT();
   return (
     <View testID={`legal-notice-${kind}`}>
-      <Text style={s.notice}>{NOTICE[kind]}</Text>
-      <Pressable accessibilityRole="link" accessibilityLabel={PRIVACY_LINK_TEXT} onPress={() => router.push('/yasal/gizlilik' as Href)} style={s.link}>
-        <Text style={s.linkText}>{PRIVACY_LINK_TEXT}</Text>
+      <Text style={s.notice}>{t(NOTICE[kind])}</Text>
+      <Pressable accessibilityRole="link" accessibilityLabel={t(PRIVACY_LINK_TEXT)} onPress={() => router.push('/yasal/gizlilik' as Href)} style={s.link}>
+        <Text style={s.linkText}>{t(PRIVACY_LINK_TEXT)}</Text>
       </Pressable>
     </View>
   );
 }
 
+/** 6.1 draft note; 9.4: other languages also read that the Turkish text is binding (the text stays Turkish). */
 export function DraftNote() {
   const s = useStyles(makeStyles);
+  const { t, lang } = useT();
   return (
     <View style={s.note} accessibilityRole="text" testID="legal-draft-note">
-      <Text style={s.noteText}>{LEGAL_DRAFT_NOTE}</Text>
+      <Text style={s.noteText}>{t(LEGAL_DRAFT_NOTE)}</Text>
+      {lang !== 'tr' ? <Text style={s.noteText} testID="legal-binding-note">{t(LEGAL_TURKISH_BINDING_NOTE)}</Text> : null}
     </View>
   );
 }

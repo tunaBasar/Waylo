@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { AsyncView, Screen } from '@/components/ui';
 import { ordersApi } from '@/features/orders/api';
 import { sellerFacts } from '@/features/legal/sellerFacts';
+import { useT } from '@/i18n/LanguageContext';
 import { useAsync } from '@/features/useAsync';
 import { displayItemText, fmtLocal, money, orderItemPolicyText, taxLinesText } from '@/features/format';
 import { DraftNote, LegalSections } from '@/features/legal/LegalUi';
@@ -12,15 +13,16 @@ const KIND: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', BUS: 'Ot
 
 export default function OrderContract() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useT();
   const state = useAsync(async () => {
     const o = await ordersApi.get(String(id));
     return { o, sellers: await sellerFacts(o.items ?? []) };
   }, [id]);
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Sözleşme' }} />
+      <Stack.Screen options={{ title: t('Sözleşme') }} />
       <DraftNote />
-      <AsyncView state={state} emptyText="Sipariş bulunamadı.">
+      <AsyncView state={state} emptyText={t('Sipariş bulunamadı.')}>
         {({ o, sellers }) => (
           <LegalSections sections={orderContractSections({
             orderId: o.id, createdText: fmtLocal(o.createdAt), totalText: money(o.totalAmount, o.currency),

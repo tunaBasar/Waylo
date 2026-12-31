@@ -9,6 +9,7 @@ import { orderItemPolicyText } from '@/lib/cancellation';
 import { taxLinesText } from '@/lib/tax-rates';
 import { orderContractSections, type ContractItemFacts, type LegalSection } from '@/lib/legal-texts';
 import { sellerFacts } from '@/lib/seller-facts';
+import { useT } from '@/lib/i18n-context';
 import { DraftNote, LegalSections } from '@/components/legal/LegalSections';
 
 interface ContractOrderItem {
@@ -28,6 +29,7 @@ type State = { kind: 'loading' } | { kind: 'error'; text: string } | { kind: 're
 /** DECISIONS-3112 6.3: the order's own pre-information form and distance sales contract, printable. Owner only (the order API decides). */
 export default function OrderContractPage() {
   const { id } = useParams<{ id: string }>();
+  const { t } = useT();
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   useEffect(() => {
@@ -67,20 +69,20 @@ export default function OrderContractPage() {
       <style>{PAGE_CSS}</style>
       <div className="no-print flex flex-wrap items-center gap-3">
         <Link href="/orders" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-          Seyahatlerime dön
+          {t('Seyahatlerime dön')}
         </Link>
         {state.kind === 'ready' && (
           <button type="button" onClick={() => window.print()} data-testid="order-contract-print"
             className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:opacity-90 active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            Yazdır veya PDF olarak kaydedin
+            {t('Yazdır veya PDF olarak kaydedin')}
           </button>
         )}
       </div>
-      <article id="order-contract" className="space-y-space-md" data-testid="order-contract">
+      <article id="order-contract" className="space-y-space-md" data-testid="order-contract" lang="tr">
         <h1 className="text-2xl font-semibold tracking-tight text-on-surface">Ön bilgilendirme formu ve mesafeli satış sözleşmesi</h1>
         <DraftNote />
-        {state.kind === 'loading' && <p className="text-sm text-on-surface-variant" role="status">Hazırlanıyor...</p>}
-        {state.kind === 'error' && <p className="text-sm text-error" role="alert">{state.text}</p>}
+        {state.kind === 'loading' && <p className="text-sm text-on-surface-variant" role="status">{t('Hazırlanıyor...')}</p>}
+        {state.kind === 'error' && <p className="text-sm text-error" role="alert">{t(state.text)}</p>}
         {state.kind === 'ready' && <LegalSections sections={state.sections} />}
       </article>
     </div>
