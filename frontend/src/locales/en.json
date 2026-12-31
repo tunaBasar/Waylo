@@ -1596,7 +1596,6 @@
   "Sal": "Tue",
   "Salı": "Tuesday",
   "Samsun": "Samsun",
-  "Satıcı acente: {FLIGHT_AGENT_NAME}": "Selling agency: {FLIGHT_AGENT_NAME}",
   "Satıldı": "Sold",
   "Satıldı olarak işaretle": "Mark as sold",
   "Satılmış bileti olan seferi iptal etmek için neden yazın. Tüm biletler tam iade edilir.": "Write a reason to cancel a trip that has sold tickets. All tickets are refunded in full.",
@@ -1844,7 +1843,6 @@
   "Taslak": "Draft",
   "Taşıma Koşulları": "Conditions of Carriage",
   "Taşıt kartı": "Vehicle card",
-  "Taşıyıcı: {Havayolu}": "Carrier: {Havayolu}",
   "Tatil": "Holiday",
   "Tatil planına başla": "Start a holiday plan",
   "Tatil planla": "Plan a holiday",
@@ -2952,5 +2950,7 @@
   "{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of {date}. No refund after that.",
   "%{rate}": "{rate}%",
   "Formu hesabınız olmadan doldurabilirsiniz. Göndermek için giriş yapmanızı isteyeceğiz, yazdıklarınız kaybolmaz.": "You can fill in the form without an account. To send it we will ask you to log in, and what you typed is kept.",
-  "Giriş yapın ve teklif isteyin": "Log in and request an offer"
+  "Giriş yapın ve teklif isteyin": "Log in and request an offer",
+  "Bu uçuşu {name} gerçekleştirir, Waylo satışa aracılık eder.": "This flight is operated by {name}. Waylo acts as the intermediary for the sale.",
+  "Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.": "This flight is operated by {name}. The airline issues the ticket, Waylo acts as the intermediary for the sale."
 }

@@ -9,7 +9,6 @@ export interface ServiceFee { vertical: string; amount: number; currency: string
 export const SERVICE_FEE_NOT_REFUNDED = t('Hizmet bedeli iade edilmez.');
 export const SERVICE_FEE_TOTAL_LABEL = t('Hizmet bedeli dahil toplam');
 export const FEE_ITEM_NOTE = t('müşteri iptalinde iade edilmez, havayolu veya Waylo iptalinde iade edilir');
-export const FLIGHT_AGENT_NAME = 'Waylo Uçuş Satış';
 
 const tl = (v: number, locale = 'tr-TR') => v.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -25,8 +24,12 @@ export function serviceFeeTotal(perPassenger: number, passengers: number, legs =
   return Math.round(perPassenger * passengers * legs * 100) / 100;
 }
 
-export function carrierAgentLines(airline: string | null | undefined, t: TFn = trT): string[] {
-  return [t('Taşıyıcı: {name}', { name: airline && airline.trim() ? airline.trim() : t('Havayolu') }), t('Satıcı acente: {name}', { name: FLIGHT_AGENT_NAME })];
+/** Same sentence as the web (frontend/src/lib/service-fee.ts): carrier and Waylo's role, no invented selling organization. */
+export const FLIGHT_ROLE_TEXT = 'Bu uçuşu {name} gerçekleştirir, Waylo satışa aracılık eder.';
+export const FLIGHT_ROLE_DUFFEL_TEXT = 'Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.';
+export function carrierAgentLines(airline: string | null | undefined, t: TFn = trT, supplier?: string | null): string[] {
+  const name = airline && airline.trim() ? airline.trim() : t('Havayolu');
+  return [t(supplier === 'DUFFEL' ? FLIGHT_ROLE_DUFFEL_TEXT : FLIGHT_ROLE_TEXT, { name })];
 }
 
 const AIRLINES: Record<string, string> = {

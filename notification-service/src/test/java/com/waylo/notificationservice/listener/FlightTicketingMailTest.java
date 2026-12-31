@@ -32,7 +32,7 @@ class FlightTicketingMailTest {
         String body = OrderEventListener.ticketedBody(e);
         assertThat(body).startsWith("Biletiniz kesildi.")
                 .contains("PNR: ABC123", "1252100000001, 1252100000002", "BA675 IST - LHR, 10.01.2027 10:00 - 10.01.2027 14:00",
-                        "Taşıyıcı: British Airways", "Satıcı acente: Waylo Uçuş Satış", "Test modu: gerçek bilet kesilmez");
+                        "Bu uçuşu British Airways gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.", "Test modu: gerçek bilet kesilmez");
     }
 
     @Test
@@ -51,7 +51,7 @@ class FlightTicketingMailTest {
     void liveTicketedMailHasNoTestLine() {
         OrderEvent e = event("FLIGHT_TICKETED");
         e.setPnr("ABC123");
-        assertThat(OrderEventListener.ticketedBody(e)).doesNotContain("Test modu").contains("Taşıyıcı: Havayolu");
+        assertThat(OrderEventListener.ticketedBody(e)).doesNotContain("Test modu").contains("Bu uçuşu Havayolu gerçekleştirir. Bileti havayolu düzenler");
     }
 
     @Test

@@ -340,7 +340,7 @@ export default function OrderDetail() {
                   {i.vertical === 'FLIGHT' && i.flight ? (
                     <>
                       <Muted>{`Yolcu: ${i.flight.passengerFirstName} ${i.flight.passengerLastName}${i.flight.pnr ? ` · PNR ${i.flight.pnr}` : ''}`}</Muted>
-                      {carrierAgentLines(i.flight.airline || airlineFromFlightNumber(i.flight.flightNumber)).map((l) => <Muted key={l}>{l}</Muted>)}
+                      {carrierAgentLines(i.flight.airline || airlineFromFlightNumber(i.flight.flightNumber), undefined, i.flight.supplier).map((l) => <Muted key={l}>{l}</Muted>)}
                       {i.serviceFeeAmount != null && i.serviceFeeAmount > 0 ? <Muted>{`Hizmet bedeli: ${money(i.serviceFeeAmount, i.currency)} (${FEE_ITEM_NOTE})`}</Muted> : null}
                       {o.status === 'CONFIRMED' && !isDuffelItem(i) ? <FlightCheckin item={i} checkin={(checkins.data ?? []).find((c) => c.orderItemId === i.id)} onDone={checkins.reload} /> : null}
                       {isDuffelItem(i) && i.testMode === true ? <Muted>{TEST_MODE_BADGE}</Muted> : null}

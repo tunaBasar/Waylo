@@ -32,7 +32,9 @@ keep the payment path working for FLIGHT items without commission.
 
 ## 2. Carrier and agent on every flight document
 
-Order card, e-ticket / boarding pass page, confirmation e-mail: "Taşıyıcı: {havayolu adı}" and "Satıcı acente:
+Order card, e-ticket / boarding pass page, confirmation e-mail (changed 31.12 by the legal lane, DECISIONS-3112 6.5):
+one sentence "Bu uçuşu {havayolu adı} gerçekleştirir, Waylo satışa aracılık eder." (DUFFEL: "... Bileti havayolu
+düzenler, Waylo satışa aracılık eder."); no selling organization name before a real company is entered. Formerly "Satıcı acente:
 Waylo Uçuş Satış" with the agent identity line used by BUS-COMPLIANCE §1 when it exists. The flight search result
 shows the airline as today.
 

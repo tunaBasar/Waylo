@@ -722,7 +722,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           {item.vertical === 'FLIGHT' && item.flight && (
             <>
               <p>Yolcu: {item.flight.passengerFirstName} {item.flight.passengerLastName}</p>
-              {carrierAgentLines(item.flight.airline || airlineFromFlightNumber(item.flight.flightNumber)).map(l => <p key={l} data-testid="item-carrier-agent">{l}</p>)}
+              {carrierAgentLines(item.flight.airline || airlineFromFlightNumber(item.flight.flightNumber), undefined, item.flight.supplier).map(l => <p key={l} data-testid="item-carrier-agent">{l}</p>)}
               {item.serviceFeeAmount != null && item.serviceFeeAmount > 0 && (
                 <p data-testid="item-service-fee" className="num">Hizmet bedeli: {money(item.serviceFeeAmount, item.currency)} ({FEE_ITEM_NOTE})</p>
               )}

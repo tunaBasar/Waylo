@@ -358,8 +358,8 @@ public class OrderEventListener {
                 }
                 if ("FLIGHT".equals(i.vertical())) {
                     // FLIGHT-AGENT-CONTRACT.md 2: Waylo sells as the airline's agent, the airline carries
-                    sb.append("  ").append(t.t("Taşıyıcı: {name}", "name", i.airline() == null || i.airline().isBlank() ? t.t("Havayolu") : i.airline().trim())).append("\n");
-                    sb.append("  ").append(t.t("Satıcı acente: Waylo Uçuş Satış")).append("\n");
+                    // DECISIONS-3112 6.5: one sentence, no selling organization name until a real company is entered
+                    sb.append("  ").append(t.t("Bu uçuşu {name} gerçekleştirir, Waylo satışa aracılık eder.", "name", i.airline() == null || i.airline().isBlank() ? t.t("Havayolu") : i.airline().trim())).append("\n");
                     if (i.serviceFee() != null && i.serviceFee().signum() > 0) {
                         sb.append("  ").append(t.t("Hizmet bedeli: {amount} (müşteri iptalinde iade edilmez)", "amount", t.money(i.serviceFee(), e.getCurrency()))).append("\n");
                     }
@@ -444,8 +444,7 @@ public class OrderEventListener {
                 sb.append("\n");
             }
         }
-        sb.append(t.t("Taşıyıcı: {name}", "name", e.getAirline() == null || e.getAirline().isBlank() ? t.t("Havayolu") : e.getAirline().trim())).append("\n");
-        sb.append(t.t("Satıcı acente: Waylo Uçuş Satış"));
+        sb.append(t.t("Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.", "name", e.getAirline() == null || e.getAirline().isBlank() ? t.t("Havayolu") : e.getAirline().trim()));
         String seatLine = seatRefusedText(e.getSeatRefundAmount(), t);
         if (seatLine != null) sb.append("\n").append(seatLine);
         if (e.isTestMode()) sb.append("\n").append(t.t("Test modu: gerçek bilet kesilmez"));

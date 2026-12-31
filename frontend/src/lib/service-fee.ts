@@ -23,7 +23,6 @@ export interface ServiceFeeChange {
 export const SERVICE_FEE_NOT_REFUNDED = 'Hizmet bedeli iade edilmez.';
 export const FEE_ITEM_NOTE = 'müşteri iptalinde iade edilmez, havayolu veya Waylo iptalinde iade edilir';
 export const SERVICE_FEE_TOTAL_LABEL = 'Hizmet bedeli dahil toplam';
-export const FLIGHT_AGENT_NAME = 'Waylo Uçuş Satış';
 
 const tl = (v: number, locale = 'tr-TR') => v.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -42,10 +41,13 @@ export function serviceFeeTotal(perPassenger: number, passengers: number, legs =
   return Math.round(perPassenger * passengers * legs * 100) / 100;
 }
 
-/** Section 2: carrier and selling agent lines on every flight document. */
-export function carrierAgentLines(airline: string | null | undefined, t: TFn = trT): string[] {
-  return [t('Taşıyıcı: {Havayolu}', { Havayolu: airline && airline.trim() ? airline.trim() : t('Havayolu') }),
-    t('Satıcı acente: {FLIGHT_AGENT_NAME}', { FLIGHT_AGENT_NAME })];
+/** Section 2, decided by the legal lane (DECISIONS-3112 6.5): one sentence per flight, carrier and Waylo's role. No selling
+ * organization name until a real company is entered. DUFFEL tickets are issued by the airline. */
+export const FLIGHT_ROLE_TEXT = 'Bu uçuşu {name} gerçekleştirir, Waylo satışa aracılık eder.';
+export const FLIGHT_ROLE_DUFFEL_TEXT = 'Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.';
+export function carrierAgentLines(airline: string | null | undefined, t: TFn = trT, supplier?: string | null): string[] {
+  const name = airline && airline.trim() ? airline.trim() : t('Havayolu');
+  return [t(supplier === 'DUFFEL' ? FLIGHT_ROLE_DUFFEL_TEXT : FLIGHT_ROLE_TEXT, { name })];
 }
 
 const AIRLINES: Record<string, string> = {

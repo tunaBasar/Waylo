@@ -24,7 +24,6 @@
   "Taşıyıcı: {name}": "Carrier: {name}",
   "Satıcı: {name}": "Seller: {name}",
   "Havayolu": "Airline",
-  "Satıcı acente: Waylo Uçuş Satış": "Selling agency: Waylo Uçuş Satış",
   "Hizmet bedeli: {amount} (müşteri iptalinde iade edilmez)": "Service fee: {amount} (not refunded when you cancel)",
   "Biletiniz kesiliyor, kesilince ayrıca e-posta göndereceğiz.": "Your ticket is being issued. We will send you another email once it is issued.",
   "Rezervasyon kodu (PNR): {pnr}": "Booking reference (PNR): {pnr}",
@@ -162,5 +161,7 @@
   "Bu bilet çevrim içi iptal edilemiyor. Destek talebi açabilirsiniz.": "This ticket cannot be cancelled online. You can open a support request.",
   "Turunuz iptal edildi": "Your tour was cancelled",
   "Tur rezervasyonunuz iptal edildi": "Your tour booking was cancelled",
-  "Katılımcı: {names}": "Travellers: {names}"
+  "Katılımcı: {names}": "Travellers: {names}",
+  "Bu uçuşu {name} gerçekleştirir, Waylo satışa aracılık eder.": "This flight is operated by {name}. Waylo acts as the intermediary for the sale.",
+  "Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.": "This flight is operated by {name}. The airline issues the ticket, Waylo acts as the intermediary for the sale."
 }

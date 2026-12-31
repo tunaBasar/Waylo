@@ -25,7 +25,7 @@ class OrderConfirmationFlightAgentTest {
     void flightShowsCarrierAgentAndFee() {
         String body = OrderEventListener.confirmationBody(event(new OrderEvent.Item("FLIGHT", "TK100 IST-ESB", "2027-01-10T06:30:00Z", null,
                 new BigDecimal("150.00"), null, null, null, "Türk Hava Yolları", new BigDecimal("49.00"))), "");
-        assertThat(body).contains("Taşıyıcı: Türk Hava Yolları").contains("Satıcı acente: Waylo Uçuş Satış")
+        assertThat(body).contains("Bu uçuşu Türk Hava Yolları gerçekleştirir, Waylo satışa aracılık eder.").doesNotContain("Waylo Uçuş Satış")
                 .contains("Hizmet bedeli: 49,00 TL (müşteri iptalinde iade edilmez)");
     }
 
@@ -33,14 +33,14 @@ class OrderConfirmationFlightAgentTest {
     void olderFlightWithoutAirlineStillNamesTheAgent() {
         String body = OrderEventListener.confirmationBody(event(new OrderEvent.Item("FLIGHT", "TK100", null, null,
                 new BigDecimal("150.00"), null, null)), "");
-        assertThat(body).contains("Taşıyıcı: Havayolu").contains("Satıcı acente: Waylo Uçuş Satış").doesNotContain("Hizmet bedeli");
+        assertThat(body).contains("Bu uçuşu Havayolu gerçekleştirir, Waylo satışa aracılık eder.").doesNotContain("Hizmet bedeli");
     }
 
     @Test
     void hotelHasNoCarrierLines() {
         String body = OrderEventListener.confirmationBody(event(new OrderEvent.Item("HOTEL", "Otel", "2027-01-10", "2027-01-11",
                 new BigDecimal("100.00"), null, null)), "");
-        assertThat(body).doesNotContain("Taşıyıcı").doesNotContain("Satıcı acente");
+        assertThat(body).doesNotContain("Bu uçuşu").doesNotContain("Satıcı acente");
     }
 
     @Test

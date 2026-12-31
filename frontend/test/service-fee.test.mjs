@@ -38,8 +38,9 @@ test('cancel text and total label', async () => {
 
 test('carrier and agent lines', async () => {
   const { carrierAgentLines, airlineFromFlightNumber } = await load();
-  assert.deepEqual(carrierAgentLines('Pegasus'), ['Taşıyıcı: Pegasus', 'Satıcı acente: Waylo Uçuş Satış']);
-  assert.equal(carrierAgentLines(null)[0], 'Taşıyıcı: Havayolu');
+  assert.deepEqual(carrierAgentLines('Pegasus'), ['Bu uçuşu Pegasus gerçekleştirir, Waylo satışa aracılık eder.']);
+  assert.deepEqual(carrierAgentLines('British Airways', undefined, 'DUFFEL'), ['Bu uçuşu British Airways gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.']);
+  assert.equal(carrierAgentLines(null)[0], 'Bu uçuşu Havayolu gerçekleştirir, Waylo satışa aracılık eder.');
   assert.equal(airlineFromFlightNumber('tk100'), 'Türk Hava Yolları');
   assert.equal(airlineFromFlightNumber('WY12'), 'WY');
   assert.equal(airlineFromFlightNumber(''), null);

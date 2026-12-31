@@ -28,8 +28,9 @@ describe('flight service fee (FLIGHT-AGENT 1)', () => {
   });
 
   it('carrier and agent lines', () => {
-    expect(carrierAgentLines('Pegasus')).toEqual(['Taşıyıcı: Pegasus', 'Satıcı acente: Waylo Uçuş Satış']);
-    expect(carrierAgentLines(airlineFromFlightNumber('TK100'))[0]).toBe('Taşıyıcı: Türk Hava Yolları');
-    expect(carrierAgentLines(null)[0]).toBe('Taşıyıcı: Havayolu');
+    expect(carrierAgentLines('Pegasus')).toEqual(['Bu uçuşu Pegasus gerçekleştirir, Waylo satışa aracılık eder.']);
+    expect(carrierAgentLines('British Airways', undefined, 'DUFFEL')).toEqual(['Bu uçuşu British Airways gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.']);
+    expect(carrierAgentLines(airlineFromFlightNumber('TK100'))[0]).toBe('Bu uçuşu Türk Hava Yolları gerçekleştirir, Waylo satışa aracılık eder.');
+    expect(carrierAgentLines(null)[0]).toBe('Bu uçuşu Havayolu gerçekleştirir, Waylo satışa aracılık eder.');
   });
 });
