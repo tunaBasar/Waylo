@@ -552,7 +552,7 @@ export default function CalendarPage() {
             <tr className="border-t border-outline-variant/50">
               <td className="sticky left-0 z-10 bg-surface-container-lowest px-3 py-2">
                 <div className="font-medium text-on-surface">Kontenjan</div>
-                <div className="text-[11px] text-outline">Satılabilir oda sayısı</div>
+                <div className="text-[11px] text-on-surface-variant">Satılabilir oda sayısı</div>
               </td>
               {dates.map(d => {
                 const err = allotmentError(d);
@@ -571,7 +571,7 @@ export default function CalendarPage() {
                         setEdits(x => ({ ...x, allotment: { ...x.allotment, [d]: v } }));
                       }} />
                     {err ? <div className="text-[10px] text-error mt-0.5 leading-tight">{err}</div>
-                      : row ? <div className="text-[10px] text-outline mt-0.5 text-center">{row.available} boş{row.source === 'MANUAL' && <ManualMark />}</div> : null}
+                      : row ? <div className="text-[10px] text-on-surface-variant mt-0.5 text-center">{row.available} boş{row.source === 'MANUAL' && <ManualMark />}</div> : null}
                     {!err && ownSoldText(row?.ownSold) && <div className="text-[10px] font-medium text-on-surface-variant mt-0.5 text-center leading-tight">{ownSoldText(row?.ownSold)}</div>}
                   </td>
                 );
@@ -580,7 +580,7 @@ export default function CalendarPage() {
             <tr className="border-t border-outline-variant/50">
               <td className="sticky left-0 z-10 bg-surface-container-lowest px-3 py-2">
                 <div className="font-medium text-on-surface">Satış durumu</div>
-                <div className="text-[11px] text-outline">Kapalı günler satılmaz</div>
+                <div className="text-[11px] text-on-surface-variant">Kapalı günler satılmaz</div>
               </td>
               {dates.map(d => {
                 const closed = stopSellValue(d);
@@ -595,8 +595,8 @@ export default function CalendarPage() {
                       disabled={!editable(d) || saving || gridBlocked}
                       onClick={() => { if (!inFlight.current && !gridLoading) setEdits(x => ({ ...x, stopSell: { ...x.stopSell, [d]: !closed } })); }}
                       className={cn(
-                        'min-w-[3.25rem] h-8 px-1 rounded-lg inline-flex items-center justify-center transition-colors disabled:opacity-40',
-                        closed ? 'bg-error-container text-on-error-container' : 'bg-surface-container text-outline hover:bg-surface-container-high',
+                        'min-w-[3.25rem] h-11 px-1 rounded-lg inline-flex items-center justify-center transition-colors disabled:opacity-40',
+                        closed ? 'bg-error-container text-on-error-container' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
                         edits.stopSell[d] !== undefined && 'ring-2 ring-primary',
                       )}>
                       <span className="text-[11px] font-medium">{closed ? 'Aç' : 'Kapat'}</span>
@@ -616,7 +616,7 @@ export default function CalendarPage() {
               <tr key={plan.id} className="border-t border-outline-variant/50">
                 <td className="sticky left-0 z-10 bg-surface-container-lowest px-3 py-2">
                   <div className="font-medium text-on-surface">{plan.name}</div>
-                  <div className="text-[11px] text-outline">{MEAL_PLAN_LABEL[plan.mealPlan]}, gecelik {currency}</div>
+                  <div className="text-[11px] text-on-surface-variant">{MEAL_PLAN_LABEL[plan.mealPlan]}, gecelik {currency}</div>
                 </td>
                 {dates.map(d => {
                   const key = `${plan.id}|${d}`;
@@ -635,7 +635,7 @@ export default function CalendarPage() {
                           setEdits(x => ({ ...x, amount: { ...x.amount, [key]: v } }));
                         }} />
                       {err ? <div className="text-[10px] text-error mt-0.5 leading-tight">{err}</div>
-                        : rateByKey.get(key)?.source === 'MANUAL' ? <div className="text-[10px] text-outline mt-0.5 text-center"><ManualMark /></div> : null}
+                        : rateByKey.get(key)?.source === 'MANUAL' ? <div className="text-[10px] text-on-surface-variant mt-0.5 text-center"><ManualMark /></div> : null}
                     </td>
                   );
                 })}

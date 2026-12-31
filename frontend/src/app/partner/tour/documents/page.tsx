@@ -39,7 +39,7 @@ export default function TourDocumentsPage() {
       <PageHeader title="Belgeler" subtitle="Belgeleriniz Waylo ekibi tarafından incelenir. Turlarınız onaylı TÜRSAB belgesiyle yayına alınır." />
       <ErrorNotice text={error} />
       {docs === null ? <LoadingRows /> : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <ul className="grid gap-4 md:grid-cols-2">
           {TYPES.map(t => {
             const s = docStateOf(t, docs);
             const current = docs.find(d => d.type === t);
@@ -57,7 +57,7 @@ export default function TourDocumentsPage() {
                 }} />
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );
