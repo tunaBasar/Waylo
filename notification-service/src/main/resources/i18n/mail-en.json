@@ -47,7 +47,7 @@
   "Para iadesi yapılmaz.": "There is no cash refund.",
   "İptal koşulu gereği iade yapılmaz.": "Under the cancellation terms there is no refund.",
   "Hesap bölüşme daveti": "Invitation to split the bill",
-  "{name} hesabı sizinle bölüşmek istiyor: payınız {amount}, son gün {deadline}.": "{name} wants to split the bill with you: your share is {amount}, pay by {deadline}.",
+  "{name} hesabı sizinle bölüşmek istiyor: payınız {amount}, son gün {deadline}.": "{name} wants to split the bill with you: your share is {amount}, to be paid {deadline}.",
   "Bölüşme payı reddedildi": "A share was declined",
   "{name} hesap payını reddetti. Payı başka bir arkadaşınıza verebilir ya da bölüşmeyi iptal edebilirsiniz.": "{name} declined their share of the bill. You can give the share to another friend or cancel the split.",
   "Pay ödeme onay kodu": "Confirmation code to pay a share",
