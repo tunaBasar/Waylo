@@ -3054,5 +3054,6 @@
   },
   "Kalem (isteğe bağlı)": "Item (optional)",
   "[{label} eklenecek]": "[{label} to be added]",
-  "{model} veya benzeri": "{model} or similar"
+  "{model} veya benzeri": "{model} or similar",
+  "Kişi başı {price}'den başlayan": "From {price} per person"
 }

@@ -1,5 +1,8 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import type { ImageStyle, StyleProp } from 'react-native';
 import { Image } from 'expo-image';
+import { PhotoFallback } from '@/components/PhotoFallback';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { AppHeader } from '@/components/AppHeader';
 import { AsyncView, Muted } from '@/components/ui';
@@ -13,6 +16,13 @@ import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
 
 /** DECISIONS-3112 8.3 "Turlar": published package tours of travel agencies. */
+/** Cover photo of a tour card; a missing photo or one that does not load shows the shared placeholder (twin of the web list). */
+function TourCover({ src, style }: { src: string | null; style: StyleProp<ImageStyle> }) {
+  const [broken, setBroken] = useState(false);
+  if (!src || broken) return <PhotoFallback style={style as never} />;
+  return <Image source={{ uri: src }} style={style} contentFit="cover" accessible={false} onError={() => setBroken(true)} />;
+}
+
 export default function ToursScreen() {
   const router = useRouter();
   const s = useStyles(makeStyles);
@@ -32,11 +42,11 @@ export default function ToursScreen() {
             return (
               <Tap key={tour.id} onPress={() => router.push(`/tur/${tour.id}` as Href)} accessibilityRole="button"
                 accessibilityLabel={`${tour.title}, ${where}, ${formatTry(tour.priceFrom, locale)}`} style={s.card}>
-                {src ? <Image source={{ uri: src }} style={s.cover} contentFit="cover" accessible={false} /> : null}
+                <TourCover src={src} style={s.cover} />
                 <View style={s.body}>
                   <Text style={s.title}>{tour.title}</Text>
                   <Muted>{where}</Muted>
-                  <Text style={s.price}>{t('{price} kişi başı başlayan fiyat', { price: formatTry(tour.priceFrom, locale) })}</Text>
+                  <Text style={s.price}>{t('Kişi başı {price}\'den başlayan', { price: formatTry(tour.priceFrom, locale) })}</Text>
                   <Muted>{`${tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture, locale) }) : t('Şu anda satışta kalkış yok')}, ${tour.agencyName}`}</Muted>
                 </View>
               </Tap>

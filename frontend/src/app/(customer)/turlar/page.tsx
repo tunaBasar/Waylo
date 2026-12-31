@@ -11,11 +11,13 @@ import { durationLabel, formatDate, formatTry, tourApi, tourPhotoSrc, type TourC
 function Card({ t: tour }: { t: TourCard }) {
   const { t } = useT();
   const src = tourPhotoSrc(tour.coverUrl);
+  // a photo that does not load shows the same placeholder as a tour without a photo
+  const [broken, setBroken] = useState(false);
   return (
     <Link href={`/turlar/${tour.id}`}
       className="group block overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest transition-colors hover:border-primary/60 active:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
       {/* eslint-disable-next-line @next/next/no-img-element -- photos come from the API host */}
-      {src ? <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+      {src && !broken ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} className="aspect-[4/3] w-full object-cover" />
         : <div className="flex aspect-[4/3] w-full items-center justify-center bg-surface-container" aria-hidden="true">
             <span aria-hidden="true" className="material-symbols-outlined text-[40px] text-on-surface-variant">tour</span>
           </div>}
@@ -24,7 +26,7 @@ function Card({ t: tour }: { t: TourCard }) {
         <p className="text-sm text-on-surface-variant">{t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) })}</p>
         {tour.places.length > 0 && <p className="line-clamp-1 text-sm text-on-surface-variant">{tour.places.join(', ')}</p>}
         <p className="pt-1 text-sm text-on-surface">
-          <span className="font-semibold">{formatTry(tour.priceFrom)}</span> <span className="text-on-surface-variant">{t('kişi başı başlayan fiyat')}</span>
+          {t('Kişi başı {price}\'den başlayan', { price: formatTry(tour.priceFrom) })}
         </p>
         <p className="text-xs text-on-surface-variant">
           {tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture) }) : t('Şu anda satışta kalkış yok')}, {tour.agencyName}

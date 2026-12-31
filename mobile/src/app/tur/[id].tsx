@@ -16,6 +16,7 @@ import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/featur
 import { afterOrderAction, cardChanged, fillCard, usedElsewhere, SAVE_FAILED_TEXT, type Traveller as SavedTraveller } from '@/features/travellers/helpers';
 import { runAfterOrder } from '@/features/travellers/api';
 import { setPending, tourTravellerKey } from '@/features/travellers/pending';
+import { filterNationalities, nationalityName } from '@/features/bus/identity';
 import { AsyncView, Button, ErrorBanner, Field, FieldError, Muted } from '@/components/ui';
 import { Tap } from '@/components/Tap';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -23,7 +24,7 @@ import { useAsync } from '@/features/useAsync';
 import { useT } from '@/i18n/LanguageContext';
 import { tourApi, tourPhotoSrc } from '@/features/tours/api';
 import {
-  AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, TOUR_KVKK_NOTE, freeCancelLabel, tourCartItem, departurePrice, departureText, durationLabel,
+  AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, TOUR_KVKK_NOTE, freeCancelLabel, istanbulToday, tourCartItem, departurePrice, departureText, durationLabel,
   formatTry, needsGuardian, partyTotal, tourErrorText, tourOrderRequest, validateTravellers,
   type PublicTour, type Translate, type Traveller, type TravellerErrors,
 } from '@/features/tours/tours';
@@ -73,6 +74,34 @@ export default function TourDetail() {
   );
 }
 
+/** Searchable nationality list like the bus identity fields (features/bus/identity); keeps the country code. */
+function NationalityPicker({ code, prefix, onChange }: { code: string | null; prefix: string; onChange: (code: string | null) => void }) {
+  const s = useStyles(makeStyles);
+  const { t } = useT();
+  const [query, setQuery] = useState('');
+  const chosenName = code ? nationalityName(code) : null;
+  if (chosenName) {
+    return (
+      <Tap accessibilityRole="button" accessibilityLabel={t('Uyruk {name}, değiştir', { name: t(chosenName) })} style={s.dep}
+        onPress={() => { setQuery(''); onChange(null); }}>
+        <Text style={s.p}>{t('Uyruk: {name}', { name: t(chosenName) })}</Text>
+      </Tap>
+    );
+  }
+  const options = filterNationalities(query, t).slice(0, 6);
+  return (
+    <>
+      <Field label={t('Uyruk')} accessibilityLabel={`${prefix} ${t('Uyruk')}`} placeholder={t('Ülke ara')} value={query} onChangeText={setQuery} autoCorrect={false} />
+      {options.map((n) => (
+        <Tap key={n.code} accessibilityRole="button" accessibilityLabel={t('Uyruk {name}', { name: t(n.name) })} style={s.dep} onPress={() => onChange(n.code)}>
+          <Text style={s.p}>{t(n.name)}</Text>
+        </Tap>
+      ))}
+      {options.length === 0 ? <Muted>{t('Eşleşen ülke yok.')}</Muted> : null}
+    </>
+  );
+}
+
 function TravellerFields({ i, tr, all, departureDate, errors, onChange, saved, save, onSave, usedIds }: {
   i: number; tr: Traveller; all: Traveller[]; departureDate: string; errors: TravellerErrors; onChange: (t: Traveller) => void;
   saved: SavedTraveller[] | null; save: SaveState; onSave: (s: SaveState) => void; usedIds: Set<string>;
@@ -109,8 +138,7 @@ function TravellerFields({ i, tr, all, departureDate, errors, onChange, saved, s
       <FieldError message={err(errors.identityNumber)} />
       {tr.identityType === 'PASSPORT' ? (
         <>
-          <Field label={t('Uyruk (ülke kodu, örneğin DE)')} value={tr.nationality ?? ''} maxLength={2} autoCapitalize="characters"
-            onChangeText={(v) => onChange({ ...tr, nationality: v })} />
+          <NationalityPicker code={tr.nationality} prefix={t('{n}. katılımcı', { n: i + 1 })} onChange={(c) => onChange({ ...tr, nationality: c })} />
           <FieldError message={err(errors.nationality)} />
         </>
       ) : null}
@@ -185,7 +213,7 @@ function Body({ tour }: { tour: PublicTour }) {
   /** Checks the form; true when it can be ordered or put into the cart. */
   function formOk(): boolean {
     if (!departure) return false;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = istanbulToday();
     const e = validateTravellers(travellers, departure.date, today, { minAge: tour.minAge, maxAge: tour.maxAge });
     setErrors(e);
     const ok = /^\+?[0-9 ()-]{10,20}$/.test(phone.trim()) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
@@ -281,6 +309,7 @@ function Body({ tour }: { tour: PublicTour }) {
           <Field label={t('İletişim telefonu')} value={phone} keyboardType="phone-pad" autoComplete="tel" onChangeText={setPhone} />
           <Field label={t('E-posta')} value={email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" onChangeText={setEmail} />
           <FieldError message={contactError} />
+          <Text style={s.p}>{freeCancelLabel(t, departure.freeCancelUntil, tour.freeCancelDays, locale)}</Text>
           {total != null ? <Text style={s.p}>{t('Toplam {price}, vergiler dahil', { price: formatTry(total, locale) })}</Text> : null}
           <Muted>{t(TOUR_KVKK_NOTE)}</Muted>
           <Tap accessibilityRole="link" onPress={() => router.push('/yasal/gizlilik' as Href)} style={s.link}>

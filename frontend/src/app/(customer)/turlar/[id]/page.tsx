@@ -19,13 +19,14 @@ import {
   afterOrderAction, cardChanged, fillCard, setPending, tourTravellerKey, usedElsewhere, SAVE_FAILED_TEXT, type Traveller as SavedTraveller,
 } from '@/lib/travellers';
 import { runAfterOrder } from '@/lib/travellers-api';
+import { NATIONALITIES, filterNationalities } from '@/lib/identity';
 import { ApiError, connectionErrorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n-context';
 import { currentLoginUrl } from '@/lib/surface';
 import {
   AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, TOUR_KVKK_NOTE, departurePrice, departureText, durationLabel,
-  formatTry, freeCancelLabel, needsGuardian, partyTotal, tourApi, tourCartItem, tourErrorText, tourOrderRequest, tourPhotoSrc,
+  formatTry, freeCancelLabel, istanbulToday, needsGuardian, partyTotal, tourApi, tourCartItem, tourErrorText, tourOrderRequest, tourPhotoSrc,
   validateTravellers, type PublicTour, type Translate, type Traveller, type TravellerErrors,
 } from '@/lib/tours';
 
@@ -52,6 +53,28 @@ function tText(t: Translate, text: string): string {
 function FieldError({ text }: { text?: string }) {
   const { t } = useT();
   return text ? <p role="alert" className="mt-1 text-xs text-error">{t(text)}</p> : null;
+}
+
+/** Nationality as a searchable name list like the bus and flight forms (lib/identity NATIONALITIES); keeps the code. */
+function NationalityInput({ id, code, onChange }: { id: string; code: string | null; onChange: (code: string) => void }) {
+  const { t, lang } = useT();
+  const nameOf = (c: string | null) => { const n = NATIONALITIES.find(x => x.code === c); return n ? t(n.name) : ''; };
+  const [query, setQuery] = useState(() => nameOf(code));
+  return (
+    <>
+      <input id={id} className={input} list={`${id}-list`} placeholder={t('Uyruk ara')} autoComplete="off" value={query}
+        onChange={e => {
+          const q = e.target.value;
+          const want = q.trim().toLocaleLowerCase(lang);
+          const hit = NATIONALITIES.find(n => t(n.name).toLocaleLowerCase(lang) === want || n.name.toLocaleLowerCase('tr') === want);
+          setQuery(q);
+          onChange(hit ? hit.code : '');
+        }} />
+      <datalist id={`${id}-list`}>
+        {(query ? filterNationalities(query, t) : NATIONALITIES).map(n => <option key={n.code} value={t(n.name)} />)}
+      </datalist>
+    </>
+  );
 }
 
 function TravellerForm({ i, tr, all, departureDate, errors, onChange, saved, save, onSave, usedIds }: {
@@ -89,8 +112,8 @@ function TravellerForm({ i, tr, all, departureDate, errors, onChange, saved, sav
             value={tr.identityNumber} onChange={e => onChange({ ...tr, identityNumber: e.target.value })} />
           <FieldError text={errors.identityNumber} /></div>
         {tr.identityType === 'PASSPORT' && (
-          <div><label htmlFor={`${id}-na`} className={label}>{t('Uyruk (ülke kodu, örneğin DE)')}</label>
-            <input id={`${id}-na`} className={input} maxLength={2} value={tr.nationality ?? ''} onChange={e => onChange({ ...tr, nationality: e.target.value })} />
+          <div><label htmlFor={`${id}-na`} className={label}>{t('Uyruk')}</label>
+            <NationalityInput id={`${id}-na`} code={tr.nationality} onChange={code => onChange({ ...tr, nationality: code })} />
             <FieldError text={errors.nationality} /></div>
         )}
         <div><DateField kind="birth" id={`${id}-bd`} label={t('Doğum tarihi')} value={tr.birthDate} onChange={d => onChange({ ...tr, birthDate: d })}
@@ -187,7 +210,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   if (!tour) return <p className="py-12 text-center text-sm text-on-surface-variant">{t('Tur yükleniyor...')}</p>;
 
   const photos = tour.photoUrls.map(tourPhotoSrc).filter((s): s is string => !!s);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istanbulToday();
 
   /** Checks the form; true when it can be ordered or put into the cart. */
   function formOk(): boolean {
@@ -350,6 +373,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                       <input id="email" type="email" autoComplete="email" className={input} value={contactEmail} onChange={e => setEmail(e.target.value)} /></div>
                     <FieldError text={contactError ?? undefined} />
                   </div>
+                  <p className="text-sm text-on-surface" data-testid="tour-cancel-rule">{freeCancelLabel(t, departure.freeCancelUntil, tour.freeCancelDays)}</p>
                   {total != null && (
                     <p className="text-base text-on-surface">{t('Toplam')} <LiraPrice amount={total}><span className="font-semibold">{formatTry(total)}</span></LiraPrice>
                       <span className="block text-xs text-on-surface-variant">{t('Vergiler dahil. Kesin tutar ödeme adımında gösterilir.')}</span></p>

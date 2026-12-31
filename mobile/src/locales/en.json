@@ -2716,5 +2716,6 @@
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Açık||talep durumu": "Open"
+  "Açık||talep durumu": "Open",
+  "Kişi başı {price}'den başlayan": "From {price} per person"
 }
