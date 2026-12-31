@@ -182,6 +182,9 @@ rules are checked before the upload.
 8.7 Split bill: a time over one hour reads "23 sa 58 dk". The panel says what happens: "24 saat içinde herkes ödemezse
 sipariş iptal olur, ödenen paylar tam iade edilir.". "Siparişi iptal et" is shown only to the owner (SPLIT-BILL-CONTRACT 2).
 "Başkasının payını öde" has the line "Arkadaşınıza giden onay koduyla onun payını siz ödersiniz.".
+8.8 Car days are full 24 hours, a started day counts (CAR-RENTAL-CONTRACT). When the chosen return hour adds a day the
+form says so (app and web): "6 gün ücretlenir. 30.01 09:30'a kadar bırakırsanız 5 gün ödersiniz.". The default hours of
+both clients are the same for pickup and return.
 
 ## 9. Searching, orders and documents on the web (and their twins in the app)
 
