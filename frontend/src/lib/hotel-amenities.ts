@@ -139,6 +139,17 @@ export function splitRoomsByAmenities<T>(
   };
 }
 
+/**
+ * Offers whose room has every chosen room-level amenity (live run 5.2): the "from" price of the hotel page must belong to
+ * such a room. Without a room-level choice, or before the amenity data has loaded, all offers.
+ */
+export function offersForAmenities<T extends { roomTypeId: string }>(offers: readonly T[], chosen: readonly string[], d: HotelAmenitiesData | null): T[] {
+  const roomLevel = roomLevelAmenities(chosen);
+  if (roomLevel.length === 0 || !d) return [...offers];
+  const codes = new Map(d.roomTypes.map(r => [r.roomTypeId, r.codes]));
+  return offers.filter(o => roomLevel.every(c => (codes.get(o.roomTypeId) ?? []).includes(c)));
+}
+
 // --- Hotel page blocks ---
 
 export interface HotelAmenitiesData {
@@ -171,19 +182,26 @@ export function amenityBlock(d: HotelAmenitiesData, t: AmenityT = trT): {
  * "Erişilebilirlik" block: only what the hotel entered, never derived from other fields. null means the hotel
  * entered nothing (the page then says "Bu otel erişilebilirlik bilgisi girmedi." with the help link).
  */
-export function accessibilityBlock(d: HotelAmenitiesData, t: AmenityT = trT): { lines: string[]; rooms: { name: string; items: string[] }[] } | null {
+export function accessibilityBlock(d: HotelAmenitiesData, t: AmenityT = trT): { lines: string[]; rooms: { name: string; items: string[] }[]; missing: string | null } | null {
   if (!d.accessibilityEntered) return null;
   const lines: string[] = [];
   const { accessibleRooms, narrowestDoorCm, entranceSteps } = d.access;
   if (accessibleRooms != null) lines.push(t('Engelli odası sayısı: {count}', { count: accessibleRooms }));
   if (narrowestDoorCm != null) lines.push(t('En dar kapı genişliği: {width} cm', { width: narrowestDoorCm }));
   if (entranceSteps != null) lines.push(entranceSteps === 0 ? t('Girişte basamak yok') : t('Girişte {count} basamak var', { count: entranceSteps }));
+  // Live run 5.3: a wheelchair user has to see which of the three facts the hotel left open, never assume them.
+  const open = [
+    accessibleRooms == null ? t('engelli odası sayısı') : null,
+    narrowestDoorCm == null ? t('kapı genişliği') : null,
+    entranceSteps == null ? t('girişteki basamak sayısı') : null,
+  ].filter((x): x is string => x != null);
+  const missing = open.length > 0 ? t('Otel şu bilgileri girmedi: {facts}.', { facts: open.join(', ') }) : null;
   const have = new Set(d.hotelCodes);
   for (const x of amenitiesOfGroup('ACCESSIBILITY', 'HOTEL')) if (have.has(x.code)) lines.push(t(x.label));
   const rooms = d.roomTypes
     .map(r => ({ name: r.name, items: parseAmenityParam(r.codes).filter(c => BY_CODE.get(c)?.group === 'ACCESSIBILITY').map(c => amenityLabel(c, t)) }))
     .filter(r => r.items.length > 0);
-  return { lines, rooms };
+  return { lines, rooms, missing };
 }
 
 // --- Partner form ---

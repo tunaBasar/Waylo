@@ -44,7 +44,7 @@ export function RoomGroupCard({ group, checkIn, pending, onSelect }: {
               <div className="min-w-0">
                 <p className="text-sm font-medium text-on-surface">{plan}</p>
                 {split && <p className="text-xs text-on-surface-variant" data-testid="room-split">{split}</p>}
-                <p className={`flex items-center gap-1 text-xs ${free ? 'text-green-700' : 'text-on-surface-variant'}`}>
+                <p className={`flex items-center gap-1 text-xs ${free ? 'text-success' : 'text-on-surface-variant'}`}>
                   {free && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">check</span>}
                   {policy}
                 </p>

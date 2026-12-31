@@ -18,6 +18,23 @@ export function stateLayerColor(theme: Pick<Theme, 'name'>, tone: TapTone): stri
 
 export const PRESSED_SCALE = 0.98;
 
+type Aria = Pick<PressableProps, 'aria-checked' | 'aria-selected' | 'aria-expanded' | 'aria-busy' | 'aria-disabled'>;
+
+/**
+ * accessibilityState as aria-* props: react-native-web 0.21 ignores accessibilityState, so a screen reader on the web
+ * build never heard "checked", "selected" or "expanded" (live run 5, amenity checkboxes). Explicit aria-* props win.
+ */
+export function ariaOfState(state: PressableProps['accessibilityState']): Aria {
+  if (!state) return {};
+  return {
+    ...(state.checked !== undefined ? { 'aria-checked': state.checked } : {}),
+    ...(state.selected !== undefined ? { 'aria-selected': state.selected } : {}),
+    ...(state.expanded !== undefined ? { 'aria-expanded': state.expanded } : {}),
+    ...(state.busy !== undefined ? { 'aria-busy': state.busy } : {}),
+    ...(state.disabled !== undefined ? { 'aria-disabled': state.disabled } : {}),
+  };
+}
+
 export const Tap = forwardRef<ComponentRef<typeof Pressable>, TapProps>(function Tap({ tone = 'surface', scale = false, style, children, android_ripple, disabled, onPressIn, onPressOut, ...rest }, ref) {
   const theme = useTheme();
   const layer = stateLayerColor(theme, tone);
@@ -29,7 +46,7 @@ export const Tap = forwardRef<ComponentRef<typeof Pressable>, TapProps>(function
   const finalStyle: StyleProp<ViewStyle> = pressed && scale ? [base, { transform: [{ scale: PRESSED_SCALE }] }] : base;
   const flat = StyleSheet.flatten(finalStyle) ?? {};
   return (
-    <Pressable ref={ref} disabled={disabled} {...rest}
+    <Pressable ref={ref} disabled={disabled} {...ariaOfState(rest.accessibilityState)} {...rest}
       onPressIn={(e) => { setDown(true); onPressIn?.(e); }}
       onPressOut={(e) => { setDown(false); onPressOut?.(e); }}
       android_ripple={android_ripple ?? (tone === 'none' ? undefined : { color: layer, foreground: true })}

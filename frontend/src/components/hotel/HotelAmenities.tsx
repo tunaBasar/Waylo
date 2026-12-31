@@ -81,6 +81,15 @@ export function HotelAmenities({ data }: { data: HotelAmenitiesData | null }) {
                 <Items items={r.items} />
               </div>
             ))}
+            {access.missing && (
+              <div className="space-y-2" data-testid="accessibility-open">
+                <p className="text-sm text-on-surface-variant">{access.missing}</p>
+                <Link href="/support?topic=ACCESSIBILITY"
+                  className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-primary underline-offset-2 hover:underline active:text-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  {t('Erişilebilirlik hakkında yardım')}
+                </Link>
+              </div>
+            )}
           </div>
         ) : (
           <div className="mt-3 space-y-2" data-testid="accessibility-missing">

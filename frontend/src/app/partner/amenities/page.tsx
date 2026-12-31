@@ -125,9 +125,12 @@ export default function PartnerAmenitiesPage() {
             <p className="text-sm text-on-surface-variant">Oda olanaklarını girmek için önce Oda tipleri sayfasında oda tipi ekleyin.</p>
           </Section>
         ) : data.d.roomTypes.map(rt => (
-          <Section key={rt.roomTypeId} title={`Oda olanakları: ${rt.name}`}>
+          <Section key={rt.roomTypeId} id={`room-${rt.roomTypeId}`} title={`Oda olanakları: ${rt.name}`}>
+            {/* Live run 5.2: the room's name is part of each checkbox's group, so "Engelli odası" says which room it is. */}
+            <div role="group" aria-labelledby={`room-${rt.roomTypeId}-title`}>
             <Checklist level="ROOM" value={form.roomCodes[rt.roomTypeId] ?? []} idPrefix={`room-${rt.roomTypeId}`}
               onToggle={code => setForm({ ...form, roomCodes: { ...form.roomCodes, [rt.roomTypeId]: toggleAmenity(form.roomCodes[rt.roomTypeId] ?? [], code) } })} />
+            </div>
           </Section>
         ))}
 

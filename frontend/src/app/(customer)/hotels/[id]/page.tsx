@@ -7,7 +7,7 @@ import { Suspense, useCallback, useEffect, useId, useState } from 'react';
 import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
 import { useT } from '@/lib/i18n-context';
 import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
-import { amenityParam, parseAmenityParam } from '@/lib/hotel-amenities';
+import { amenityParam, offersForAmenities, parseAmenityParam } from '@/lib/hotel-amenities';
 import { currentLoginUrl } from '@/lib/surface';
 import { useRouter, useSearchParams, useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -384,7 +384,8 @@ function HotelsDetailContent() {
   const urlOf = (p: PublicPhoto) => `${API_BASE}/api/hotels/${encodeURIComponent(hotel.id)}/media/${encodeURIComponent(p.id)}`;
   const queryLoaded = !!searchQuery && loadedKey === stayQueryString(searchQuery) && !offerLoading;
   const shownOffers = queryLoaded ? offers : [];
-  const nightly = cheapestNightly(shownOffers);
+  // Live run 5.2: with "Engelli odası" chosen the from-price is the price of such a room, not of the hotel's cheapest.
+  const nightly = cheapestNightly(offersForAmenities(shownOffers, parseAmenityParam(amenityKey), amenityData));
   const tiles = factTiles(shownOffers, searchQuery?.checkIn, undefined, new Date(), locale, t);
   const rating = ratingChip(hotel.averageScore, hotel.reviewCount, locale, t);
   const town = cityCountryLine(hotel.city, hotel.country);

@@ -82,6 +82,14 @@ export function HotelAmenities({ data: d }: { data: HotelAmenitiesData | null })
                 <Items items={r.items} />
               </View>
             ))}
+            {access.missing ? (
+              <>
+                <Text style={muted} testID="accessibility-open">{access.missing}</Text>
+                <Tap accessibilityRole="link" onPress={() => router.push('/support/new?topic=ACCESSIBILITY' as Href)} style={s.link}>
+                  <Text style={[type.titleMd, { color: color.primary }]}>{t('Erişilebilirlik hakkında yardım')}</Text>
+                </Tap>
+              </>
+            ) : null}
           </>
         ) : (
           <>

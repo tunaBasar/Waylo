@@ -62,6 +62,12 @@ test('accessibility block: numbers, hotel codes and room codes as entered', () =
   assert.deepEqual(b.rooms, [{ name: 'Engelli Oda', items: ['Engelli odası'] }]);
   assert.deepEqual(m.accessibilityBlock(data({ accessibilityEntered: true, access: { accessibleRooms: null, narrowestDoorCm: null, entranceSteps: 3 } })).lines,
     ['Girişte 3 basamak var']);
+  assert.equal(b.missing, null);
+});
+
+test('accessibility block names the facts the hotel left open (live run 5.3)', () => {
+  const b = m.accessibilityBlock(data({ accessibilityEntered: true, hotelCodes: ['elevator'], access: { accessibleRooms: null, narrowestDoorCm: null, entranceSteps: 3 } }));
+  assert.equal(b.missing, 'Otel şu bilgileri girmedi: engelli odası sayısı, kapı genişliği.');
 });
 
 test('amenity block: groups without accessibility, rooms with their own codes', () => {
@@ -106,4 +112,12 @@ test('room split: only hotel amenities chosen or a room type without data never 
   assert.deepEqual(unknown.others.map(id), ['new']);
   assert.equal(m.amenityHintText(['accessible_room', 'free_wifi', 'bogus']), 'Seçtiğiniz olanaklar: Ücretsiz Wi-Fi, Engelli odası');
   assert.equal(m.amenityHintText([]), '');
+});
+
+test('offersForAmenities: the from-price belongs to a room with the chosen room amenity (live run 5.2)', () => {
+  const d = data({ roomTypes: [{ roomTypeId: 'std', name: 'Standart', codes: [] }, { roomTypeId: 'view', name: 'Deniz', codes: ['accessible_room'] }] });
+  const offers = [{ roomTypeId: 'std', p: 100 }, { roomTypeId: 'view', p: 130 }];
+  assert.deepEqual(m.offersForAmenities(offers, ['accessible_room'], d).map(o => o.roomTypeId), ['view']);
+  assert.equal(m.offersForAmenities(offers, ['elevator'], d).length, 2);
+  assert.equal(m.offersForAmenities(offers, ['accessible_room'], null).length, 2);
 });

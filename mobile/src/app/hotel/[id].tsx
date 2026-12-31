@@ -32,7 +32,7 @@ import { pinPoint } from '@/features/hotel/map';
 import { HotelPackages } from '@/components/hotel/HotelPackages';
 import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
 import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
-import { parseAmenityParam } from '@/features/hotels/amenities';
+import { offersForAmenities, parseAmenityParam } from '@/features/hotels/amenities';
 import { useT } from '@/i18n/LanguageContext';
 import { trT, type TFn } from '@/i18n/i18n';
 
@@ -228,7 +228,7 @@ export default function HotelDetail() {
           <HotelPackages hotelId={h.id} city={h.city} />
         </View>
       </ScrollView>
-      <StickyPriceBar nightly={cheapestNightly(offers)}
+      <StickyPriceBar nightly={cheapestNightly(offersForAmenities(offers, amenities, amenityData))}
         onPress={() => scrollRef.current?.scrollTo({ y: Math.max(datesY.current - space.md, 0), animated: true })} />
     </View>
   );
