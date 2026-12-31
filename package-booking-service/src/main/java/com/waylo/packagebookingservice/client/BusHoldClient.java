@@ -15,9 +15,14 @@ public interface BusHoldClient {
     @PostMapping("/{holdId}/release") Envelope<HoldDto> release(@PathVariable UUID holdId);
     @PostMapping("/{holdId}/extend") Envelope<Object> extend(@PathVariable("holdId") UUID holdId, @RequestBody ExtendRequest request);
     record ExtendRequest(Instant until) {}
-    record Passenger(int seatNo, String name, String gender, String identityType, String identityNumber, String nationality, Boolean disabled) {
+    /** birthDate and guardian: DECISIONS-3112 3.1, validated by bus-service on the departure day. */
+    record Passenger(int seatNo, String name, String gender, String identityType, String identityNumber, String nationality, Boolean disabled,
+                     java.time.LocalDate birthDate, String guardianName, String guardianPhone, Integer guardianSeatNo) {
         public Passenger(int seatNo, String name, String gender, String identityType, String identityNumber, String nationality) {
             this(seatNo, name, gender, identityType, identityNumber, nationality, null);
+        }
+        public Passenger(int seatNo, String name, String gender, String identityType, String identityNumber, String nationality, Boolean disabled) {
+            this(seatNo, name, gender, identityType, identityNumber, nationality, disabled, null, null, null, null);
         }
     }
     /** contactPhone/contactEmail/kvkkConsent: BUS-COMPLIANCE section 3, required by bus-service for new holds. */

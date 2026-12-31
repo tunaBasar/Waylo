@@ -34,6 +34,16 @@ class BusPassengerIdentityTest {
     }
 
     @Test
+    void birthDateAndGuardianArePassedToTheBusHold() {
+        var out = BusPassengerIdentity.toHoldPassengers(List.of(
+                new Passenger(1, "Ali Veli", "MALE", "TCKN", tckn("123456789"), null, null, java.time.LocalDate.of(1990, 1, 2), null, null, null),
+                new Passenger(2, "Can Veli", "MALE", "TCKN", tckn("223456789"), null, null, java.time.LocalDate.of(2015, 3, 4), null, "05321112233", 1)));
+        assertThat(out.get(0).birthDate()).isEqualTo(java.time.LocalDate.of(1990, 1, 2));
+        assertThat(out.get(1).guardianSeatNo()).isEqualTo(1);
+        assertThat(out.get(1).guardianPhone()).isEqualTo("05321112233");
+    }
+
+    @Test
     void validTcknAndPassportAreNormalizedAndMapped() {
         var out = BusPassengerIdentity.toHoldPassengers(List.of(p(1, "TCKN", tckn("123456789"), null),
                 p(2, "PASSPORT", "ab 12345", "de")));

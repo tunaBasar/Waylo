@@ -30,7 +30,7 @@ public final class BusPassengerIdentity {
                         who + "the same identity appears twice in this booking");
             }
             out.add(new BusHoldClient.Passenger(p.seatNo(), p.name().trim(), p.gender(), id.type(), id.number(), id.nationality(),
-                    Boolean.TRUE.equals(p.disabled())));
+                    Boolean.TRUE.equals(p.disabled()), p.birthDate(), p.guardianName(), p.guardianPhone(), p.guardianSeatNo()));
         }
         return out;
     }
