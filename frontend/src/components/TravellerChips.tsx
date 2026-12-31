@@ -78,7 +78,7 @@ export function SaveTravellerCheck({ mode, checked, onChange, label }: {
   const { t } = useT();
   const text = t(mode === 'save' ? SAVE_TRAVELLER_TEXT : UPDATE_TRAVELLER_TEXT);
   return (
-    <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg pr-2 text-sm text-on-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary">
+    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg pr-2 text-sm text-on-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary">
       <input type="checkbox" className="h-5 w-5 accent-primary" checked={checked} onChange={e => onChange(e.target.checked)}
         aria-label={label ? `${label}: ${text}` : text} />
       <span>{text}</span>

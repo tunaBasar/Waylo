@@ -115,9 +115,9 @@ export default function RegisterPage() {
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                 <input id={`${uid}-pass`} type={showPass ? 'text' : 'password'} value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} required
                   {...fieldErrorProps(`${uid}-err`, errorKind === 'password' ? error : null)}
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full pl-10 pr-12 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder={t('En az 10 karakter')} />
-                <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? t('Şifreyi gizle') : t('Şifreyi göster')} className="absolute right-3 top-1/2 -translate-y-1/2">
+                <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? t('Şifreyi gizle') : t('Şifreyi göster')} className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full">
                   <span aria-hidden="true" className="material-symbols-outlined text-outline text-[18px]">{showPass ? 'visibility_off' : 'visibility'}</span>
                 </button>
               </div>

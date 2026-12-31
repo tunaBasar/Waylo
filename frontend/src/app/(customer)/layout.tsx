@@ -12,7 +12,7 @@ import { useT } from '@/lib/i18n-context';
 import { LanguageFooterLinks } from '@/components/i18n/LanguageChoice';
 import { LegalFooterLinks } from '@/components/legal/LegalSections';
 
-const footerLink = 'flex min-h-11 items-center rounded-lg font-semibold hover:text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary';
+const footerLink = 'flex min-h-11 min-w-11 items-center rounded-lg font-semibold hover:text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 /** D103 customer shell (PHOTO-LED-DESIGN-CONTRACT 6.1): top header, bottom bar below 1024 px. Partner/admin keep SurfaceShell. */
 export default function CustomerLayout({ children }: { children: React.ReactNode }) {

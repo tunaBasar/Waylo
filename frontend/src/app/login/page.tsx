@@ -131,19 +131,19 @@ export default function LoginPage() {
                   placeholder={t('Şifrenizi girin')} required aria-invalid={error ? true : undefined} aria-describedby={error ? `${uid}-err` : undefined}
                   className="w-full pl-11 pr-12 py-3 bg-surface-container-low rounded-xl text-on-surface text-sm placeholder:text-outline outline-none focus:ring-2 focus:ring-primary/30 transition-all" />
                 <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? t('Şifreyi gizle') : t('Şifreyi göster')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface transition-colors">
+                  className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors">
                   <span aria-hidden="true" className="material-symbols-outlined text-xl">{showPassword ? 'visibility_off' : 'visibility'}</span>
                 </button>
               </div>
             </div>
 
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex min-h-11 items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)}
                   className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/30" />
                 <span className="text-sm text-on-surface-variant">{t('Beni hatırla')}</span>
               </label>
-              <Link href="/forgot-password" className="text-sm text-primary font-medium hover:text-primary-hover transition-colors">
+              <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm text-primary font-medium hover:text-primary-hover transition-colors">
                 {t('Şifremi Unuttum?')}
               </Link>
             </div>

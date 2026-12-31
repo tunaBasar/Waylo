@@ -130,7 +130,7 @@ export function SwapPlacesButton({ onClick }: { onClick: () => void }) {
   const { t } = useT();
   return (
     <button type="button" onClick={onClick} aria-label={t('Yerleri değiştir')} title={t('Yerleri değiştir')}
-      className="flex h-10 w-10 items-center justify-center self-end rounded-lg bg-surface-container text-primary">
+      className="flex h-11 w-11 items-center justify-center self-end rounded-lg bg-surface-container text-primary">
       <span className="material-symbols-outlined text-[20px]" aria-hidden="true">swap_horiz</span>
     </button>
   );

@@ -67,7 +67,7 @@ export function NotificationBell() {
     <div ref={box} className="relative" data-testid="notification-bell">
       <button type="button" onClick={toggle} aria-label={badge ? t('Bildirimler, {count} yeni', { count: unread }) : t('Bildirimler')}
         aria-expanded={open} data-testid="notification-bell-button"
-        className="relative flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition hover:bg-surface-container">
+        className="relative flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant transition hover:bg-surface-container">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7" />
           <path d="M10 20a2 2 0 0 0 4 0" />

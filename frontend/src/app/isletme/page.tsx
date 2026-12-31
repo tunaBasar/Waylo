@@ -87,7 +87,7 @@ export default function BusinessLandingPage() {
         <div className="mx-auto flex max-w-5xl flex-col items-start gap-6 px-5 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-10">
           <div>
             <h2 className="font-display text-4xl leading-tight sm:text-5xl">Belgeleriniz hazırsa başvurabilirsiniz.</h2>
-            <p className="mt-2 max-w-[46ch] text-on-primary/85">Başvurunuz incelendikten sonra sonuç e-posta ile de size bildirilir. Varsa eksik belgeleri işletme panelinde görürsünüz.</p>
+            <p className="mt-2 max-w-[46ch] text-on-primary">Başvurunuz incelendikten sonra sonuç e-posta ile de size bildirilir. Varsa eksik belgeleri işletme panelinde görürsünüz.</p>
           </div>
           <Link href="/isletme/basvuru" className={`inline-flex min-h-12 items-center rounded-full bg-surface-container-lowest px-7 text-base font-bold text-primary transition-colors hover:bg-primary-container active:bg-surface-container ${FOCUS}`}>İşletme başvurusu yap</Link>
         </div>
