@@ -144,10 +144,6 @@
     "one": "{count} day",
     "other": "{count} days"
   },
-  "{count} gün × ": {
-    "one": "{count} day × ",
-    "other": "{count} days × "
-  },
   "{count} gün öncesine kadar ücretsiz iptal": {
     "one": "Free cancellation up to {count} day before",
     "other": "Free cancellation up to {count} days before"
@@ -2717,5 +2713,25 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Açık||talep durumu": "Open",
-  "Kişi başı {price}'den başlayan": "From {price} per person"
+  "Kişi başı {price}'den başlayan": "From {price} per person",
+  "6 haneli kod": "6-digit code",
+  "Acente adresi: {address}": "Agency address: {address}",
+  "Acente vergi: {number}": "Agency tax: {number}",
+  "PNR": "PNR",
+  "QR kod": "QR code",
+  "Sefer": "Trip",
+  "Segment": "Leg",
+  "T.C. Kimlik No": "Turkish ID No.",
+  "Teslim yeri": "Drop-off point",
+  "[{label} eklenecek]": "[{label} to be added]",
+  "gün sonuna kadar ücretsiz iptal": "free cancellation until the end of the day",
+  "{count} gün ×": {
+    "one": "{count} day ×",
+    "other": "{count} days ×"
+  },
+  "{count} kalem": {
+    "one": "{count} item",
+    "other": "{count} items"
+  },
+  "{number}. oda": "Room {number}"
 }

@@ -274,7 +274,7 @@ export default function Cars() {
                 <Text style={s.title}>{carModelText(o.exampleModel)}</Text>
                 <Text style={s.muted}>{carSpecLine(o, t)}</Text>
                 <View style={s.rowBetween}>
-                  <Text style={s.muted}>{t('{count} gün × ', { count: o.chargeableDays })}</Text>
+                  <Text style={s.muted}>{t('{count} gün ×', { count: o.chargeableDays })}{' '}</Text>
                   <Price amount={o.dailyRate} currency={o.currency} size="sm" />
                 </View>
                 <View style={s.rowBetween}>
