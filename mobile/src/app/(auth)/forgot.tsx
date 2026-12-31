@@ -5,6 +5,7 @@ import { ApiError } from '@/api';
 import { CODE_RESEND_TOO_SOON, resetHref } from '@/features/auth/code';
 import { Button, ErrorBanner, Field } from '@/components/ui';
 import { AuthShell, Hint } from '@/features/account/AccountUi';
+import { DONE_KEY, submitOnDone } from '@/features/auth/keyboard';
 
 export default function Forgot() {
   const { forgotPassword } = useAuth();
@@ -30,9 +31,10 @@ export default function Forgot() {
   return (
       <AuthShell title="Şifremi unuttum">
       <ErrorBanner message={error} />
-      {done ? <Hint>Hesap varsa şifre sıfırlama kodu e-postana gönderildi.</Hint> : (
+      {done ? <Hint>Hesap varsa şifre sıfırlama kodu e-postanıza gönderildi.</Hint> : (
         <>
-          <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address" />
+          <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address"
+            returnKeyType={DONE_KEY} onSubmitEditing={submitOnDone(!busy && !!email, submit)} />
           <Button title={busy ? 'Gönderiliyor...' : 'Kod gönder'} onPress={submit} disabled={busy || !email} />
         </>
       )}

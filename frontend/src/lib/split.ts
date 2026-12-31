@@ -94,7 +94,7 @@ export function deadlineCountdown(deadlineIso: string, nowMs: number): string {
 }
 
 const SPLIT_ERRORS_TR: Record<string, string> = {
-  SPLIT_NOT_FRIENDS: 'Seçilen kişilerin hepsi arkadaşın olmalı.',
+  SPLIT_NOT_FRIENDS: 'Seçilen kişilerin hepsi arkadaşınız olmalı.',
   SPLIT_HOLD_UNAVAILABLE: 'Bu siparişteki uçuşun fiyatını havayolu 24 saat tutmadığı için hesap bölüştürülemez.',
   CONSENT_CODE_INVALID: 'Kod hatalı ya da süresi dolmuş.',
   SPLIT_EXISTS: 'Bu sipariş zaten bölüşülüyor.',

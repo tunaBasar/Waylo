@@ -85,3 +85,32 @@ export function totalLines(t: OrderMoneyTotals): { label: string; amount: number
   return rows.map(([label, v]) => ({ label, amount: Number(v ?? 0) }))
     .filter((r, i) => i === 0 || (Number.isFinite(r.amount) && r.amount !== 0));
 }
+
+/** Ledger descriptions the payment service writes (English or Turkish text of the entry) in Turkish for the admin. */
+export const LEDGER_DESCRIPTION_LABEL: Record<string, string> = {
+  'capture into escrow': 'Ödeme emanete alındı',
+  'release to supplier': 'Tedarikçiye serbest bırakıldı',
+  'release to supplier (non-refundable cancellation)': 'Tedarikçiye serbest bırakıldı (iadesiz iptal)',
+  'release to supplier (no-show)': 'Tedarikçiye serbest bırakıldı (gelmedi)',
+  'refund to customer': 'Müşteriye iade',
+  'refund to customer (cancellation)': 'Müşteriye iade (iptal)',
+  'refund to customer (late bus cancellation, split bill)': 'Müşteriye iade (geç otobüs iptali, bölüşülen hesap)',
+  'refund to customer (hold confirm failed)': 'Müşteriye iade (ayırma onaylanamadı)',
+  'refund to customer (airline cancellation quote)': 'Müşteriye iade (havayolu iptali)',
+  'open ticket (late bus cancellation)': 'Açık bilet (geç otobüs iptali)',
+  'open ticket used': 'Açık bilet kullanıldı',
+  'open ticket expired': 'Açık bilet süresi doldu',
+  'service fee (platform revenue)': 'Hizmet bedeli (platform geliri)',
+  'service fee refund': 'Hizmet bedeli iadesi',
+  'settled to paid supplier (ticketed)': 'Ücretli tedarikçiye ödendi (bilet kesildi)',
+  'settled to paid supplier (ticketed), refused seat refunded to customer': 'Ücretli tedarikçiye ödendi, reddedilen koltuk müşteriye iade edildi',
+  'iyzico aktarımı': 'iyzico aktarımı',
+  'stopaj ters kaydı (aynı ay iade)': 'Stopaj ters kaydı (aynı ay iade)',
+};
+
+/** Turkish text of a ledger description; unknown ones say "Diğer hareket" and keep the raw text as `title`. */
+export function ledgerDescription(raw: string | null | undefined): { text: string; title?: string } {
+  if (!raw) return { text: '-' };
+  const known = LEDGER_DESCRIPTION_LABEL[raw];
+  return known ? { text: known } : { text: 'Diğer hareket', title: raw };
+}

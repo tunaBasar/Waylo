@@ -60,14 +60,16 @@ export function Button({ title, onPress, disabled, kind = 'primary', loading }: 
   );
 }
 
-export function Field({ label, onFocus, onBlur, style, ...p }: { label: string } & TextInputProps) {
+export type FieldRef = ComponentRef<typeof TextInput>;
+
+export function Field({ label, onFocus, onBlur, style, ref, ...p }: { label: string; ref?: Ref<FieldRef> } & TextInputProps) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: space.xs }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} placeholderTextColor={color.outline} autoCapitalize="none" selectionColor={color.primary}
+      <TextInput ref={ref} accessibilityLabel={label} placeholderTextColor={color.outline} autoCapitalize="none" selectionColor={color.primary}
         style={[s.input, focused && { borderColor: color.primary }, style]}
         onFocus={(e) => { setFocused(true); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); onBlur?.(e); }}

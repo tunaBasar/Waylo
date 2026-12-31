@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, Toolbar, inputClass } from '@/components/panel';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { VERTICAL_TR, defaultRateRows, verticalsWithoutDefault } from '@/lib/commission';
+import { VERTICAL_TR, defaultRateRows, ratePercentText, verticalsWithoutDefault } from '@/lib/commission';
 import { intentStatusText, reconciliationLabel, reconciliationPath, reconciliationTone, shortId } from '@/lib/reconciliation';
 import { orderStatusText } from '@/lib/order-status';
 import { ReconciliationQueueSection } from '@/components/admin/ReconciliationQueueSection';
@@ -12,7 +12,7 @@ import { adminApi } from '@/lib/admin';
 import { orgLabel } from '@/lib/org-names';
 import { formatMoney } from '@/lib/partner-car';
 import {
-  ESCROW_LABEL, SETTLEMENT_LABEL, accountLabel, balanceText, orderMoneyPath, orderParam, payerLabel, totalLines, type OrderMoney,
+  ESCROW_LABEL, SETTLEMENT_LABEL, accountLabel, balanceText, ledgerDescription, orderMoneyPath, orderParam, payerLabel, totalLines, type OrderMoney,
   type OrderMoneyLedgerEntry,
 } from '@/lib/order-money';
 
@@ -70,7 +70,7 @@ interface ReconciliationPage {
 const RECON_PAGE_SIZE = 20;
 const RECON_FILTERS: { value: string; label: string }[] = [
   { value: '', label: 'Tümü' },
-  { value: 'ESCROW_REPAIRED', label: 'Escrow onarıldı' },
+  { value: 'ESCROW_REPAIRED', label: 'Emanet onarıldı' },
   { value: 'PROVIDER_CANCELLED', label: 'Ödeme iptal edildi' },
   { value: 'MANUAL_REVIEW', label: 'Manuel inceleme' },
 ];
@@ -96,7 +96,7 @@ function ReconciliationSection() {
 
   return (
     <Section id="reconciliation" title="Mutabakat" bodyClassName="space-y-3"
-      description="İş her dakika çalışır ve 5 dakikadan eski, escrow kaydı olmayan ödemeleri ele alır.">
+      description="İş her dakika çalışır ve 5 dakikadan eski, emanet kaydı olmayan ödemeleri ele alır.">
       <Toolbar>
         <Field label="Durum">
           <select
@@ -210,7 +210,7 @@ export default function PaymentsPage() {
     setFormSaving(true);
     const rateNum = parseFloat(formRate);
     if (isNaN(rateNum) || rateNum < 0 || rateNum > 100) {
-      setFormError('Komisyon oran 0-100 arasında olmalıdır.');
+      setFormError('Komisyon oranı 0-100 arasında olmalıdır.');
       setFormSaving(false);
       savingRef.current = false;
       return;
@@ -224,7 +224,7 @@ export default function PaymentsPage() {
         validFrom: formValidFrom ? new Date(formValidFrom).toISOString() : null,
       };
       await api.post<CommissionRate>('/api/admin/commission-rates', body);
-      setFormSuccess('Komisyon oran kaydedildi');
+      setFormSuccess('Komisyon oranı kaydedildi');
       setFormRate('');
       setFormOrgId('');
       setFormValidFrom('');
@@ -234,9 +234,9 @@ export default function PaymentsPage() {
     } catch (err: unknown) {
       if (err instanceof Error && 'status' in err) {
         const e2 = err as { status: number; message: string };
-        setFormError(e2.message || 'Komisyon oran kaydedilemedi');
+        setFormError(e2.message || 'Komisyon oranı kaydedilemedi');
       } else {
-        setFormError('Komisyon oran kaydedilemedi');
+        setFormError('Komisyon oranı kaydedilemedi');
       }
     } finally {
       setFormSaving(false);
@@ -337,7 +337,7 @@ export default function PaymentsPage() {
                       ),
                     },
                     { key: 'valid', header: 'Geçerlilik', cell: r => new Date(r.validFrom).toLocaleDateString('tr-TR') },
-                    { key: 'rate', header: 'Komisyon', numeric: true, cell: r => <span className="font-bold text-primary">{(r.rate * 100).toFixed(2)}%</span> },
+                    { key: 'rate', header: 'Komisyon', numeric: true, cell: r => <span className="font-bold text-primary">{`%${ratePercentText(r.rate)}`}</span> },
                   ]}
                 />
               </div>
@@ -349,7 +349,7 @@ export default function PaymentsPage() {
       <Section id="new-rate" title="Yeni oran ekle">
         <form onSubmit={handleCreateRate} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Vertical">
+            <Field label="Hizmet türü">
               <select value={formVertical} onChange={e => setFormVertical(e.target.value)} className={inputClass}>
                 <option value="HOTEL">Otel</option>
                 <option value="CAR">Araçlar</option>
@@ -361,7 +361,7 @@ export default function PaymentsPage() {
               <input type="text" value={formOrgId} onChange={e => setFormOrgId(e.target.value)}
                 placeholder="UUID veya boş bırakın" className={inputClass} />
             </Field>
-            <Field label="Komisyon oran (%)">
+            <Field label="Komisyon oranı (%)">
               <input type="number" step="0.01" min="0" max="100" value={formRate} onChange={e => setFormRate(e.target.value)}
                 placeholder="Örn: 15" className={inputClass} />
             </Field>
@@ -449,7 +449,7 @@ export default function PaymentsPage() {
                 { key: 'account', header: 'Hesap', primary: true, cell: entry => accountLabel(entry.account) },
                 { key: 'debit', header: 'Borç', numeric: true, cell: entry => (Number(entry.debitAmount) > 0 ? Number(entry.debitAmount).toFixed(2) : '-') },
                 { key: 'credit', header: 'Alacak', numeric: true, cell: entry => (Number(entry.creditAmount) > 0 ? Number(entry.creditAmount).toFixed(2) : '-') },
-                { key: 'desc', header: 'Açıklama', cell: entry => <span className="block max-w-[200px] truncate text-xs text-on-surface-variant" title={entry.description ?? undefined}>{entry.description}</span> },
+                { key: 'desc', header: 'Açıklama', cell: entry => { const d = ledgerDescription(entry.description); return <span className="block max-w-[200px] truncate text-xs text-on-surface-variant" title={d.title}>{d.text}</span>; } },
               ]}
             />
           </div>

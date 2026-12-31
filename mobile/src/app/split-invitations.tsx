@@ -40,12 +40,12 @@ export default function SplitInvitationsScreen() {
         return (
           <Section key={i.orderId}>
             <View style={s.top}>
-              <Text style={[type.titleMd, { color: color.onSurface, flex: 1 }]}>{`${i.ownerDisplayName} hesabı seninle bölüşmek istiyor`}</Text>
+              <Text style={[type.titleMd, { color: color.onSurface, flex: 1 }]}>{`${i.ownerDisplayName} hesabı sizinle bölüşmek istiyor`}</Text>
               <StatusPill tone="warning" text={shareStatusText(i.myShareStatus)} />
             </View>
             {i.items.map((t) => <Muted key={t}>{t}</Muted>)}
             <Muted>{`Toplam: ${money(i.totalAmount, i.currency)}`}</Muted>
-            <Text style={[type.titleMd, { color: color.onSurface }]}>{`Payın: ${money(i.myShareAmount, i.currency)}`}</Text>
+            <Text style={[type.titleMd, { color: color.onSurface }]}>{`Payınız: ${money(i.myShareAmount, i.currency)}`}</Text>
             {left ? <Muted>{`Kalan süre: ${left}`}</Muted> : null}
             <View style={s.actions}>
               {i.myShareStatus === 'INVITED' ? (

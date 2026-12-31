@@ -50,7 +50,7 @@ export const isEmail = (e: string) => EMAIL_RE.test(e.trim());
 export const FRIEND_REQUEST_SENT = 'İstek gönderildi. Bu e-posta ile bir hesap varsa kişiye bildirim iletildi.';
 
 const SPLIT_ERRORS: Record<string, string> = {
-  SPLIT_NOT_FRIENDS: 'Seçilen kişilerin hepsi arkadaşın olmalı.',
+  SPLIT_NOT_FRIENDS: 'Seçilen kişilerin hepsi arkadaşınız olmalı.',
   SPLIT_HOLD_UNAVAILABLE: 'Bu siparişteki uçuşun fiyatını havayolu 24 saat tutmadığı için hesap bölüştürülemez.',
   CONSENT_CODE_INVALID: 'Kod hatalı ya da süresi dolmuş.',
   SPLIT_EXISTS: 'Bu sipariş zaten bölüşülüyor.',

@@ -43,3 +43,11 @@ test('Turkish ledger accounts, payer code, total lines', () => {
   assert.deepEqual(lines.map(l => l.label), ['Tahsil edilen', 'Waylo komisyonu', 'İşletme hakedişi', 'Hâlâ emanette']);
   assert.equal(lines[0].amount, 15150);
 });
+
+test('12.16 ledger descriptions are Turkish, unknown ones keep the raw text as a title', () => {
+  assert.deepEqual(m.ledgerDescription('capture into escrow'), { text: 'Ödeme emanete alındı' });
+  assert.deepEqual(m.ledgerDescription('refund to customer (cancellation)'), { text: 'Müşteriye iade (iptal)' });
+  assert.deepEqual(m.ledgerDescription('something new'), { text: 'Diğer hareket', title: 'something new' });
+  assert.deepEqual(m.ledgerDescription(null), { text: '-' });
+  for (const text of Object.values(m.LEDGER_DESCRIPTION_LABEL)) assert.doesNotMatch(text, /escrow|capture|release|refund to/i);
+});

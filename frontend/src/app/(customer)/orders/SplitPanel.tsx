@@ -132,7 +132,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
         return (
           <div key={s.shareId} className="rounded-lg bg-surface-container-lowest p-2 space-y-1" data-testid="split-share">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-on-surface">{mine ? 'Sen' : s.displayName} · {money(s.amount, s.currency)}</span>
+              <span className="text-sm text-on-surface">{mine ? 'Siz' : s.displayName} · {money(s.amount, s.currency)}</span>
               <span className="text-xs text-on-surface-variant">{shareStatusLabel(s.status)}</span>
             </div>
             {s.status === 'PAID' && s.paidByDisplayName && s.paidByDisplayName !== s.displayName && (

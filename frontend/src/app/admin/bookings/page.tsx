@@ -121,9 +121,9 @@ export default function BookingsPage() {
             {Object.entries(statusConfig).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
           </select>
         </Field>
-        <Field label="Dikey">
-          <select aria-label="Dikey" value={vertical} onChange={e => { setVertical(e.target.value); setPage(0); }} className={inputClass}>
-            <option value="">Tüm dikeyler</option>
+        <Field label="Hizmet türü">
+          <select aria-label="Hizmet türü" value={vertical} onChange={e => { setVertical(e.target.value); setPage(0); }} className={inputClass}>
+            <option value="">Tüm hizmet türleri</option>
             {Object.entries(verticalLabel).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </Field>

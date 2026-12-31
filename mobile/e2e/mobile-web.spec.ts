@@ -130,7 +130,7 @@ test('mobile web: login, hotel search, cart, checkout, QR, offline, deep link', 
   await expect(page.getByLabel('Yeni şifre', { exact: true })).toBeVisible();
   await shot(page, '09-deeplink-reset-password');
   await page.goto('/verify?email=e2e%40example.test');
-  await expect(page.getByText('E-postanı doğrula').first()).toBeVisible();
+  await expect(page.getByText('E-postanızı doğrulayın').first()).toBeVisible();
   await expect(page.getByLabel('Doğrulama kodu', { exact: true })).toBeVisible();
   await shot(page, '10-verify-code');
   // links sent before the switch still open the old screen

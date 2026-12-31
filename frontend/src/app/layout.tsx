@@ -12,8 +12,9 @@ const body = Fira_Sans({ subsets: ['latin', 'latin-ext'], weight: ['400', '500',
 const mono = Source_Code_Pro({ subsets: ['latin', 'latin-ext'], weight: ['500', '600'], variable: '--font-mono-face', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Waylo - Travel Package Platform',
-  description: 'Flight, hotel, and car rental package booking platform',
+  // WCAG 2.4.2: every page says where it is ("Oteller | Waylo"); the home page takes the default.
+  title: { default: 'Waylo: otel, uçak, otobüs ve araç tek sepette', template: '%s | Waylo' },
+  description: 'Otel, uçak, otobüs ve araç kiralamayı tek sepette birleştiren seyahat platformu',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

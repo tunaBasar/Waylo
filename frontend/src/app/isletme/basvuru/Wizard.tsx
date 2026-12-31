@@ -303,7 +303,7 @@ export function Wizard() {
         <span className="material-symbols-outlined text-5xl text-success" aria-hidden="true">task_alt</span>
         <h1 className="mt-3 font-display text-4xl text-on-surface">Başvurunuz alındı</h1>
         <p className="mt-3 text-on-surface-variant">
-          Waylo ekibi işletmenizi ve belgelerinizi inceler. Eksik veya reddedilen bir belge olursa sebebini işletme panelinde görürsünüz.
+          Waylo ekibi işletmenizi ve belgelerinizi inceler. Sonuç size e-posta ile de bildirilir. Eksik veya reddedilen bir belge olursa sebebini işletme panelinde görürsünüz.
           İşletmeniz onaylanınca ilanlarınızı eklemeye başlayabilirsiniz.
         </p>
         <p className="mt-2 text-sm text-on-surface-variant">Gönderildi <span className="num">{formatSubmittedDate(submittedAt)}</span></p>
@@ -322,7 +322,7 @@ export function Wizard() {
         <h1 className="font-display text-4xl text-on-surface">{view.kind === 'submitted' ? 'Başvurunuz inceleniyor' : 'İşletmeniz onaylandı'}</h1>
         <p className="mt-3 text-on-surface-variant">
           {view.kind === 'submitted'
-            ? `${m.organizationName} için başvurunuz ${formatSubmittedDate(m.submittedAt)} tarihinde gönderildi. Waylo ekibi işletmenizi ve belgelerinizi inceliyor.`
+            ? `${m.organizationName} için başvurunuz ${formatSubmittedDate(m.submittedAt)} tarihinde gönderildi. Waylo ekibi işletmenizi ve belgelerinizi inceliyor. Sonuç e-posta ile de bildirilir.`
             : `${m.organizationName} onaylandı. İlanlarınızı işletme panelinden ekleyebilirsiniz.`}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">

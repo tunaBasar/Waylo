@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { DONE_KEY, NEXT_KEY, submitOnDone } from '@/features/auth/keyboard';
 import { useLocalSearchParams } from 'expo-router';
-import { Button, ErrorBanner, Field } from '@/components/ui';
+import { Button, ErrorBanner, Field, type FieldRef } from '@/components/ui';
 import { AuthShell, Hint, SuccessNote } from '@/features/account/AccountUi';
 import { useAuth } from '@/features/auth/AuthContext';
 import { isCompleteCode } from '@/features/auth/code';
@@ -17,6 +18,8 @@ export default function ResetPassword() {
   const { resetPassword, forgotPassword } = useAuth();
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
+  const passwordRef = useRef<FieldRef>(null);
+  const confirmRef = useRef<FieldRef>(null);
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(email ? null : 'E-posta adresi bulunamadı. Şifremi unuttum ekranından tekrar deneyin.');
@@ -41,11 +44,13 @@ export default function ResetPassword() {
       ) : email ? (
         <>
           <Hint>{`${email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.`}</Hint>
-          <CodeField label="Sıfırlama kodu" value={code} onChange={setCode} />
+          <CodeField label="Sıfırlama kodu" value={code} onChange={setCode} returnKeyType={NEXT_KEY} onSubmit={() => passwordRef.current?.focus()} />
           <ResendCodeButton send={() => forgotPassword(email)} onError={setError} />
           <Hint>{PASSWORD_HINT}</Hint>
-          <Field label="Yeni şifre" value={password} onChangeText={setPassword} secureTextEntry />
-          <Field label="Yeni şifre (tekrar)" value={confirm} onChangeText={setConfirm} secureTextEntry />
+          <Field ref={passwordRef} label="Yeni şifre" value={password} onChangeText={setPassword} secureTextEntry
+            returnKeyType={NEXT_KEY} submitBehavior="submit" onSubmitEditing={() => confirmRef.current?.focus()} />
+          <Field ref={confirmRef} label="Yeni şifre (tekrar)" value={confirm} onChangeText={setConfirm} secureTextEntry
+            returnKeyType={DONE_KEY} onSubmitEditing={submitOnDone(!busy && isCompleteCode(code) && !!password && !!confirm, submit)} />
           <Button title={busy ? 'Kaydediliyor...' : 'Şifreyi güncelle'} onPress={submit} disabled={busy || !isCompleteCode(code) || !password || !confirm} />
         </>
       ) : null}

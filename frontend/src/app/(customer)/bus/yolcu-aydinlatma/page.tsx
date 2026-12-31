@@ -1,5 +1,4 @@
 /** Bus passenger privacy notice (BUS-COMPLIANCE-CONTRACT.md section 3.2), linked from the KVKK consent checkbox. */
-export const metadata = { title: 'Otobüs yolcu aydınlatma metni | Waylo' };
 
 export default function BusPassengerPrivacyPage() {
   return (

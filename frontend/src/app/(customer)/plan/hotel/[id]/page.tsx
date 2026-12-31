@@ -186,7 +186,7 @@ export default function PlanHotelPage() {
 
       <div className="grid gap-space-md lg:grid-cols-[2fr_1fr]">
         <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6" aria-label="Takvim">
-          <h3 className="font-display text-2xl text-on-surface">Ne zaman kalacaksın?</h3>
+          <h3 className="font-display text-2xl text-on-surface">Ne zaman kalacaksınız?</h3>
           <p className="mb-4 mt-1 text-sm text-on-surface-variant">İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({planPartyText(adults, plan)}).</p>
           <div className="mb-5 grid grid-cols-2 gap-3 sm:max-w-md">
             <div className="rounded-xl border border-outline-variant bg-surface px-4 py-2">

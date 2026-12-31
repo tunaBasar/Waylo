@@ -44,10 +44,10 @@ export default function SplitInvitationsPage() {
         <p className="text-sm text-on-surface-variant">Bekleyen davet yok.</p>
       ) : list.map(inv => (
         <div key={`${inv.orderId}-${inv.myShareId}`} className="rounded-xl bg-surface-container-lowest p-4 shadow-sm space-y-1" data-testid="split-invitation">
-          <p className="text-sm font-semibold text-on-surface">{inv.ownerDisplayName} hesabı seninle bölüşmek istiyor</p>
+          <p className="text-sm font-semibold text-on-surface">{inv.ownerDisplayName} hesabı sizinle bölüşmek istiyor</p>
           {inv.items.map((d, i) => <p key={i} className="text-xs text-on-surface-variant">{displayItemText(d)}</p>)}
           <p className="text-xs text-on-surface-variant">Toplam: {money(inv.totalAmount, inv.currency)}</p>
-          <p className="text-lg font-bold text-primary">Payin: {money(inv.myShareAmount, inv.currency)}</p>
+          <p className="text-lg font-bold text-primary">Payınız: {money(inv.myShareAmount, inv.currency)}</p>
           <p className="text-xs font-medium text-error">{deadlineCountdown(inv.deadlineAt, now)}</p>
           <div className="flex flex-wrap gap-2 pt-1">
             {inv.myShareStatus === 'INVITED' && (

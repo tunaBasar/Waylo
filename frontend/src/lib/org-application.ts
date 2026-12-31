@@ -347,6 +347,6 @@ export const BUSINESS_TYPE_INFO: BusinessTypeInfo[] = [
 export const APPROVAL_SEQUENCE: { title: string; text: string }[] = [
   { title: 'Başvuru', text: 'İşletme türünü seçin, firma ve yetkili bilgilerini girin. Otel için ilk tesisinizi de eklersiniz.' },
   { title: 'Belgeler', text: 'Türüne göre istenen belgeleri PDF veya fotoğraf olarak yükleyin.' },
-  { title: 'Waylo incelemesi', text: 'Waylo ekibi işletmenizi ve belgelerinizi inceler. Eksik veya reddedilen belgenin sebebini işletme panelinde görürsünüz.' },
+  { title: 'Waylo incelemesi', text: 'Waylo ekibi işletmenizi ve belgelerinizi inceler. Sonuç size e-posta ile de bildirilir. Eksik veya reddedilen belgenin sebebini işletme panelinde görürsünüz.' },
   { title: 'Satışa açılış', text: 'Onaydan sonra ilanlarınızı eklersiniz: otel için oda tipi, fiyat planı, müsaitlik ve yayın talebi, araç için şube, araç ve fiyat, otobüs için otobüs ve sefer.' },
 ];

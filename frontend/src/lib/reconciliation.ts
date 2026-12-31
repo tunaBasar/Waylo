@@ -1,7 +1,7 @@
 export type ReconciliationTone = 'success' | 'neutral' | 'warning';
 
 export const RECONCILIATION_STATUS_LABEL: Record<string, string> = {
-  ESCROW_REPAIRED: 'Escrow onarıldı',
+  ESCROW_REPAIRED: 'Emanet onarıldı',
   PROVIDER_CANCELLED: 'Ödeme iptal edildi',
   MANUAL_REVIEW: 'Manuel inceleme',
 };

@@ -82,3 +82,14 @@ export function missingDaysText(n: number): string {
 export function bulkPreviewText(plan: Pick<BulkPlan, 'roomTypes' | 'days'>, close: boolean): string {
   return `${plan.roomTypes} oda tipi, ${plan.days} gün ${close ? 'kapatılacak' : 'açılacak'}. Mevcut rezervasyonlar etkilenmez.`;
 }
+
+/** "3 oda tipinde 90 gün kapatıldı." (12.18: days of the range, not the number of written rows). */
+export function bulkDoneText(plan: Pick<BulkPlan, 'roomTypes' | 'days'>, close: boolean): string {
+  return `${plan.roomTypes} oda tipinde ${plan.days} gün ${close ? 'kapatıldı' : 'açıldı'}.`;
+}
+
+/** "31.12.2026 - 06.01.2027" for the calendar header cell. */
+export function dateRangeTitle(from: IsoDate, to: IsoDate): string {
+  const dmy = (s: IsoDate) => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split('-').reverse().join('.') : s);
+  return `${dmy(from)} - ${dmy(to)}`;
+}

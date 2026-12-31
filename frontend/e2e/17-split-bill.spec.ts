@@ -74,7 +74,7 @@ test('split bill: friends -> owner splits a hotel order -> friend accepts and pa
     const invite = fp.getByTestId('split-invitation');
     await expect(invite).toHaveCount(1);
     await expect(invite).toContainText(friendDisplayName(ownerName));
-    await expect(invite).toContainText('Payin: ');
+    await expect(invite).toContainText('Payınız: ');
     await invite.getByRole('button', { name: 'Kabul et' }).click();
     await expect(invite.getByRole('button', { name: 'Kabul et' })).toHaveCount(0);
 
@@ -84,13 +84,13 @@ test('split bill: friends -> owner splits a hotel order -> friend accepts and pa
     await expect(friendCard).toBeVisible();
     await expect(friendCard.getByTestId('shared-badge')).toBeVisible();
     await friendCard.getByTestId('split-pay-mine').click();
-    await expect(friendCard.getByTestId('split-share').filter({ hasText: 'Sen' })).toContainText('Ödendi');
+    await expect(friendCard.getByTestId('split-share').filter({ hasText: 'Siz' })).toContainText('Ödendi');
 
     // owner pays the own share, order becomes confirmed (payment events can take a moment: reload until it shows)
     await op.reload();
     const ownerCard2 = op.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
     await ownerCard2.getByTestId('split-pay-mine').click();
-    await expect(ownerCard2.getByTestId('split-share').filter({ hasText: 'Sen' })).toContainText('Ödendi');
+    await expect(ownerCard2.getByTestId('split-share').filter({ hasText: 'Siz' })).toContainText('Ödendi');
     await expect(async () => {
       await op.reload();
       await expect(op.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`)).toContainText('Onaylandı', { timeout: 3_000 });

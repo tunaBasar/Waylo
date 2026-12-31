@@ -118,6 +118,11 @@ export function moveDay(iso: string, key: string): string | null {
 export const clampIso = (iso: string, min?: string | null, max?: string | null) =>
   min && iso < min ? min : max && iso > max ? max : iso;
 
+/** Month a date popover opens on (12.17): the value, else today, always inside min/max so a month can be chosen. */
+export function openMonth(value: string | null | undefined, today: string, min?: string | null, max?: string | null): YearMonth | null {
+  return ymOf(clampIso(value || today, min, max));
+}
+
 export function currencySymbol(currency: string): string {
   return currency === 'TRY' ? '₺' : currency === 'EUR' ? '€' : currency === 'USD' ? '$' : `${currency} `;
 }

@@ -88,3 +88,14 @@ test('night totals and the summary line', () => {
   assert.equal(m.nightsTotal(prices, '2026-12-01', '2026-12-05').complete, false);
   assert.equal(m.rangeSummary('2026-12-01', '2026-12-04'), '3 gece · 01.12 - 04.12');
 });
+
+test('12.17 the popover opens on a month that can be chosen', () => {
+  // start 1 March 2027, today December 2026: "Bitiş" opens on March, not December
+  assert.deepEqual(m.openMonth('', '2026-12-31', '2027-03-01', null), { year: 2027, month: 3 });
+  // a value wins, no min means today, a maximum before today clamps down
+  assert.deepEqual(m.openMonth('2027-05-10', '2026-12-31', '2027-03-01', null), { year: 2027, month: 5 });
+  assert.deepEqual(m.openMonth('', '2026-12-31', null, null), { year: 2026, month: 12 });
+  assert.deepEqual(m.openMonth('', '2026-12-31', null, '2026-06-30'), { year: 2026, month: 6 });
+  // a value outside the limits is clamped as well
+  assert.deepEqual(m.openMonth('2026-01-01', '2026-12-31', '2027-03-01', null), { year: 2027, month: 3 });
+});

@@ -29,7 +29,7 @@ import {
 import { Button, Card, EmptyState, LoadingRows, NeedsHotel, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
 import { cn } from '@/lib/utils';
 import { DateField } from '@/components/calendar/DateField';
-import { bulkPreviewText, bulkRangeDays, bulkRangeError, missingDaysText, planBulkStopSell } from '@/lib/calendar-bulk';
+import { bulkDoneText, bulkPreviewText, bulkRangeDays, bulkRangeError, dateRangeTitle, missingDaysText, planBulkStopSell } from '@/lib/calendar-bulk';
 
 const WINDOW_DAYS = 14;
 const MAX_AHEAD_DAYS = 730;
@@ -111,8 +111,12 @@ function BulkRangeCard({ hotelId, roomTypes, today, disabled, onDone }: {
       }
       toast.success(written === 0
         ? 'Değişecek gün yok.'
-        : `${written} gün ${close ? 'kapatıldı' : 'açıldı'}.`);
+        : bulkDoneText(plan, close));
       if (plan.skipped > 0) toast.success(missingDaysText(plan.skipped));
+      setOpen(false);
+      setFrom('');
+      setTo('');
+      setPicked(null);
       onDone();
     } catch (e) {
       toast.error(partnerErrorMessage(e, 'Kaydedilemedi'));
@@ -529,7 +533,7 @@ export default function CalendarPage() {
           <thead>
             <tr>
               <th className="sticky left-0 z-10 bg-surface-container-lowest text-left px-3 py-2 text-xs font-medium text-on-surface-variant min-w-[170px]">
-                {from} / {to}
+                {dateRangeTitle(from, to)}
               </th>
               {dates.map(d => {
                 const l = dayLabel(d);

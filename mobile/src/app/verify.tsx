@@ -7,6 +7,7 @@ import { AuthShell, Hint, Section, SuccessNote } from '@/features/account/Accoun
 import { useAuth } from '@/features/auth/AuthContext';
 import { loginExit } from '@/features/auth/gate';
 import { isCompleteCode } from '@/features/auth/code';
+import { submitOnDone } from '@/features/auth/keyboard';
 import { CodeField, ResendCodeButton } from '@/features/auth/CodeUi';
 
 /**
@@ -40,11 +41,11 @@ function CodeVerify({ email }: { email: string }) {
   }
 
   return (
-    <AuthShell title="E-postanı doğrula">
+    <AuthShell title="E-postanızı doğrulayın">
       <Hint>{`${email} adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.`}</Hint>
       <ErrorBanner message={error} />
       {info ? <Hint>{info}</Hint> : null}
-      <CodeField value={code} onChange={setCode} />
+      <CodeField value={code} onChange={setCode} onSubmit={submitOnDone(!busy && isCompleteCode(code), submit)} />
       <Button title={busy ? 'Doğrulanıyor...' : 'Doğrula ve giriş yap'} onPress={submit} disabled={busy || !isCompleteCode(code)} />
       <ResendCodeButton send={() => resendVerification(email)} onError={setError} onSent={() => setInfo('Yeni kod gönderildi.')} />
     </AuthShell>

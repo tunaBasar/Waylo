@@ -5,7 +5,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { AddToCartButton, OUTLINE_BUTTON } from '@/components/AddToCartButton';
 import { carModelText } from '@/lib/cart-display';
 import { currentLoginUrl } from '@/lib/surface';
-import { FormEvent, Suspense, useEffect, useId, useMemo, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
@@ -31,6 +31,7 @@ import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import { carPrefill, foldCity, hasPrefill, istanbulToday } from '@/lib/trip-context';
 import { branchesOf, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
+import { decodeCarSearch, encodeCarSearch, isCompleteCarSearch, licenceHrefFrom } from '@/lib/car-search';
 
 const TIME_SLOTS = generateTimeSlots();
 
@@ -48,14 +49,17 @@ function VehiclesContent() {
   const [loadingBranches, setLoadingBranches] = useState(true);
 
   // Search form state
-  const [city, setCity] = useState(params.get('city') ?? '');
-  const [pickupBranchId, setPickupBranchId] = useState(params.get('city') ? ALL_BRANCHES : '');
-  const [returnBranchId, setReturnBranchId] = useState('');
-  const [pickupDate, setPickupDate] = useState('');
-  const [pickupTime, setPickupTime] = useState('09:00');
-  const [returnDate, setReturnDate] = useState('');
-  const [returnTime, setReturnTime] = useState('09:00');
-  const [driverAge, setDriverAge] = useState('25');
+  // 12.20: the whole search can be in the address (guest signs in, way back from the licence form).
+  const [fromAddress] = useState(() => decodeCarSearch(params, istanbulToday()));
+  const [city, setCity] = useState(fromAddress.city ?? '');
+  const [pickupBranchId, setPickupBranchId] = useState(fromAddress.pickupBranchId ?? (fromAddress.city ? ALL_BRANCHES : ''));
+  const [returnBranchId, setReturnBranchId] = useState(fromAddress.returnBranchId ?? '');
+  const [pickupDate, setPickupDate] = useState(fromAddress.pickupDate ?? '');
+  const [pickupTime, setPickupTime] = useState(fromAddress.pickupTime ?? '09:00');
+  const [returnDate, setReturnDate] = useState(fromAddress.returnDate ?? '');
+  const [returnTime, setReturnTime] = useState(fromAddress.returnTime ?? '09:00');
+  const [driverAge, setDriverAge] = useState(fromAddress.driverAge ?? '25');
+  const autoSearched = useRef(false);
   /** The offer whose promo code field is open (the code is asked once, for the offer being rented). */
   const [promoOpenKey, setPromoOpenKey] = useState<string | null>(null);
   /** Shown after a time was moved into the branch opening hours. */
@@ -144,7 +148,7 @@ function VehiclesContent() {
     code === 'OUTSIDE_BRANCH_HOURS' ? closedReasonText(pickupWindow ?? returnWindow) : errorToMessage(code, 'Teklifler yüklenemedi.');
 
   // Trip context (TRIP-CONTEXT-CONTRACT 3): pick-up city with all its branches, stay days at the planner times.
-  const trip = useTripPrefill(!params.get('city'), async ctx => {
+  const trip = useTripPrefill(!params.get('city') && !fromAddress.pickupDate, async ctx => {
     const found = await branchesOf(ctx.city);
     const p = carPrefill(ctx, istanbulToday(), found ? found.map(b => b.city) : null);
     if (!hasPrefill(p)) return null;
@@ -239,7 +243,10 @@ function VehiclesContent() {
     const tripCity = q_city || branches.find(b => b.id === q_pickupBranchId)?.city;
     saveTrip({ ...(tripCity ? { city: tripCity } : {}), start: q_pickupDate, end: q_returnDate }, 'CAR');
     // A new search starts with the default sort and filters.
-    router.replace(city ? `/vehicles?city=${encodeURIComponent(city)}` : '/vehicles', { scroll: false });
+    router.replace(searchAddress({
+      city: q_city, pickupBranchId: q_city ? '' : q_pickupBranchId, returnBranchId: q_city ? '' : q_returnBranchId,
+      pickupDate: q_pickupDate, pickupTime: q_pickupTime, returnDate: q_returnDate, returnTime: q_returnTime, driverAge,
+    }), { scroll: false });
     if (q_city) {
       try {
         const res = await getCityCarOffers({ city: q_city, pickupAt, returnAt, driverAge: age });
@@ -276,6 +283,21 @@ function VehiclesContent() {
       setLoadingOffers(false);
     }
   }
+
+  const searchAddress = (s: Parameters<typeof encodeCarSearch>[0]) => {
+    const q = encodeCarSearch(s).toString();
+    return q ? `/vehicles?${q}` : '/vehicles';
+  };
+  /** Licence form link that remembers this search for the way back. */
+  const licenceHref = licenceHrefFrom(LICENCE_PATH, paramsText ? `/vehicles?${paramsText}` : '/vehicles');
+
+  // 12.20: a page that opens with a complete search in the address searches again once the branches are known.
+  useEffect(() => {
+    if (loadingBranches || autoSearched.current || !isCompleteCarSearch(fromAddress)) return;
+    autoSearched.current = true;
+    void searchOffers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadingBranches]);
 
   function searchFreeDates(w: { pickupDate: string; pickupTime: string; returnDate: string; returnTime: string }) {
     pickRecent({
@@ -435,7 +457,7 @@ function VehiclesContent() {
       {(error || message) && (
         <p className={`rounded-lg px-3 py-2 text-sm ${error ? 'bg-error-container text-on-error-container' : 'bg-success-container text-on-success-container'}`}>
           {error || message}
-          {error && licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}
+          {error && licenceErr && <> <Link href={licenceHref} className="font-medium underline">Ehliyetime git</Link></>}
         </p>
       )}
 
@@ -532,7 +554,7 @@ function VehiclesContent() {
                 <div role="alert" className="mt-3 rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="car-licence-gate">
                   <p>{licenceGateText(licence)}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {licence?.status !== 'PENDING' && <Link href={LICENCE_PATH} className={OUTLINE_BUTTON}>Ehliyet formuna git</Link>}
+                    {licence?.status !== 'PENDING' && <Link href={licenceHref} className={OUTLINE_BUTTON}>Ehliyet formuna git</Link>}
                     <button type="button" onClick={() => setLicenceAsk(null)} className="min-h-11 px-3 text-sm font-medium underline">Vazgeç</button>
                   </div>
                 </div>
@@ -540,7 +562,7 @@ function VehiclesContent() {
               {cardError?.key === offerKey(offer) && (
                 <p role="alert" className="mt-3 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" data-testid="car-card-error">
                   {cardError.text}
-                  {cardError.licence && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}
+                  {cardError.licence && <> <Link href={licenceHref} className="font-medium underline">Ehliyetime git</Link></>}
                 </p>
               )}
             </div>

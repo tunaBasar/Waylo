@@ -14,7 +14,7 @@ async function mod() {
 
 test('labels and tones cover all statuses, unknown shown raw', async () => {
   const m = await mod();
-  assert.equal(m.reconciliationLabel('ESCROW_REPAIRED'), 'Escrow onarıldı');
+  assert.equal(m.reconciliationLabel('ESCROW_REPAIRED'), 'Emanet onarıldı');
   assert.equal(m.reconciliationLabel('PROVIDER_CANCELLED'), 'Ödeme iptal edildi');
   assert.equal(m.reconciliationLabel('MANUAL_REVIEW'), 'Manuel inceleme');
   assert.equal(m.reconciliationLabel('X'), 'X');

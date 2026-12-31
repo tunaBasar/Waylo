@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { MonthGrid } from './MonthGrid';
 import {
-  addMonths, clampIso, compareYm, dateFieldName, formatDmy, kindBounds, MONTH_NAMES_TR, yearWindow, ymOf, type DateKind, type YearMonth,
+  addMonths, clampIso, compareYm, dateFieldName, formatDmy, kindBounds, MONTH_NAMES_TR, openMonth, yearWindow, ymOf, type DateKind, type YearMonth,
 } from './calendar-utils';
 
 const localToday = () => {
@@ -39,7 +39,7 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
   const { min, max } = kindBounds(kind, today, minProp, maxProp);
   const fieldId = id ?? auto;
   const [open, setOpen] = useState(false);
-  const [month, setMonth] = useState<YearMonth>(() => ymOf(value || min || '') ?? ymOf(new Date().toISOString().slice(0, 10)) ?? { year: 2026, month: 1 });
+  const [month, setMonth] = useState<YearMonth>(() => openMonth(value, today, min, max) ?? { year: 2026, month: 1 });
   const wrap = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -75,15 +75,22 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
       .filter(el => el.tabIndex >= 0);
     if (items.length === 0) return;
     const first = items[0], last = items[items.length - 1];
-    const active = document.activeElement;
-    if (e.shiftKey && (active === first || active === button.current)) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+    const active = document.activeElement as HTMLElement | null;
+    if (e.shiftKey && active === button.current) { e.preventDefault(); last.focus(); return; }
+    if (!active || active === button.current) return;
+    // Independent of the roving tabIndex: a focused day may be tabIndex -1 and not in `items`, so go by DOM order.
+    const after = (a: HTMLElement, b: HTMLElement) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const target = e.shiftKey
+      ? [...items].reverse().find(el => el !== active && after(el, active)) ?? last
+      : items.find(el => el !== active && after(active, el)) ?? first;
+    e.preventDefault();
+    target.focus();
   }
 
   function toggle() {
     if (disabled) return;
     if (!open) {
-      const ym = ymOf(value);
+      const ym = openMonth(value, today, min, max);
       if (ym) setMonth(ym);
     }
     setOpen(o => !o);

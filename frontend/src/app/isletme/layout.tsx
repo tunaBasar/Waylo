@@ -1,4 +1,9 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: { default: 'Otelinizi, filonuzu veya firmanızı listeleyin | Waylo İşletme', template: '%s | Waylo İşletme' },
+};
 
 /** Own layout of the public business site: no customer navigation. */
 export default function BusinessLayout({ children }: { children: React.ReactNode }) {

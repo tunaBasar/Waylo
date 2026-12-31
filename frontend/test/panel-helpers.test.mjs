@@ -107,3 +107,9 @@ test('bulk closing plan: invalid input gives no plan; the preview sentence is ex
   assert.equal(bulk.bulkPreviewText({ roomTypes: 1, days: 2 }, false), '1 oda tipi, 2 gün açılacak. Mevcut rezervasyonlar etkilenmez.');
   assert.equal(bulk.missingDaysText(5), '5 gün henüz takvimde yok. Takvime eklendiklerinde satışa açık gelirler, o günleri ayrıca kapatmanız gerekir.');
 });
+
+test('12.18 the result counts days of the range per room type, the header is a Turkish range', () => {
+  assert.equal(bulk.bulkDoneText({ roomTypes: 3, days: 90 }, true), '3 oda tipinde 90 gün kapatıldı.');
+  assert.equal(bulk.bulkDoneText({ roomTypes: 1, days: 2 }, false), '1 oda tipinde 2 gün açıldı.');
+  assert.equal(bulk.dateRangeTitle('2026-12-31', '2027-01-06'), '31.12.2026 - 06.01.2027');
+});

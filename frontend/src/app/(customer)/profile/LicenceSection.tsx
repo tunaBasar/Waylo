@@ -7,6 +7,8 @@ import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { FileDrop } from '@/components/FileDrop';
 import { IMAGE_JPG_PNG_ACCEPT } from '@/lib/file-drop';
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { carSearchReturnPath } from '@/lib/car-search';
 import {
   driverLicenceApi, licenceDatesChosen, statusLabel, validateLicenceFiles, validateLicenceForm, LICENCE_DATE_PLACEHOLDER, LICENCE_DATES_MISSING, LICENCE_KVKK_NOTE,
   type DriverLicence,
@@ -47,6 +49,11 @@ export function LicenceSection() {
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
+
+  const [carSearch, setCarSearch] = useState<string | null>(null);
+  // 12.20: opened from a car search (?from=/vehicles?...): offer the way back, same-site /vehicles paths only.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setCarSearch(carSearchReturnPath(new URLSearchParams(window.location.search).get('from'))); }, []);
 
   async function submit() {
     setMsg('');
@@ -89,6 +96,7 @@ export function LicenceSection() {
   return (
     <div id="ehliyet" className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 space-y-3">
       <h4 className="text-sm font-semibold text-on-surface">Ehliyet</h4>
+      {carSearch && <Link href={carSearch} data-testid="licence-back-to-search" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">Araç aramanıza dönün</Link>}
       {!loaded && <p className="text-xs text-on-surface-variant">Yükleniyor...</p>}
       {loadError && <p className="text-xs text-error">{loadError}</p>}
       {licence && (

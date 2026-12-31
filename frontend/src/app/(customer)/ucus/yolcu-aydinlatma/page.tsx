@@ -1,5 +1,4 @@
 /** Flight passenger privacy notice (DUFFEL-ADAPTER-CONTRACT.md section 5), public, linked from the flight offer page. */
-export const metadata = { title: 'Uçuş yolcu aydınlatma metni | Waylo' };
 
 export default function FlightPassengerPrivacyPage() {
   return (

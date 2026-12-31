@@ -117,9 +117,9 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
                 <>
                   <Field label="Varış">
                     <span className="flex items-center gap-2">
-                      <input className={inputClass} type="time" value={s.arrival}
+                      <input className={inputClass} type="time" aria-label="Varış" value={s.arrival}
                         onChange={e => setStop(i, { arrival: e.target.value, departure: s.departure || e.target.value, departureNextDay: s.departure ? s.departureNextDay : s.arrivalNextDay })} />
-                      <label className="flex min-h-11 items-center gap-1 whitespace-nowrap text-xs"><input type="checkbox" className="accent-primary" checked={s.arrivalNextDay}
+                      <label className="flex min-h-11 items-center gap-1 whitespace-nowrap text-xs"><input type="checkbox" aria-label="Varış ertesi gün" className="accent-primary" checked={s.arrivalNextDay}
                         onChange={e => setStop(i, { arrivalNextDay: e.target.checked, ...(s.departure === s.arrival ? { departureNextDay: e.target.checked } : {}) })} /> +1 gün</label>
                     </span>
                     {clockErrors[i]?.arrival && <p role="alert" className="mt-1 text-xs text-error">{clockErrors[i].arrival}</p>}
@@ -127,8 +127,8 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
                   {i < stops.length - 1 && (
                   <Field label="Kalkış">
                     <span className="flex items-center gap-2">
-                      <input className={inputClass} type="time" value={s.departure} onChange={e => setStop(i, { departure: e.target.value })} />
-                      <label className="flex min-h-11 items-center gap-1 whitespace-nowrap text-xs"><input type="checkbox" className="accent-primary" checked={s.departureNextDay}
+                      <input className={inputClass} type="time" aria-label="Kalkış" value={s.departure} onChange={e => setStop(i, { departure: e.target.value })} />
+                      <label className="flex min-h-11 items-center gap-1 whitespace-nowrap text-xs"><input type="checkbox" aria-label="Kalkış ertesi gün" className="accent-primary" checked={s.departureNextDay}
                         onChange={e => setStop(i, { departureNextDay: e.target.checked })} /> +1 gün</label>
                     </span>
                     {clockErrors[i]?.departure && <p role="alert" className="mt-1 text-xs text-error">{clockErrors[i].departure}</p>}
