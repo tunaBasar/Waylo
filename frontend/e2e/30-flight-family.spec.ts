@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { API, adminAccount, api, createTrackedUser, expectNoRawIcons, login, must, payTestOrder, psql, signIn, type Account } from './helpers';
+import { API, adminAccount, api, createTrackedUser, deleteOrders, expectNoRawIcons, loadState, login, must, patchState, payTestOrder, psql, signIn, type Account } from './helpers';
 
 // FLIGHT-CHILDREN-CONTRACT 8 (D124): a family buys one of Waylo's own flights on the web. A fresh INTERNAL flight
 // (12 seats at 1.699,00 TL) and a throw-away customer; party 2 adults, child 8, child 15, infant 1 through the real party
 // picker. The page, the cart and the order must show the same money: 2 x adult + 2 x childFare + fee per seated passenger.
 // A child with an adult's birth date is stopped in the form, the cancel refunds the fares without the fee.
-// Own clean-up in afterAll (the global teardown only finds orders of the fixture orgs).
+// Clean-up: the order with deleteOrders (and state.orderIds for the global teardown), the flight in afterAll.
 
 const ADULT = 1699;
 const suffix = randomBytes(3).toString('hex');
@@ -57,32 +57,12 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  const ids = orderIds.length ? orderIds.map(x => `'${x}'`).join(',') : `'00000000-0000-0000-0000-000000000000'`;
-  psql('payment_db', 'ALTER TABLE ledger_entries DISABLE TRIGGER trg_ledger_entries_no_update_delete');
-  try {
-    psql('payment_db', `DELETE FROM ledger_entries WHERE order_id IN (${ids})`);
-    psql('payment_db', `DELETE FROM escrow_items WHERE order_id IN (${ids})`);
-    psql('payment_db', `DELETE FROM payment_reconciliations WHERE order_id IN (${ids})`);
-    psql('payment_db', `DELETE FROM share_item_allocations WHERE payment_intent_id IN (SELECT id FROM payment_intents WHERE order_id IN (${ids}))`);
-    psql('payment_db', `DELETE FROM payment_checkout_sessions WHERE intent_id IN (SELECT id FROM payment_intents WHERE order_id IN (${ids}))`);
-    psql('payment_db', `DELETE FROM payment_intents WHERE order_id IN (${ids})`);
-  } finally {
-    psql('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete');
-  }
-  for (const t of ['vouchers WHERE order_item_id IN (SELECT id FROM order_items WHERE order_id IN (IDS))', 'order_items WHERE order_id IN (IDS)',
-    'order_legal_acceptances WHERE order_id IN (IDS)', 'order_invoices WHERE order_id IN (IDS)', 'orders WHERE id IN (IDS)']) {
-    psql('package_booking_db', `DELETE FROM ${t.replace(/IDS/g, ids)}`);
-  }
-  psql('pricing_db', `DELETE FROM promo_reservations WHERE order_id IN (${ids})`);
-  psql('crm_db', `DELETE FROM loyalty_transactions WHERE order_id IN (${ids})`);
+  // orders go through the common clean-up (also in the global teardown via state.orderIds); the flight is ours alone
+  deleteOrders(orderIds);
   psql('flight_seat_inventory_db', `DELETE FROM seat_holds WHERE flight_number='${fno}'`);
   psql('flight_seat_inventory_db', `DELETE FROM flight_seats WHERE flight_number='${fno}'`);
   psql('flight_db', `DELETE FROM flights WHERE flight_number='${fno}'`);
-  if (customer) {
-    const cust = `SELECT id FROM customers WHERE email='${customer.email}'`;
-    psql('crm_db', `DELETE FROM loyalty_transactions WHERE customer_id IN (${cust})`);
-    psql('notification_db', `DELETE FROM notifications WHERE recipient='${customer.email}'`);
-  }
+  if (customer) psql('notification_db', `DELETE FROM notifications WHERE recipient='${customer.email}'`);
 });
 
 /** The party picker of /flights: 2 adults, children 8 and 15, an infant of 1; the hint only once a child is chosen. */
@@ -177,6 +157,7 @@ test('family flight: picker hint, offer breakdown, form stops an adult as a chil
   await page.waitForURL(/\/orders\?created=/, { timeout: 60_000 });
   const orderId = new URL(page.url()).searchParams.get('created')!;
   orderIds.push(orderId);
+  patchState({ orderIds: [...loadState().orderIds, orderId] });
   const card = page.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
   await expect(card).toContainText(trMoney(expectTotal));
   const token = (await login(customer)).token;
@@ -215,6 +196,5 @@ test('family flight at 390 px: hint and breakdown fit the phone, the lines still
   expect(kurus(shown.total)).toBe(kurus(2 * ADULT + 2 * childFare + 4 * fee));
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  // no expectNoRawIcons here: at 390 px it flags the bottom tab bar (home, explore, ...) whose boxes are wider than
-  // 1.8 em although the icons draw correctly (screenshot 01.01.2027); the 1366 px test runs the icon check
+  await expectNoRawIcons(page); // the bottom tab bar is on screen at this width
 });

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { api, loadState, login, psql, removeState, stateExists } from './helpers';
+import { api, deleteOrders, loadState, login, psql, removeState, stateExists } from './helpers';
 
 /** Removes everything the suite created (only rows tied to its own orgs, orders and users). */
 export default async function globalTeardown(force = false) {
@@ -18,30 +18,9 @@ export default async function globalTeardown(force = false) {
   const orderIds = s.orderIds ?? [];
   const emailList = (s.emails ?? []).length ? s.emails : ['no-such-user@e2e.invalid'];
   psql('payment_db', `DELETE FROM commission_rates WHERE supplier_organization_id IN (${orgs})`);
-  const orders = psql('package_booking_db', `SELECT string_agg(DISTINCT order_id::text, ',') FROM order_items WHERE supplier_organization_id IN (${orgs})`);
-  const ids = orders ? orders.split(',').map(x => `'${x}'`).join(',') : (orderIds.length ? q(orderIds) : '');
-  if (ids) {
-    psql('payment_db', 'ALTER TABLE ledger_entries DISABLE TRIGGER trg_ledger_entries_no_update_delete');
-    try {
-      psql('payment_db', `DELETE FROM ledger_entries WHERE order_id IN (${ids})`);
-      psql('payment_db', `DELETE FROM escrow_items WHERE order_id IN (${ids})`);
-      // split-bill share payments (spec 17) hold allocation rows that reference the intents
-      psql('payment_db', `DELETE FROM share_item_allocations WHERE payment_intent_id IN (SELECT id FROM payment_intents WHERE order_id IN (${ids}))`);
-      psql('payment_db', `DELETE FROM payment_checkout_sessions WHERE intent_id IN (SELECT id FROM payment_intents WHERE order_id IN (${ids}))`);
-      psql('payment_db', `DELETE FROM payment_intents WHERE order_id IN (${ids})`);
-    } finally {
-      psql('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete');
-    }
-    psql('package_booking_db', `DELETE FROM vouchers WHERE order_item_id IN (SELECT id FROM order_items WHERE order_id IN (${ids}))`);
-    psql('package_booking_db', `DELETE FROM order_items WHERE order_id IN (${ids})`);
-    psql('package_booking_db', `DELETE FROM split_consent_codes WHERE share_id IN (SELECT id FROM order_split_shares WHERE order_id IN (${ids}))`);
-    psql('package_booking_db', `DELETE FROM order_split_shares WHERE order_id IN (${ids})`);
-    psql('package_booking_db', `DELETE FROM order_splits WHERE order_id IN (${ids})`);
-    // 31.12: the legal acceptance (6.3) and the invoice data of an order point at it
-    psql('package_booking_db', `DELETE FROM order_legal_acceptances WHERE order_id IN (${ids})`);
-    psql('package_booking_db', `DELETE FROM order_invoices WHERE order_id IN (${ids})`);
-    psql('package_booking_db', `DELETE FROM orders WHERE id IN (${ids})`);
-  }
+  // union: orders of the fixture orgs AND every order a spec put into state.orderIds (flight, tour, ... of other sellers)
+  const fixtureOrders = psql('package_booking_db', `SELECT string_agg(DISTINCT order_id::text, ',') FROM order_items WHERE supplier_organization_id IN (${orgs})`);
+  deleteOrders([...(fixtureOrders ? fixtureOrders.split(',') : []), ...orderIds]);
   const keys = psql('car_rental_db', `SELECT storage_key FROM documents WHERE organization_id IN (${orgs})`).split(/\s+/);
   for (const k of keys) {
     if (/^[0-9a-f-]+$/.test(k)) execFileSync('docker', ['exec', 'waylo-car-rental-service', 'rm', '-f', `/data/car-documents/${k}`]);

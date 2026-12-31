@@ -147,17 +147,55 @@ export async function expectNoRawIcons(page: Page) {
     await document.fonts.ready;
     const out: string[] = [];
     document.querySelectorAll('.material-symbols-outlined').forEach(el => {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) return;
-      const size = parseFloat(getComputedStyle(el).fontSize) || 24;
+      const box = el.getBoundingClientRect();
+      if (box.width === 0 && box.height === 0) return;
       const text = (el.textContent || '').trim();
-      // A ligature renders about one em wide. Words like "calendar_month" in a text font are much wider.
-      if (text.length > 2 && r.width > size * 1.8) out.push(text);
+      if (text.length <= 2) return;
+      // Measure the drawn glyphs, not the element box (a tab bar gives its icon a wide box): a ligature draws about one
+      // em wide, the word "calendar_month" in a text font is many em wide.
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const drawn = range.getBoundingClientRect().width;
+      const size = parseFloat(getComputedStyle(el).fontSize) || 24;
+      if (drawn > size * 1.8) out.push(text);
     });
     return out;
   });
   // Allow the icon font a few seconds to swap in, then the list must be empty.
   await expect.poll(scan, { message: 'icons rendered as raw text', timeout: 8_000 }).toEqual([]);
+}
+
+/**
+ * Deletes orders and every row that hangs on them (payments, escrow, ledger, split, legal acceptance, invoice, promo
+ * reservation, loyalty, vouchers). Best effort per statement; an empty list does nothing.
+ */
+export function deleteOrders(orderIds: string[]) {
+  const list = [...new Set(orderIds.filter(x => /^[0-9a-f-]{36}$/.test(x)))];
+  if (!list.length) return;
+  const ids = list.map(x => `'${x}'`).join(',');
+  const run = (db: string, sql: string) => { try { psql(db, sql); } catch { /* table missing or row gone: continue */ } };
+  run('payment_db', 'ALTER TABLE ledger_entries DISABLE TRIGGER trg_ledger_entries_no_update_delete');
+  try {
+    run('payment_db', `DELETE FROM ledger_entries WHERE order_id IN (${ids})`);
+    run('payment_db', `DELETE FROM escrow_items WHERE order_id IN (${ids})`);
+    run('payment_db', `DELETE FROM payment_reconciliations WHERE order_id IN (${ids})`);
+    run('payment_db', `DELETE FROM share_item_allocations WHERE payment_intent_id IN (SELECT id FROM payment_intents WHERE order_id IN (${ids}))`);
+    run('payment_db', `DELETE FROM payment_checkout_sessions WHERE intent_id IN (SELECT id FROM payment_intents WHERE order_id IN (${ids}))`);
+    run('payment_db', `DELETE FROM payment_intents WHERE order_id IN (${ids})`);
+  } finally {
+    run('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete');
+  }
+  run('package_booking_db', `DELETE FROM vouchers WHERE order_item_id IN (SELECT id FROM order_items WHERE order_id IN (${ids}))`);
+  run('package_booking_db', `DELETE FROM tour_holds WHERE order_id IN (${ids})`);
+  run('package_booking_db', `DELETE FROM order_items WHERE order_id IN (${ids})`);
+  run('package_booking_db', `DELETE FROM split_consent_codes WHERE share_id IN (SELECT id FROM order_split_shares WHERE order_id IN (${ids}))`);
+  run('package_booking_db', `DELETE FROM order_split_shares WHERE order_id IN (${ids})`);
+  run('package_booking_db', `DELETE FROM order_splits WHERE order_id IN (${ids})`);
+  run('package_booking_db', `DELETE FROM order_legal_acceptances WHERE order_id IN (${ids})`);
+  run('package_booking_db', `DELETE FROM order_invoices WHERE order_id IN (${ids})`);
+  run('package_booking_db', `DELETE FROM orders WHERE id IN (${ids})`);
+  run('pricing_db', `DELETE FROM promo_reservations WHERE order_id IN (${ids})`);
+  run('crm_db', `DELETE FROM loyalty_transactions WHERE order_id IN (${ids})`);
 }
 
 export function isoDate(daysAhead: number): string {
