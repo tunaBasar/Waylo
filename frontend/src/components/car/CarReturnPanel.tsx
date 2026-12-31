@@ -63,7 +63,7 @@ export function CarReturnPanel({ orderId, itemId }: { orderId: string; itemId: s
       <ReturnRecordView record={detail.current} loadPhoto={p => carReturnApi.customerPhoto(rentalId, p)} t={t} locale={locale} />
       {caseId ? (
         <p role="status" className="text-sm">
-          {t('İtirazınız alındı.')} <Link href={`/support/${encodeURIComponent(caseId)}`} className="font-semibold text-primary underline">{t('Talebi görüntüle')}</Link>
+          {t('İtirazınız alındı.')} <Link href="/support" className="font-semibold text-primary underline">{t('Talebi görüntüle')}</Link>
         </p>
       ) : open ? (
         <form onSubmit={send} noValidate className="space-y-2">
