@@ -6,6 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/waylo-icon.png",
     "scheme": "waylo",
+    "locales": { "tr": "./locales/tr.json", "en": "./locales/en.json" },
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.waylo.app",
@@ -13,7 +14,8 @@
       "supportsTablet": false,
       "associatedDomains": ["applinks:waylo.example.com"],
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
