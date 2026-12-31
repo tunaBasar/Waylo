@@ -31,6 +31,8 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
   const [file, setFile] = useState<{ name: string; base64: string } | null>(null);
   const [check, setCheck] = useState<PassengerCheck | null>(null);
   const [imported, setImported] = useState<TravellerImport | null>(null);
+  // The rows just saved, kept in this page's memory only (the server keeps them encrypted), so "Yolcularıma da ekle" works right after the save.
+  const [savedBody, setSavedBody] = useState<{ contentBase64: string } | { text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const { error, attempt, setError } = useFormError();
@@ -58,7 +60,7 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
     try {
       const r = (await api.post<PassengerCheck>(path, body(dryRun))).data;
       setCheck(r);
-      if (r.saved) { setText(''); setFile(null); if (fileRef.current) fileRef.current.value = ''; load(); onSaved?.(); }
+      if (r.saved) { setSavedBody(file ? { contentBase64: file.base64 } : { text }); setImported(null); setText(''); setFile(null); if (fileRef.current) fileRef.current.value = ''; load(); onSaved?.(); }
       else if (r.fileErrors.length > 0 || r.rows.some(x => !x.ok)) setError(t('Listede hatalı satırlar var. Düzeltip yeniden yükleyin, hiçbir yolcu kaydedilmedi.'));
     } catch (e) {
       setError(e instanceof ApiError ? t(e.message) : t('Liste gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.'));
@@ -69,11 +71,12 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
 
   const importTravellers = async () => {
     if (!importPath || busy) return;
-    if (!file && !text.trim()) { setError(t('Bir dosya seçin ya da satırları yapıştırın.')); return; }
+    const fresh = !!file || !!text.trim();
+    if (!fresh && !savedBody) { setError(t('Bir dosya seçin ya da satırları yapıştırın.')); return; }
     setBusy(true);
     setError(null);
     try {
-      setImported((await api.post<TravellerImport>(importPath, body(false))).data);
+      setImported((await api.post<TravellerImport>(importPath, fresh ? body(false) : { ...savedBody, dryRun: false })).data);
     } catch (e) {
       setError(e instanceof ApiError ? t(e.message) : t('Yolcularım güncellenemedi.'));
     } finally {
@@ -167,7 +170,7 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
             {importPath && (
               <button type="button" disabled={busy} onClick={() => void importTravellers()}
                 className="min-h-11 rounded-xl px-3 text-sm font-semibold text-primary hover:bg-surface-container active:bg-surface-container-high disabled:opacity-50">
-                {t('Yolcularıma da ekle')}
+                {!file && !text.trim() && savedBody ? t('Kaydedilen yolcuları Yolcularıma da ekle') : t('Yolcularıma da ekle')}
               </button>
             )}
           </div>

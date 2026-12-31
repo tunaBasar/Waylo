@@ -218,6 +218,8 @@ async function parseBody<T>(res: Response): Promise<T> {
 
 /** PERSONA-FIXES 14.2: a GET with no answer after this long ends like an unreachable server. */
 export const apiConfig = { getTimeoutMs: 45_000 };
+/** After a lost answer to a POST that may have done its work (pay, accept, cancel): the page reloads first, then says this. */
+export const RELOADED_AFTER_DROP_TEXT = 'Bağlantı koptu, yanıt gelmedi. Güncel durumu yeniden yükledik, aşağıda görüyorsunuz.';
 export const GET_TIMEOUT_MESSAGE = 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.';
 
 /**

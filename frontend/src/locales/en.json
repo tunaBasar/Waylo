@@ -3055,5 +3055,7 @@
   "[{label} eklenecek]": "[{label} to be added]",
   "{model} veya benzeri": "{model} or similar",
   "Kişi başı {price}'den başlayan": "From {price} per person",
-  "Otel, araç kiralama, otobüs işletmeniz veya seyahat acenteniz mi var? {link} sayfasından başvurun.": "Do you run a hotel, car rental, bus business or travel agency? Apply on the {link} page."
+  "Otel, araç kiralama, otobüs işletmeniz veya seyahat acenteniz mi var? {link} sayfasından başvurun.": "Do you run a hotel, car rental, bus business or travel agency? Apply on the {link} page.",
+  "Bağlantı koptu, yanıt gelmedi. Güncel durumu yeniden yükledik, aşağıda görüyorsunuz.": "The connection dropped before an answer came. We loaded the current state again, you see it below.",
+  "Kaydedilen yolcuları Yolcularıma da ekle": "Also add the saved passengers to my travellers"
 }

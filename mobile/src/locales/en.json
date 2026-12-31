@@ -2733,5 +2733,7 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Bağlantı koptu, yanıt gelmedi. Güncel durumu yeniden yükledik, aşağıda görüyorsunuz.": "The connection dropped before an answer came. We loaded the current state again, you see it below.",
+  "Kaydedilen yolcuları Yolcularıma da ekle": "Also add the saved passengers to my travellers"
 }

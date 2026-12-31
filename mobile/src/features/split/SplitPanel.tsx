@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
-import { ApiError, type Order, type SplitShare, type SplitView } from '@/api';
+import { ApiError, lostAnswer, RELOADED_AFTER_DROP_TEXT, type Order, type SplitShare, type SplitView } from '@/api';
 import type { Theme } from '@/theme/theme';
 import { space } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -100,7 +100,10 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
   async function run(fn: () => Promise<unknown>, fallback: string) {
     setBusy(true); setMsg(null);
     try { await fn(); onChanged(); }
-    catch (e) { setMsg(errText(e, fallback, t)); }
+    catch (e) {
+      if (lostAnswer(e)) { onChanged(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
+      setMsg(errText(e, fallback, t));
+    }
     finally { setBusy(false); }
   }
   const who = mine ? `${share.displayName} ${t('(siz)')}` : share.displayName;

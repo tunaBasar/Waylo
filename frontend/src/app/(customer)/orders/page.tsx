@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, connectionErrorText, RELOADED_AFTER_DROP_TEXT } from '@/lib/api';
 import { displayItemText, payUntilText } from '@/lib/order-text';
 import { formatDateTime } from '@/lib/car';
 import { canOfferCancel, canShowTicket, voucherShowsCode } from '@/lib/order-actions';
@@ -281,6 +281,8 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
       }
       onPaid();
     } catch (err) {
+      // the payment may have gone through: reload the order first (a paid order then shows as confirmed)
+      if (connectionErrorText(err)) { onPaid(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
       setMsg(err instanceof ApiError ? t(splitErrorText(err)) : t('Ödeme başarısız'));
     } finally {
       setBusy(false);
@@ -300,7 +302,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
         <button disabled={busy || !accepted} onClick={() => void pay('TEST_OK')}
           className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50"><InvoicePayLabel orderId={order.id} suffix={` ${t('(TEST ÖDEME)')}`}>{t('Ödeme yap (TEST ÖDEME)')}</InvoicePayLabel></button>
         <button disabled={busy || !accepted} onClick={() => void pay('TEST_DECLINE')}
-          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">{t('Reddedilen test ödemesi')}</button>
+          className="min-h-11 rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">{t('Reddedilen test ödemesi')}</button>
       </div>
       {msg && <p className="text-xs text-error">{msg}</p>}
     </div>
@@ -334,6 +336,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
       setPreview(null);
       onChanged();
     } catch (err) {
+      if (connectionErrorText(err)) { setPreview(null); onChanged(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
       setMsg(err instanceof ApiError ? t(err.message) : t('İptal edilemedi'));
     } finally {
       setBusy(false);
@@ -344,7 +347,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     return (
       <div className="mt-3 space-y-1">
         <button type="button" disabled={busy} onClick={() => void loadPreview()} data-testid="cancel-button"
-          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-error disabled:opacity-50">{t('Siparişi iptal et')}</button>
+          className="min-h-11 rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-error disabled:opacity-50">{t('Siparişi iptal et')}</button>
         {msg && <p className="text-xs text-error">{msg}</p>}
       </div>
     );
@@ -411,6 +414,7 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
       toast.success(t(itemCancelToast(item.vertical)));
       onChanged();
     } catch (err) {
+      if (connectionErrorText(err)) { setRefund(null); onChanged(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
       setMsg(fail(err, t('İptal edilemedi.')));
     } finally {
       setBusy(false);
@@ -486,6 +490,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
         await loadQuote(fail(err, ''));
         return;
       }
+      if (connectionErrorText(err)) { setQuote(null); onChanged(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
       setMsg(fail(err, t('Bilet iptal edilemedi.')));
     } finally {
       setBusy(false);
@@ -616,7 +621,7 @@ function SupportCasePanel({ order }: { order: Order }) {
       {done && receipt && <p className="text-xs text-on-surface-variant" data-testid="support-case-expected">{receipt}</p>}
       {!open ? (
         <button type="button" onClick={() => { setOpen(true); setDone(false); }} data-testid="support-case-open"
-          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface">{t('Destek talebi aç')}</button>
+          className="min-h-11 rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface">{t('Destek talebi aç')}</button>
       ) : (
         <div className="space-y-2 rounded-xl bg-surface-container p-3" data-testid="support-case-form">
           {(order.items?.length ?? 0) > 0 && (

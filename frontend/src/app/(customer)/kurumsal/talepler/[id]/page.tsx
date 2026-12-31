@@ -4,7 +4,7 @@ import { useT } from '@/lib/i18n-context';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, connectionErrorText, RELOADED_AFTER_DROP_TEXT } from '@/lib/api';
 import { StatusChip } from '@/components/partner/ui';
 import { GroupOfferDocument, GROUP_OFFER_PRINT_CSS } from '@/components/group/GroupOfferDocument';
 import { PassengerListPanel } from '@/components/group/PassengerListPanel';
@@ -28,11 +28,10 @@ function GroupRequestView() {
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmDecline, setConfirmDecline] = useState(false);
 
-  const load = useCallback(() => {
+  const load = useCallback(() =>
     api.get<GroupRequest>(groupPaths.one(id)).then(x => setR(x.data))
-      .catch(e => setLoadError(e instanceof ApiError && e.status === 404 ? t('Bu talep hesabınızda bulunamadı.') : t('Talep yüklenemedi. Sayfayı yenileyin.')));
-  }, [id, t]);
-  useEffect(() => { load(); }, [load]);
+      .catch(e => setLoadError(e instanceof ApiError && e.status === 404 ? t('Bu talep hesabınızda bulunamadı.') : t('Talep yüklenemedi. Sayfayı yenileyin.'))), [id, t]);
+  useEffect(() => { void load(); }, [load]);
 
   const answer = async (accept: boolean) => {
     if (!r?.offer || busy) return;
@@ -42,8 +41,9 @@ function GroupRequestView() {
       setR((await api.post<GroupRequest>(accept ? groupPaths.accept(id) : groupPaths.decline(id), { offerId: r.offer.id })).data);
       setConfirmDecline(false);
     } catch (e) {
+      if (connectionErrorText(e)) { await load(); setConfirmDecline(false); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
       setMsg(e instanceof ApiError ? t(e.message) : t('Yanıtınız gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.'));
-      if (e instanceof ApiError && e.status === 409) load();
+      if (e instanceof ApiError && e.status === 409) void load();
     } finally {
       setBusy(false);
     }

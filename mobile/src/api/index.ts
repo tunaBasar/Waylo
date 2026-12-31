@@ -11,5 +11,5 @@ export const api = createApiClient({
   onSessionExpired: () => expiredListener?.(),
 });
 
-export { ApiError } from './client';
+export { ApiError, lostAnswer, RELOADED_AFTER_DROP_TEXT } from './client';
 export * from './types';

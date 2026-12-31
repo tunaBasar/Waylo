@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ApiError } from '@/lib/api';
+import { ApiError, connectionErrorText, RELOADED_AFTER_DROP_TEXT } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { friendsApi, type Friend } from '@/lib/friends';
 import {
@@ -17,8 +17,8 @@ import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { useT } from '@/lib/i18n-context';
 
 const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
-const btn = 'rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary disabled:opacity-50';
-const btn2 = 'rounded-xl bg-surface-container px-3 py-1.5 text-xs font-semibold text-on-surface disabled:opacity-50';
+const btn = 'min-h-11 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary disabled:opacity-50';
+const btn2 = 'min-h-11 rounded-xl bg-surface-container px-3 py-1.5 text-xs font-semibold text-on-surface disabled:opacity-50';
 const input = 'rounded-xl bg-surface-container-low px-3 py-2 text-sm text-on-surface';
 
 /** "Hesabi bolustur" for an unpaid order of the owner: friend picker, share preview, 24 h note, confirm. */
@@ -119,7 +119,10 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
     inFlight.current = true;
     setBusy(true);
     setMsg(null);
-    try { await fn(); after?.(); onChanged(); } catch (err) { setMsg(err instanceof ApiError ? t(splitErrorText(err)) : t(fail)); } finally { setBusy(false); inFlight.current = false; }
+    try { await fn(); after?.(); onChanged(); } catch (err) {
+      if (connectionErrorText(err)) { onChanged(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
+      setMsg(err instanceof ApiError ? t(splitErrorText(err)) : t(fail));
+    } finally { setBusy(false); inFlight.current = false; }
   };
 
   const payShare = async (share: SplitShare, consentCode?: string) => (await ensureInvoiceSaved(orderId)) && run(async () => {

@@ -2,7 +2,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { api, ApiError } from '@/api';
+import { api, ApiError, lostAnswer, RELOADED_AFTER_DROP_TEXT } from '@/api';
 import { AsyncView, Button, ErrorBanner, Field, Muted } from '@/components/ui';
 import { StatusPill } from '@/components/StatusPill';
 import { Section, StackScreen, SuccessNote } from '@/features/account/AccountUi';
@@ -34,6 +34,7 @@ export default function GroupRequestScreen() {
       setOverride(await api.post<GroupRequest>(accept ? groupPaths.accept(id) : groupPaths.decline(id), { offerId: r.offer.id }));
       setAskDecline(false);
     } catch (e) {
+      if (lostAnswer(e)) { setOverride(null); setAskDecline(false); state.reload(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
       setMsg(e instanceof ApiError ? t(e.message) : t('Yanıtınız gönderilemedi.'));
       if (e instanceof ApiError && e.status === 409) state.reload();
     } finally { setBusy(false); }
@@ -96,7 +97,7 @@ function OfferTotal({ text }: { text: string }) {
 }
 
 function Passengers({ id }: { id: string }) {
-  const { t, lang } = useT();
+  const { t } = useT();
   const list = useAsync(() => api.get<PassengerView[]>(groupPaths.passengers(id)), [id]);
   const [text, setText] = useState('');
   const [check, setCheck] = useState<PassengerCheck | null>(null);

@@ -6,7 +6,7 @@ import { orderSummary } from '@/features/orders/summary';
 import { Pressable } from '@/components/Tap';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
-import { ApiError, type CancellationPreview, type Order, type OrderItem, type Voucher } from '@/api';
+import { ApiError, lostAnswer, RELOADED_AFTER_DROP_TEXT, type CancellationPreview, type Order, type OrderItem, type Voucher } from '@/api';
 import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/api';
 import { OrderPayMode } from '@/features/orders/HostedPay';
 import { LegalAcceptBox, OrderItemSellerBox } from '@/features/legal/LegalAcceptBox';
@@ -105,7 +105,10 @@ function ItemCancel({ order, item, onChanged }: { order: Order; item: OrderItem;
   async function confirm() {
     setBusy(true); setMsg(null);
     try { await ordersApi.itemCancel(order.id, item.id); setRefund(null); toast.show(t(itemCancelToast(item.vertical))); onChanged(); }
-    catch (e) { setMsg(fail(e, 'İptal edilemedi.')); }
+    catch (e) {
+      if (lostAnswer(e)) { setRefund(null); onChanged(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
+      setMsg(fail(e, 'İptal edilemedi.'));
+    }
     finally { setBusy(false); }
   }
   return (
@@ -155,6 +158,7 @@ function DuffelItem({ order, item, canCancel, onChanged }: { order: Order; item:
     try { await flightsApi.confirmCancel(order.id, item.id, quote.quoteId); setQuote(null); onChanged(); }
     catch (e) {
       if (e instanceof ApiError && e.code === 'REFUND_QUOTE_EXPIRED') { setBusy(false); await loadQuote(fail(e, '')); return; }
+      if (lostAnswer(e)) { setQuote(null); onChanged(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
       setMsg(fail(e, 'Bilet iptal edilemedi.'));
     }
     finally { setBusy(false); }
@@ -285,7 +289,11 @@ export default function OrderDetail() {
       // Only the backend's order status decides success.
       if (o.status !== 'CONFIRMED') setMsg(token === 'TEST_DECLINE' ? t('Test ödemesi reddedildi.') : t('Ödeme onaylanmadı (durum: {status}).', { status: orderStatusInfo(o.status, t).label }));
       state.reload();
-    } catch (e) { setMsg(e instanceof ApiError ? checkoutErrorMessage(e, 'offer', t) : t('Ödeme başarısız')); }
+    } catch (e) {
+      // the payment may have gone through: reload the order first (a paid order then shows as confirmed)
+      if (lostAnswer(e)) { state.reload(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
+      setMsg(e instanceof ApiError ? checkoutErrorMessage(e, 'offer', t) : t('Ödeme başarısız'));
+    }
     finally { setBusy(false); }
   }
   async function loadPreview() {
@@ -297,7 +305,10 @@ export default function OrderDetail() {
   async function confirmCancel() {
     setBusy(true); setMsg(null);
     try { await ordersApi.cancel(id); setPreview(null); state.reload(); }
-    catch (e) { setMsg(e instanceof ApiError ? t(e.message) : t('İptal edilemedi')); }
+    catch (e) {
+      if (lostAnswer(e)) { setPreview(null); state.reload(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
+      setMsg(e instanceof ApiError ? t(e.message) : t('İptal edilemedi'));
+    }
     finally { setBusy(false); }
   }
 

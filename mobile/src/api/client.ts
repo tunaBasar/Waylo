@@ -12,6 +12,11 @@ export class ApiError extends Error {
   get isOffline() { return this.status === 0 && this.code !== 'TIMEOUT'; }
 }
 
+/** The answer of a POST was lost (no connection, no answer, gateway down): the action may still have been done. */
+export const lostAnswer = (e: unknown): boolean => e instanceof ApiError && (e.status === 0 || e.code === 'SERVICE_UNAVAILABLE');
+/** Shown after such a loss once the screen has loaded the stored state again (pay, accept, cancel). */
+export const RELOADED_AFTER_DROP_TEXT = 'Bağlantı koptu, yanıt gelmedi. Güncel durumu yeniden yükledik, aşağıda görüyorsunuz.';
+
 export interface ApiClientOptions {
   baseUrl: string;
   tokens: TokenStore;

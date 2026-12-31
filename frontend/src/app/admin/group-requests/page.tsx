@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, connectionErrorText } from '@/lib/api';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusChip, Toolbar, focusRing, inputClass } from '@/components/panel';
 import { DateField } from '@/components/calendar/DateField';
 import { GroupOfferDocument } from '@/components/group/GroupOfferDocument';
@@ -102,7 +102,14 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
       onChanged();
       refresh();
     } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : 'İşlem yapılamadı.');
+      if (connectionErrorText(e)) {
+        // The answer was lost, not necessarily the action: show what is really stored before saying anything.
+        const fresh = await api.get<GroupRequest>(groupPaths.adminOne(id)).then(x => x.data).catch(() => null);
+        if (fresh) { setR(fresh); onChanged(); refresh(); }
+        setMsg(fresh
+          ? `Bağlantı koptu, yanıt gelmedi. Talebi yeniden yükledik: durum "${STATUS_LABEL[fresh.status]}"${fresh.offer ? `, kayıtlı teklif ${fresh.offer.status === 'SENT' ? 'müşteriye gönderildi' : 'var'}` : ', kayıtlı teklif yok'}. Gerekirse yeniden deneyin.`
+          : 'Bağlantı koptu, yanıt gelmedi. Talep de yüklenemedi: sayfayı yenileyip teklifin gidip gitmediğine bakın.');
+      } else setMsg(e instanceof ApiError ? e.message : 'İşlem yapılamadı.');
     } finally {
       setBusy(false);
     }
