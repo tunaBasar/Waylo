@@ -5,8 +5,9 @@
  * its own api wrapper. No prices here: a package stores none, every price is live (contract section 0).
  */
 
-import { trT, type TFn } from '@/i18n/i18n';
-
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+// Customer texts are Turkish source keys: constants are translated where shown, functions take `t` last.
 const t: TFn = trT;
 
 export type PackageOwnerType = 'WAYLO' | 'PARTNER';

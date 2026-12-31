@@ -5,6 +5,11 @@
  * its own api wrapper. No prices here: a package stores none, every price is live (contract section 0).
  */
 
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+// Customer texts are Turkish source keys: constants are translated where shown, functions take `t` last.
+const t: TFn = trT;
+
 export type PackageOwnerType = 'WAYLO' | 'PARTNER';
 export type PackageStatus = 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED' | 'ARCHIVED';
 export type PackageTransportMode = 'FLIGHT' | 'BUS' | 'NONE';
@@ -105,20 +110,20 @@ export const curatedPackagePaths = {
 
 // ── Texts ───────────────────────────────────────────────────────────────────
 
-export const PACKAGE_SHELF_TITLE = 'Hazır paketler';
-export const PACKAGE_ALL_TEXT = 'Tüm paketler';
-export const PACKAGE_PLAN_BUTTON = 'Paketi planla';
-export const PACKAGE_BADGE = 'Pakette';
-export const PACKAGE_INCLUDED_TITLE = 'Pakette neler var';
-export const PACKAGE_UNAVAILABLE_TEXT = 'Bu hazır paket artık satışta değil. Ürünleri tek tek satın alabilirsiniz.';
+export const PACKAGE_SHELF_TITLE = t('Hazır paketler');
+export const PACKAGE_ALL_TEXT = t('Tüm paketler');
+export const PACKAGE_PLAN_BUTTON = t('Paketi planla');
+export const PACKAGE_BADGE = t('Pakette');
+export const PACKAGE_INCLUDED_TITLE = t('Pakette neler var');
+export const PACKAGE_UNAVAILABLE_TEXT = t('Bu hazır paket artık satışta değil. Ürünleri tek tek satın alabilirsiniz.');
 export const PACKAGE_PARTNER_EMPTY_TEXT = 'Henüz paketiniz yok. Otelinizi ulaşım ve araçla birlikte hazır paket olarak sunun.';
 export const PACKAGE_NEW_TEXT = 'Yeni paket';
 export const PACKAGE_WAYLO_NEW_TEXT = 'Yeni Waylo paketi';
-export const PACKAGE_ANY_ROOM_TEXT = 'Oda seçimi sizde';
+export const PACKAGE_ANY_ROOM_TEXT = t('Oda seçimi sizde');
 export const PACKAGE_ANY_ROOM_OPTION = 'Oda seçimini müşteri yapsın';
 export const PACKAGE_ANY_CATEGORY_OPTION = 'Fark etmez';
-export const PACKAGE_TAG_REMOVE_TEXT = 'Paketten ayır';
-export const PACKAGE_PRICE_NOTE = 'Fiyat, seçtiğiniz tarihlere göre canlı olarak hesaplanır.';
+export const PACKAGE_TAG_REMOVE_TEXT = t('Paketten ayır');
+export const PACKAGE_PRICE_NOTE = t('Fiyat, seçtiğiniz tarihlere göre canlı olarak hesaplanır.');
 
 export const PACKAGE_STATUS_TEXT: Record<PackageStatus, string> = {
   DRAFT: 'Taslak',
@@ -128,35 +133,35 @@ export const PACKAGE_STATUS_TEXT: Record<PackageStatus, string> = {
   ARCHIVED: 'Arşivlendi',
 };
 
-export const TRANSPORT_MODE_TEXT: Record<PackageTransportMode, string> = { FLIGHT: 'Uçak', BUS: 'Otobüs', NONE: 'Ulaşım yok' };
+export const TRANSPORT_MODE_TEXT: Record<PackageTransportMode, string> = { FLIGHT: t('Uçak'), BUS: t('Otobüs'), NONE: t('Ulaşım yok') };
 
 export const CAR_CATEGORY_TEXT: Record<PackageCarCategory, string> = {
-  ECONOMY: 'Ekonomi', COMPACT: 'Kompakt', MIDSIZE: 'Orta', FULLSIZE: 'Büyük',
-  SUV: 'SUV', MINIVAN: 'Minivan', VAN: 'Van', LUXURY: 'Lüks',
+  ECONOMY: t('Ekonomi'), COMPACT: t('Kompakt'), MIDSIZE: t('Orta'), FULLSIZE: t('Büyük'),
+  SUV: 'SUV', MINIVAN: 'Minivan', VAN: 'Van', LUXURY: t('Lüks'),
 };
 export const CAR_CATEGORIES = Object.keys(CAR_CATEGORY_TEXT) as PackageCarCategory[];
 
-export function creatorText(p: Pick<CuratedPackage, 'ownerType' | 'creatorName'>): string {
-  return p.ownerType === 'WAYLO' ? 'Hazırlayan: Waylo' : `Hazırlayan: ${p.creatorName}`;
+export function creatorText(p: Pick<CuratedPackage, 'ownerType' | 'creatorName'>, t: TFn = trT): string {
+  return p.ownerType === 'WAYLO' ? t('Hazırlayan: Waylo') : t('Hazırlayan: {name}', { name: p.creatorName });
 }
 
-export const nightsText = (n: number): string => `${n} gece`;
-export const salesText = (n: number): string => `${n} satış`;
-export const tagText = (title: string): string => `Hazır paket: ${title}`;
+export const nightsText = (n: number, t: TFn = trT): string => t('{count} gece', { count: n });
+export const salesText = (n: number, t: TFn = trT): string => t('{count} satış', { count: n });
+export const tagText = (title: string, t: TFn = trT): string => t('Hazır paket: {title}', { title });
 
-function categoryText(c: string | null | undefined): string | null {
-  return c && c in CAR_CATEGORY_TEXT ? CAR_CATEGORY_TEXT[c as PackageCarCategory] : null;
+function categoryText(c: string | null | undefined, t: TFn): string | null {
+  return c && c in CAR_CATEGORY_TEXT ? t(CAR_CATEGORY_TEXT[c as PackageCarCategory]) : null;
 }
 
 /** "Pakette neler var" lines (contract section 7), in order: hotel, transport, car. */
-export function includedLines(p: Pick<CuratedPackage, 'hotel' | 'nights' | 'transport' | 'car'>): string[] {
-  const lines = [`Otel: ${p.hotel.name} · ${p.hotel.roomTypeName || PACKAGE_ANY_ROOM_TEXT} · ${nightsText(p.nights)}`];
+export function includedLines(p: Pick<CuratedPackage, 'hotel' | 'nights' | 'transport' | 'car'>, t: TFn = trT): string[] {
+  const lines = [t('Otel: {hotel} · {room} · {nights}', { hotel: p.hotel.name, room: p.hotel.roomTypeName || t(PACKAGE_ANY_ROOM_TEXT), nights: nightsText(p.nights, t) })];
   const origin = p.transport.originCity;
-  if (p.transport.mode === 'FLIGHT' && origin) lines.push(`Ulaşım: ${origin} çıkışlı uçak, gidiş-dönüş`);
-  if (p.transport.mode === 'BUS' && origin) lines.push(`Ulaşım: ${origin} çıkışlı otobüs, gidiş-dönüş`);
+  if (p.transport.mode === 'FLIGHT' && origin) lines.push(t('Ulaşım: {city} çıkışlı uçak, gidiş-dönüş', { city: origin }));
+  if (p.transport.mode === 'BUS' && origin) lines.push(t('Ulaşım: {city} çıkışlı otobüs, gidiş-dönüş', { city: origin }));
   if (p.car) {
-    const cat = categoryText(p.car.category);
-    lines.push(`Araç: ${p.car.branchName}${cat ? ` · ${cat}` : ''} · konaklama boyunca`);
+    const cat = categoryText(p.car.category, t);
+    lines.push(cat ? t('Araç: {branch} · {category} · konaklama boyunca', { branch: p.car.branchName, category: cat }) : t('Araç: {branch} · konaklama boyunca', { branch: p.car.branchName }));
   }
   return lines;
 }
