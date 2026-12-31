@@ -35,7 +35,7 @@ test('guest: planner home -> hotel stay -> login at the room "Seç" -> quote -> 
   await expectNoRawIcons(page);
 
   // first account action as a guest: "Seç" on a room card sends to the login form
-  await page.getByRole('button', { name: 'Seç', exact: true }).first().click();
+  await page.getByRole('button', { name: /^Seç: / }).first().click();
   await page.waitForURL(/\/login\?.*next=/);
   await page.locator('input[type="email"]').fill(s.customer.email);
   await page.locator('input[type="password"]').fill(s.customer.password);
@@ -49,7 +49,7 @@ test('guest: planner home -> hotel stay -> login at the room "Seç" -> quote -> 
   await expect(page.getByText(s.roomName).first()).toBeVisible();
 
   // quote (price lock) -> hotel into the cart and on to the transport step
-  await page.getByRole('button', { name: 'Seç', exact: true }).first().click();
+  await page.getByRole('button', { name: /^Seç: / }).first().click();
   await page.waitForURL(/\/quotes\//);
   await expect(page.getByText('Fiyat kilitli')).toBeVisible();
   await expect(page.getByText(/2\.500,00/).first()).toBeVisible();
@@ -77,7 +77,7 @@ test('guest: planner home -> hotel stay -> login at the room "Seç" -> quote -> 
   await order.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' }).click();
   await expect(order).toContainText('Onaylandı');
   await expect(order).toContainText(s.hotelName);
-  await expect(order.getByAltText('Kupon QR kodu')).toBeVisible();
+  await expect(order.getByAltText(/^Karekod: /)).toBeVisible();
   await expectNoRawIcons(page);
 
   const t = await login(s.customer);

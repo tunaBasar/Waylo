@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useId, useState } from 'react';
+import { Suspense, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
@@ -10,16 +10,18 @@ import LoginMessage from './LoginMessage';
 import { KeepNextLink } from '@/components/KeepNextLink';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { GOOGLE_FAILED_MESSAGE, googleButtonVisible } from '@/lib/google-signin';
+import { FormError, useFormError } from '@/lib/form-errors';
 
 export default function LoginPage() {
   const { login, resendVerification, loginWithGoogle } = useAuth();
   const router = useRouter();
   const uid = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const { error, attempt, setError } = useFormError();
   const [loading, setLoading] = useState(false);
   const [unverified, setUnverified] = useState(false);
   const [resendInfo, setResendInfo] = useState('');
@@ -93,12 +95,8 @@ export default function LoginPage() {
             <LoginMessage />
           </Suspense>
 
-          {error && (
-            <div className="mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-base">error</span>
-              {error}
-            </div>
-          )}
+          <FormError id={`${uid}-err`} message={error} attempt={attempt} icon="error" scope={formRef}
+            className="mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2" />
 
           {unverified && (
             <div className="mb-4 flex flex-col items-start gap-1 text-sm">
@@ -110,13 +108,13 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`${uid}-email`} className="text-sm font-medium text-on-surface">E-posta</label>
               <div className="relative">
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">alternate_email</span>
                 <input id={`${uid}-email`} type="email" value={email} onChange={e => setEmail(e.target.value)}
-                  placeholder="ornek@eposta.com" required
+                  placeholder="ornek@eposta.com" required aria-invalid={error ? true : undefined} aria-describedby={error ? `${uid}-err` : undefined}
                   className="w-full pl-11 pr-4 py-3 bg-surface-container-low rounded-xl text-on-surface text-sm placeholder:text-outline outline-none focus:ring-2 focus:ring-primary/30 transition-all" />
               </div>
             </div>
@@ -127,7 +125,7 @@ export default function LoginPage() {
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">lock</span>
                 <input id={`${uid}-pass`} type={showPassword ? 'text' : 'password'} value={password}
                   onChange={e => setPassword(e.target.value)}
-                  placeholder="Şifrenizi girin" required
+                  placeholder="Şifrenizi girin" required aria-invalid={error ? true : undefined} aria-describedby={error ? `${uid}-err` : undefined}
                   className="w-full pl-11 pr-12 py-3 bg-surface-container-low rounded-xl text-on-surface text-sm placeholder:text-outline outline-none focus:ring-2 focus:ring-primary/30 transition-all" />
                 <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface transition-colors">

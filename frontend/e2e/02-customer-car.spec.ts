@@ -34,7 +34,7 @@ test('customer: one-way car search -> cart -> pay -> order', async ({ page, cont
   await expect(card).toContainText('Alış:');
   await card.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' }).click();
   await expect(card).toContainText('Onaylandı');
-  await expect(card.getByAltText('Kupon QR kodu')).toBeVisible();
+  await expect(card.getByAltText(/^Karekod: /)).toBeVisible();
   await expectNoRawIcons(page);
 
   const t = await login(s.customer);

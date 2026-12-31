@@ -107,10 +107,10 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
 
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
-          <DateField label="Giriş" id={`${uid}-ci`} value={checkIn} onChange={setCheckIn} />
+          <DateField kind="travel" label="Giriş" id={`${uid}-ci`} value={checkIn} onChange={setCheckIn} />
         </div>
         <div>
-          <DateField label="Çıkış" id={`${uid}-co`} value={checkOut} onChange={setCheckOut} min={checkIn || undefined} />
+          <DateField kind="travel" label="Çıkış" id={`${uid}-co`} value={checkOut} onChange={setCheckOut} min={checkIn || undefined} />
         </div>
         <div>
           <label htmlFor={`${uid}-rm`} className="block text-xs text-on-surface-variant mb-1">Oda</label>
@@ -355,7 +355,7 @@ function HotelsDetailContent() {
   };
   const isFavourite = favouriteIds.includes(hotel.id);
   const heart = (
-    <FavouriteHeart hotelId={hotel.id} favourite={isFavourite} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite}
+    <FavouriteHeart hotelId={hotel.id} hotelName={hotel.name} favourite={isFavourite} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite}
       className="shadow-card hover:bg-surface-container-high active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" />
   );
   const goBack = () => { if (window.history.length > 1) router.back(); else router.push('/hotels'); };

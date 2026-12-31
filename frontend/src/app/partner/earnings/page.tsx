@@ -166,8 +166,8 @@ function PartnerEarningsPage() {
       <section className="space-y-3" aria-labelledby="earnings-items-title">
       <h2 id="earnings-items-title" className="text-base font-semibold text-on-surface">Kazanç kayıtları</h2>
       <Toolbar>
-        <Field label="Başlangıç"><DateField ariaLabel="Başlangıç" value={from} onChange={setFrom} /></Field>
-        <Field label="Bitiş"><DateField ariaLabel="Bitiş" value={to} onChange={setTo} min={from || undefined} /></Field>
+        <Field label="Başlangıç"><DateField kind="filter" ariaLabel="Başlangıç" value={from} onChange={setFrom} /></Field>
+        <Field label="Bitiş"><DateField kind="filter" ariaLabel="Bitiş" value={to} onChange={setTo} min={from || undefined} /></Field>
       </Toolbar>
 
       {loading ? <LoadingRows /> : error ? (

@@ -181,7 +181,7 @@ function QrImage({ payload }: { payload: string }) {
     return () => { alive = false; };
   }, [payload]);
   // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img src={src} alt="Kupon QR kodu" width={220} height={220} className="rounded-lg p-2" style={{ background: 'white' }} /> : null;
+  return src ? <img src={src} alt={`Karekod: ${payload}`} width={220} height={220} className="rounded-lg p-2" style={{ background: 'white' }} /> : null;
 }
 
 function VoucherList({ orderId, testMode, onLoaded }: { orderId: string; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
@@ -213,6 +213,7 @@ function VoucherList({ orderId, testMode, onLoaded }: { orderId: string; testMod
             </p>
           )}
           {v.payload && <QrImage payload={v.payload} />}
+          {v.payload && <p className="text-sm text-on-surface-variant">Görevliye bu karekodu gösterin ya da kodu okuyun.</p>}
           {v.payload && (
             <div className="flex flex-wrap items-center gap-2">
               <code className="num break-all rounded-lg bg-surface-container-lowest px-2 py-1 text-xs text-on-surface">{v.payload}</code>

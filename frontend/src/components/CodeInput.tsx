@@ -1,16 +1,22 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { fillCodeBoxes } from '@/lib/email-verification';
 
 /** D72: six boxes for the e-mailed code. Pasting all 6 digits fills every box; numeric keyboard on phones. */
-export default function CodeInput({ value, onChange, disabled, label = 'Doğrulama kodu' }: {
+export default function CodeInput({ value, onChange, disabled, label = 'Doğrulama kodu', autoFocusFirst, invalid, errorId }: {
   value: string[];
   onChange: (boxes: string[]) => void;
   disabled?: boolean;
   label?: string;
+  /** Focus the first box when the page opens. */
+  autoFocusFirst?: boolean;
+  /** The last try failed: boxes are marked aria-invalid and tied to the error text with errorId. */
+  invalid?: boolean;
+  errorId?: string;
 }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
+  useEffect(() => { if (autoFocusFirst) refs.current[0]?.focus(); }, [autoFocusFirst]);
 
   function put(index: number, raw: string) {
     // Typing over a filled box: keep only the new digit.
@@ -33,6 +39,8 @@ export default function CodeInput({ value, onChange, disabled, label = 'Doğrula
           pattern="[0-9]*"
           maxLength={6}
           aria-label={`${label}, ${i + 1}. hane`}
+          aria-invalid={invalid ? true : undefined}
+          aria-describedby={invalid && errorId ? errorId : undefined}
           onChange={e => put(i, e.target.value)}
           onPaste={e => { e.preventDefault(); put(i, e.clipboardData.getData('text')); }}
           onKeyDown={e => {

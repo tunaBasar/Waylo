@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { FormError, focusFirstInvalid, useFormError } from '@/lib/form-errors';
 import Link from 'next/link';
 import { ApiError } from '@/lib/api';
 import { NATIONALITIES } from '@/lib/identity';
@@ -25,12 +26,12 @@ const DANGER = 'inline-flex min-h-10 items-center justify-center rounded-lg bg-e
   + 'hover:brightness-110 active:brightness-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error disabled:opacity-50';
 
 function FieldError({ id, message }: { id: string; message?: string }) {
-  return message ? <p id={id} className="mt-1 text-xs text-error">{message}</p> : null;
+  return message ? <p id={id} role="alert" className="mt-1 text-xs text-error">{message}</p> : null;
 }
 
 /** Add / edit form of one saved traveller. The identity is optional: T.C. kimlik numarası, or a passport with country and expiry. */
-function TravellerForm({ initial, busy, error, onSubmit, onCancel }: {
-  initial: Traveller | null; busy: boolean; error: string | null; onSubmit: (i: TravellerInput) => void; onCancel: () => void;
+function TravellerForm({ initial, busy, error, attempt, onSubmit, onCancel }: {
+  initial: Traveller | null; busy: boolean; error: string | null; attempt: number; onSubmit: (i: TravellerInput) => void; onCancel: () => void;
 }) {
   const id = useId();
   const [first, setFirst] = useState(initial?.firstName ?? '');
@@ -42,6 +43,7 @@ function TravellerForm({ initial, busy, error, onSubmit, onCancel }: {
   const [country, setCountry] = useState(initial?.passportCountry ?? '');
   const [expiry, setExpiry] = useState(initial?.passportExpiry ?? '');
   const [tried, setTried] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const hasId = !!idType && !!idNumber.trim();
   const input: TravellerInput = {
@@ -59,11 +61,13 @@ function TravellerForm({ initial, busy, error, onSubmit, onCancel }: {
     e.preventDefault();
     setTried(true);
     if (Object.keys(errors).length === 0) onSubmit(input);
+    // the wrong fields get aria-invalid on the next render: then the focus goes to the first of them
+    else requestAnimationFrame(() => focusFirstInvalid(formRef.current));
   }
 
   const described = (k: keyof TravellerInput) => (shown[k] ? { 'aria-invalid': true, 'aria-describedby': `${id}-${k}-err` } : {});
   return (
-    <form onSubmit={submit} noValidate className="space-y-3">
+    <form ref={formRef} onSubmit={submit} noValidate className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor={`${id}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">Ad</label>
@@ -136,7 +140,7 @@ function TravellerForm({ initial, busy, error, onSubmit, onCancel }: {
           </div>
         </div>
       )}
-      {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy} className={PRIMARY}>{busy ? 'Kaydediliyor' : 'Kaydet'}</button>
         <button type="button" onClick={onCancel} disabled={busy} className={SECONDARY}>Vazgeç</button>
@@ -151,7 +155,7 @@ export default function TravellersPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Traveller | 'new' | null>(null);
   const [busy, setBusy] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { error: formError, attempt: formAttempt, setError: setFormError } = useFormError();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
@@ -211,7 +215,7 @@ export default function TravellersPage() {
       {editing && (
         <section aria-label={editing === 'new' ? ADD_TRAVELLER_TEXT : 'Yolcuyu düzenle'} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
           <h3 className="mb-3 text-base font-semibold text-on-surface">{editing === 'new' ? ADD_TRAVELLER_TEXT : 'Yolcuyu düzenle'}</h3>
-          <TravellerForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? null : editing} busy={busy} error={formError}
+          <TravellerForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? null : editing} busy={busy} error={formError} attempt={formAttempt}
             onSubmit={i => { void save(i); }} onCancel={() => { setEditing(null); setFormError(null); }} />
         </section>
       )}

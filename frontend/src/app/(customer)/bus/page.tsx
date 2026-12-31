@@ -54,6 +54,7 @@ import {
   afterOrderAction, busPassengerKey, cardChanged, fillCard, setPending, usedElsewhere, SAVE_FAILED_TEXT, type CardFields, type Traveller,
 } from '@/lib/travellers';
 import { runAfterOrder } from '@/lib/travellers-api';
+import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 
 /** Bus seat gender is locked to the seat: a saved traveller never changes it (D114). */
 const BUS_SKIP: (keyof CardFields)[] = ['gender'];
@@ -87,7 +88,7 @@ function BusContent() {
   const [date, setDate] = useState('');
   const [offers, setOffers] = useState<TripOffer[] | null>(null);
   const [searching, setSearching] = useState(false);
-  const [error, setError] = useState('');
+  const { error, attempt, setError } = useFormError();
   const [promoCode, setPromoCode] = useState('');
   const [selected, setSelected] = useState<TripOffer | null>(null);
   const [seatMap, setSeatMap] = useState<SeatMap | null>(null);
@@ -133,7 +134,7 @@ function BusContent() {
       })
       .catch(() => { if (alive) { setEnabled(false); setError('Otobüs servisine ulaşılamadı.'); } });
     return () => { alive = false; };
-  }, []);
+  }, [setError]);
 
   const minDate = useMemo(() => todayIso(), []);
 
@@ -205,7 +206,7 @@ function BusContent() {
     } finally {
       setSearching(false);
     }
-  }, [router, saveRecent]);
+  }, [router, saveRecent, setError]);
 
   function search(e: FormEvent) {
     e.preventDefault();
@@ -336,13 +337,13 @@ function BusContent() {
         <SwapPlacesButton onClick={swap} />
         <PlaceTypeahead label="Nereye" text={toText} onTextChange={t => { touch(); setToText(t); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder="Şehir"
           labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
-        <DateField label="Tarih" min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
+        <DateField kind="travel" label="Tarih" min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="w-full" />}
         <button type="submit" disabled={searching} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
           {searching ? 'Aranıyor' : 'Sefer ara'}</button>
       </form>
       <RecentSearches kind="bus" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
-      {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
 
       {searched && (faresLoading || fares) && (
         <FareStrip days={faresLoading ? null : fares} selected={searched.date} emptyText="Sefer yok"
@@ -445,13 +446,13 @@ function BusContent() {
                 <div className="w-full flex flex-wrap items-center gap-2 pl-16">
                   {p.identityType === 'TCKN' ? (
                     <input value={p.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
-                      aria-label={`Koltuk ${p.seatNo} T.C. Kimlik No`}
+                      aria-label={`Koltuk ${p.seatNo} T.C. Kimlik No`} {...fieldErrorProps(`bus-id-err-${p.seatNo}`, idErr)}
                       onChange={e => setPassenger(p.seatNo, { identityNumber: e.target.value.replace(/\D/g, '') })}
                       className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
                   ) : (
                     <>
                       <input value={p.identityNumber} autoComplete="off" maxLength={20} placeholder="Pasaport No"
-                        aria-label={`Koltuk ${p.seatNo} Pasaport No`}
+                        aria-label={`Koltuk ${p.seatNo} Pasaport No`} {...fieldErrorProps(`bus-id-err-${p.seatNo}`, idErr)}
                         onChange={e => setPassenger(p.seatNo, { identityNumber: e.target.value })}
                         className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
                       <input value={p.nationalityQuery} list={`nat-${p.seatNo}`} placeholder="Uyruk ara" autoComplete="off"
@@ -477,7 +478,7 @@ function BusContent() {
                     Engelli yolcu
                   </label>
                 </div>
-                {idErr && <p className="w-full pl-16 text-xs text-error">{idErr}</p>}
+                {idErr && <p id={`bus-id-err-${p.seatNo}`} role="alert" className="w-full pl-16 text-xs text-error">{idErr}</p>}
                 {duplicateAt === idx && <p className="w-full pl-16 text-xs text-error">Aynı kimlik bilgisi başka bir yolcuda var.</p>}
                 {checkMode(p) && (
                   <div className="w-full pl-16">
@@ -499,9 +500,9 @@ function BusContent() {
                     placeholder="E-posta" aria-label="İletişim e-postası" maxLength={200}
                     className="flex-1 min-w-[180px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
                 </div>
-                {contactPhone.trim() && contactErr.phone && <p className="text-xs text-error">{contactErr.phone}</p>}
-                {email.trim() && contactErr.email && <p className="text-xs text-error">{contactErr.email}</p>}
-                <label className="flex items-start gap-2 text-xs text-on-surface-variant">
+                {contactPhone.trim() && contactErr.phone && <p role="alert" className="text-xs text-error">{contactErr.phone}</p>}
+                {email.trim() && contactErr.email && <p role="alert" className="text-xs text-error">{contactErr.email}</p>}
+                <label className="flex items-start gap-2 text-sm text-on-surface-variant">
                   <input type="checkbox" className="mt-0.5" checked={kvkkConsent} onChange={e => setKvkkConsent(e.target.checked)} />
                   <span>{KVKK_CONSENT_TEXT}{' '}
                     <Link href={BUS_PRIVACY_PATH} target="_blank" className="text-primary underline">Yolcu aydınlatma metni</Link>
@@ -512,7 +513,7 @@ function BusContent() {
             <PromoCodeField vertical="OTOBÜS" supplierOrganizationId={selected.organizationId} grossAmount={total}
               currency={selected.currency} code={promoCode} onCodeChange={setPromoCode} />
             {picked.length > 0 && (
-              <div className="rounded-lg bg-surface-container px-3 py-2 text-xs text-on-surface-variant space-y-1" data-testid="bus-pre-contract">
+              <div className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant space-y-1" data-testid="bus-pre-contract">
                 {saleInfoLines(seatMap.saleInfo).map(l => <p key={l}>{l}</p>)}
                 <p>Bilet fiyatlarına vergiler dahildir.</p>
                 {platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`) && <p>{platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`)}</p>}

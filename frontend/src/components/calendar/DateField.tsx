@@ -2,7 +2,14 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { MonthGrid } from './MonthGrid';
-import { addMonths, clampIso, compareYm, formatDmy, MONTH_NAMES_TR, ymOf, type YearMonth } from './calendar-utils';
+import {
+  addMonths, clampIso, compareYm, dateFieldName, formatDmy, kindBounds, MONTH_NAMES_TR, yearWindow, ymOf, type DateKind, type YearMonth,
+} from './calendar-utils';
+
+const localToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 export interface DateFieldProps {
   /** yyyy-MM-dd or empty. The wire format never changes, only what the person sees (dd.MM.yyyy). */
@@ -18,15 +25,23 @@ export interface DateFieldProps {
   /** Accessible name when there is no visible label. */
   ariaLabel?: string;
   className?: string;
+  /** What the date is for: sets the default bounds and the year list (travel, birth, past, expiry, filter). */
+  kind?: DateKind;
+  /** The value is wrong: the button is marked data-invalid (a button cannot carry aria-invalid) and described by errorId. */
+  invalid?: boolean;
+  errorId?: string;
 }
 
 /** A single date: a button that looks like a field with the calendar icon, opening one MonthGrid in a popover. */
-export function DateField({ value, onChange, min, max, label, ariaLabel, id, placeholder = 'gg.aa.yyyy', disabled, required, className }: DateFieldProps) {
+export function DateField({ value, onChange, min: minProp, max: maxProp, kind, invalid, errorId, label, ariaLabel, id, placeholder = 'gg.aa.yyyy', disabled, required, className }: DateFieldProps) {
   const auto = useId();
+  const today = localToday();
+  const { min, max } = kindBounds(kind, today, minProp, maxProp);
   const fieldId = id ?? auto;
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState<YearMonth>(() => ymOf(value || min || '') ?? ymOf(new Date().toISOString().slice(0, 10)) ?? { year: 2026, month: 1 });
   const wrap = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const minYm = min ? ymOf(min) : null;
   const maxYm = max ? ymOf(max) : null;
@@ -44,6 +59,26 @@ export function DateField({ value, onChange, min, max, label, ariaLabel, id, pla
     const target = wrap.current?.querySelector<HTMLButtonElement>('[data-cal-day][tabindex="0"]');
     target?.focus();
   }, [open]);
+
+  // Keyboard move into a month that is not drawn: page there, then focus the day.
+  useEffect(() => {
+    const iso = pendingFocus.current;
+    if (!iso) return;
+    pendingFocus.current = null;
+    wrap.current?.querySelector<HTMLButtonElement>(`[data-cal-day="${iso}"]:not(:disabled)`)?.focus();
+  }, [month]);
+
+  // Tab stays inside the open calendar.
+  function trapTab(e: React.KeyboardEvent) {
+    if (e.key !== 'Tab' || !open) return;
+    const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="dialog"] button:not(:disabled), [role="dialog"] select') ?? [])
+      .filter(el => el.tabIndex >= 0);
+    if (items.length === 0) return;
+    const first = items[0], last = items[items.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === button.current)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+  }
 
   function toggle() {
     if (disabled) return;
@@ -66,20 +101,19 @@ export function DateField({ value, onChange, min, max, label, ariaLabel, id, pla
   const jump = (next: YearMonth) => setMonth(
     minYm && compareYm(next, minYm) < 0 ? minYm : maxYm && compareYm(next, maxYm) > 0 ? maxYm : next,
   );
-  // Years to pick from: the bounds, else a wide window so birth dates and far expiry dates are reachable.
-  const thisYear = new Date().getFullYear();
-  const firstYear = Math.min(minYm?.year ?? thisYear - 100, month.year);
-  const lastYear = Math.max(maxYm?.year ?? thisYear + 20, month.year);
-  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
+  // Years to pick from: only years that can be chosen, plus the year of the current value.
+  const years = yearWindow(min, max, today, value, month.year);
+  const name = label ?? ariaLabel;
   const pick = 'min-h-11 rounded-lg bg-surface-container px-2 text-sm font-bold text-on-surface';
 
   return (
     <div ref={wrap} className={`relative ${className ?? ''}`}
-      onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(); } }}>
+      onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(); } else trapTab(e); }}>
       {label && <label htmlFor={fieldId} className="mb-1 block text-xs font-bold text-on-surface-variant">{label}{required && <span aria-hidden="true"> *</span>}</label>}
       <button ref={button} id={fieldId} type="button" disabled={disabled} onClick={toggle}
-        aria-label={label ? undefined : ariaLabel}
+        aria-label={name ? dateFieldName(name, value) : undefined}
         aria-haspopup="dialog" aria-expanded={open}
+        data-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? errorId : undefined}
         className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border bg-surface-container-lowest px-3 py-2 text-left text-sm disabled:opacity-50 ${open ? 'border-primary' : 'border-outline-variant'}`}>
         <span className={value ? 'num text-on-surface' : 'text-on-surface-variant'}>{value ? formatDmy(value) : placeholder}</span>
         <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">calendar_month</span>
@@ -108,7 +142,7 @@ export function DateField({ value, onChange, min, max, label, ariaLabel, id, pla
             </button>
           </div>
           <MonthGrid ym={month} min={min} max={max} start={value || null} hideTitle onEscape={close}
-            onNeedDay={iso => { const ym = ymOf(clampIso(iso, min, max)); if (ym) setMonth(ym); }}
+            onNeedDay={iso => { const c = clampIso(iso, min, max); const ym = ymOf(c); if (ym) { pendingFocus.current = c; setMonth(ym); } }}
             onSelect={iso => { onChange(iso); close(); }} />
         </div>
       )}

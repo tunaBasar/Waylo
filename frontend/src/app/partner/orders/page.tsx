@@ -94,10 +94,10 @@ export default function PartnerOrdersPage() {
             </select>
           </Field>
           <Field label="Başlangıç">
-            <DateField ariaLabel="Başlangıç" value={from} onChange={v => { setFrom(v); setPage(0); }} />
+            <DateField kind="filter" ariaLabel="Başlangıç" value={from} onChange={v => { setFrom(v); setPage(0); }} />
           </Field>
           <Field label="Bitiş">
-            <DateField ariaLabel="Bitiş" value={to} onChange={v => { setTo(v); setPage(0); }} min={from || undefined} />
+            <DateField kind="filter" ariaLabel="Bitiş" value={to} onChange={v => { setTo(v); setPage(0); }} min={from || undefined} />
           </Field>
       </Toolbar>
 

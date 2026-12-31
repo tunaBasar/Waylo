@@ -45,6 +45,7 @@ import {
 } from '@/lib/flight-party';
 import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/components/TravellerChips';
 import { useToast } from '@/components/Toast';
+import { FormError, useFormError } from '@/lib/form-errors';
 import {
   afterOrderAction, cardChanged, fillCard, flightPassengerKey, setPending, travellersForCard, usedElsewhere, SAVE_FAILED_TEXT,
   type CardFields, type Traveller,
@@ -90,25 +91,29 @@ interface Pax {
 }
 const EMPTY_PAX: Pax = { first: null, last: null, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '', seat: '', birth: '' };
 
-function PassengerCard({ index, pax, firstName, lastName, onChange, title, type, departureDay, lap }: {
+function PassengerCard({ index, pax, firstName, lastName, onChange, title, type, departureDay, lap, submitted }: {
+  /** The form failed to submit: empty or wrong fields are marked aria-invalid so the error can move the focus there. */
+  submitted?: boolean;
   index: number; pax: Pax; firstName: string; lastName: string;
   onChange: (patch: Partial<Pax>) => void;
   /** D115: "3. yolcu · Çocuk" for mixed parties; children and infants also give a birth date. */
   title: string; type: PassengerType; departureDay: string; lap?: ReactNode;
 }) {
   const uid = useId();
-  const idErr = pax.identityNumber.trim() ? identityError(pax) : null;
-  const birthErr = type !== 'ADULT' && pax.birth ? typedBirthDateError(type, pax.birth, departureDay) : null;
+  const idErr = pax.identityNumber.trim() || submitted ? identityError(pax) : null;
+  const birthErr = type !== 'ADULT' && (pax.birth || submitted) ? typedBirthDateError(type, pax.birth, departureDay) : null;
+  const firstBad = submitted && !isValidPassengerName(firstName) ? true : undefined;
+  const lastBad = submitted && !isValidPassengerName(lastName) ? true : undefined;
   return (
     <fieldset className="grid gap-3 rounded-lg border border-outline-variant p-3 md:grid-cols-2">
       <legend className="px-1 text-sm font-semibold text-on-surface">{title}</legend>
       <div>
         <label htmlFor={`${uid}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">Ad (kimlikteki gibi)</label>
-        <input id={`${uid}-first`} value={firstName} onChange={e => onChange({ first: e.target.value })} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
+        <input id={`${uid}-first`} value={firstName} onChange={e => onChange({ first: e.target.value })} maxLength={80} required aria-invalid={firstBad} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
       </div>
       <div>
         <label htmlFor={`${uid}-last`} className="mb-1 block text-xs font-medium text-on-surface-variant">Soyad (kimlikteki gibi)</label>
-        <input id={`${uid}-last`} value={lastName} onChange={e => onChange({ last: e.target.value })} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
+        <input id={`${uid}-last`} value={lastName} onChange={e => onChange({ last: e.target.value })} maxLength={80} required aria-invalid={lastBad} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
       </div>
       <div className="md:col-span-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -116,6 +121,7 @@ function PassengerCard({ index, pax, firstName, lastName, onChange, title, type,
             <>
               <label htmlFor={`${uid}-id`} className="sr-only">{index + 1}. yolcu T.C. Kimlik No</label>
               <input id={`${uid}-id`} value={pax.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
+                aria-invalid={idErr ? true : undefined} aria-describedby={idErr ? `${uid}-id-err` : undefined}
                 onChange={e => onChange({ identityNumber: e.target.value.replace(/\D/g, '') })}
                 className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
             </>
@@ -123,6 +129,7 @@ function PassengerCard({ index, pax, firstName, lastName, onChange, title, type,
             <>
               <label htmlFor={`${uid}-id`} className="sr-only">{index + 1}. yolcu Pasaport No</label>
               <input id={`${uid}-id`} value={pax.identityNumber} autoComplete="off" maxLength={20} placeholder="Pasaport No"
+                aria-invalid={idErr ? true : undefined} aria-describedby={idErr ? `${uid}-id-err` : undefined}
                 onChange={e => onChange({ identityNumber: e.target.value })}
                 className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
               <label htmlFor={`${uid}-nat`} className="sr-only">{index + 1}. yolcu Uyruk</label>
@@ -144,7 +151,7 @@ function PassengerCard({ index, pax, firstName, lastName, onChange, title, type,
             T.C. vatandaşı değilim
           </label>
         </div>
-        {idErr && <p className="mt-1 text-xs text-error">{idErr}</p>}
+        {idErr && <p id={`${uid}-id-err`} className="mt-1 text-xs text-error">{idErr}</p>}
       </div>
       {type !== 'ADULT' && (
         <div>
@@ -163,7 +170,7 @@ function PassengerCard({ index, pax, firstName, lastName, onChange, title, type,
 /** Notices every Duffel offer shows before payment: airline fare rules and Conditions of Carriage, KVKK transfer. */
 function DuffelNotices({ offer }: { offer: FlightOffer }) {
   return (
-    <div className="space-y-1 text-xs text-on-surface-variant" data-testid="duffel-notices">
+    <div className="space-y-1 text-sm text-on-surface-variant" data-testid="duffel-notices">
       <p data-testid="duffel-rules-notice">
         {AIRLINE_RULES_NOTICE_BEFORE}
         {offer.conditionsOfCarriageUrl
@@ -196,7 +203,8 @@ function DuffelSegments({ offer }: { offer: FlightOffer }) {
  * Passenger form of a Duffel offer: name as on the ID, title, birth date and, when asked, the passport. The lead passenger
  * (index 0) also gives the e-mail and phone once for everyone (DUFFEL-PASSENGERS-BAGS-CONTRACT 3, 4).
  */
-function DuffelPassengerCard({ index, count, first, last, dp, fields, departureDay, onNames, onChange, type, lap }: {
+function DuffelPassengerCard({ index, count, first, last, dp, fields, departureDay, onNames, onChange, type, lap, submitted }: {
+  submitted?: boolean;
   index: number; count: number; first: string; last: string; dp: DuffelPassengerInput; fields: string[] | null | undefined; departureDay: string;
   onNames: (patch: { first?: string; last?: string }) => void; onChange: (patch: Partial<DuffelPassengerInput>) => void;
   /** D115: set for mixed parties ("4. yolcu · Bebek"); the infant card gets its lap adult choice. */
@@ -213,11 +221,11 @@ function DuffelPassengerCard({ index, count, first, last, dp, fields, departureD
       <legend className="px-1 text-sm font-semibold text-on-surface">{who}</legend>
       <div>
         <label htmlFor={`${uid}-first`} className={label}>Ad (kimlikteki gibi)</label>
-        <input id={`${uid}-first`} value={first} onChange={e => onNames({ first: e.target.value })} maxLength={80} required className={input} />
+        <input id={`${uid}-first`} value={first} onChange={e => onNames({ first: e.target.value })} maxLength={80} required aria-invalid={submitted && !isValidPassengerName(first) ? true : undefined} className={input} />
       </div>
       <div>
         <label htmlFor={`${uid}-last`} className={label}>Soyad (kimlikteki gibi)</label>
-        <input id={`${uid}-last`} value={last} onChange={e => onNames({ last: e.target.value })} maxLength={80} required className={input} />
+        <input id={`${uid}-last`} value={last} onChange={e => onNames({ last: e.target.value })} maxLength={80} required aria-invalid={submitted && !isValidPassengerName(last) ? true : undefined} className={input} />
       </div>
       {nameLine && <p className="text-xs text-on-surface-variant md:col-span-2" data-testid="ticket-name">{nameLine}</p>}
       <div role="radiogroup" aria-label={count > 1 ? `${who}, unvan` : 'Unvan'} className="md:col-span-2">
@@ -262,7 +270,7 @@ function DuffelPassengerCard({ index, count, first, last, dp, fields, departureD
           <div>
             <label htmlFor={`${uid}-ppe`} className={label}>Pasaport son geçerlilik tarihi</label>
             <input id={`${uid}-ppe`} type="date" value={dp.passportExpiry} min={departureDay} onChange={e => onChange({ passportExpiry: e.target.value })} className={input} />
-            <p className="mt-1 text-xs text-on-surface-variant">{PASSPORT_VALIDITY_NOTE}</p>
+            <p className="mt-1 text-sm text-on-surface-variant">{PASSPORT_VALIDITY_NOTE}</p>
           </div>
         </>
       )}
@@ -306,7 +314,7 @@ function OfferContent() {
   function patchPax(i: number, patch: Partial<Pax>) {
     setPax(prev => Array.from({ length: total }, (_, k) => (k === i ? { ...(prev[k] ?? EMPTY_PAX), ...patch } : (prev[k] ?? EMPTY_PAX))));
   }
-  const [error, setError] = useState('');
+  const { error, attempt, setError } = useFormError();
   const [promoCode, setPromoCode] = useState('');
   const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -429,7 +437,7 @@ function OfferContent() {
         setError(flightErrorMessage(code, 'Teklif yüklenemedi.'));
       });
     return () => { alive = false; };
-  }, [offerId, adults, childAgesKey, infantAgesKey]);
+  }, [offerId, adults, childAgesKey, infantAgesKey, setError]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -562,7 +570,7 @@ function OfferContent() {
   return (
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Yolcu Bilgileri</h2>
-      {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
       {expired && <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">Yeniden ara</Link>}
       {offer && (
         <>
@@ -596,7 +604,7 @@ function OfferContent() {
                 <div key={i} className="space-y-2">
                   {chipRow(i, true, istanbulDay(offer.departureTime))}
                   <DuffelPassengerCard index={i} count={total} first={firstOf(i)} last={lastOf(i)} dp={dps[i]} fields={offer.passengerFields} departureDay={istanbulDay(offer.departureTime)}
-                    type={mixed ? types[i] : undefined} lap={lapFor(i)}
+                    type={mixed ? types[i] : undefined} lap={lapFor(i)} submitted={!!error}
                     onNames={patch => patchPax(i, { ...(patch.first !== undefined ? { first: patch.first } : {}), ...(patch.last !== undefined ? { last: patch.last } : {}) })}
                     onChange={patch => editDp(i, patch)} />
                   {saveRow(i, true)}
@@ -605,7 +613,7 @@ function OfferContent() {
                 <div key={i} className="space-y-2">
                   {chipRow(i, false, istanbulDay(offer.departureTime))}
                   <PassengerCard index={i} pax={p} firstName={firstOf(i)} lastName={lastOf(i)} onChange={patch => patchPax(i, patch)}
-                    title={mixed ? typedPassengerTitle(i, types[i]) : `${i + 1}. yolcu`} type={types[i]} departureDay={istanbulDay(offer.departureTime)} lap={lapFor(i)} />
+                    title={mixed ? typedPassengerTitle(i, types[i]) : `${i + 1}. yolcu`} type={types[i]} departureDay={istanbulDay(offer.departureTime)} lap={lapFor(i)} submitted={!!error} />
                   {saveRow(i, false)}
                 </div>
               ))}

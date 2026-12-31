@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { useState, useEffect, useId } from 'react';
 import { LicenceSection } from './LicenceSection';
 import { LoyaltyCard } from '@/components/LoyaltyCard';
+import { FormError, useFormError } from '@/lib/form-errors';
 import { AccountLinks } from '@/components/shell/AccountLinks';
 
 type AuthData = Parameters<ReturnType<typeof useAuth>['applyAuthResponse']>[0];
@@ -33,13 +34,13 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [form, setForm] = useState({ firstName: '', lastName: '' });
-  const [formError, setFormError] = useState<string | null>(null);
+  const { error: formError, attempt: formAttempt, setError: setFormError } = useFormError();
 
   // Password change state
   const [pwdForm, setPwdForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [pwdSaving, setPwdSaving] = useState(false);
   const [pwdMsg, setPwdMsg] = useState<string | null>(null);
-  const [pwdError, setPwdError] = useState<string | null>(null);
+  const { error: pwdError, attempt: pwdAttempt, setError: setPwdError } = useFormError();
 
   useEffect(() => {
     async function fetchProfile() {
@@ -220,7 +221,7 @@ export default function ProfilePage() {
               <input id={`${uid}-em`} value={profile.email} readOnly
                 className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface-variant text-sm cursor-not-allowed" />
             </div>
-            {formError && <p className="text-xs text-error">{formError}</p>}
+            <FormError message={formError} attempt={formAttempt} className="text-xs text-error" />
             {saveMsg && <p className="text-xs text-success">{saveMsg}</p>}
             <button onClick={handleSave} disabled={saving}
               className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
@@ -274,7 +275,7 @@ export default function ProfilePage() {
               onChange={e => setPwdForm(f => ({...f, confirm: e.target.value}))}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
           </div>
-          {pwdError && <p className="text-xs text-error">{pwdError}</p>}
+          <FormError message={pwdError} attempt={pwdAttempt} className="text-xs text-error" />
           {pwdMsg && <p className="text-xs text-success">{pwdMsg}</p>}
           <button onClick={handlePasswordChange} disabled={pwdSaving}
             className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">

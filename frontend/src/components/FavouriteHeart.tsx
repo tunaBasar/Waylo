@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { withItemName } from '@/lib/a11y-names';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { currentLoginUrl } from '@/lib/surface';
@@ -76,8 +77,13 @@ export function FavouriteError({ message, onClose }: { message: string | null; o
   );
 }
 
+/** HotelPhotoCard provides the hotel name so a heart on a card says which hotel it belongs to. */
+export const HotelNameContext = createContext<string | null>(null);
+
 interface HeartProps {
   hotelId: string;
+  /** Hotel name for the accessible name ("Favorilere ekle: Otel"); defaults to the enclosing HotelPhotoCard. */
+  hotelName?: string;
   favourite: boolean;
   /** A write for this hotel is still in flight (aria-busy). */
   busy?: boolean;
@@ -86,9 +92,10 @@ interface HeartProps {
 }
 
 /** Heart toggle for a hotel. Place it next to (not inside) a link: it stops the click from opening the hotel. */
-export function FavouriteHeart({ hotelId, favourite, busy = false, onToggle, className = '' }: HeartProps) {
+export function FavouriteHeart({ hotelId, hotelName, favourite, busy = false, onToggle, className = '' }: HeartProps) {
+  const cardName = useContext(HotelNameContext);
   return (
-    <button type="button" aria-busy={busy} aria-label={favouriteLabel(favourite)} data-testid="favourite-heart"
+    <button type="button" aria-busy={busy} aria-label={withItemName(favouriteLabel(favourite), hotelName ?? cardName)} data-testid="favourite-heart"
       onClick={e => { e.preventDefault(); e.stopPropagation(); onToggle(hotelId); }}
       className={`flex h-11 w-11 items-center justify-center rounded-full bg-surface-container-lowest/90 shadow-sm ${favourite ? 'text-error' : 'text-on-surface-variant'} ${className}`}>
       <span className="material-symbols-outlined text-[22px]" aria-hidden="true"

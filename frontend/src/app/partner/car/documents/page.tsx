@@ -91,7 +91,7 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
         </Field>
 
         <Field label="Geçerlilik bitiş" hint={needsDate ? 'Gerekli' : 'İsteğe bağlı'} error={needsDate && !validUntil ? 'Bu belge için geçerlilik tarihi gerekli' : undefined}>
-          <DateField ariaLabel="Geçerlilik bitiş" value={validUntil} onChange={setValidUntil} />
+          <DateField kind="expiry" ariaLabel="Geçerlilik bitiş" value={validUntil} onChange={setValidUntil} />
         </Field>
 
         <Field label="Araç">

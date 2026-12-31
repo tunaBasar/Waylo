@@ -9,6 +9,7 @@ import PhotoBackground from '@/components/PhotoBackground';
 import CodeInput from '@/components/CodeInput';
 import ResendCodeButton from '@/components/ResendCodeButton';
 import { readPendingNext, safePath } from '@/lib/pending-next';
+import { FormError, useFormError } from '@/lib/form-errors';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -16,7 +17,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 function CodeContent({ email, next }: { email: string; next: string | null }) {
   const { verifyEmailCode, resendVerification } = useAuth();
   const [boxes, setBoxes] = useState<string[]>(['', '', '', '', '', '']);
-  const [error, setError] = useState('');
+  const { error, attempt, setError } = useFormError();
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const code = boxes.join('');
@@ -44,8 +45,8 @@ function CodeContent({ email, next }: { email: string; next: string | null }) {
         <p className="text-sm text-on-surface-variant">
           <strong>{email}</strong> adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.
         </p>
-        <CodeInput value={boxes} onChange={setBoxes} disabled={busy} />
-        {error && <p role="alert" className="text-sm text-error">{error}</p>}
+        <CodeInput value={boxes} onChange={setBoxes} disabled={busy} autoFocusFirst invalid={!!error} errorId="verify-error" />
+        <FormError id="verify-error" message={error} attempt={attempt} />
         {info && <p role="status" className="text-sm text-on-surface-variant">{info}</p>}
         <button type="submit" disabled={busy || code.length !== 6}
           className="w-full min-h-11 py-3 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all disabled:opacity-50">

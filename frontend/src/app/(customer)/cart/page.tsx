@@ -29,6 +29,7 @@ import { runAfterOrder } from '@/lib/travellers-api';
 import { checkoutPackageField, PACKAGE_TAG_REMOVE_TEXT, PACKAGE_UNAVAILABLE_TEXT, tagFrom, tagText, type PackageTag } from '@/lib/curated-packages';
 import { activeTag, isPackageUnavailable, loadTag, loadTagHotel, saveTag, tagFollowsHotel } from '@/lib/package-plan';
 import { loadPlan, savePlan } from '@/lib/plan';
+import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
@@ -57,7 +58,7 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
   const patch = (idx: number, p: Partial<IdentityInput>) => onChange(inputs.map((x, j) => (j === idx ? { ...x, ...p } : x)));
   return (
     <div className="mt-3 w-full space-y-2">
-      <p className="text-xs text-on-surface-variant">{IDENTITY_NOTE}</p>
+      <p className="text-sm text-on-surface-variant">{IDENTITY_NOTE}</p>
       {inputs.map((p, idx) => {
         const err = p.identityNumber.trim() ? identityError(p) : null;
         const flightName = (r: Record<string, unknown> | undefined) => `${String(r?.firstName ?? r?.passengerFirstName ?? '')} ${String(r?.lastName ?? r?.passengerLastName ?? '')}`.trim();
@@ -68,13 +69,13 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
             <span className="w-full text-xs text-on-surface">{label}</span>
             {p.identityType === 'TCKN' ? (
               <input value={p.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
-                aria-label={`${label} T.C. Kimlik No`}
+                aria-label={`${label} T.C. Kimlik No`} {...fieldErrorProps(`cart-id-err-${item.id}-${idx}`, err ?? (dup === idx ? 'dup' : null))}
                 onChange={e => patch(idx, { identityNumber: e.target.value.replace(/\D/g, '') })}
                 className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
             ) : (
               <>
                 <input value={p.identityNumber} autoComplete="off" maxLength={20} placeholder="Pasaport No"
-                  aria-label={`${label} Pasaport No`}
+                  aria-label={`${label} Pasaport No`} {...fieldErrorProps(`cart-id-err-${item.id}-${idx}`, err ?? (dup === idx ? 'dup' : null))}
                   onChange={e => patch(idx, { identityNumber: e.target.value })}
                   className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
                 <select value={p.nationality ?? ''} aria-label={`${label} Uyruk`}
@@ -90,8 +91,8 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
                 onChange={e => patch(idx, { identityType: e.target.checked ? 'PASSPORT' : 'TCKN', identityNumber: '', nationality: '' })} />
               T.C. vatandaşı değilim
             </label>
-            {err && <p className="w-full text-xs text-error">{err}</p>}
-            {dup === idx && <p className="w-full text-xs text-error">Aynı kimlik bilgisi başka bir yolcuda var.</p>}
+            {err && <p id={`cart-id-err-${item.id}-${idx}`} role="alert" className="w-full text-xs text-error">{err}</p>}
+            {dup === idx && <p id={err ? undefined : `cart-id-err-${item.id}-${idx}`} role="alert" className="w-full text-xs text-error">Aynı kimlik bilgisi başka bir yolcuda var.</p>}
           </div>
         );
       })}
@@ -111,7 +112,7 @@ export default function CartPage() {
   const [promo, setPromo] = useState('');
   const [busy, setBusy] = useState(false);
   const buyInFlight = useRef(false);
-  const [error, setError] = useState('');
+  const { error, attempt, setError } = useFormError();
   const [licenceErr, setLicenceErr] = useState(false);
   const [feePerPax, setFeePerPax] = useState(0);
   // LOYALTY-CONTRACT.md 3.2: "Puanlarımı kullan", off by default
@@ -329,8 +330,8 @@ export default function CartPage() {
             {totals.map(([cur, amt]) => (
               <p key={cur} className="text-sm text-on-surface">{fee > 0 && cur === 'TRY' ? `${SERVICE_FEE_TOTAL_LABEL} (indirim öncesi)` : 'Toplam (indirim öncesi)'}: <span className="num-strong">{money(cur === 'TRY' ? amt + fee : amt, cur)}</span></p>
             ))}
-            <p className="text-xs text-on-surface-variant">Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.</p>
-            {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}</p>}
+            <p className="text-sm text-on-surface-variant">Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.</p>
+            <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}</FormError>
             {!identitiesOk && <p className="text-sm text-error">{IDENTITY_NOTE}</p>}
             <button onClick={buy} disabled={busy || mixed || !identitiesOk}
               className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">

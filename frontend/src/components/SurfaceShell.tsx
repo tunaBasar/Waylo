@@ -291,7 +291,7 @@ export function SurfaceShell({ subtitle, nav, groupOrder, headerExtra, children 
 
       <NavDrawer open={drawerOpen} onClose={closeDrawer} subtitle={subtitle} nav={nav} groupOrder={groupOrder} returnFocus={menuButton} />
 
-      <main id="panel-main" className="min-h-screen bg-background pt-16 lg:pl-[248px]">
+      <main id="panel-main" tabIndex={-1} className="min-h-screen bg-background pt-16 outline-none lg:pl-[248px]">
         <div className="mx-auto max-w-[1280px] px-4 py-6 lg:px-8 lg:py-8">
           {headerExtra && <div className="mb-6 empty:hidden lg:hidden">{headerExtra}</div>}
           {children}

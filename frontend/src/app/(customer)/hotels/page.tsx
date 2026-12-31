@@ -294,10 +294,10 @@ function HotelsContent() {
             inputClassName="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <DateField label="Giriş" id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); }} />
+            <DateField kind="travel" label="Giriş" id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); }} />
           </div>
           <div>
-            <DateField label="Çıkış" id={`${uid}-co`} value={formCheckOut} onChange={d => { touch(); setFormCheckOut(d); }} min={formCheckIn || undefined} />
+            <DateField kind="travel" label="Çıkış" id={`${uid}-co`} value={formCheckOut} onChange={d => { touch(); setFormCheckOut(d); }} min={formCheckIn || undefined} />
           </div>
           <div>
             <label htmlFor={`${uid}-rm`} className="text-xs text-on-surface-variant mb-1 block">Oda</label>

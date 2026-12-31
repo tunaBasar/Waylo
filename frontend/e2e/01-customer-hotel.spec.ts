@@ -26,7 +26,7 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   await expectNoRawIcons(page);
 
   // quote: the room card's rate row "Seç" locks the price
-  await page.getByRole('button', { name: 'Seç', exact: true }).first().click();
+  await page.getByRole('button', { name: /^Seç: / }).first().click();
   await page.waitForURL(/\/quotes\//);
   await expect(page.getByText('Fiyat kilitli').first()).toBeVisible();
   await expect(page.getByText(s.checkIn.split('-').reverse().join('.')).first()).toBeVisible();
@@ -52,7 +52,7 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   await expect(card).toContainText('2.500,00');
   await card.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' }).click();
   await expect(card).toContainText('Onaylandı');
-  await expect(card.getByAltText('Kupon QR kodu')).toBeVisible();
+  await expect(card.getByAltText(/^Karekod: /)).toBeVisible();
   const code = await card.locator('code').first().textContent();
   expect(code).toMatch(/^WAYLO1:/);
   await expectNoRawIcons(page);

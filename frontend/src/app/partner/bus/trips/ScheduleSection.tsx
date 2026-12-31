@@ -148,8 +148,8 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Geçerli başlangıç"><DateField ariaLabel="Geçerli başlangıç" value={validFrom} onChange={setValidFrom} /></Field>
-          <Field label="Geçerli bitiş (isteğe bağlı)"><DateField ariaLabel="Geçerli bitiş (isteğe bağlı)" value={validTo} onChange={setValidTo} min={validFrom || undefined} /></Field>
+          <Field label="Geçerli başlangıç"><DateField kind="filter" ariaLabel="Geçerli başlangıç" value={validFrom} onChange={setValidFrom} /></Field>
+          <Field label="Geçerli bitiş (isteğe bağlı)"><DateField kind="filter" ariaLabel="Geçerli bitiş (isteğe bağlı)" value={validTo} onChange={setValidTo} min={validFrom || undefined} /></Field>
           <Field label="Kaç gün ileri">
             <select className={inputClass} value={horizon} onChange={e => setHorizon(Number(e.target.value))}>
               {HORIZONS.map(h => <option key={h} value={h}>{h} gün</option>)}

@@ -1,6 +1,8 @@
 'use client';
 
 import { DateField } from '@/components/calendar/DateField';
+import { shiftYears } from '@/components/calendar/calendar-utils';
+import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 
 import { FileDrop } from '@/components/FileDrop';
 import { IMAGE_JPG_PNG_ACCEPT } from '@/lib/file-drop';
@@ -11,6 +13,8 @@ import {
 } from '@/lib/licence';
 
 const INPUT = 'w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30';
+/** The oldest birth day that is still 18 or older today. */
+const adultMax = () => shiftYears(new Date().toLocaleDateString('sv-SE'), -18);
 const EMPTY = { fullName: '', licenceClass: 'B', birthDate: '', issueDate: '', expiryDate: '' };
 
 function fmt(iso: string) {
@@ -26,8 +30,9 @@ export function LicenceSection() {
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { error, attempt, setError } = useFormError();
   const [msg, setMsg] = useState('');
+  const dateBad = (re: RegExp) => re.test(error);
 
   const load = useCallback(async () => {
     try {
@@ -101,7 +106,8 @@ export function LicenceSection() {
         <p className="text-xs font-medium text-on-surface">{licence ? 'Yeniden yükle' : 'Ehliyet bilgileri'}</p>
         <div className="space-y-1">
           <label htmlFor="lic-name" className="text-xs text-on-surface-variant">Ad soyad (ehliyetteki gibi)</label>
-          <input id="lic-name" value={form.fullName} onChange={set('fullName')} maxLength={200} className={INPUT} />
+          <input id="lic-name" value={form.fullName} onChange={set('fullName')} maxLength={200} className={INPUT}
+            {...fieldErrorProps('lic-error', /^Ad soyad/.test(error) ? error : null)} />
         </div>
         <div className="space-y-1">
           <label htmlFor="lic-class" className="text-xs text-on-surface-variant">Sınıf</label>
@@ -111,13 +117,13 @@ export function LicenceSection() {
           </select>
         </div>
         <div className="space-y-1">
-          <DateField label="Doğum tarihi" id="lic-birth" value={form.birthDate} onChange={v => set('birthDate')({ target: { value: v } })} />
+          <DateField kind="birth" max={adultMax()} label="Doğum tarihi" id="lic-birth" invalid={dateBad(/18|tarihler/)} errorId="lic-error" value={form.birthDate} onChange={v => set('birthDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <DateField label="Veriliş tarihi" id="lic-issue" value={form.issueDate} onChange={v => set('issueDate')({ target: { value: v } })} />
+          <DateField kind="past" label="Veriliş tarihi" id="lic-issue" invalid={dateBad(/Veriliş|tarihler/)} errorId="lic-error" value={form.issueDate} onChange={v => set('issueDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <DateField label="Geçerlilik tarihi" id="lic-expiry" value={form.expiryDate} onChange={v => set('expiryDate')({ target: { value: v } })} />
+          <DateField kind="expiry" label="Geçerlilik tarihi" id="lic-expiry" invalid={dateBad(/^Geçerlilik|tarihler/)} errorId="lic-error" value={form.expiryDate} onChange={v => set('expiryDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
           <span className="text-xs text-on-surface-variant">Ön yüz</span>
@@ -127,8 +133,8 @@ export function LicenceSection() {
           <span className="text-xs text-on-surface-variant">Arka yüz</span>
           <FileDrop label="Arka yüz" value={back} onChange={setBack} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
         </div>
-        <p className="text-xs text-on-surface-variant">{LICENCE_KVKK_NOTE}</p>
-        {error && <p className="text-xs text-error" role="alert">{error}</p>}
+        <p className="text-sm text-on-surface-variant">{LICENCE_KVKK_NOTE}</p>
+        <FormError id="lic-error" message={error} attempt={attempt} className="text-xs text-error" />
         {msg && <p className="text-xs text-success">{msg}</p>}
         <button onClick={submit} disabled={busy}
           className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">

@@ -361,7 +361,7 @@ function VehiclesContent() {
 
         {/* Pickup date */}
         <div>
-          <DateField label="Alış tarihi" value={pickupDate} onChange={d => { touch(); setPickupDate(d); }} min={minPickupDate} />
+          <DateField kind="travel" label="Alış tarihi" value={pickupDate} onChange={d => { touch(); setPickupDate(d); }} min={minPickupDate} />
         </div>
 
         {/* Pickup time */}
@@ -376,7 +376,7 @@ function VehiclesContent() {
 
         {/* Return date */}
         <div>
-          <DateField label="Teslim tarihi" value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={pickupDate || minPickupDate} />
+          <DateField kind="travel" label="Teslim tarihi" value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={pickupDate || minPickupDate} />
         </div>
 
         {/* Return time */}

@@ -1,12 +1,15 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import Link from 'next/link';
 import PhotoBackground from '@/components/PhotoBackground';
 import { KeepNextLink } from '@/components/KeepNextLink';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { GOOGLE_FAILED_MESSAGE, googleButtonVisible } from '@/lib/google-signin';
+import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
+
+const MISMATCH = 'Şifreler uyuşmuyor';
 
 const PASSWORD_HINT = 'Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı';
 const isStrongPassword = (p: string, email?: string) =>
@@ -15,15 +18,16 @@ const isStrongPassword = (p: string, email?: string) =>
 export default function RegisterPage() {
   const { register, loginWithGoogle } = useAuth();
   const uid = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', confirm: '' });
-  const [error, setError] = useState('');
+  const { error, attempt, setError } = useFormError();
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (form.password !== form.confirm) { setError('Şifreler uyuşmuyor'); return; }
+    if (form.password !== form.confirm) { setError(MISMATCH); return; }
     if (!isStrongPassword(form.password, form.email)) { setError(PASSWORD_HINT); return; }
     setLoading(true);
     try {
@@ -63,13 +67,10 @@ export default function RegisterPage() {
             <p className="text-sm text-on-surface-variant">Waylo&apos;ya katılmak için bilgilerinizi girin</p>
           </div>
 
-          {error && (
-            <div className="mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-base">error</span> {error}
-            </div>
-          )}
+          <FormError id={`${uid}-err`} message={error} attempt={attempt} icon="error" scope={formRef}
+            className="mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2" />
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+          <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-3.5">
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
                 <label htmlFor={`${uid}-first`} className="text-xs font-medium text-on-surface-variant">Ad</label>
@@ -96,6 +97,7 @@ export default function RegisterPage() {
               <div className="relative">
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">alternate_email</span>
                 <input id={`${uid}-email`} type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} required
+                  {...fieldErrorProps(`${uid}-err`, error && error !== PASSWORD_HINT && error !== MISMATCH ? error : null)}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="ornek@waylo.com" />
               </div>
@@ -106,6 +108,7 @@ export default function RegisterPage() {
               <div className="relative">
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                 <input id={`${uid}-pass`} type={showPass ? 'text' : 'password'} value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} required
+                  {...fieldErrorProps(`${uid}-err`, error === PASSWORD_HINT ? error : null)}
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="En az 10 karakter" />
                 <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -120,6 +123,7 @@ export default function RegisterPage() {
               <div className="relative">
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                 <input id={`${uid}-confirm`} type="password" value={form.confirm} onChange={e => setForm(f => ({ ...f, confirm: e.target.value }))} required
+                  {...fieldErrorProps(`${uid}-err`, error === MISMATCH ? error : null)}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="Şifreyi tekrar girin" />
               </div>
@@ -148,7 +152,7 @@ export default function RegisterPage() {
 
           <div className="mt-4 text-center">
             <p className="text-sm text-on-surface-variant">
-              Zaten hesabınız var mi?{' '}
+              Zaten hesabınız var mı?{' '}
               <KeepNextLink href="/login" className="text-primary font-semibold hover:text-primary-hover transition-colors">Giriş Yap</KeepNextLink>
             </p>
           </div>

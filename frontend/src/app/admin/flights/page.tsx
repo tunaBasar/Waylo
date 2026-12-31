@@ -136,8 +136,8 @@ export default function AdminFlightsPage() {
       <form onSubmit={applyFilters} data-testid="flight-filters">
         <Toolbar>
           <Field label="Uçuş no"><input className={inputClass} value={numberInput} onChange={e => setNumberInput(e.target.value)} placeholder="Örnek: WD1" maxLength={10} /></Field>
-          <Field label="Kalkış tarihi (başlangıç)"><DateField ariaLabel="Kalkış tarihi (başlangıç)" value={fromInput} onChange={setFromInput} /></Field>
-          <Field label="Kalkış tarihi (bitiş)" error={rangeProblem}><DateField ariaLabel="Kalkış tarihi (bitiş)" value={toInput} onChange={setToInput} /></Field>
+          <Field label="Kalkış tarihi (başlangıç)"><DateField kind="filter" ariaLabel="Kalkış tarihi (başlangıç)" value={fromInput} onChange={setFromInput} /></Field>
+          <Field label="Kalkış tarihi (bitiş)" error={rangeProblem}><DateField kind="filter" ariaLabel="Kalkış tarihi (bitiş)" value={toInput} onChange={setToInput} /></Field>
           <Button type="submit" icon="search" disabled={!!rangeProblem}>Ara</Button>
           {filtered && <Button type="button" variant="ghost" onClick={clearFilters}>Temizle</Button>}
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-on-surface-variant">

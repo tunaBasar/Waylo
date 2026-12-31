@@ -306,7 +306,7 @@ export default function CustomerHome() {
                   placeholder="Havalimanı veya şehir" labelClassName={label} inputClassName={field} />
                 <PlaceTypeahead label="Varış" text={to} onTextChange={setTo} onSelect={setToSel} fetchOptions={fetchAirportOptions}
                   placeholder="Havalimanı veya şehir" labelClassName={label} inputClassName={field} />
-                <DateField label="Tarih" value={date} onChange={v => { touch(); setDate(v); }} />
+                <DateField kind="travel" label="Tarih" value={date} onChange={v => { touch(); setDate(v); }} />
               </>
             )}
             {tab === 'bus' && (
@@ -315,13 +315,13 @@ export default function CustomerHome() {
                   placeholder="Şehir girin" labelClassName={label} inputClassName={field} />
                 <PlaceTypeahead label="Nereye" text={busTo} onTextChange={setBusTo} onSelect={setBusToSel} fetchOptions={fetchBusCityOptions}
                   placeholder="Şehir girin" labelClassName={label} inputClassName={field} />
-                <DateField label="Tarih" value={busDate} onChange={v => { touch(); setBusDate(v); }} />
+                <DateField kind="travel" label="Tarih" value={busDate} onChange={v => { touch(); setBusDate(v); }} />
               </>
             )}
             {tab === 'vehicles' && (
               <>
-                <DateField label="Alış tarihi" value={pickup} onChange={v => { touch(); setPickup(v); }} />
-                <DateField label="Teslim tarihi" value={dropoff} onChange={v => { touch(); setDropoff(v); }} min={pickup || undefined} />
+                <DateField kind="travel" label="Alış tarihi" value={pickup} onChange={v => { touch(); setPickup(v); }} />
+                <DateField kind="travel" label="Teslim tarihi" value={dropoff} onChange={v => { touch(); setDropoff(v); }} min={pickup || undefined} />
                 <label><span className={label}>Lokasyon</span>
                   <input value={location} onChange={e => setLocation(e.target.value)} placeholder="İsteğe bağlı" className={field} />
                 </label>

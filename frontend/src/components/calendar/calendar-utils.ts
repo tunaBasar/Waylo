@@ -154,3 +154,47 @@ export function rangeSummary(checkIn: string, checkOut: string): string {
   const n = nightsTotal({}, checkIn, checkOut).nights;
   return `${n} gece · ${formatDm(checkIn)} - ${formatDm(checkOut)}`;
 }
+
+/** What a date field is for. It decides the default bounds and the years the year list offers. */
+export type DateKind = 'travel' | 'birth' | 'past' | 'expiry' | 'filter';
+
+/** The same day n years away (29 February becomes 28 February in a non leap year). */
+export function shiftYears(iso: string, n: number): string {
+  const p = parseIso(iso);
+  if (!p) return iso;
+  const y = p[0] + n;
+  return toIso(y, p[1], Math.min(p[2], daysInMonth({ year: y, month: p[1] })));
+}
+
+/** Bounds of a kind. A bound that is given always wins over the default of the kind. */
+export function kindBounds(kind: DateKind | undefined, today: string, min?: string, max?: string): { min?: string; max?: string } {
+  switch (kind) {
+    case 'travel': return { min: min ?? today, max: max ?? shiftYears(today, 1) };
+    case 'birth': return { min: min ?? shiftYears(today, -110), max: max ?? today };
+    case 'past': return { min: min ?? shiftYears(today, -70), max: max ?? today };
+    case 'expiry': return { min: min ?? today, max: max ?? shiftYears(today, 20) };
+    case 'filter': return { min: min ?? shiftYears(today, -3), max: max ?? shiftYears(today, 2) };
+    default: return { min, max };
+  }
+}
+
+/** Years of the year list: only years that can be chosen, plus the year of the current value and of the shown month. */
+export function yearWindow(minIso: string | undefined, maxIso: string | undefined, today: string, value: string, shownYear: number): number[] {
+  const thisYear = parseIso(today)?.[0] ?? new Date().getFullYear();
+  const first = parseIso(minIso)?.[0] ?? thisYear - 100;
+  const last = parseIso(maxIso)?.[0] ?? thisYear + 20;
+  const extra = [parseIso(value)?.[0], shownYear].filter((y): y is number => typeof y === 'number');
+  const lo = Math.min(first, ...extra), hi = Math.max(last, ...extra);
+  return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+}
+
+/** Long spoken date: "20 Ocak 2027". */
+export function formatLongTr(iso: string | null | undefined): string {
+  const p = parseIso(iso);
+  return p ? `${p[2]} ${MONTH_NAMES_TR[p[1] - 1]} ${p[0]}` : '';
+}
+
+/** Accessible name of a date field button: "Giriş: 20 Ocak 2027" or "Giriş: seçilmedi". */
+export function dateFieldName(label: string, value: string | null | undefined): string {
+  return `${label}: ${formatLongTr(value) || 'seçilmedi'}`;
+}

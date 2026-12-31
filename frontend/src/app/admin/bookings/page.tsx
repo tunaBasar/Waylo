@@ -94,8 +94,8 @@ export default function BookingsPage() {
             {Object.entries(verticalLabel).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </Field>
-        <Field label="Başlangıç"><DateField ariaLabel="Başlangıç" value={from} onChange={v => { setFrom(v); setPage(0); }} /></Field>
-        <Field label="Bitiş"><DateField ariaLabel="Bitiş" value={to} onChange={v => { setTo(v); setPage(0); }} min={from || undefined} /></Field>
+        <Field label="Başlangıç"><DateField kind="filter" ariaLabel="Başlangıç" value={from} onChange={v => { setFrom(v); setPage(0); }} /></Field>
+        <Field label="Bitiş"><DateField kind="filter" ariaLabel="Bitiş" value={to} onChange={v => { setTo(v); setPage(0); }} min={from || undefined} /></Field>
       </Toolbar>
 
       {failed && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Siparişler yüklenemedi</p>}

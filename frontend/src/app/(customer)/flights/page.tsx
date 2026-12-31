@@ -297,11 +297,11 @@ function FlightsContent() {
         <SwapPlacesButton onClick={swap} />
         <PlaceTypeahead label="Nereye" text={toText} onTextChange={t => { touch(); setToText(t); }} onSelect={setToSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
         <div>
-          <DateField label={round ? 'Gidiş' : 'Tarih'} id={dateId} value={date} onChange={d => { touch(); setDate(d); if (round && returnDate && returnDate < d) setReturnDate(clampReturn(d, returnDate)); }} min={todayIso()} />
+          <DateField kind="travel" label={round ? 'Gidiş' : 'Tarih'} id={dateId} value={date} onChange={d => { touch(); setDate(d); if (round && returnDate && returnDate < d) setReturnDate(clampReturn(d, returnDate)); }} min={todayIso()} />
         </div>
         {round && (
           <div>
-            <DateField label="Dönüş" id={returnId} value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={date || todayIso()} />
+            <DateField kind="travel" label="Dönüş" id={returnId} value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={date || todayIso()} />
           </div>
         )}
         <PassengerPartyPicker value={party} onChange={p => { touch(); setParty(p); setError(''); }} />

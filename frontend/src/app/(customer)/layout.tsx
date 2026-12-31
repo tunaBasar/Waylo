@@ -32,8 +32,12 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
     <SurfaceGuard>
       {/* --customer-bottom-bar: height of the phone bottom bar (56 px row + 1 px border + safe area), 0 from 1024 px; fixed bars sit above it */}
       <div className="min-h-screen overflow-x-clip bg-surface [--customer-bottom-bar:calc(57px+env(safe-area-inset-bottom))] lg:[--customer-bottom-bar:0px]">
+        <a href="#icerik"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-primary">
+          İçeriğe geç
+        </a>
         <CustomerHeader hasMembership={member} />
-        <main className="mx-auto w-full max-w-[1200px] px-4 pb-28 pt-4 lg:px-6 lg:pb-10 lg:pt-6">
+        <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-[1200px] px-4 pb-28 pt-4 outline-none lg:px-6 lg:pb-10 lg:pt-6">
           <Suspense fallback={null}><Notice /></Suspense>
           {children}
           <footer className="mt-12 flex flex-wrap gap-x-6 border-t border-outline-variant pt-2 text-sm text-on-surface-variant">

@@ -177,9 +177,9 @@ export default function AdminFlightSchedulesPage() {
             <Field label="Süre (dakika)" hint="20 - 1200">
               <input type="number" min={20} max={1200} className={inputClass} value={form.durationMinutes} onChange={setField('durationMinutes')} />
             </Field>
-            <Field label="Başlangıç tarihi"><DateField ariaLabel="Başlangıç tarihi" value={form.validFrom} onChange={v => setField('validFrom')({ target: { value: v } } as never)} /></Field>
+            <Field label="Başlangıç tarihi"><DateField kind="filter" ariaLabel="Başlangıç tarihi" value={form.validFrom} onChange={v => setField('validFrom')({ target: { value: v } } as never)} /></Field>
             <Field label="Bitiş tarihi" hint="Boş bırakılırsa süresiz">
-              <DateField ariaLabel="Bitiş tarihi" value={form.validTo} onChange={v => setField('validTo')({ target: { value: v } } as never)} min={form.validFrom || undefined} />
+              <DateField kind="filter" ariaLabel="Bitiş tarihi" value={form.validTo} onChange={v => setField('validTo')({ target: { value: v } } as never)} min={form.validFrom || undefined} />
             </Field>
             <Field label="Kaç gün ileri" hint="1 - 120">
               <input type="number" min={1} max={120} className={inputClass} value={form.horizonDays} onChange={setField('horizonDays')} />

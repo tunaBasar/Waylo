@@ -5,6 +5,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ApiError } from '@/lib/api';
+import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { AddToCartButton } from '@/components/AddToCartButton';
 import { CarUnavailableCards } from '@/components/CarUnavailableCards';
 import {
@@ -45,7 +46,7 @@ export default function PlanCarPage() {
   const [unavailable, setUnavailable] = useState<CarUnavailable[]>([]);
   const [searched, setSearched] = useState<Times | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const { error, attempt, setError } = useFormError();
   const autoSearched = useRef(false);
   const city = plan?.hotel?.city ?? '';
 
@@ -112,7 +113,7 @@ export default function PlanCarPage() {
     } finally {
       setLoading(false);
     }
-  }, [city]);
+  }, [city, setError]);
 
   // Search the whole city once as soon as the destination's branches are known.
   const hasBranches = (list?.list.length ?? 0) > 0;
@@ -184,13 +185,14 @@ export default function PlanCarPage() {
             <p id="plan-car-city-note" className="mt-1 text-xs text-on-surface-variant">Aracı aldığınız şubeye teslim edersiniz.</p>
           )}
         </div>
-        <DateField label="Alış tarihi" value={t.pickupDate} onChange={v => setT({ pickupDate: v })} />
+        <DateField kind="travel" label="Alış tarihi" value={t.pickupDate} onChange={v => setT({ pickupDate: v })} />
         <label><span className={lbl}>Alış saati</span>
           <select value={t.pickupTime} onChange={e => setT({ pickupTime: e.target.value })} className={`${field} num`}>
             {TIME_SLOTS.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
         <label><span className={lbl}>Sürücü yaşı</span>
-          <input type="number" min={18} max={99} value={driverAge} onChange={e => setDriverAge(e.target.value)} className={field} /></label>
-        <DateField label="Teslim tarihi" value={t.returnDate} onChange={v => setT({ returnDate: v })} min={t.pickupDate} />
+          <input type="number" min={18} max={99} value={driverAge} onChange={e => setDriverAge(e.target.value)} className={field}
+            {...fieldErrorProps('car-form-error', /^Sürücü yaşı/.test(error) ? error : null)} /></label>
+        <DateField kind="travel" label="Teslim tarihi" value={t.returnDate} onChange={v => setT({ returnDate: v })} min={t.pickupDate} />
         <label><span className={lbl}>Teslim saati</span>
           <select value={t.returnTime} onChange={e => setT({ returnTime: e.target.value })} className={`${field} num`}>
             {TIME_SLOTS.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
@@ -198,7 +200,7 @@ export default function PlanCarPage() {
           <button disabled={loading || !hasBranches} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary disabled:opacity-50">
             {loading ? 'Aranıyor...' : 'Araçları göster'}</button>
         </div>
-        {error && <p className="text-sm text-error sm:col-span-2 lg:col-span-3" role="alert">{error}</p>}
+        <FormError id="car-form-error" message={error} attempt={attempt} className="text-sm text-error sm:col-span-2 lg:col-span-3" />
       </form>
 
       {showHours && (

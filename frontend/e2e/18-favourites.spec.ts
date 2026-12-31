@@ -24,9 +24,9 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
   await expect(result).toBeVisible();
   // the heart is a sibling of the link inside the result wrapper div
   const heart = page.getByTestId('favourite-heart').filter({ visible: true }).first();
-  await expect(heart).toHaveAttribute('aria-label', 'Favorilere ekle');
+  await expect(heart).toHaveAttribute('aria-label', /^Favorilere ekle: /);
   await heart.click();
-  await expect(heart).toHaveAttribute('aria-label', 'Favorilerden çıkar');
+  await expect(heart).toHaveAttribute('aria-label', /^Favorilerden çıkar: /);
   // the optimistic flip precedes the PUT: wait until the write has finished before leaving the page
   await expect(heart).not.toHaveAttribute('aria-busy', 'true');
 

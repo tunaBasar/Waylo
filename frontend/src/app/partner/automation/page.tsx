@@ -332,10 +332,10 @@ export default function AutomationPage() {
             </select>
           </Field>
           <Field label="Başlangıç">
-            <DateField ariaLabel="Başlangıç" min={today} value={resetFrom} onChange={setResetFrom} />
+            <DateField kind="travel" ariaLabel="Başlangıç" min={today} value={resetFrom} onChange={setResetFrom} />
           </Field>
           <Field label="Bitiş">
-            <DateField ariaLabel="Bitiş" min={resetFrom || undefined} value={resetTo} onChange={setResetTo} />
+            <DateField kind="travel" ariaLabel="Bitiş" min={resetFrom || undefined} value={resetTo} onChange={setResetTo} />
           </Field>
           <Button variant="danger" icon="restart_alt" onClick={() => void resetToRules()}>Kurala döndür</Button>
         </Section>
@@ -431,10 +431,10 @@ export default function AutomationPage() {
                     {form.season && (
                       <>
                         <Field label="Başlangıç" error={shownErrors.dates}>
-                          <DateField ariaLabel="Başlangıç" value={form.validFrom} onChange={v => setForm({ ...form, validFrom: v })} />
+                          <DateField kind="filter" ariaLabel="Başlangıç" value={form.validFrom} onChange={v => setForm({ ...form, validFrom: v })} />
                         </Field>
                         <Field label="Bitiş">
-                          <DateField ariaLabel="Bitiş" value={form.validTo} onChange={v => setForm({ ...form, validTo: v })} min={form.validFrom || undefined} />
+                          <DateField kind="filter" ariaLabel="Bitiş" value={form.validTo} onChange={v => setForm({ ...form, validTo: v })} min={form.validFrom || undefined} />
                         </Field>
                         <div />
                       </>
