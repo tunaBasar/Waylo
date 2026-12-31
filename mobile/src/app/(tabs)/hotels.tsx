@@ -200,7 +200,7 @@ export default function Hotels() {
             <View style={s.card}>
               <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Otel arayın')}</Text>
               <PlaceField recentKind="hotelCity" label={t('Şehir')} placeholder={t('Şehir yazın, örn. Ankara')} required value={city} selected={citySel} error={cityError}
-                fetchSuggestions={hotelCitySuggestions}
+                fetchSuggestions={(q) => hotelCitySuggestions(q, t)}
                 onChangeText={(v) => { edit(); setCity(v); setCitySel(null); setCityError(undefined); }}
                 onSelect={(sg) => { edit(); setCity(sg.title); setCitySel(sg); setCityError(undefined); }} />
               <View style={s.row}>

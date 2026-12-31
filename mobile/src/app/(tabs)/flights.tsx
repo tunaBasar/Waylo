@@ -233,11 +233,11 @@ export default function Flights() {
           </View>
           <PlacePair onSwap={swap} first={
           <PlaceField recentKind="airport" inFrame label={t('Nereden')} placeholder={t('Şehir veya havalimanı')} required value={from} selected={fromSel} error={fromError}
-            fetchSuggestions={flightPlaceSuggestions}
+            fetchSuggestions={(q) => flightPlaceSuggestions(q, t)}
             onChangeText={(v) => { edit(); setFrom(v); setFromSel(null); setFromError(undefined); }}
             onSelect={(sg) => { edit(); setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
           <PlaceField recentKind="airport" inFrame label={t('Nereye')} placeholder={t('Şehir veya havalimanı')} required value={to} selected={toSel} error={toError}
-            fetchSuggestions={flightPlaceSuggestions}
+            fetchSuggestions={(q) => flightPlaceSuggestions(q, t)}
             onChangeText={(v) => { edit(); setTo(v); setToSel(null); setToError(undefined); }}
             onSelect={(sg) => { edit(); setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
           <DateField label={t('Gidiş tarihi')} value={date} minimumDate={istanbulToday()}

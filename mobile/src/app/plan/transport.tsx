@@ -370,7 +370,7 @@ function BusPart({ city, checkIn, checkOut, adults, onFlights, onCars }: { city:
           return (
             <>
               <PlaceField recentKind="busCity" label={t('Nereden?')} placeholder={t('Şehir yazın, örn. Ankara')} required value={origin} selected={originSel}
-                fetchSuggestions={busCitySuggestions}
+                fetchSuggestions={(q) => busCitySuggestions(q, t)}
                 onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
                 onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
               <Muted>{t('Nereye: {place}', { place: to })}</Muted>

@@ -213,6 +213,10 @@
     "one": "Show with {count} room",
     "other": "Show with {count} rooms"
   },
+  "{count} otel": {
+    "one": "{count} hotel",
+    "other": "{count} hotels"
+  },
   "{count} otelden {shown} tanesi gösteriliyor": {
     "one": "Showing {shown} of {count} hotel",
     "other": "Showing {shown} of {count} hotels"
@@ -260,6 +264,10 @@
   "{count} tekerlekli sandalye kullanıcısı": {
     "one": "{count} wheelchair user",
     "other": "{count} wheelchair users"
+  },
+  "{count} terminal": {
+    "one": "{count} terminal",
+    "other": "{count} terminals"
   },
   "{count} uçuştan {shown} tanesi gösteriliyor": {
     "one": "Showing {shown} of {count} flight",

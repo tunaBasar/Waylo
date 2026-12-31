@@ -37,7 +37,7 @@ export function HotelLocation({ point, name, address, city }: { point: LatLon; n
     <View style={s.section} testID="hotel-location">
       <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Konum')}</Text>
       {inAppMapsAvailable() ? (
-      <Pressable accessibilityRole="button" accessibilityLabel={previewLabel(address, city)} onPress={open} style={s.preview}>
+      <Pressable accessibilityRole="button" accessibilityLabel={previewLabel(address, city, t)} onPress={open} style={s.preview}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <MapView style={StyleSheet.absoluteFill} initialRegion={zoomRegion(point)} liteMode
             scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} toolbarEnabled={false}

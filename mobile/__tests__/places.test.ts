@@ -1,5 +1,7 @@
 import { fold, pickExact, debounce, distinctCities, resolvePlace } from '@/features/places/fold';
-import { airportToSuggestion, busCitiesToSuggestions, hotelCityToSuggestion } from '@/features/places/api';
+import { airportToSuggestion, busCitiesToSuggestions, flightPlaceToSuggestion, hotelCityToSuggestion } from '@/features/places/api';
+import { translate } from '@/i18n/i18n';
+import en from '@/locales/en.json';
 
 jest.mock('@/api', () => ({ api: { get: jest.fn() } }));
 
@@ -54,6 +56,15 @@ describe('suggestion mapping', () => {
     const t = [{ city: 'Ankara' }, { city: 'ANKARA' }, { city: 'İzmir' }];
     expect(distinctCities(t)).toEqual([{ city: 'Ankara', count: 2 }, { city: 'İzmir', count: 1 }]);
     expect(busCitiesToSuggestions(t)[0]).toEqual({ key: 'Ankara', title: 'Ankara', subtitle: '2 terminal', value: 'Ankara' });
+  });
+
+  it('counts in English with the English translator (sweep 01.01.2027: "6 otel" in the English app)', () => {
+    const tEn = (text: string, values?: Readonly<Record<string, string | number>>) => translate(en, 'en', text, values);
+    expect(hotelCityToSuggestion({ city: 'Bodrum', hotelCount: 6 }, tEn).subtitle).toBe('6 hotels');
+    expect(hotelCityToSuggestion({ city: 'Kaş', hotelCount: 1, label: 'Kaş (Antalya)' }, tEn).subtitle).toBe('1 hotel');
+    expect(busCitiesToSuggestions([{ city: 'Ankara' }, { city: 'Ankara' }], tEn)[0].subtitle).toBe('2 terminals');
+    expect(busCitiesToSuggestions([{ city: 'Ankara' }], tEn)[0].subtitle).toBe('1 terminal');
+    expect(flightPlaceToSuggestion({ iataCode: 'IST', name: 'İstanbul', type: 'city' }, tEn).title).not.toMatch(/tüm havalimanları/);
   });
 });
 

@@ -1,6 +1,8 @@
 import type { CartItem, Quote } from '@/api';
 import { addedToast, addHotelOnce, afterTransportAdd, busLegInCart, hotelCartItem, outboundSummary, quoteInCart, stayBarAction, stayFromQuote, stepStates, stepsA11yText, swappedToast, updatedToast } from '@/features/plan/flow';
 import { hotelInCart } from '@/features/plan/plan';
+import { translate } from '@/i18n/i18n';
+import en from '@/locales/en.json';
 
 const quote: Quote = {
   quoteId: 'q1', hotelId: 'h1', roomTypeName: 'Deniz manzaralı', ratePlanName: 'Kahvaltı dahil', mealPlan: 'BB',
@@ -16,6 +18,10 @@ describe('trip flow steps', () => {
   it('reads the step for screen readers', () => {
     expect(stepsA11yText('TRANSPORT')).toBe('Adım 2 / 4: Ulaşım. Tamamlanan: Otel.');
     expect(stepsA11yText('HOTEL')).toBe('Adım 1 / 4: Otel.');
+    // the English app gets English steps (PlanSteps passes its t, sweep 01.01.2027)
+    const tEn = (text: string, values?: Readonly<Record<string, string | number>>) => translate(en, 'en', text, values);
+    expect(stepsA11yText('HOTEL', tEn)).toBe('Step 1 of 4: Hotel.');
+    expect(stepStates('CAR').map((st) => tEn(st.label))).toEqual(['Hotel', 'Transport', 'Car', 'Cart']);
   });
 });
 

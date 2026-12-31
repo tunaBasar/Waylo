@@ -517,11 +517,11 @@ export default function Bus() {
                 <SearchCard>
                   <PlacePair onSwap={swap} first={
                   <PlaceField recentKind="busCity" inFrame label={tx('Nereden')} placeholder={tx('Şehir yazın, örn. Ankara')} required value={from} selected={fromSel} error={fromError ? tx(fromError) : fromError}
-                    fetchSuggestions={busCitySuggestions}
+                    fetchSuggestions={(q) => busCitySuggestions(q, tx)}
                     onChangeText={(v) => { edit(); setFrom(v); setFromSel(null); setFromError(undefined); }}
                     onSelect={(sg) => { edit(); setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
                   <PlaceField recentKind="busCity" inFrame label={tx('Nereye')} placeholder={tx('Şehir yazın, örn. İzmir')} required value={to} selected={toSel} error={toError ? tx(toError) : toError}
-                    fetchSuggestions={busCitySuggestions}
+                    fetchSuggestions={(q) => busCitySuggestions(q, tx)}
                     onChangeText={(v) => { edit(); setTo(v); setToSel(null); setToError(undefined); }}
                     onSelect={(sg) => { edit(); setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
                   <DateField label={busDateLabel(!!planStay, tripPlan?.leg, tx)} value={date} minimumDate={istanbulToday()} onChange={(d) => { edit(); setDate(d); }} />

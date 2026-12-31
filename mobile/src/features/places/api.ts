@@ -11,14 +11,14 @@ export function airportToSuggestion(a: AirportSuggestion): Suggestion {
   return { key: a.iataCode, title: airportTitle(a), subtitle: a.city, value: a.iataCode };
 }
 
-export function hotelCityToSuggestion(c: CitySuggestion): Suggestion {
+export function hotelCityToSuggestion(c: CitySuggestion, t: TFn = trT): Suggestion {
   // PERSONA-FIXES 9.6: a district or region row shows where it leads, "Kaş (Antalya)"
-  if (c.label) return { key: c.label, title: c.label, subtitle: `${c.hotelCount} otel`, value: c.city, alias: c.label.replace(/\s*\(.*\)$/, '') };
-  return { key: c.city, title: c.city, subtitle: `${c.hotelCount} otel`, value: c.city };
+  if (c.label) return { key: c.label, title: c.label, subtitle: t('{count} otel', { count: c.hotelCount }), value: c.city, alias: c.label.replace(/\s*\(.*\)$/, '') };
+  return { key: c.city, title: c.city, subtitle: t('{count} otel', { count: c.hotelCount }), value: c.city };
 }
 
-export function busCitiesToSuggestions(terminals: Pick<Terminal, 'city'>[]): Suggestion[] {
-  return distinctCities(terminals).map((c) => ({ key: c.city, title: c.city, subtitle: `${c.count} terminal`, value: c.city }));
+export function busCitiesToSuggestions(terminals: Pick<Terminal, 'city'>[], t: TFn = trT): Suggestion[] {
+  return distinctCities(terminals).map((c) => ({ key: c.city, title: c.city, subtitle: t('{count} terminal', { count: c.count }), value: c.city }));
 }
 
 const qs = (q: string, limit: number) => new URLSearchParams({ q: q.trim(), limit: String(limit) }).toString();
@@ -39,18 +39,18 @@ export function flightPlaceToSuggestion(p: FlightPlace, t: TFn = trT): Suggestio
 }
 
 /** DUFFEL-ADAPTER-CONTRACT 2.6: Turkish airports first, then Duffel airports and cities. Falls back to the airport list when the route is not there. */
-export const flightPlaceSuggestions = async (q: string): Promise<Suggestion[]> => {
+export const flightPlaceSuggestions = async (q: string, t: TFn = trT): Promise<Suggestion[]> => {
   const text = q.trim().slice(0, 50);
   if (text.length < 2) return [];
   try {
-    return (await api.get<FlightPlace[]>(`/api/flight-places?${new URLSearchParams({ q: text }).toString()}`)).map((p) => flightPlaceToSuggestion(p));
+    return (await api.get<FlightPlace[]>(`/api/flight-places?${new URLSearchParams({ q: text }).toString()}`)).map((p) => flightPlaceToSuggestion(p, t));
   } catch {
     return airportSuggestions(q);
   }
 };
 
-export const hotelCitySuggestions = async (q: string): Promise<Suggestion[]> =>
-  (await api.get<CitySuggestion[]>(`/api/hotels/cities?${qs(q, MAX_SUGGESTIONS)}`)).map(hotelCityToSuggestion);
+export const hotelCitySuggestions = async (q: string, t: TFn = trT): Promise<Suggestion[]> =>
+  (await api.get<CitySuggestion[]>(`/api/hotels/cities?${qs(q, MAX_SUGGESTIONS)}`)).map((c) => hotelCityToSuggestion(c, t));
 
-export const busCitySuggestions = async (q: string): Promise<Suggestion[]> =>
-  busCitiesToSuggestions(await api.get<Terminal[]>(`/api/bus-terminals?${qs(q, 50)}`)).slice(0, MAX_SUGGESTIONS);
+export const busCitySuggestions = async (q: string, t: TFn = trT): Promise<Suggestion[]> =>
+  busCitiesToSuggestions(await api.get<Terminal[]>(`/api/bus-terminals?${qs(q, 50)}`), t).slice(0, MAX_SUGGESTIONS);
