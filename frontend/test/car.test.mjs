@@ -218,3 +218,7 @@ test('offerPlaceName prefers the city offer branchName, else looks the branch up
   assert.equal(m.offerPlaceName({ pickupBranchId: 'b1' }, branches), 'Kadıköy Şubesi');
   assert.equal(m.offerPlaceName({ pickupBranchId: 'zz' }, branches), undefined);
 });
+
+test('formatDateTime pads the day and month to two digits (order pay deadline, vouchers)', () => {
+  assert.equal(m.formatDateTime('2027-01-01T07:48:00+03:00').replace(',', ''), '01.01.2027 07:48');
+});

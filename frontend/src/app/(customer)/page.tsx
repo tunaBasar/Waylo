@@ -240,8 +240,10 @@ export default function CustomerHome() {
     </div>
   );
 
+  // One row: Yetişkin, Çocuk, Bebek, Oda (two by two on a phone); the age selects follow directly under it.
   const partyFields = (
-    <>
+    <div className="col-span-full space-y-3">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
       <div>
         <span className={label} id="planner-adults">{PLAN_ADULT_LABEL}</span>
         <div className="flex items-center gap-1" role="group" aria-labelledby="planner-adults">
@@ -256,6 +258,8 @@ export default function CustomerHome() {
           </button>
         </div>
       </div>
+      <PartyAgesField part="stepper" kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPlanChildAges(a); }} />
+      <PartyAgesField part="stepper" kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPlanInfantAges(a); }} />
       <div>
         <span className={label} id="planner-rooms">Oda</span>
         <div className="flex items-center gap-1" role="group" aria-labelledby="planner-rooms">
@@ -271,9 +275,10 @@ export default function CustomerHome() {
           </button>
         </div>
       </div>
-      <PartyAgesField kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPlanChildAges(a); }} />
-      <PartyAgesField kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPlanInfantAges(a); }} />
-    </>
+      </div>
+      <PartyAgesField part="ages" kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPlanChildAges(a); }} />
+      <PartyAgesField part="ages" kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPlanInfantAges(a); }} />
+    </div>
   );
 
   return (

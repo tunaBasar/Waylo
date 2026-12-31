@@ -24,6 +24,6 @@ export function withItemName(verb: string, item: string | null | undefined): str
 }
 
 /** Name of a hotel card link: hotel, place, stars and price. Never the photo credit. */
-export function hotelCardName(name: string, town: string, starRating: number | null | undefined, nightlyText: string | null | undefined): string {
-  return [name, town, starRating ? `${starRating} yıldızlı` : '', nightlyText ? `Gecelik ${nightlyText}` : ''].filter(Boolean).join(', ');
+export function hotelCardName(name: string, town: string, starRating: number | null | undefined, nightlyText: string | null | undefined, nightlyLabel = 'Gecelik'): string {
+  return [name, town, starRating ? `${starRating} yıldızlı` : '', nightlyText ? `${nightlyLabel} ${nightlyText}` : ''].filter(Boolean).join(', ');
 }

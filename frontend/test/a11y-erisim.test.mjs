@@ -79,4 +79,6 @@ test('hotel card name has hotel, place, stars and price but never the photo cred
   assert.equal(n, "Grand Otel, Antalya, Türkiye, 5 yıldızlı, Gecelik ₺3.150'den");
   assert.ok(!/Fotoğraf/.test(n));
   assert.equal(names.hotelCardName('Otel', 'İzmir', null, null), 'Otel, İzmir');
+  // from two rooms on the accessible name uses the label the card shows
+  assert.equal(names.hotelCardName('Grand Otel', 'Antalya', 5, "₺9.000,00'den", '2 oda, gecelik'), "Grand Otel, Antalya, 5 yıldızlı, 2 oda, gecelik ₺9.000,00'den");
 });

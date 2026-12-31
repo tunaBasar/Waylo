@@ -52,7 +52,7 @@ export function HotelPhotoCard({
       {action && <div className="absolute right-3 top-3 z-10"><HotelNameContext.Provider value={name}>{action}</HotelNameContext.Provider></div>}
       {/* the name leaves out the photo credit (it stays visible) */}
       <Link href={href} data-testid={testId} onClick={onClick}
-        aria-label={hotelCardName(name, town, starRating, nightly ? nightlyText(nightly, priceDecimals) : null)}
+        aria-label={hotelCardName(name, town, starRating, nightly ? nightlyText(nightly, priceDecimals) : null, nightlyLabel)}
         className="group block h-full overflow-hidden rounded-photo bg-surface-container-lowest shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-container">
           {coverUrl && !failed ? (

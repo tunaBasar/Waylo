@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
-import { displayItemText } from '@/lib/order-text';
+import { displayItemText, payUntilText } from '@/lib/order-text';
+import { formatDateTime } from '@/lib/car';
 import { canOfferCancel, canShowTicket, voucherShowsCode } from '@/lib/order-actions';
 import { canShowBookingDocument } from '@/lib/booking-document';
 import { OrderPackageChip } from '@/components/OrderPackageChip';
@@ -170,7 +171,8 @@ const VOUCHER_STATUS_TR: Record<Voucher['status'], string> = {
 
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
 
-const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+// the shared formatter: day and month always two digits ("01.01.2027 07:48")
+const fmt = (iso: string) => formatDateTime(iso);
 
 // ── Components ────────────────────────────────────────────────────────────────
 
@@ -730,7 +732,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       ))}
       {order.status === 'PENDING' && order.holdExpiresAt && (
         <p className="text-xs font-medium text-error" data-testid="order-pay-left">
-          {payLeft ?? 'Ödeme süresi doldu'} ({fmt(order.holdExpiresAt)} saate kadar ödeme yapın)
+          {payLeft ?? 'Ödeme süresi doldu'} {payUntilText(fmt(order.holdExpiresAt))}
         </p>
       )}
       {order.status === 'PENDING' && isOwner && split === null && splitExpiredReason && (
