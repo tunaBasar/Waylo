@@ -94,7 +94,7 @@ function scanFile(file, rel) {
   };
   const isWrapped = node => {
     const p = node.parent;
-    return p && ts.isCallExpression(p) && ((p.arguments[0] === node && /(^|\.)t$/.test(calleeName(p)))
+    return p && ts.isCallExpression(p) && ((p.arguments[0] === node && /(^|\.)(t|trT)$/.test(calleeName(p)))
       || (p.arguments[2] === node && calleeName(p) === 'translate'));
   };
   const codeContext = node => {

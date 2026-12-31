@@ -1,7 +1,10 @@
 /**
  * Pure helpers of D112 (DUFFEL-PASSENGERS-BAGS-CONTRACT.md): cabin choice, extra bags and the Duffel passenger list.
  * Copy of mobile/src/features/flights/extras.ts, keep both in sync. No imports on purpose.
+ * DECISIONS-3112-CONTRACT 9.3: text functions take `t` last; the inline default keeps the Turkish output.
  */
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 /** Cabins of the search form; Premium Ekonomi and First only show when Duffel returns them. */
 export type SearchCabin = 'ECONOMY' | 'BUSINESS';
@@ -52,9 +55,12 @@ function shortTry(v: number): string {
 }
 
 /** "23 kg valiz · ₺1.250"; carry-on "8 kg kabin bagajı · ₺400"; without a weight "Valiz · ₺1.250". */
-export function bagOptionText(b: Pick<OfferBag, 'kind' | 'maxWeightKg' | 'price'>): string {
-  const noun = b.kind === 'CARRY_ON' ? 'kabin bagajı' : 'valiz';
-  const head = b.maxWeightKg != null && b.maxWeightKg > 0 ? `${b.maxWeightKg} kg ${noun}` : noun.charAt(0).toLocaleUpperCase('tr-TR') + noun.slice(1);
+export function bagOptionText(b: Pick<OfferBag, 'kind' | 'maxWeightKg' | 'price'>, t: TFn = trT): string {
+  const carry = b.kind === 'CARRY_ON';
+  // Whole phrases per case (glossary): "23 kg valiz", "Valiz", "8 kg kabin bagajı", "Kabin bagajı".
+  const head = b.maxWeightKg != null && b.maxWeightKg > 0
+    ? (carry ? t('{weight} kg kabin bagajı', { weight: b.maxWeightKg }) : t('{weight} kg valiz', { weight: b.maxWeightKg }))
+    : (carry ? t('Kabin bagajı') : t('Valiz'));
   return `${head} · ${shortTry(b.price)}`;
 }
 
@@ -145,7 +151,7 @@ export function duffelPassengersPayload(
 }
 
 /** "1. yolcu", "2. yolcu". */
-export const passengerTitle = (index: number): string => `${index + 1}. yolcu`;
+export const passengerTitle = (index: number, t: TFn = trT): string => t('{number}. yolcu', { number: index + 1 });
 
 /** Cart line of a group flight item: "Yolcular: Ayşe Yılmaz, Mehmet Yılmaz"; null for one passenger or no list. */
 export function passengerNamesText(request: Record<string, unknown>): string | null {

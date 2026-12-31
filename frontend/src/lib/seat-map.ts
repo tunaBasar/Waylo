@@ -1,7 +1,12 @@
 /**
  * Pure layout helpers of the flight seat map (SEAT-MAP-CONTRACT.md). No imports so the app copy
  * (mobile/src/features/flights/seatMap.ts) stays identical and node-testable.
+ * DECISIONS-3112-CONTRACT 9.3: text functions take `t` last; the inline default keeps the Turkish output.
  */
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+/** Lower case of a label: Turkish rules for the Turkish default, plain for a translated one. */
+const lower = (s: string, t: TFn): string => (t === trT ? s.toLocaleLowerCase('tr-TR') : s.toLowerCase());
 export interface MapSeat {
   seatNumber: string;
   seatType: string;
@@ -120,7 +125,7 @@ export function assignSeat(chosen: string[], index: number, seat: string): strin
 export const SEAT_TYPE_LABEL: Record<string, string> = { ECONOMY: 'Ekonomi', PREMIUM_ECONOMY: 'Premium Ekonomi', BUSINESS: 'Business', FIRST: 'First' };
 export const seatTypeLabel = (t: string): string => SEAT_TYPE_LABEL[t] ?? t;
 
-const POSITION_TEXT: Record<SeatPosition, string> = { window: 'pencere kenarı', aisle: 'koridor kenarı', middle: 'orta' };
+const POSITION_TEXT: Record<SeatPosition, string> = { window: trT('pencere kenarı'), aisle: trT('koridor kenarı'), middle: trT('orta') };
 
 /** Cabin price line: one price or "min - max". */
 export function cabinPriceText(cabin: Pick<Cabin, 'minPrice' | 'maxPrice'>, fmt: (v: number) => string): string {
@@ -128,19 +133,19 @@ export function cabinPriceText(cabin: Pick<Cabin, 'minPrice' | 'maxPrice'>, fmt:
 }
 
 /** State words of the accessibility label. */
-export function seatStateText(state: SeatState, owner: number, passengers: number): string {
+export function seatStateText(state: SeatState, owner: number, passengers: number, t: TFn = trT): string {
   switch (state) {
-    case 'mine': return passengers > 1 ? `${owner + 1}. yolcu için seçili` : 'seçiminiz';
-    case 'other': return `${owner + 1}. yolcunun seçimi`;
-    case 'occupied': return 'dolu';
-    case 'notAllowed': return 'bu tarifeye dahil değil';
-    default: return 'boş';
+    case 'mine': return passengers > 1 ? t('{number}. yolcu için seçili', { number: owner + 1 }) : t('seçiminiz');
+    case 'other': return t('{number}. yolcunun seçimi', { number: owner + 1 });
+    case 'occupied': return t('dolu');
+    case 'notAllowed': return t('bu tarifeye dahil değil');
+    default: return t('boş');
   }
 }
 
 /** "Koltuk 4A, pencere kenarı, ekonomi, ₺1.980, boş". */
-export function seatA11yLabel(cell: SeatCell, priceText: string, state: SeatState, owner: number, passengers: number): string {
-  return `Koltuk ${cell.seat.seatNumber}, ${POSITION_TEXT[cell.position]}, ${seatTypeLabel(cell.seat.seatType).toLocaleLowerCase('tr-TR')}, ${priceText}, ${seatStateText(state, owner, passengers)}`;
+export function seatA11yLabel(cell: SeatCell, priceText: string, state: SeatState, owner: number, passengers: number, t: TFn = trT): string {
+  return `${t('Koltuk {seat}', { seat: cell.seat.seatNumber })}, ${t(POSITION_TEXT[cell.position])}, ${lower(t(seatTypeLabel(cell.seat.seatType)), t)}, ${priceText}, ${seatStateText(state, owner, passengers, t)}`;
 }
 
 /** Seat cell size that fits `columns` seats plus the aisle in `width`, clamped to [min, max]. */
@@ -151,8 +156,8 @@ export function seatCellSize(width: number, columns: number, aisle: number, gap:
 }
 
 /** Passenger tab text: "1. yolcu · 4A" or "1. yolcu · Otomatik". */
-export function passengerSeatText(index: number, seat: string): string {
-  return `${index + 1}. yolcu · ${seat || 'Otomatik'}`;
+export function passengerSeatText(index: number, seat: string, t: TFn = trT): string {
+  return t('{number}. yolcu · {seat}', { number: index + 1, seat: seat || t('Otomatik') });
 }
 
 
@@ -364,22 +369,22 @@ export function shortTry(v: number): string {
 }
 
 /** Duffel seat price text: "Ücretsiz" for 0, "₺450" otherwise. */
-export const seatPriceText = (v: number): string => (v === 0 ? 'Ücretsiz' : shortTry(v));
+export const seatPriceText = (v: number, t: TFn = trT): string => (v === 0 ? t('Ücretsiz') : shortTry(v));
 
 /** "Koltuk 14C, pencere kenarı, acil çıkış sırası, ekonomi, ₺450, boş" (price part left out when unknown). */
-export function layoutSeatA11yLabel(seat: LayoutSeat, priceText: string | null, state: SeatState, owner: number, passengers: number): string {
+export function layoutSeatA11yLabel(seat: LayoutSeat, priceText: string | null, state: SeatState, owner: number, passengers: number, t: TFn = trT): string {
   return [
-    `Koltuk ${seat.seatNumber}`, POSITION_TEXT[seat.position], seat.exitRow ? 'acil çıkış sırası' : null,
-    seatTypeLabel(seat.seatType).toLocaleLowerCase('tr-TR'), priceText, seatStateText(state, owner, passengers),
+    t('Koltuk {seat}', { seat: seat.seatNumber }), t(POSITION_TEXT[seat.position]), seat.exitRow ? t('acil çıkış sırası') : null,
+    lower(t(seatTypeLabel(seat.seatType)), t), priceText, seatStateText(state, owner, passengers, t),
   ].filter(Boolean).join(', ');
 }
 
 /** Chosen seat summary: "Koltuk 14C · ₺450" or "Koltuk 14C · Ücretsiz". */
-export function chosenSeatText(designator: string, price: number): string {
-  return `Koltuk ${designator} · ${seatPriceText(price)}`;
+export function chosenSeatText(designator: string, price: number, t: TFn = trT): string {
+  return t('Koltuk {seat} · {price}', { seat: designator, price: seatPriceText(price, t) });
 }
 
-export const DECK_LABEL = (deck: number): string => (deck > 0 ? 'Üst kat' : 'Alt kat');
+export const DECK_LABEL = (deck: number, t: TFn = trT): string => (deck > 0 ? t('Üst kat') : t('Alt kat'));
 
 const AIRPORT_CITY: Record<string, string> = {
   IST: 'İstanbul', SAW: 'İstanbul', ESB: 'Ankara', ADB: 'İzmir', AYT: 'Antalya', DLM: 'Dalaman', BJV: 'Bodrum', TZX: 'Trabzon',
@@ -387,8 +392,8 @@ const AIRPORT_CITY: Record<string, string> = {
 };
 
 /** Segment tab: "İstanbul → Antalya · ZZ1234" (airport code when the city is unknown). */
-export function segmentTabText(s: Pick<OfferSeatSegment, 'departureAirport' | 'arrivalAirport' | 'flightNumber'>): string {
-  const city = (code: string) => AIRPORT_CITY[code] ?? code;
+export function segmentTabText(s: Pick<OfferSeatSegment, 'departureAirport' | 'arrivalAirport' | 'flightNumber'>, t: TFn = trT): string {
+  const city = (code: string) => (AIRPORT_CITY[code] ? t(AIRPORT_CITY[code]) : code);
   return `${city(s.departureAirport)} → ${city(s.arrivalAirport)} · ${s.flightNumber}`;
 }
 
@@ -415,8 +420,8 @@ export const passengerSeats = (chosen: ChosenOfferSeat[], passengerIndex: number
   chosen.filter((c) => paxOf(c) === passengerIndex).sort(bySegmentPassenger);
 
 /** Passenger tab of the Duffel map: "1. yolcu · 14C", "2. yolcu · Seçilmedi". */
-export function offerPassengerTabText(index: number, designator: string): string {
-  return `${index + 1}. yolcu · ${designator || 'Seçilmedi'}`;
+export function offerPassengerTabText(index: number, designator: string, t: TFn = trT): string {
+  return t('{number}. yolcu · {seat}', { number: index + 1, seat: designator || t('Seçilmedi') });
 }
 
 /** Drops seats of passengers beyond `passengers` (the adult count changed). */
@@ -426,8 +431,8 @@ export const seatsForPassengers = (chosen: ChosenOfferSeat[], passengers: number
 export const seatsTotal = (chosen: ChosenOfferSeat[]): number => chosen.reduce((t, c) => t + c.price, 0);
 
 /** "Koltuk seçimi ₺450"; null without seats. */
-export function seatsLineText(chosen: ChosenOfferSeat[], fmt: (v: number) => string): string | null {
-  return chosen.length > 0 ? `Koltuk seçimi ${fmt(seatsTotal(chosen))}` : null;
+export function seatsLineText(chosen: ChosenOfferSeat[], fmt: (v: number) => string, t: TFn = trT): string | null {
+  return chosen.length > 0 ? t('Koltuk seçimi {price}', { price: fmt(seatsTotal(chosen)) }) : null;
 }
 
 /**
@@ -460,14 +465,14 @@ export function seatForPassenger<S extends Pick<LayoutSeat, 'available' | 'price
  * ticket. Its spoken name and the cabin heading say "bilete dahil" instead of a price that looked like a surcharge; seats
  * of other classes say "bu tarifeye dahil değil" (seatStateText) without a price, occupied seats no price either.
  */
-export const SEAT_INCLUDED_TEXT = 'bilete dahil';
-export function internalSeatPriceText(state: SeatState): string | null {
-  return state === 'free' || state === 'mine' || state === 'other' ? SEAT_INCLUDED_TEXT : null;
+export const SEAT_INCLUDED_TEXT = trT('bilete dahil');
+export function internalSeatPriceText(state: SeatState, t: TFn = trT): string | null {
+  return state === 'free' || state === 'mine' || state === 'other' ? t(SEAT_INCLUDED_TEXT) : null;
 }
 /** Cabin heading of an INTERNAL map: "bilete dahil" when the fare may take a seat of this cabin, else nothing. */
-export function internalCabinPriceText(cabin: Pick<LayoutCabin, 'rows'>, allowed: ReadonlySet<string>): string | null {
+export function internalCabinPriceText(cabin: Pick<LayoutCabin, 'rows'>, allowed: ReadonlySet<string>, t: TFn = trT): string | null {
   for (const r of cabin.rows) for (const sec of r.sections) for (const c of sec) {
-    if (c.kind === 'seat' && allowed.has(c.seat.seatNumber)) return SEAT_INCLUDED_TEXT;
+    if (c.kind === 'seat' && allowed.has(c.seat.seatNumber)) return t(SEAT_INCLUDED_TEXT);
   }
   return null;
 }

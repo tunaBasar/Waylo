@@ -7,6 +7,7 @@ import {
   layoutSeats, nextPassengerWithoutSeat, passengerSeatText, scrollEdges, seatOwner, seatPriceText, seatState, seatTypeLabel, segmentTabText, shortTry,
   toggleOfferSeat, offerPassengerTabText, segmentSeatsByPassenger, EXIT_ROW_TEXT, seatForPassenger, internalCabinPriceText, internalSeatPriceText, type ChosenOfferSeat, type FacilityKind, type LayoutCabin, type LayoutCell, type LayoutSeat, type OfferSeatMap, type SeatState,
 } from '@/lib/seat-map';
+import { useT } from '@/lib/i18n-context';
 
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
@@ -44,15 +45,16 @@ type SeatRender = (seat: LayoutSeat, key: string) => ReactNode;
 
 /** One cabin block: letters on top, row number in the first aisle; exit rows and wing bands when `bands`. */
 function CabinBlock({ cabin, priceText, renderSeat, bands }: { cabin: LayoutCabin; priceText: string | null; renderSeat: SeatRender; bands: boolean }) {
+  const { t } = useT();
   const firstWing = cabin.rows.findIndex(r => r.wing);
   const cell = (c: LayoutCell, key: string, stretch: boolean) => {
     if (c.kind === 'seat') return renderSeat(c.seat, key);
     if (c.kind === 'facility') {
       return (
-        <span key={key} role="img" aria-label={FACILITY_LABEL[c.facility]}
+        <span key={key} role="img" aria-label={t(FACILITY_LABEL[c.facility])}
           className={`flex h-10 flex-col items-center justify-center rounded-md bg-surface-container px-0.5 text-[10px] leading-tight text-on-surface-variant sm:h-11 ${stretch ? 'flex-1' : 'w-10 sm:w-11'}`}>
           <span aria-hidden="true" className="material-symbols-outlined text-base leading-none">{FACILITY_ICON[c.facility]}</span>
-          <span aria-hidden="true" className="line-clamp-2 text-center">{FACILITY_LABEL[c.facility]}</span>
+          <span aria-hidden="true" className="line-clamp-2 text-center">{t(FACILITY_LABEL[c.facility])}</span>
         </span>
       );
     }
@@ -61,7 +63,7 @@ function CabinBlock({ cabin, priceText, renderSeat, bands }: { cabin: LayoutCabi
   return (
     <div className="space-y-1">
       <h4 className="flex items-baseline justify-between gap-3 border-b border-outline-variant px-2 pb-1 text-sm font-semibold text-on-surface">
-        <span>{seatTypeLabel(cabin.seatType)}</span>
+        <span>{t(seatTypeLabel(cabin.seatType))}</span>
         {priceText && <span className="text-xs font-normal tabular-nums text-on-surface-variant">{priceText}</span>}
       </h4>
       <div className={`flex items-center justify-center ${bands ? 'px-1.5' : ''}`} aria-hidden="true">
@@ -74,9 +76,9 @@ function CabinBlock({ cabin, priceText, renderSeat, bands }: { cabin: LayoutCabi
       </div>
       {cabin.rows.map((r, ri) => (
         <div key={ri}>
-          {bands && ri === firstWing && <p className="text-[11px] text-on-surface-variant" aria-hidden="true">Kanat</p>}
+          {bands && ri === firstWing && <p className="text-[11px] text-on-surface-variant" aria-hidden="true">{t('Kanat')}</p>}
           {r.exitRow && (
-            <p className="flex justify-between text-[11px] font-bold text-error" aria-hidden="true"><span>Acil çıkış</span><span>Acil çıkış</span></p>
+            <p className="flex justify-between text-[11px] font-bold text-error" aria-hidden="true"><span>{t('Acil çıkış')}</span><span>{t('Acil çıkış')}</span></p>
           )}
           <div className={`relative flex items-center justify-center ${bands ? 'px-1.5' : ''}`}>
             {bands && r.wing && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 rounded-full bg-outline" />}
@@ -118,6 +120,7 @@ const LEGEND_TEXT: Record<LegendKey, string> = {
 };
 
 function Legend({ items }: { items: LegendKey[] }) {
+  const { t } = useT();
   const box = (k: LegendKey): [string, ReactNode] => {
     switch (k) {
       case 'mine': return [LOOK.mine, <Check key="c" className="h-3 w-3" />];
@@ -129,10 +132,10 @@ function Legend({ items }: { items: LegendKey[] }) {
     }
   };
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-on-surface" aria-label="Açıklama">
+    <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-on-surface" aria-label={t('Açıklama')}>
       {items.map(k => {
         const [look, mark] = box(k);
-        return <li key={k} className="flex items-center gap-2"><span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded border ${look}`}>{mark}</span>{LEGEND_TEXT[k]}</li>;
+        return <li key={k} className="flex items-center gap-2"><span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded border ${look}`}>{mark}</span>{t(LEGEND_TEXT[k])}</li>;
       })}
     </ul>
   );
@@ -151,6 +154,7 @@ export interface SeatMapProps {
 
 /** Top-down cabin seat map with passenger tabs (SEAT-MAP-CONTRACT.md, internal offers). */
 export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
+  const { t } = useT();
   const [active, setActive] = useState(0);
   const layout = useMemo(() => layoutFromSeats(seats), [seats]);
   const passengers = chosen.length;
@@ -170,7 +174,7 @@ export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
     const disabled = state === 'other' || state === 'occupied' || state === 'notAllowed';
     return (
       <button key={key} type="button" disabled={disabled} onClick={() => pick(seat, state)} aria-pressed={state === 'mine'}
-        aria-label={layoutSeatA11yLabel(seat, internalSeatPriceText(state), state, owner, passengers)} title={internalSeatPriceText(state) ? `${seat.seatNumber} · ${internalSeatPriceText(state)}` : seat.seatNumber}
+        aria-label={layoutSeatA11yLabel(seat, internalSeatPriceText(state, t), state, owner, passengers, t)} title={internalSeatPriceText(state, t) ? `${seat.seatNumber} · ${internalSeatPriceText(state, t)}` : seat.seatNumber}
         className={`flex ${CELL} items-center justify-center rounded-md rounded-t-xl border text-sm font-semibold transition ${LOOK[state]} ${FOCUS}`}>
         <SeatMark state={state} passengers={passengers} owner={owner} price={null} />
       </button>
@@ -180,30 +184,30 @@ export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
   return (
     <section aria-labelledby="seat-map-title" className="space-y-3 sm:rounded-lg sm:border sm:border-outline-variant sm:p-3">
       <div>
-        <h3 id="seat-map-title" className="text-sm font-semibold text-on-surface">Koltuk seçimi (isteğe bağlı)</h3>
-        <p className="text-xs text-on-surface-variant">Seçmezseniz koltuğunuz bilet düzenlenirken otomatik atanır.</p>
+        <h3 id="seat-map-title" className="text-sm font-semibold text-on-surface">{t('Koltuk seçimi (isteğe bağlı)')}</h3>
+        <p className="text-xs text-on-surface-variant">{t('Seçmezseniz koltuğunuz bilet düzenlenirken otomatik atanır.')}</p>
       </div>
       {passengers > 1 ? (
-        <div role="tablist" aria-label="Yolcular" className="flex flex-wrap gap-2">
+        <div role="tablist" aria-label={t('Yolcular')} className="flex flex-wrap gap-2">
           {chosen.map((seat, i) => (
             <button key={i} type="button" role="tab" aria-selected={i === current} onClick={() => setActive(i)}
               className={`min-h-10 rounded-full border px-3 text-sm font-medium ${FOCUS} ${i === current ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'}`}>
-              {passengerSeatText(i, seat)}
+              {passengerSeatText(i, seat, t)}
             </button>
           ))}
         </div>
       ) : (
-        <p className="text-sm font-medium text-on-surface">Koltuğunuz: {chosen[0] || 'Otomatik'}</p>
+        <p className="text-sm font-medium text-on-surface">{t('Koltuğunuz: {seat}', { seat: chosen[0] || t('Otomatik') })}</p>
       )}
       <button type="button" disabled={(chosen[current] ?? '') === ''} onClick={() => onChange(assignSeat(chosen, current, ''))}
         className={`min-h-10 rounded-lg border border-outline-variant px-3 text-sm font-medium text-primary hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}>
-        Koltuğu otomatik ata
+        {t('Koltuğu otomatik ata')}
       </button>
       <Legend items={['free', 'mine', ...(passengers > 1 ? ['other' as const] : []), 'occupied', 'notAllowed']} />
       <div className={FRAME}>
         {layout.cabins.map(cabin => (
           <CabinBlock key={cabin.seatType} cabin={cabin} bands={false} renderSeat={renderSeat}
-            priceText={internalCabinPriceText(cabin, allowed)} />
+            priceText={internalCabinPriceText(cabin, allowed, t)} />
         ))}
       </div>
     </section>
@@ -256,6 +260,7 @@ export interface OfferSeatMapProps {
 /** Duffel seat map (SEAT-MAP-CONTRACT 6.4, D112): one optional seat per segment and passenger; passenger, segment and deck tabs. */
 export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, notice, passengers: paxCount = 1, exitBarred }: OfferSeatMapProps) {
   const passengers = Math.max(1, paxCount);
+  const { t } = useT();
   const [paxTab, setPaxTab] = useState(0);
   const pax = Math.min(paxTab, passengers - 1);
   const [segTab, setSegTab] = useState(0);
@@ -270,7 +275,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
   const available = useMemo(() => new Set(layoutSeats(layout).map(x => seatForPassenger(x, pax)).filter(x => x.available && x.price != null).map(x => x.seatNumber)), [layout, pax]);
   const [edges, scrollerRef] = useScrollEdges();
 
-  const title = <h3 id="offer-seat-map-title" className="text-sm font-semibold text-on-surface">Koltuk seçimi (isteğe bağlı)</h3>;
+  const title = <h3 id="offer-seat-map-title" className="text-sm font-semibold text-on-surface">{t('Koltuk seçimi (isteğe bağlı)')}</h3>;
   if (loading) {
     return (
       <section aria-labelledby="offer-seat-map-title" aria-busy="true" className="space-y-3" data-testid="offer-seat-map-loading">
@@ -284,7 +289,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
     return (
       <section aria-labelledby="offer-seat-map-title" className="space-y-1" data-testid="offer-seat-map-none">
         {title}
-        <p className="text-xs text-on-surface-variant">{NO_SEAT_MAP_TEXT}</p>
+        <p className="text-xs text-on-surface-variant">{t(NO_SEAT_MAP_TEXT)}</p>
       </section>
     );
   }
@@ -297,10 +302,10 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
     const state = exitBlocked ? 'notAllowed' : raw;
     const owner = seatOwner(bySeat, seat.seatNumber);
     const disabled = state !== 'free' && state !== 'mine';
-    const priceText = seat.price != null ? seatPriceText(seat.price) : null;
+    const priceText = seat.price != null ? seatPriceText(seat.price, t) : null;
     return (
       <button key={key} type="button" disabled={disabled} aria-pressed={state === 'mine'}
-        aria-label={exitBlocked ? `Koltuk ${seat.seatNumber}, acil çıkış sırası. ${EXIT_ROW_TEXT}` : layoutSeatA11yLabel(seat, priceText, state, owner, passengers)} title={exitBlocked ? EXIT_ROW_TEXT : priceText ? `${seat.seatNumber} · ${priceText}` : seat.seatNumber}
+        aria-label={exitBlocked ? t('Koltuk {seat}, acil çıkış sırası. {rule}', { seat: seat.seatNumber, rule: t(EXIT_ROW_TEXT) }) : layoutSeatA11yLabel(seat, priceText, state, owner, passengers, t)} title={exitBlocked ? t(EXIT_ROW_TEXT) : priceText ? `${seat.seatNumber} · ${priceText}` : seat.seatNumber}
         onClick={() => onChange(toggleOfferSeat(chosen, seg.segmentIndex, seat, pax))}
         className={`flex ${CELL} items-center justify-center rounded-md rounded-t-xl border text-sm font-semibold transition ${LOOK[state]} ${FOCUS}`}>
         <SeatMark state={state} passengers={passengers} owner={owner} price={seat.price != null && seat.price > 0 ? shortTry(seat.price) : null} />
@@ -315,30 +320,30 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
       {title}
       {notice && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{notice}</p>}
       {exitBarred?.[pax] && layoutSeats(layout).some(x => x.exitRow) && (
-        <p className="text-xs text-on-surface-variant" data-testid="offer-seat-exit-row">{passengers > 1 ? `${pax + 1}. yolcu: ` : ''}{EXIT_ROW_TEXT}</p>
+        <p className="text-xs text-on-surface-variant" data-testid="offer-seat-exit-row">{passengers > 1 ? t('{number}. yolcu: {rule}', { number: pax + 1, rule: t(EXIT_ROW_TEXT) }) : t(EXIT_ROW_TEXT)}</p>
       )}
       {passengers > 1 && (
-        <div role="tablist" aria-label="Yolcular" className="flex flex-wrap gap-2" data-testid="offer-seat-passengers">
+        <div role="tablist" aria-label={t('Yolcular')} className="flex flex-wrap gap-2" data-testid="offer-seat-passengers">
           {Array.from({ length: passengers }, (_, i) => (
             <button key={i} type="button" role="tab" aria-selected={i === pax} onClick={() => setPaxTab(i)} className={tab(i === pax)}>
-              {offerPassengerTabText(i, bySeat[i] ?? '')}
+              {offerPassengerTabText(i, bySeat[i] ?? '', t)}
             </button>
           ))}
         </div>
       )}
       {segments.length > 1 && (
-        <div role="tablist" aria-label="Uçuşlar" className="flex flex-wrap gap-2">
+        <div role="tablist" aria-label={t('Uçuşlar')} className="flex flex-wrap gap-2">
           {segments.map((g, i) => (
             <button key={g.segmentIndex} type="button" role="tab" aria-selected={g === seg} onClick={() => { setSegTab(i); setDeckTab(null); }} className={tab(g === seg)}>
-              {segmentTabText(g)}
+              {segmentTabText(g, t)}
             </button>
           ))}
         </div>
       )}
       {layout.decks.length > 1 && (
-        <div role="tablist" aria-label="Katlar" className="flex flex-wrap gap-2">
+        <div role="tablist" aria-label={t('Katlar')} className="flex flex-wrap gap-2">
           {layout.decks.map(d => (
-            <button key={d} type="button" role="tab" aria-selected={d === deck} onClick={() => setDeckTab(d)} className={tab(d === deck)}>{DECK_LABEL(d)}</button>
+            <button key={d} type="button" role="tab" aria-selected={d === deck} onClick={() => setDeckTab(d)} className={tab(d === deck)}>{DECK_LABEL(d, t)}</button>
           ))}
         </div>
       )}
@@ -348,20 +353,20 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
             const g = segments.find(x => x.segmentIndex === c.segmentIndex);
             const disclosures = g ? layoutSeats(layoutFromOffer(g)).find(x => x.seatNumber === c.designator)?.disclosures ?? [] : [];
             const who = c.passengerIndex ?? 0;
-            const head = [passengers > 1 ? `${who + 1}. yolcu` : null, segments.length > 1 && g ? segmentTabText(g) : null].filter(Boolean).join(' · ');
+            const head = [passengers > 1 ? t('{number}. yolcu', { number: who + 1 }) : null, segments.length > 1 && g ? segmentTabText(g, t) : null].filter(Boolean).join(' · ');
             return (
               <div key={`${c.segmentIndex}-${who}`} className="space-y-1">
                 {head && <p className="text-xs text-on-surface-variant">{head}</p>}
-                <p className="text-sm font-medium text-on-surface">{chosenSeatText(c.designator, c.price)}</p>
+                <p className="text-sm font-medium text-on-surface">{chosenSeatText(c.designator, c.price, t)}</p>
                 {disclosures.length > 0 && (
                   <div className="text-xs text-on-surface-variant">
-                    <p className="font-semibold text-on-surface">Havayolunun notu</p>
+                    <p className="font-semibold text-on-surface">{t('Havayolunun notu')}</p>
                     {disclosures.map((d, k) => <p key={k}>{d}</p>)}
                   </div>
                 )}
                 <button type="button" onClick={() => onChange(chosen.filter(x => x !== c))}
                   className={`min-h-10 rounded-lg border border-outline-variant px-3 text-sm font-medium text-primary hover:bg-surface-container ${FOCUS}`}>
-                  Koltuğu kaldırın
+                  {t('Koltuğu kaldırın')}
                 </button>
               </div>
             );
@@ -369,14 +374,14 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
         </div>
       )}
       <Legend items={['free', 'freeOfCharge', 'paid', 'mine', ...(passengers > 1 ? ['other' as const] : []), 'occupied']} />
-      {edges.overflow && <p id="offer-seat-map-scroll" className="text-xs text-on-surface-variant">{SCROLL_HINT_TEXT}</p>}
+      {edges.overflow && <p id="offer-seat-map-scroll" className="text-xs text-on-surface-variant">{t(SCROLL_HINT_TEXT)}</p>}
       <div className="relative">
         <div ref={scrollerRef} className={`overflow-x-auto ${edges.overflow ? `pb-2 rounded-b-2xl ${FOCUS}` : ''}`}
-          {...(edges.overflow ? { tabIndex: 0, role: 'region', 'aria-label': 'Kabin', 'aria-describedby': 'offer-seat-map-scroll' } : {})}>
+          {...(edges.overflow ? { tabIndex: 0, role: 'region', 'aria-label': t('Kabin'), 'aria-describedby': 'offer-seat-map-scroll' } : {})}>
           <div className={OFFER_FRAME}>
             {cabins.map((cabin, i) => (
               <CabinBlock key={`${cabin.seatType}-${i}`} cabin={cabin} bands renderSeat={renderSeat}
-                priceText={cabin.minPrice != null && cabin.maxPrice != null ? cabinPriceText({ minPrice: cabin.minPrice, maxPrice: cabin.maxPrice }, seatPriceText) : null} />
+                priceText={cabin.minPrice != null && cabin.maxPrice != null ? cabinPriceText({ minPrice: cabin.minPrice, maxPrice: cabin.maxPrice }, v => seatPriceText(v, t)) : null} />
             ))}
           </div>
         </div>
