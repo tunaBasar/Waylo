@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Fira_Sans, Source_Code_Pro } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth';
 import { ToastProvider } from '@/components/Toast';
@@ -9,9 +9,20 @@ import { LANG_INIT_SCRIPT, LanguageRoot } from '@/lib/i18n-server';
 import { DocumentTitle } from '@/components/i18n/DocumentTitle';
 import { DetectedLanguageNote } from '@/components/i18n/DetectedLanguageNote';
 
-// WEB-D101 1.4: Fira Sans for body and display, like the app; latin-ext for Turkish letters.
-const body = Fira_Sans({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '600', '700', '800'], variable: '--font-body', display: 'swap' });
-const mono = Source_Code_Pro({ subsets: ['latin', 'latin-ext'], weight: ['500', '600'], variable: '--font-mono-face', display: 'swap' });
+// WEB-D101 1.4: Fira Sans for body and display, like the app. The files are in src/fonts (no network at build time, see its
+// README): one woff2 per weight holding Google's latin and latin-ext ranges, so ₺, ğ, ş, İ and ı come from the same file.
+const body = localFont({
+  src: [
+    { path: '../fonts/fira-sans-400.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/fira-sans-500.woff2', weight: '500', style: 'normal' },
+    { path: '../fonts/fira-sans-600.woff2', weight: '600', style: 'normal' },
+    { path: '../fonts/fira-sans-700.woff2', weight: '700', style: 'normal' },
+    { path: '../fonts/fira-sans-800.woff2', weight: '800', style: 'normal' },
+  ],
+  variable: '--font-body', display: 'swap',
+});
+// Source Code Pro is a variable font on Google too: one file, used at 500 and 600.
+const mono = localFont({ src: '../fonts/source-code-pro-wght.woff2', weight: '500 600', style: 'normal', variable: '--font-mono-face', display: 'swap' });
 
 export const metadata: Metadata = {
   // WCAG 2.4.2: every page says where it is ("Oteller | Waylo"); the home page takes the default.
