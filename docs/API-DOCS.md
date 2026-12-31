@@ -474,6 +474,19 @@ Publicly visible hotels only (`404` otherwise). One entry per night of `[from, f
 #### `POST /api/hotels/{id}/deactivate` - Deactivate Hotel
 #### `POST /api/hotels/{id}/activate` - Activate Hotel
 
+### Amenities and accessibility (since 31.12, DECISIONS-3112-CONTRACT section 5, V24)
+
+Filter `amenities` on `GET /api/hotels/search` (dated and undated) and `GET /api/hotels/discover`: codes of the catalogue, comma separated or repeated, at most 30. Every chosen code must be there (AND). A hotel level code must be on the hotel; a room level code must be on one ACTIVE room type that has all chosen room level codes, and in a dated search or discover only offers of such room types count, so `cheapestOffer` / `fromPrice` belong to a matching room. Resolved in the database (`amenity_codes @> ARRAY[...]`, GIN indexes on `hotels` and `room_types`), then only those hotels are loaded. An unknown code: `400 INVALID_AMENITY` (clients drop unknown codes of the address before asking).
+
+#### `GET /api/hotels/amenity-catalogue` - Fixed catalogue (public)
+`ApiResponse<List<{ code, group, level, nameTr, nameEn }>>` in display order. `group`: `GENERAL`, `POOL_WELLNESS`, `FAMILY`, `ROOM`, `FOOD`, `BUSINESS`, `ACCESSIBILITY`; `level`: `HOTEL` or `ROOM`.
+
+#### `GET /api/hotels/{id}/amenities?includeInactive=` - What the hotel entered
+Public for a readable hotel (same rule as the hotel detail, `404` otherwise); `includeInactive=true` needs `HOTEL_MANAGE` and also lists inactive room types. Response `{ hotelId, hotelCodes, roomTypes: [{ roomTypeId, name, codes }], access: { accessibleRooms, narrowestDoorCm, entranceSteps }, accessibilityEntered }`. `accessibilityEntered` is true only when the hotel chose an accessibility code (hotel or room) or entered one of the three numbers; null numbers mean "not entered". Clients then show "Bu otel erişilebilirlik bilgisi girmedi." and never derive accessibility from other fields.
+
+#### `PUT /api/hotels/{id}/amenities` - Replace the hotel's amenities (partner, `HOTEL_MANAGE`)
+Body `{ hotelCodes, roomTypes: [{ roomTypeId, codes }], accessibleRooms, narrowestDoorCm, entranceSteps }`. Replaces the hotel codes and the three numbers; a room type missing from `roomTypes` keeps its codes. Codes must exist and have the right level, room types must belong to the hotel, `accessibleRooms` 0..10000, `narrowestDoorCm` 30..300, `entranceSteps` 0..100, else `400 INVALID_AMENITY`. Allowed in every publication state and not part of the reviewed content: publishing does not require it. Response as GET with `includeInactive=true`.
+
 ### Rooms
 
 #### `POST /api/hotels/{hotelId}/rooms` - Create Room

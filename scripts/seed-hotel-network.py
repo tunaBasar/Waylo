@@ -567,6 +567,69 @@ def ensure_rooms_and_plans(hid, hotel, partner):
     return types, plans, wrote
 
 
+# D123 section 5: amenities of the demo hotels, chosen from what each invented hotel is (region, stars, meal plan,
+# view). Accessibility only for the five-star demo hotels, so the other pages show that nothing was entered.
+def amenities_of(hotel):
+    """(hotelCodes, {room type code: codes}, accessibleRooms, narrowestDoorCm, entranceSteps)"""
+    codes = ['free_wifi', 'reception_24h']
+    region, stars, desc = hotel['region'], hotel['stars'], hotel['desc'].lower()
+    if region in ('coast', 'cappadocia', 'mountain') or stars >= 4:
+        codes.append('parking')
+    if 'havalimanı' in hotel['name'].lower() or 'servis' in desc:
+        codes.append('airport_shuttle')
+    if region == 'coast':
+        codes += ['outdoor_pool', 'private_beach']
+    if 'çocuk kulübü' in desc or hotel['meal'] == 'ALL_INCLUSIVE':
+        codes += ['kids_club', 'kids_pool', 'playground']
+    if 'spa' in desc or stars >= 5:
+        codes += ['spa', 'hammam', 'sauna']
+    if 'termal' in desc or 'kaplıca' in desc:
+        codes.append('thermal_spa')
+    if stars >= 4:
+        codes += ['fitness', 'restaurant', 'bar', 'room_service', 'elevator']
+    if 'toplantı' in desc or (region in ('city', 'istanbul') and stars >= 4):
+        codes.append('meeting_room')
+    rooms = {}
+    for code, *_ in room_types(hotel):
+        rc = ['air_conditioning', 'in_room_safe']
+        if stars >= 4:
+            rc.append('minibar')
+        if code == 'VIEW':
+            rc.append('sea_view' if hotel['view'] == DENIZ else 'balcony')
+        if code == 'FAM':
+            rc.append('family_room')
+        if code == 'SUITE':
+            rc += ['bathtub', 'work_desk', 'balcony']
+        if region in ('city', 'istanbul'):
+            rc.append('work_desk')
+        rooms[code] = sorted(set(rc))
+    access = (None, None, None)
+    if stars >= 5:
+        codes += ['step_free_entrance', 'ramp', 'accessible_parking']
+        rooms['STD'] = sorted(set(rooms['STD'] + ['accessible_room', 'grab_bar_bathroom']))
+        access = (2, 90, 0)
+    return sorted(set(codes)), rooms, *access
+
+
+def ensure_amenities(hid, hotel, types, partner):
+    """PUT /api/hotels/{id}/amenities only when it differs (idempotent). Touches only this seed's own hotels."""
+    codes, rooms, acc, door, steps = amenities_of(hotel)
+    want_rooms = {types[c]['id']: v for c, v in rooms.items() if c in types}
+    s, cur = sd.call('GET', f'/api/hotels/{hid}/amenities?includeInactive=true', token=partner)
+    if s == 404:
+        return False  # hotel-service without V24 yet
+    d = (cur or {}).get('data') or {}
+    have_rooms = {r['roomTypeId']: sorted(r['codes']) for r in d.get('roomTypes', [])}
+    a = d.get('access') or {}
+    if (sorted(d.get('hotelCodes', [])) == codes and all(have_rooms.get(k) == v for k, v in want_rooms.items())
+            and (a.get('accessibleRooms'), a.get('narrowestDoorCm'), a.get('entranceSteps')) == (acc, door, steps)):
+        return False
+    sd.must('PUT', f'/api/hotels/{hid}/amenities', {
+        'hotelCodes': codes, 'roomTypes': [{'roomTypeId': k, 'codes': v} for k, v in want_rooms.items()],
+        'accessibleRooms': acc, 'narrowestDoorCm': door, 'entranceSteps': steps}, partner)
+    return True
+
+
 def same_rule(old, body):
     if (old.get('validFrom') or None) != body['validFrom'] or (old.get('validTo') or None) != body['validTo']:
         return False
@@ -895,6 +958,8 @@ def seed_company(company, pw, admin, today, photo_plan, takedowns=None, shared=f
         n = ensure_soldout(hid, hotel, types, partner, today)
         if n:
             wrote.append(f'{n} dolu gün')
+        if ensure_amenities(hid, hotel, types, partner):
+            wrote.append('olanaklar')
         chosen = photo_plan.get(hotel['name'])
         if chosen:
             n = ensure_photos(hid, hotel, chosen, partner, admin, (takedowns or {}).get(hotel['name'], ()), shared, known)
