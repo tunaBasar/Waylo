@@ -83,7 +83,7 @@ def passenger_rows(n, wrong=()):
                 birth = '31.2.1990'                                # no such day
             else:
                 g = '?'                                            # unknown gender
-        rows.append(f'Yolcu{i};Test{chr(65 + i % 26)};{birth};{g};{nr};;TR')
+        rows.append(f'Yolcu{chr(65 + i // 26)}{chr(97 + i % 26)};Test{chr(65 + i % 26)};{birth};{g};{nr};;TR')
     return '\n'.join(rows) + '\n'
 
 
@@ -244,7 +244,7 @@ def part_passengers(t, rid):
     check('44 right rows are stored', s == 200 and c.get('saved') is True and c.get('count') == 44, (s, err(b), c.get('count')))
     enc = psql('crm_db', f"SELECT payload_enc FROM group_passengers WHERE request_id='{rid}' ORDER BY position LIMIT 1") or ''
     first_tckn = passenger_rows(44).splitlines()[1].split(';')[4]
-    check('stored as ciphertext (no name, no T.C. number in the row)', enc and 'Yolcu0' not in enc and first_tckn not in enc, enc[:40])
+    check('stored as ciphertext (no name, no T.C. number in the row)', enc and 'YolcuAa' not in enc and first_tckn not in enc, enc[:40])
     lst = data(call('GET', f'{G}/{rid}/passengers', token=t['cust'])) or []
     p0 = lst[0] if lst else {}
     check('the answers are masked: last initial, birth year, identity tail', len(lst) == 44 and len(p0.get('lastInitial') or '') <= 2
@@ -298,8 +298,8 @@ def main():
     rid = part_requests(t)
     if rid:
         part_passengers(t, rid)
-    ok, line = money_check.orders(t['admin'], co.order_ids)
-    check('money rule over every order of this run', ok, line)
+    ok, line = money_check.orders(t['admin'], co.order_ids[:1])  # the second order stays unpaid (invoice profile only)
+    check('money rule over the paid order of this run', ok, line)
     state['cust'] = t['_cust_id']
 
 

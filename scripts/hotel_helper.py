@@ -78,6 +78,6 @@ def order_and_pay(co, cust, h, check_in, check_out, room=None):
 
 
 def available(co, hotel_id, room_id, night):
-    v = co.psql('hotel_db', f"SELECT available FROM daily_inventory WHERE hotel_id='{hotel_id}' AND room_type_id='{room_id}' "
+    v = co.psql('hotel_db', f"SELECT allotment - out_of_service - held - confirmed - own_sold FROM daily_inventory WHERE hotel_id='{hotel_id}' AND room_type_id='{room_id}' "
                             f"AND stay_date='{night}'")
     return int(v) if v not in (None, '') else None

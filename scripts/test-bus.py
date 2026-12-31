@@ -730,10 +730,11 @@ def main():
     check('cancel trip with paid tickets and no reason is 422', r[0] == 422 and err(r) == 'CANCEL_REASON_REQUIRED', r)
 
 
-try:
-    main()
-finally:
-    cleanup()
-failed = [n for n, ok in results if not ok]
-print(f'\n{len(results) - len(failed)}/{len(results)} passed')
-sys.exit(1 if failed else 0)
+if __name__ == '__main__':
+    try:
+        main()
+    finally:
+        cleanup()
+    failed = [n for n, ok in results if not ok]
+    print(f'\n{len(results) - len(failed)}/{len(results)} passed')
+    sys.exit(1 if failed else 0)
