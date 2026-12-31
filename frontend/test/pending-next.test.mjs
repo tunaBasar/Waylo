@@ -79,3 +79,11 @@ test('broken or unsafe stored values read as null', async () => {
   assert.equal(readPendingNext(1, s), null);
   assert.equal(readPendingNext(1, null), null);
 });
+
+test('safePath refuses control characters that a browser would drop (open redirect, sweep 01.01.2027)', async () => {
+  const m = await load();
+  for (const bad of ['/\t/example.org', '/\n/example.org', '/\r/example.org', '//example.org', '/\\example.org', '/a\u007fb']) {
+    assert.equal(m.safePath(bad), null, JSON.stringify(bad));
+  }
+  assert.equal(m.safePath('/hotels?city=Bodrum'), '/hotels?city=Bodrum');
+});

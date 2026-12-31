@@ -6,8 +6,12 @@ export type NextStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** Safe local path, or null (same rule as KeepNextLink.safeNext). */
 export function safePath(next: string | null | undefined): string | null {
-  return next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : null;
+  // control characters too: a browser drops tab/CR/LF, so "/\t/evil.org" would become "//evil.org" (sweep 01.01.2027)
+  return next && LOCAL_PATH.test(next) ? next : null;
 }
+
+/** "/" plus a path that is not "//" or "/\", with no backslash and no control character anywhere. */
+const LOCAL_PATH = /^\/(?![/\\])[^\u0000-\u001f\u007f\\]*$/;
 
 function defaultStorage(): NextStorage | null {
   try {

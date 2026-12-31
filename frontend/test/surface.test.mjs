@@ -62,3 +62,11 @@ test('loginUrl keeps path and query', () => {
   assert.equal(m.loginUrl('/'), '/login');
   assert.equal(m.loginUrl('/hotels/1?checkIn=2026-12-01'), '/login?next=%2Fhotels%2F1%3FcheckIn%3D2026-12-01');
 });
+
+test('login target never leaves the site, also with a tab or line break in next (sweep 01.01.2027)', () => {
+  for (const bad of ['/\t/example.org/phish', '/\n/example.org', '/\r//example.org', '//example.org', '/\\example.org', '/x\u0000y', 'https://example.org']) {
+    assert.equal(m.postLoginTarget('USER', bad), '/', JSON.stringify(bad));
+  }
+  assert.equal(m.postLoginTarget('USER', '/orders?created=1#top'), '/orders?created=1#top');
+  assert.equal(m.postLoginTarget('USER', '/%2F/example.org'), '/%2F/example.org'); // stays a path on this site
+});

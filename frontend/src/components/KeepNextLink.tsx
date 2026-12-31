@@ -6,7 +6,8 @@ import { useSearchParams } from 'next/navigation';
 
 /** Safe local `next` target, or null. */
 export function safeNext(next: string | null): string | null {
-  return next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : null;
+  // same rule as lib/pending-next safePath: no control characters (a tab turns "/\t/x.org" into "//x.org")
+  return next && /^\/(?![/\\])[^\u0000-\u001f\u007f\\]*$/.test(next) ? next : null;
 }
 
 function Inner({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {

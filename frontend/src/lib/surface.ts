@@ -107,7 +107,8 @@ const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'
 /** After login: the `next` target only if it is a local path that belongs to the user's surface. */
 export function postLoginTarget(role: string | null | undefined, next: string | null | undefined): string {
   const fallback = homeFor(role);
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return fallback;
+  // no control characters: a browser drops a tab, so "/\t/evil.org" would leave the site (sweep 01.01.2027)
+  if (!next || !/^\/(?![/\\])[^\u0000-\u001f\u007f\\]*$/.test(next)) return fallback;
   const path = next.split(/[?#]/)[0];
   if (AUTH_PATHS.some(p => under(path, p))) return fallback;
   if (guardRedirect(path, role)) return fallback;
