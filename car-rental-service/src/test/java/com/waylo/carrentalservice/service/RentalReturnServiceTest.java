@@ -178,7 +178,7 @@ class RentalReturnServiceTest {
     @Test
     void damageWithAStoredPhotoIsAccepted() {
         rental.pickedUpAt = NOW.minus(Duration.ofDays(3));
-        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3};
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 4, 1, 2, (byte) 0xFF, (byte) 0xD9}; // a tiny well-formed JPEG
         PhotoResponse p = service.uploadPhoto(user, orgId, rental.id, new MockMultipartFile("file", "kapi.jpg", "image/jpeg", jpeg));
         RentalReturnPhoto saved = new RentalReturnPhoto();
         saved.id = p.id();

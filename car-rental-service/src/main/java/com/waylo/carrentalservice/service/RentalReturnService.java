@@ -407,6 +407,7 @@ public class RentalReturnService {
         if (!type.startsWith("image/")) {
             throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_FILE_TYPE", "Only JPEG and PNG photos are accepted");
         }
+        content = com.waylo.carrentalservice.rules.PhotoMetadata.strip(content, type); // no GPS or camera data for the downloaders
         RentalReturnPhoto p = new RentalReturnPhoto();
         p.id = UUID.randomUUID();
         p.rentalId = r.id;
