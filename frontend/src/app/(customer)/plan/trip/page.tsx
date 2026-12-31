@@ -96,7 +96,7 @@ export default function TripPlanPage() {
   const hotel = current?.hotel ?? null;
   const city = hotel?.city ?? planInfo.city;
   const cover = hotel ? hotelCoverUrl(API_BASE, hotel) : null;
-  const credit = cover ? creditText(hotel?.coverCredit, t) : null;
+  const credit = cover ? creditText(hotel?.coverCredit, tr) : null;
   const title = city ? tr('{city} tatili', { city }) : tr('Seyahatiniz');
   const summary = summaryLine(t, tr);
 
