@@ -180,14 +180,42 @@ const { dictionaryProblems } = await import(`data:text/javascript;base64,${Buffe
 
 let failed = false;
 const dump = {};
+const scans = {};
+const scan = name => (scans[name] ??= scanSide(name));
+
+// --sync-app: a text found on web and app is translated once, in the web file; copy those entries into the app file.
+if (args.includes('--sync-app')) {
+  const web = scan('web');
+  const app = scan('app');
+  const out = { ...app.dict };
+  let copied = 0;
+  for (const k of app.texts.keys()) {
+    if (web.texts.has(k) && Object.prototype.hasOwnProperty.call(web.dict, k) && JSON.stringify(out[k]) !== JSON.stringify(web.dict[k])) {
+      out[k] = web.dict[k]; copied++;
+    }
+  }
+  const sorted = Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b, 'tr')));
+  writeFileSync(SIDES.app.dict, `${JSON.stringify(sorted, null, 2)}\n`);
+  app.dict = sorted;
+  app.missing = [...app.texts.keys()].filter(k => !Object.prototype.hasOwnProperty.call(sorted, k)).sort();
+  app.missingWrapped = app.missing.filter(k => app.texts.get(k).wrapped);
+  console.log(`sync-app: ${copied} shared entries copied from the web file`);
+}
+
 for (const name of only ? [only] : ['web', 'app']) {
-  const r = scanSide(name);
+  const r = scan(name);
   const problems = dictionaryProblems(r.dict);
   const withTr = [...r.texts.keys()].filter(k => TR_LETTER.test(k)).length;
   console.log(`${name}: ${r.files} files, ${r.texts.size} texts (${withTr} with Turkish letters), ${Object.keys(r.dict).length} entries`);
   console.log(`  without translation ${r.missing.length} (wrapped ${r.missingWrapped.length}), not wrapped ${r.unwrapped.length} places,`
     + ` built from parts ${r.patterns.length}, server messages shown ${r.server.length}, unused entries ${r.stale.length}, dictionary problems ${problems.length}`);
   const lists = { missing: r.missing, unwrapped: r.unwrapped, patterns: r.patterns, server: r.server, stale: r.stale, problems };
+  // app-only: app texts that the web does not have (those are translated in the app file); with "missing" only the open ones
+  if (name === 'app' && (list === 'app-only' || list === 'app-only-missing')) {
+    const web = scan('web');
+    lists[list] = [...r.texts.keys()].filter(k => !web.texts.has(k))
+      .filter(k => list === 'app-only' || !Object.prototype.hasOwnProperty.call(r.dict, k)).sort((a, b) => a.localeCompare(b, 'tr'));
+  }
   if (list) for (const line of lists[list] ?? []) console.log(`  ${line}`);
   else for (const p of problems.slice(0, 20)) console.log(`  ! ${p}`);
   if (strict && (r.missingWrapped.length || problems.length)) failed = true;

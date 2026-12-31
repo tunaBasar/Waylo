@@ -60,6 +60,12 @@ test('locales/en.json: every key keeps its placeholders, nothing empty', () => {
   assert.deepEqual(i18n.dictionaryProblems(en), []);
 });
 
+test('a key in both files has the same English (shared texts are translated once, in the web file)', async () => {
+  const app = JSON.parse(await readFile(new URL('../../mobile/src/locales/en.json', import.meta.url), 'utf8'));
+  const differ = Object.keys(app).filter(k => k in en && JSON.stringify(app[k]) !== JSON.stringify(en[k]));
+  assert.deepEqual(differ, [], 'run node scripts/i18n-check.mjs --sync-app');
+});
+
 test('the texts of the chrome are translated', () => {
   for (const key of ['Sepet', 'Hesap', 'Giriş yap', 'Çıkış yap', 'Ayarlar', 'Dil', 'Yardım', 'Ana Sayfa', 'Seyahatlerim',
     'yaklaşık {amount}', 'Gösterilen para birimi', 'Ödeme Türk lirası (TRY) ile alınır. Diğer para birimlerindeki tutarlar yaklaşıktır.']) {
