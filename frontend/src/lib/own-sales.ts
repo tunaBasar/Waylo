@@ -1,0 +1,94 @@
+/**
+ * Rooms the hotel sold itself (contract D123 4.1). Pure helpers, no network (the calls are in own-sales-api.ts).
+ * A night's availability = allotment - out of service - held - confirmed - own sold. The server computes it,
+ * these helpers only word it and check the quick form before sending.
+ */
+
+export interface OwnSale {
+  id: string;
+  hotelId: string;
+  roomTypeId: string;
+  checkIn: string;
+  checkOut: string;
+  rooms: number;
+  guestName: string | null;
+  note: string | null;
+  createdBy: string;
+  createdAt: string;
+  cancelledAt: string | null;
+}
+
+export interface OwnSaleForm {
+  roomTypeId: string;
+  checkIn: string;
+  checkOut: string;
+  rooms: string;
+  guestName: string;
+  note: string;
+}
+
+export const OWN_SALE_MAX_NIGHTS = 60;
+
+export type OwnSaleField = 'roomTypeId' | 'checkIn' | 'checkOut' | 'rooms' | 'guestName' | 'note';
+
+function utc(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+export function ownSaleNights(checkIn: string, checkOut: string): number {
+  return Math.round((utc(checkOut) - utc(checkIn)) / 86_400_000);
+}
+
+/** Field errors of the quick form "Kendi satışımı ekle", empty object when it can be sent. */
+export function ownSaleFormErrors(f: OwnSaleForm, today: string): Partial<Record<OwnSaleField, string>> {
+  const e: Partial<Record<OwnSaleField, string>> = {};
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (!f.roomTypeId) e.roomTypeId = 'Oda tipi seçin.';
+  if (!iso.test(f.checkIn)) e.checkIn = 'Giriş tarihini seçin.';
+  else if (utc(f.checkIn) < utc(today) - 86_400_000) e.checkIn = 'Giriş tarihi geçmişte olamaz.';
+  if (!iso.test(f.checkOut)) e.checkOut = 'Çıkış tarihini seçin.';
+  else if (iso.test(f.checkIn)) {
+    const n = ownSaleNights(f.checkIn, f.checkOut);
+    if (n < 1) e.checkOut = 'Çıkış, girişten sonra olmalı.';
+    else if (n > OWN_SALE_MAX_NIGHTS) e.checkOut = `En fazla ${OWN_SALE_MAX_NIGHTS} gece girilebilir.`;
+  }
+  const rooms = Number(f.rooms);
+  if (!/^\d+$/.test(f.rooms) || rooms < 1 || rooms > 100) e.rooms = '1 ile 100 arasında oda sayısı girin.';
+  if (f.guestName.length > 120) e.guestName = 'En fazla 120 karakter.';
+  if (f.note.length > 500) e.note = 'En fazla 500 karakter.';
+  return e;
+}
+
+/** Day cell text, null when the hotel sold nothing on that night. */
+export function ownSoldText(ownSold: number | undefined): string | null {
+  return ownSold && ownSold > 0 ? `Sizin satışınız: ${ownSold}` : null;
+}
+
+/** Lowest allotment a partner may type for a night: everything already promised (Waylo and the hotel itself). */
+export function committedRooms(row: { held: number; confirmed: number; ownSold?: number }): number {
+  return row.held + row.confirmed + (row.ownSold ?? 0);
+}
+
+/** "Not enough free rooms on 2027-01-05 (free: 0)" from the server becomes a Turkish sentence naming the day. */
+export function ownSaleErrorText(code: string | undefined, message: string | undefined): string | null {
+  if (code === 'OWN_SALE_NO_ROOM') {
+    const m = /on (\d{4})-(\d{2})-(\d{2}) \(free: (\d+)\)/.exec(message ?? '');
+    if (m) return `${m[3]}.${m[2]}.${m[1]} gecesinde yeterli boş oda yok (boş: ${m[4]}). Satış kaydedilmedi.`;
+    return 'Seçilen gecelerden birinde yeterli boş oda yok. Satış kaydedilmedi.';
+  }
+  if (code === 'OWN_SALE_ALREADY_CANCELLED') return 'Bu satış zaten geri alınmış.';
+  if (code === 'INVENTORY_BELOW_COMMITTED') {
+    const d = /on (\d{4})-(\d{2})-(\d{2})/.exec(message ?? '');
+    return d
+      ? `${d[3]}.${d[2]}.${d[1]} için kontenjan, satılmış ve tutulan odaların altına inemez.`
+      : 'Kontenjan, satılmış ve tutulan odaların altına inemez.';
+  }
+  return null;
+}
+
+/** "12.01.2027 - 14.01.2027, 2 gece, 1 oda" */
+export function ownSaleSummary(s: Pick<OwnSale, 'checkIn' | 'checkOut' | 'rooms'>): string {
+  const tr = (iso: string) => iso.split('-').reverse().join('.');
+  return `${tr(s.checkIn)} - ${tr(s.checkOut)}, ${ownSaleNights(s.checkIn, s.checkOut)} gece, ${s.rooms} oda`;
+}

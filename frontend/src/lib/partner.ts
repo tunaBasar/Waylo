@@ -276,6 +276,8 @@ export interface DailyInventory {
   outOfService: number;
   held: number;
   confirmed: number;
+  /** Rooms the hotel sold itself (D123 4.1); available already subtracts them. */
+  ownSold?: number;
   available: number;
   stopSell: boolean;
   version: number | null;

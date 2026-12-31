@@ -30,6 +30,8 @@ import { Button, Card, EmptyState, LoadingRows, NeedsHotel, PageHeader, StatusPi
 import { cn } from '@/lib/utils';
 import { DateField } from '@/components/calendar/DateField';
 import { bulkDoneText, bulkPreviewText, bulkRangeDays, bulkRangeError, dateRangeTitle, missingDaysText, planBulkStopSell } from '@/lib/calendar-bulk';
+import { committedRooms, ownSoldText } from '@/lib/own-sales';
+import { OwnSalesCard } from '@/components/partner/OwnSalesCard';
 
 const WINDOW_DAYS = 14;
 const MAX_AHEAD_DAYS = 730;
@@ -303,7 +305,7 @@ export default function CalendarPage() {
         .map(r => r.stayDate),
     );
     for (const row of inventory) {
-      if (row.stopSell || row.allotment - row.held - row.confirmed <= 0) continue;
+      if (row.stopSell || row.available <= 0) continue;
       if (!priced.has(row.stayDate)) result.push(row.stayDate);
     }
     return result;
@@ -339,7 +341,7 @@ export default function CalendarPage() {
     const n = Number(raw);
     if (!Number.isInteger(n) || n < 0 || n > 10000) return '0-10000 arası tam sayı';
     const row = invByDate.get(date);
-    if (row && n < row.held + row.confirmed) return `En az ${row.held + row.confirmed} (satılmış)`;
+    if (row && n < committedRooms(row) + row.outOfService) return `En az ${committedRooms(row) + row.outOfService} (satılmış)`;
     return null;
   };
 
@@ -570,6 +572,7 @@ export default function CalendarPage() {
                       }} />
                     {err ? <div className="text-[10px] text-error mt-0.5 leading-tight">{err}</div>
                       : row ? <div className="text-[10px] text-outline mt-0.5 text-center">{row.available} boş{row.source === 'MANUAL' && <ManualMark />}</div> : null}
+                    {!err && ownSoldText(row?.ownSold) && <div className="text-[10px] font-medium text-on-surface-variant mt-0.5 text-center leading-tight">{ownSoldText(row?.ownSold)}</div>}
                   </td>
                 );
               })}
@@ -641,6 +644,12 @@ export default function CalendarPage() {
           </tbody>
         </table>
       </Card>
+
+      {hotelId && (
+        <OwnSalesCard hotelId={hotelId} roomTypes={roomTypes} roomTypeId={roomTypeId} from={from} to={to} today={today}
+          disabled={changeCount > 0 || saving || gridBlocked}
+          onChanged={() => { if (roomTypeId) void loadGrid(hotelId, roomTypeId, from); }} />
+      )}
 
       <p className="text-xs text-on-surface-variant">
         Boş hücreler henüz tanımlanmamış günlerdir. Bir günü satışa açmak için kontenjan ve en az bir fiyat girin.
