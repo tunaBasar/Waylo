@@ -137,6 +137,30 @@ public class RentalReturnService {
         return save(ownRental(orgId, rentalId), userId, req, false);
     }
 
+    public record PickupValues(Integer odometer, Integer fuel) { }
+
+    /**
+     * DECISIONS-3112 1.3: "Teslim bilgileri" right after the scan. The rental takes km and fuel for the first time only (a set
+     * value is kept); later corrections belong to the return record.
+     */
+    @Transactional
+    public RentalFacts pickupValues(UUID userId, UUID orgId, UUID rentalId, PickupValues v) {
+        auth.requireFleetManager(userId, orgId);
+        Rental r = ownRental(orgId, rentalId);
+        if (r.pickedUpAt == null) throw new BusinessRuleException("RENTAL_NOT_PICKED_UP", "Araç henüz teslim edilmedi.");
+        if (v == null || v.odometer() == null && v.fuel() == null) {
+            throw new BusinessRuleException("PICKUP_VALUES_EMPTY", "Kilometre veya yakıt girin.");
+        }
+        if (v.odometer() != null && (v.odometer() < 0 || v.odometer() > 9_999_999)) {
+            throw new BusinessRuleException("INVALID_ODOMETER", "Kilometre 0 veya daha büyük olmalı.");
+        }
+        fuel(v.fuel());
+        if (r.pickupOdometer == null && v.odometer() != null) r.pickupOdometer = v.odometer();
+        if (r.pickupFuel == null && v.fuel() != null) r.pickupFuel = v.fuel();
+        rentals.save(r);
+        return detail(r).facts();
+    }
+
     // ---------------------------------------------------------------- operations
 
     @Transactional(readOnly = true)

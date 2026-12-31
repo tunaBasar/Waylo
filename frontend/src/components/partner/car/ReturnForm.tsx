@@ -9,6 +9,7 @@ import {
   returnErrorText, returnFormErrors, type ChargeType, type ReturnCondition, type ReturnDetail,
 } from '@/lib/car-return';
 import type { ReturnPhoto, ReturnRequest } from '@/lib/car-return-api';
+import { FuelSteps } from '@/components/partner/car/FuelSteps';
 
 const CHARGE_TYPES = Object.keys(CHARGE_LABEL) as ChargeType[];
 
@@ -116,19 +117,7 @@ export function ReturnForm({ detail, upload, submit, withReason, onSaved }: {
   };
 
   const fuelSteps = (value: number | null, set: (n: number) => void, label: string, id: string) => (
-    <fieldset className="space-y-1">
-      <legend className="text-xs font-medium text-on-surface-variant" id={id}>{label}</legend>
-      <div className="flex flex-wrap gap-1" role="radiogroup" aria-labelledby={id}>
-        {Array.from({ length: 9 }, (_, i) => (
-          <button key={i} type="button" role="radio" aria-checked={value === i} onClick={() => set(i)}
-            className={`min-h-11 min-w-11 rounded-xl px-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${value === i
-              ? 'bg-primary text-on-primary active:bg-primary-pressed'
-              : 'border border-outline-variant text-on-surface hover:bg-surface-container-low active:bg-surface-container'}`}>
-            {fuelLabel(i)}
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <FuelSteps value={value} onChange={set} label={label} id={id} />
   );
 
   return (

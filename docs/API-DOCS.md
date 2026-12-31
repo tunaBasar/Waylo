@@ -1137,6 +1137,9 @@ Cancels the hold and frees the reserved vehicle.
   recordedAt, byOperations, operationsReason, firstRecordedAt, correctableUntil, chargesNotice}`. `facts`: `{rentalId, pickupAt, returnAt,
   pickedUpAt, pickupOdometer, pickupFuel, allowedKm, extraKmFee, currency, phase, moneyNotice}`; `moneyNotice` is "Teslimde QR kodu okutulmamış. Bu
   kiralamanın parası dönüş kaydıyla açılmaz." for a rental without a scan.
+- `POST /api/partner/organizations/{orgId}/rentals/{id}/pickup-values` (fleet manager, own rental, picked up): body `{odometer?, fuel?}`, at least
+  one. "Teslim bilgileri" after the scan; a value already set is kept (the first entry wins, later corrections go into the return record).
+  `data`: the rental `facts`. 422 `RENTAL_NOT_PICKED_UP`, `PICKUP_VALUES_EMPTY`, `INVALID_FUEL`, `INVALID_ODOMETER`; 404 for another company.
 - `POST /api/partner/organizations/{orgId}/rentals/{id}/return/photos` (multipart `file`, JPEG/PNG by magic bytes, 10 MB): `{id, fileName,
   contentType, sizeBytes}`. `GET .../return/photos/{photoId}` returns the file.
 - `POST /api/partner/organizations/{orgId}/rentals/{id}/return` (201): body `{returnedAt, pickupOdometer?, returnOdometer?, pickupFuel?, returnFuel?,
@@ -1397,7 +1400,7 @@ Response `data`: `{voucherId, orderItemId, description, amountReleased, currency
 
 DECISIONS-3112 1.1 (CAR): body also takes optional `pickupOdometer` (0 to 9999999) and `pickupFuel` (eighths, 0 to 8). A CAR item is not
 released at the scan: package-booking calls `POST /internal/rentals/{rentalId}/pickup` (car-rental-service) inside the scan transaction, marks the
-item `picked_up_at`, sends no loyalty event and answers `amountReleased: null`, `notice: "Araç teslim edildi. Ödemeniz araç dönünce açılır."`. A
+item `picked_up_at`, sends no loyalty event and answers `amountReleased: null`, `rentalId` (the rental, for the "Teslim bilgileri" form), `notice: "Araç teslim edildi. Ödemeniz araç dönünce açılır."`. A
 refusal of car-rental (e.g. 422 `DRIVER_LICENCE_NOT_APPROVED`, `RENTAL_NOT_CONFIRMED`) rolls the voucher back. Every cancel path (order, item, quote,
 preview, split) refuses a picked up car with 422 `RENTAL_PICKED_UP` "Araç teslim alındı, kiralama iptal edilemez." (preview: `blockedReason`), under
 the voucher-then-item row locks the scan takes.

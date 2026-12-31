@@ -38,6 +38,12 @@ public class PartnerRentalReturnController {
         return ApiResponse.of(returns.record(user, orgId, id, req));
     }
 
+    @PostMapping("/rentals/{id}/pickup-values")
+    public ApiResponse<RentalFacts> pickupValues(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId, @PathVariable UUID id,
+                                                 @RequestBody PickupValues req) {
+        return ApiResponse.of(returns.pickupValues(user, orgId, id, req));
+    }
+
     @PostMapping(value = "/rentals/{id}/return/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<PhotoResponse> photo(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId, @PathVariable UUID id,

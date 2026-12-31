@@ -8,6 +8,7 @@ import { displayItemText } from '@/lib/order-text';
 import { guestLine } from '@/lib/guest';
 import { Button, Field, PageHeader, Section, inputClass } from '@/components/panel';
 import { CAMERA_TEXT, cameraErrorText, frameSize, scanIntervalMs, scanMode } from '@/lib/qr-scan';
+import { PickupValuesForm } from '@/components/partner/car/PickupValuesForm';
 
 interface RedeemResult {
   voucherId: string;
@@ -22,6 +23,8 @@ interface RedeemResult {
   childrenCount?: number | null;
   /** DECISIONS-3112 1.1: CAR pickup, the money opens with the return record. */
   notice?: string | null;
+  /** CAR pickup: the rental, for the optional "Teslim bilgileri". */
+  rentalId?: string | null;
 }
 
 interface BarcodeDetectorLike {
@@ -194,6 +197,7 @@ export default function RedeemPage() {
           <p className="text-xs">{new Date(result.redeemedAt).toLocaleString('tr-TR')}</p>
         </div>
       )}
+      {result?.rentalId && organizationId && <PickupValuesForm key={result.voucherId} organizationId={organizationId} rentalId={result.rentalId} />}
     </div>
   );
 }

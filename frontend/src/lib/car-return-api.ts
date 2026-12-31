@@ -34,6 +34,8 @@ const partner = (orgId: string) => `/api/partner/organizations/${enc(orgId)}`;
 export const carReturnApi = {
   states: (orgId: string) => api.get<RentalState[]>(`${partner(orgId)}/rental-states`),
   money: (orgId: string) => api.get<CarMoney[]>(`${partner(orgId)}/car-money`),
+  pickupValues: (orgId: string, rentalId: string, body: { odometer: number | null; fuel: number | null }) =>
+    api.post<unknown>(`${partner(orgId)}/rentals/${enc(rentalId)}/pickup-values`, body),
   detail: (orgId: string, rentalId: string) => api.get<ReturnDetail>(`${partner(orgId)}/rentals/${enc(rentalId)}/return`),
   record: (orgId: string, rentalId: string, body: ReturnRequest) =>
     api.post<ReturnDetail>(`${partner(orgId)}/rentals/${enc(rentalId)}/return`, body),

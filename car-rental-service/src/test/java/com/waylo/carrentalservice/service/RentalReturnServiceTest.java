@@ -234,6 +234,30 @@ class RentalReturnServiceTest {
     // ---- operations (1.6)
 
     @Test
+    void pickupValuesAreTakenTheFirstTimeOnly() {
+        rental.pickedUpAt = NOW.minus(Duration.ofHours(1));
+        when(rentals.save(any(Rental.class))).thenAnswer(i -> i.getArgument(0));
+        RentalFacts f = service.pickupValues(user, orgId, rental.id, new PickupValues(12000, 6));
+        assertThat(f.pickupOdometer()).isEqualTo(12000);
+        assertThat(f.pickupFuel()).isEqualTo(6);
+        f = service.pickupValues(user, orgId, rental.id, new PickupValues(99999, 2));
+        assertThat(f.pickupOdometer()).isEqualTo(12000);
+        assertThat(f.pickupFuel()).isEqualTo(6);
+        verify(auth, times(2)).requireFleetManager(user, orgId);
+    }
+
+    @Test
+    void pickupValuesNeedAPickedUpOwnRental() {
+        assertThatThrownBy(() -> service.pickupValues(user, orgId, rental.id, new PickupValues(100, null)))
+                .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.getRuleCode()).isEqualTo("RENTAL_NOT_PICKED_UP"));
+        rental.pickedUpAt = NOW;
+        assertThatThrownBy(() -> service.pickupValues(user, UUID.randomUUID(), rental.id, new PickupValues(100, null)))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.pickupValues(user, orgId, rental.id, new PickupValues(null, 9)))
+                .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.getRuleCode()).isEqualTo("INVALID_FUEL"));
+    }
+
+    @Test
     void operationsNeedAReasonAndOnlyRecordOnce() {
         rental.pickedUpAt = NOW.minus(Duration.ofDays(3));
         assertThatThrownBy(() -> service.adminRecord(user, rental.id, req(ReturnCondition.NO_DAMAGE, null, List.of())))

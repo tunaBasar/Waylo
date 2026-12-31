@@ -132,7 +132,7 @@ public class VoucherRedemptionService {
             log.info("Voucher {} redeemed by org {}: car picked up, escrow stays held", v.getId(), orgId);
             return new RedeemResponse(v.getId(), item.getId(), item.getDescription(), null, item.getCurrency(), now,
                     item.getPassengerFirstName(), item.getPassengerLastName(), item.getAdults(), item.getChildrenCount(),
-                    CAR_PICKUP_NOTICE);
+                    CAR_PICKUP_NOTICE, item.getFulfillmentRef());
         }
 
         // Outbox row joins this transaction: it commits with the redemption and rolls back with it. Written before the
