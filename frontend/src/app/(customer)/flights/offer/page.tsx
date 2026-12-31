@@ -55,24 +55,26 @@ import {
 } from '@/lib/travellers';
 import { runAfterOrder } from '@/lib/travellers-api';
 import { LegalNotice } from '@/components/legal/LegalNotice';
+import { useT } from '@/lib/i18n-context';
 
-const dateTime = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
-const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+const dateTime = (iso: string, locale = 'tr-TR') => new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(v);
 const NAME_ERROR = 'Ad ve soyad yalnızca harf içermeli, kimlikteki gibi yazın.';
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
 /** "Kucağında seyahat edeceği yetişkin" (FLIGHT-CHILDREN-CONTRACT 5): one radio per adult without an infant, plus this infant's own adult. */
 function LapAdultPicker({ choices, value, onPick }: { choices: number[]; value: number; onPick: (adult: number) => void }) {
+  const { t } = useT();
   return (
-    <div role="radiogroup" aria-label={LAP_ADULT_LABEL} className="md:col-span-2" data-testid="lap-adult">
-      <span className="mb-1 block text-xs font-medium text-on-surface-variant">{LAP_ADULT_LABEL}</span>
+    <div role="radiogroup" aria-label={t(LAP_ADULT_LABEL)} className="md:col-span-2" data-testid="lap-adult">
+      <span className="mb-1 block text-xs font-medium text-on-surface-variant">{t(LAP_ADULT_LABEL)}</span>
       <div className="flex flex-wrap gap-2">
         {choices.map(a => {
           const on = a === value;
           return (
             <button key={a} type="button" role="radio" aria-checked={on} onClick={() => onPick(a)}
               className={`min-h-10 rounded-lg border px-4 text-sm font-medium transition active:scale-[0.98] ${FOCUS} ${on ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high'}`}>
-              {passengerTitle(a)}
+              {passengerTitle(a, t)}
             </button>
           );
         })}
@@ -106,40 +108,42 @@ function PassengerCard({ index, pax, firstName, lastName, onChange, title, type,
   age?: number | null;
 }) {
   const uid = useId();
-  const idErr = pax.identityNumber.trim() || submitted ? identityError(pax) : null;
-  const birthErr = type !== 'ADULT' && (pax.birth || submitted) ? typedBirthDateError(type, pax.birth, departureDay, { index, age: age ?? null }) : null;
+  const { t } = useT();
+  const idRaw = pax.identityNumber.trim() || submitted ? identityError(pax) : null;
+  const idErr = idRaw ? t(idRaw) : null;
+  const birthErr = type !== 'ADULT' && (pax.birth || submitted) ? typedBirthDateError(type, pax.birth, departureDay, { index, age: age ?? null }, t) : null;
   const firstBad = submitted && !isValidPassengerName(firstName) ? true : undefined;
   const lastBad = submitted && !isValidPassengerName(lastName) ? true : undefined;
   return (
     <fieldset className="grid gap-3 rounded-lg border border-outline-variant p-3 md:grid-cols-2">
       <legend className="px-1 text-sm font-semibold text-on-surface">{title}</legend>
       <div>
-        <label htmlFor={`${uid}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">Ad (kimlikteki gibi)</label>
+        <label htmlFor={`${uid}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Ad (kimlikteki gibi)')}</label>
         <input id={`${uid}-first`} value={firstName} onChange={e => onChange({ first: e.target.value })} maxLength={80} required aria-invalid={firstBad} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
       </div>
       <div>
-        <label htmlFor={`${uid}-last`} className="mb-1 block text-xs font-medium text-on-surface-variant">Soyad (kimlikteki gibi)</label>
+        <label htmlFor={`${uid}-last`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Soyad (kimlikteki gibi)')}</label>
         <input id={`${uid}-last`} value={lastName} onChange={e => onChange({ last: e.target.value })} maxLength={80} required aria-invalid={lastBad} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
       </div>
       <div className="md:col-span-2">
         <div className="flex flex-wrap items-center gap-2">
           {pax.identityType === 'TCKN' ? (
             <>
-              <label htmlFor={`${uid}-id`} className="sr-only">{index + 1}. yolcu T.C. Kimlik No</label>
-              <input id={`${uid}-id`} value={pax.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
+              <label htmlFor={`${uid}-id`} className="sr-only">{t('{number}. yolcu T.C. Kimlik No', { number: index + 1 })}</label>
+              <input id={`${uid}-id`} value={pax.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder={t('T.C. Kimlik No')}
                 aria-invalid={idErr ? true : undefined} aria-describedby={idErr ? `${uid}-id-err` : undefined}
                 onChange={e => onChange({ identityNumber: e.target.value.replace(/\D/g, '') })}
                 className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
             </>
           ) : (
             <>
-              <label htmlFor={`${uid}-id`} className="sr-only">{index + 1}. yolcu Pasaport No</label>
-              <input id={`${uid}-id`} value={pax.identityNumber} autoComplete="off" maxLength={20} placeholder="Pasaport No"
+              <label htmlFor={`${uid}-id`} className="sr-only">{t('{number}. yolcu Pasaport No', { number: index + 1 })}</label>
+              <input id={`${uid}-id`} value={pax.identityNumber} autoComplete="off" maxLength={20} placeholder={t('Pasaport No')}
                 aria-invalid={idErr ? true : undefined} aria-describedby={idErr ? `${uid}-id-err` : undefined}
                 onChange={e => onChange({ identityNumber: e.target.value })}
                 className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-              <label htmlFor={`${uid}-nat`} className="sr-only">{index + 1}. yolcu Uyruk</label>
-              <input id={`${uid}-nat`} value={pax.nationalityQuery} list={`${uid}-natlist`} placeholder="Uyruk ara" autoComplete="off"
+              <label htmlFor={`${uid}-nat`} className="sr-only">{t('{number}. yolcu Uyruk', { number: index + 1 })}</label>
+              <input id={`${uid}-nat`} value={pax.nationalityQuery} list={`${uid}-natlist`} placeholder={t('Uyruk ara')} autoComplete="off"
                 onChange={e => {
                   const q = e.target.value;
                   const hit = filterNationalities(q).find(n => n.name.toLocaleLowerCase('en') === q.trim().toLocaleLowerCase('en'));
@@ -154,14 +158,14 @@ function PassengerCard({ index, pax, firstName, lastName, onChange, title, type,
           <label htmlFor={`${uid}-foreign`} className="flex items-center gap-1 text-xs text-on-surface-variant">
             <input id={`${uid}-foreign`} type="checkbox" checked={pax.identityType === 'PASSPORT'}
               onChange={e => onChange({ identityType: e.target.checked ? 'PASSPORT' : 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' })} />
-            T.C. vatandaşı değilim
+            {t('T.C. vatandaşı değilim')}
           </label>
         </div>
         {idErr && <p id={`${uid}-id-err`} className="mt-1 text-xs text-error">{idErr}</p>}
       </div>
       {type !== 'ADULT' && (
         <div>
-          <label htmlFor={`${uid}-birth`} className="mb-1 block text-xs font-medium text-on-surface-variant">Doğum tarihi</label>
+          <label htmlFor={`${uid}-birth`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Doğum tarihi')}</label>
           <input id={`${uid}-birth`} type="date" value={pax.birth} max={departureDay} aria-required="true" onChange={e => onChange({ birth: e.target.value })}
             aria-invalid={birthErr ? true : undefined} aria-describedby={birthErr ? `${uid}-birth-err` : undefined}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
@@ -175,16 +179,17 @@ function PassengerCard({ index, pax, firstName, lastName, onChange, title, type,
 
 /** Notices every Duffel offer shows before payment: airline fare rules and Conditions of Carriage, KVKK transfer. */
 function DuffelNotices({ offer }: { offer: FlightOffer }) {
+  const { t } = useT();
   return (
     <div className="space-y-1 text-sm text-on-surface-variant" data-testid="duffel-notices">
       <p data-testid="duffel-rules-notice">
-        {AIRLINE_RULES_NOTICE_BEFORE}
+        {t(AIRLINE_RULES_NOTICE_BEFORE)}
         {offer.conditionsOfCarriageUrl
-          ? <a href={offer.conditionsOfCarriageUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline">{AIRLINE_RULES_NOTICE_LINK}</a>
-          : AIRLINE_RULES_NOTICE_LINK}
-        {AIRLINE_RULES_NOTICE_AFTER}
+          ? <a href={offer.conditionsOfCarriageUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline">{t(AIRLINE_RULES_NOTICE_LINK)}</a>
+          : t(AIRLINE_RULES_NOTICE_LINK)}
+        {t(AIRLINE_RULES_NOTICE_AFTER)}
       </p>
-      <p data-testid="duffel-kvkk">{KVKK_TRANSFER_TEXT} <Link href={PRIVACY_PATH} className="text-primary underline">{KVKK_LINK_TEXT}</Link></p>
+      <p data-testid="duffel-kvkk">{t(KVKK_TRANSFER_TEXT)} <Link href={PRIVACY_PATH} className="text-primary underline">{t(KVKK_LINK_TEXT)}</Link></p>
       <LegalNotice kind="guest" />
     </div>
   );
@@ -192,14 +197,15 @@ function DuffelNotices({ offer }: { offer: FlightOffer }) {
 
 /** Segments of a Duffel offer: one row per flight with carrier, number, airports and times. */
 function DuffelSegments({ offer }: { offer: FlightOffer }) {
+  const { t, locale } = useT();
   const segments = offer.segments ?? [];
   if (segments.length === 0) return null;
   return (
     <ul className="mt-2 space-y-1 text-xs text-on-surface" data-testid="duffel-segments">
       {segments.map(s => (
         <li key={`${s.flightNumber}-${s.departureTime}`}>
-          {s.carrierName ? `${s.carrierName} ` : ''}{s.flightNumber}: {s.departureAirport} {dateTime(s.departureTime)} - {s.arrivalAirport} {dateTime(s.arrivalTime)}
-          {s.operatingCarrierName && s.operatingCarrierName !== s.carrierName ? ` (uçuşu ${s.operatingCarrierName} yapar)` : ''}
+          {s.carrierName ? `${s.carrierName} ` : ''}{s.flightNumber}: {s.departureAirport} {dateTime(s.departureTime, locale)} - {s.arrivalAirport} {dateTime(s.arrivalTime, locale)}
+          {s.operatingCarrierName && s.operatingCarrierName !== s.carrierName ? ` ${t('(uçuşu {operatingCarrierName} yapar)', { operatingCarrierName: s.operatingCarrierName })}` : ''}
         </li>
       ))}
     </ul>
@@ -220,48 +226,49 @@ function DuffelPassengerCard({ index, count, first, last, dp, fields, departureD
   age?: number | null;
 }) {
   const uid = useId();
+  const { t } = useT();
   const input = 'w-full rounded-lg bg-surface-container px-3 py-2 text-sm';
   const label = 'mb-1 block text-xs font-medium text-on-surface-variant';
-  const nameLine = ticketNameText(first, last);
+  const nameLine = ticketNameText(first, last, t);
   const lead = index === 0;
-  const who = type ? typedPassengerTitle(index, type, age) : count > 1 ? passengerTitle(index) : 'Yolcu';
+  const who = type ? typedPassengerTitle(index, type, age, t) : count > 1 ? passengerTitle(index, t) : t('Yolcu');
   return (
     <fieldset className="grid gap-3 rounded-lg border border-outline-variant p-3 md:grid-cols-2" data-testid="duffel-passenger">
       <legend className="px-1 text-sm font-semibold text-on-surface">{who}</legend>
       <div>
-        <label htmlFor={`${uid}-first`} className={label}>Ad (kimlikteki gibi)</label>
+        <label htmlFor={`${uid}-first`} className={label}>{t('Ad (kimlikteki gibi)')}</label>
         <input id={`${uid}-first`} value={first} onChange={e => onNames({ first: e.target.value })} maxLength={80} required aria-invalid={submitted && !isValidPassengerName(first) ? true : undefined} className={input} />
       </div>
       <div>
-        <label htmlFor={`${uid}-last`} className={label}>Soyad (kimlikteki gibi)</label>
+        <label htmlFor={`${uid}-last`} className={label}>{t('Soyad (kimlikteki gibi)')}</label>
         <input id={`${uid}-last`} value={last} onChange={e => onNames({ last: e.target.value })} maxLength={80} required aria-invalid={submitted && !isValidPassengerName(last) ? true : undefined} className={input} />
       </div>
       {nameLine && <p className="text-xs text-on-surface-variant md:col-span-2" data-testid="ticket-name">{nameLine}</p>}
-      <div role="radiogroup" aria-label={count > 1 ? `${who}, unvan` : 'Unvan'} className="md:col-span-2">
-        <span className={label}>Unvan</span>
+      <div role="radiogroup" aria-label={count > 1 ? t('{who}, unvan', { who }) : t('Unvan')} className="md:col-span-2">
+        <span className={label}>{t('Unvan')}</span>
         <div className="inline-flex rounded-lg border border-outline-variant p-0.5">
           {(['MALE', 'FEMALE'] as PassengerGender[]).map(g => {
             const on = dp.gender === g;
             return (
               <button key={g} type="button" role="radio" aria-checked={on} onClick={() => onChange({ gender: g })}
-                className={`min-h-11 rounded-md px-4 text-sm font-medium ${on ? 'bg-primary text-on-primary' : 'text-on-surface'}`}>{GENDER_LABEL[g]}</button>
+                className={`min-h-11 rounded-md px-4 text-sm font-medium ${on ? 'bg-primary text-on-primary' : 'text-on-surface'}`}>{t(GENDER_LABEL[g])}</button>
             );
           })}
         </div>
       </div>
       <div>
-        <label htmlFor={`${uid}-birth`} className={label}>Doğum tarihi</label>
+        <label htmlFor={`${uid}-birth`} className={label}>{t('Doğum tarihi')}</label>
         <input id={`${uid}-birth`} type="date" value={dp.birthDate} max={departureDay} onChange={e => onChange({ birthDate: e.target.value })} required className={input} />
       </div>
       {lap}
       {lead && (
         <>
           <div>
-            <label htmlFor={`${uid}-email`} className={label}>{count > 1 ? 'E-posta (tüm yolcular için)' : 'E-posta (yolcunun kendi adresi)'}</label>
+            <label htmlFor={`${uid}-email`} className={label}>{count > 1 ? t('E-posta (tüm yolcular için)') : t('E-posta (yolcunun kendi adresi)')}</label>
             <input id={`${uid}-email`} type="email" value={dp.email} autoComplete="email" onChange={e => onChange({ email: e.target.value })} required className={input} />
           </div>
           <div>
-            <label htmlFor={`${uid}-phone`} className={label}>{count > 1 ? 'Telefon (tüm yolcular için)' : 'Telefon'}</label>
+            <label htmlFor={`${uid}-phone`} className={label}>{count > 1 ? t('Telefon (tüm yolcular için)') : t('Telefon')}</label>
             <input id={`${uid}-phone`} type="tel" value={dp.phone} autoComplete="tel" inputMode="tel" onChange={e => onChange({ phone: e.target.value })} required className={input} />
           </div>
         </>
@@ -269,17 +276,17 @@ function DuffelPassengerCard({ index, count, first, last, dp, fields, departureD
       {needsField(fields, 'PASSPORT') && (
         <>
           <div>
-            <label htmlFor={`${uid}-pp`} className={label}>Pasaport numarası</label>
+            <label htmlFor={`${uid}-pp`} className={label}>{t('Pasaport numarası')}</label>
             <input id={`${uid}-pp`} value={dp.passportNumber} autoComplete="off" maxLength={20} onChange={e => onChange({ passportNumber: e.target.value })} className={input} />
           </div>
           <div>
-            <label htmlFor={`${uid}-ppc`} className={label}>Pasaportu veren ülke (iki harfli kod)</label>
+            <label htmlFor={`${uid}-ppc`} className={label}>{t('Pasaportu veren ülke (iki harfli kod)')}</label>
             <input id={`${uid}-ppc`} value={dp.passportCountry} autoComplete="off" maxLength={2} placeholder="TR" onChange={e => onChange({ passportCountry: e.target.value.toUpperCase() })} className={input} />
           </div>
           <div>
-            <label htmlFor={`${uid}-ppe`} className={label}>Pasaport son geçerlilik tarihi</label>
+            <label htmlFor={`${uid}-ppe`} className={label}>{t('Pasaport son geçerlilik tarihi')}</label>
             <input id={`${uid}-ppe`} type="date" value={dp.passportExpiry} min={departureDay} onChange={e => onChange({ passportExpiry: e.target.value })} className={input} />
-            <p className="mt-1 text-sm text-on-surface-variant">{PASSPORT_VALIDITY_NOTE}</p>
+            <p className="mt-1 text-sm text-on-surface-variant">{t(PASSPORT_VALIDITY_NOTE)}</p>
           </div>
         </>
       )}
@@ -293,6 +300,8 @@ interface FlightFormDraft {
 }
 
 function OfferContent() {
+  const { t, locale } = useT();
+  const money = moneyIn(locale);
   const rules = usePlatformPolicies();
   const params = useSearchParams();
   const router = useRouter();
@@ -411,7 +420,7 @@ function OfferContent() {
   };
   const travellerActions = (isDuffel: boolean) => list.map((_, i) => afterOrderAction(cardOf(i, isDuffel), chipOf(i), ticks[i] ?? false));
   /** After the order (201): save / update / mark the saved travellers; a failure never blocks the order. */
-  const afterOrder = (isDuffel: boolean) => { void runAfterOrder(travellerActions(isDuffel)).then(ok => { if (!ok) toast.info(SAVE_FAILED_TEXT); }); };
+  const afterOrder = (isDuffel: boolean) => { void runAfterOrder(travellerActions(isDuffel)).then(ok => { if (!ok) toast.info(t(SAVE_FAILED_TEXT)); }); };
 
   useEffect(() => {
     if (!duffelOfferId) return;
@@ -463,10 +472,10 @@ function OfferContent() {
         if (!alive) return;
         const code = (cause as ApiError).code;
         setExpired(mustSearchAgain(code));
-        setError(flightErrorMessage(cause, 'Teklif yüklenemedi.'));
+        setError(flightErrorMessage(cause, t('Teklif yüklenemedi.'), t));
       });
     return () => { alive = false; };
-  }, [offerId, adults, childAgesKey, infantAgesKey, setError]);
+  }, [offerId, adults, childAgesKey, infantAgesKey, setError, t]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -527,10 +536,10 @@ function OfferContent() {
   function collectDuffel(): { first: string; last: string; payload: Record<string, string>; group: Record<string, string>[] | null } | { error: string } {
     const departureDay = offer ? istanbulDay(offer.departureTime) : '';
     for (let i = 0; i < total; i++) {
-      const who = total > 1 ? `${passengerTitle(i)}: ` : '';
-      if (!isValidPassengerName(firstOf(i)) || !isValidPassengerName(lastOf(i))) return { error: `${who}${NAME_ERROR}` };
-      const err = duffelPassengerError(dps[i], departureDay, offer?.passengerFields, mixed ? b => typedBirthDateError(types[i], b, departureDay, { index: i, age: ages[i] }) : undefined);
-      if (err) return { error: withPassenger(who, i, err) };
+      const who = total > 1 ? 'x' : '';
+      if (!isValidPassengerName(firstOf(i)) || !isValidPassengerName(lastOf(i))) return { error: withPassenger(who, i, t(NAME_ERROR), t) };
+      const err = duffelPassengerError(dps[i], departureDay, offer?.passengerFields, mixed ? b => typedBirthDateError(types[i], b, departureDay, { index: i, age: ages[i] }, t) : undefined, t);
+      if (err) return { error: withPassenger(who, i, err, t) };
     }
     const group = total > 1
       ? typed(duffelPassengersPayload(dps.map((p, i) => ({ ...p, firstName: firstOf(i), lastName: lastOf(i) })),
@@ -546,18 +555,18 @@ function OfferContent() {
     for (let i = 0; i < total; i++) {
       const p = list[i];
       const first = firstOf(i), last = lastOf(i);
-      const who = total > 1 ? `${i + 1}. yolcu: ` : '';
-      if (!isValidPassengerName(first) || !isValidPassengerName(last)) return { error: `${who}${NAME_ERROR}` };
+      const who = total > 1 ? 'x' : '';
+      if (!isValidPassengerName(first) || !isValidPassengerName(last)) return { error: withPassenger(who, i, t(NAME_ERROR), t) };
       const idErr = identityError(p);
-      if (idErr) return { error: `${who}${idErr}` };
-      const birthErr = types[i] !== 'ADULT' ? typedBirthDateError(types[i], p.birth, departureDay, { index: i, age: ages[i] }) : null;
-      if (birthErr) return { error: withPassenger(who, i, birthErr) };
+      if (idErr) return { error: withPassenger(who, i, t(idErr), t) };
+      const birthErr = types[i] !== 'ADULT' ? typedBirthDateError(types[i], p.birth, departureDay, { index: i, age: ages[i] }, t) : null;
+      if (birthErr) return { error: withPassenger(who, i, birthErr, t) };
       out.push({
         firstName: first.trim(), lastName: last.trim(), ...identityPayload(p),
         ...(p.seat && types[i] !== 'INFANT' ? { seatNumber: p.seat } : {}), ...(types[i] !== 'ADULT' ? { birthDate: p.birth } : {}),
       });
     }
-    if (duplicateIdentityIndex(list) >= 0) return { error: DUPLICATE_IDENTITY_MESSAGE };
+    if (duplicateIdentityIndex(list) >= 0) return { error: t(DUPLICATE_IDENTITY_MESSAGE) };
     return { passengers: mixed ? typedPassengersPayload(out as (FlightPassengerInput & Record<string, unknown>)[], types, infantOf) : out };
   }
 
@@ -587,20 +596,20 @@ function OfferContent() {
         const code = (cause as ApiError).code;
         if (code === 'SEAT_UNAVAILABLE') {
           // The seat was taken meanwhile: the message sits on the map, the choice is cleared and the map reloads.
-          setSeatNotice(flightErrorMessage(code, ''));
+          setSeatNotice(flightErrorMessage(code, '', t));
           setOfferSeats([]);
           setOfferMapTick(t => t + 1);
           return;
         }
         if (code === 'BAG_UNAVAILABLE') {
           // The bag is no longer offered: the message sits on the bag section, the choice is cleared and the extras reload.
-          setBagNotice(flightErrorMessage(code, ''));
+          setBagNotice(flightErrorMessage(code, '', t));
           setBagPick([]);
           setExtrasTick(t => t + 1);
           return;
         }
         setExpired(mustSearchAgain(code));
-        setError(promoErrorMessage(code) ?? orderFailText(code, (cause as ApiError).status, `${offer.flightNumber} ${offer.departureAirport} → ${offer.arrivalAirport}`));
+        setError(promoErrorMessage(code) ? t(promoErrorMessage(code) ?? '') : orderFailText(code, (cause as ApiError).status, `${offer.flightNumber} ${offer.departureAirport} → ${offer.arrivalAirport}`, t));
       } finally {
         setBusy(false);
       }
@@ -629,19 +638,19 @@ function OfferContent() {
     } catch (cause) {
       const code = (cause as ApiError).code;
       setExpired(mustSearchAgain(code));
-      setError(promoErrorMessage(code) ?? orderFailText(code, (cause as ApiError).status, `${offer.flightNumber} ${offer.departureAirport} → ${offer.arrivalAirport}`));
+      setError(promoErrorMessage(code) ? t(promoErrorMessage(code) ?? '') : orderFailText(code, (cause as ApiError).status, `${offer.flightNumber} ${offer.departureAirport} → ${offer.arrivalAirport}`, t));
     } finally {
       setBusy(false);
     }
   }
 
-  if (!offerId) return <p className="py-12 text-center text-sm text-on-surface-variant">Teklif seçilmedi. <Link href="/flights" className="text-primary underline">Uçuş ara</Link></p>;
+  if (!offerId) return <p className="py-12 text-center text-sm text-on-surface-variant">{t('Teklif seçilmedi.')} <Link href="/flights" className="text-primary underline">{t('Uçuş ara')}</Link></p>;
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Yolcu Bilgileri</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Yolcu Bilgileri')}</h2>
       <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
-      {expired && <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">Yeniden ara</Link>}
+      {expired && <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">{t('Yeniden ara')}</Link>}
       {offer && (
         <>
           <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
@@ -649,25 +658,25 @@ function OfferContent() {
               <p className="text-lg font-bold text-on-surface">{offer.flightNumber} · {offer.departureAirport} - {offer.arrivalAirport}</p>
               <div className="ml-auto text-right">
                 <p className="text-lg font-bold text-primary">{money(withServiceFee(mixed ? offer.groupTotal : offer.totalAmount, feePerPax, mixed ? seated : 1, offer.currency), offer.currency)}</p>
-                <p className="text-xs text-on-surface-variant" data-testid={mixed ? 'offer-party-line' : undefined}>{priceNoteText(mixed ? partyForText(party) : 'kişi başı', feePerPax, offer.currency)}</p>
+                <p className="text-xs text-on-surface-variant" data-testid={mixed ? 'offer-party-line' : undefined}>{priceNoteText(mixed ? partyForText(party, t) : t('kişi başı'), feePerPax, offer.currency, t)}</p>
               </div>
             </div>
-            <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {cabinText(offer.cabin)}</p>
-            {!duffel && carrierAgentLines(offer.airline).map(l => <p key={l} className="text-xs text-on-surface-variant" data-testid="flight-carrier-agent">{l}</p>)}
+            <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {t(cabinText(offer.cabin))}</p>
+            {!duffel && carrierAgentLines(offer.airline, t).map(l => <p key={l} className="text-xs text-on-surface-variant" data-testid="flight-carrier-agent">{l}</p>)}
             <DuffelCardHead o={offer} />
-            <p className="mt-1 text-xs text-on-surface-variant">Kalkış {dateTime(offer.departureTime)} · Varış {dateTime(offer.arrivalTime)} · {duffel ? offerMiddleText(offer) : `${durationText(travelMinutes(offer.departureTime, offer.arrivalTime))} · Aktarmasız`}</p>
+            <p className="mt-1 text-xs text-on-surface-variant">{t('Kalkış {departure} · Varış {arrival}', { departure: dateTime(offer.departureTime, locale), arrival: dateTime(offer.arrivalTime, locale) })} · {duffel ? offerMiddleText(offer, t) : `${durationText(travelMinutes(offer.departureTime, offer.arrivalTime), t)} · ${t('Aktarmasız')}`}</p>
             {duffel && <DuffelSegments offer={offer} />}
-            {duffel && <DuffelCardRules o={offer} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, offer.departureTime)} />}
-            {duffel && fxNote(offer) && <p className="mt-2 text-xs text-on-surface-variant" data-testid="fx-note">{fxNote(offer)}</p>}
-            {!mixed && adults > 1 && <p className="mt-1 text-sm font-semibold text-on-surface">{groupTotalText(adults, offer.groupTotal, offer.currency, feePerPax)}</p>}
-            {!duffel && <p className="mt-1 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, offer.departureTime)}{feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>}
-            {duffel && feePerPax > 0 && <p className="mt-1 text-xs text-on-surface-variant">{SERVICE_FEE_NOT_REFUNDED}</p>}
+            {duffel && <DuffelCardRules o={offer} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, offer.departureTime, undefined, t)} />}
+            {duffel && fxNote(offer, t) && <p className="mt-2 text-xs text-on-surface-variant" data-testid="fx-note">{fxNote(offer, t)}</p>}
+            {!mixed && adults > 1 && <p className="mt-1 text-sm font-semibold text-on-surface">{groupTotalText(adults, offer.groupTotal, offer.currency, feePerPax, t)}</p>}
+            {!duffel && <p className="mt-1 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, offer.departureTime, undefined, t)}{feePerPax > 0 ? ` ${t(SERVICE_FEE_NOT_REFUNDED)}` : ''}</p>}
+            {duffel && feePerPax > 0 && <p className="mt-1 text-xs text-on-surface-variant">{t(SERVICE_FEE_NOT_REFUNDED)}</p>}
             <p className={`mt-2 text-xs font-medium ${timedOut ? 'text-error' : 'text-on-surface-variant'}`}>
-              {timedOut ? 'Teklifin süresi doldu' : `Teklif ${formatCountdown(left)} daha geçerli`}
+              {timedOut ? t('Teklifin süresi doldu') : t('Teklif {left} daha geçerli', { left: formatCountdown(left) })}
             </p>
           </div>
           {timedOut ? (
-            <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">Yeniden ara</Link>
+            <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">{t('Yeniden ara')}</Link>
           ) : (
             <form onSubmit={submit} className="space-y-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
               {duffel ? list.map((_, i) => (
@@ -683,7 +692,7 @@ function OfferContent() {
                 <div key={i} className="space-y-2">
                   {chipRow(i, false, istanbulDay(offer.departureTime))}
                   <PassengerCard index={i} pax={p} firstName={firstOf(i)} lastName={lastOf(i)} onChange={patch => patchPax(i, patch)}
-                    title={mixed ? typedPassengerTitle(i, types[i], ages[i]) : `${i + 1}. yolcu`} type={types[i]} age={ages[i]} departureDay={istanbulDay(offer.departureTime)} lap={lapFor(i)} submitted={!!error} />
+                    title={mixed ? typedPassengerTitle(i, types[i], ages[i], t) : passengerTitle(i, t)} type={types[i]} age={ages[i]} departureDay={istanbulDay(offer.departureTime)} lap={lapFor(i)} submitted={!!error} />
                   {saveRow(i, false)}
                 </div>
               ))}
@@ -706,21 +715,21 @@ function OfferContent() {
               <div>
                 {feePerPax > 0 && (
                   <p className="mb-1 flex justify-between text-sm text-on-surface-variant" data-testid="flight-service-fee">
-                    <span>{serviceFeeLabel(feePerPax)}</span><span>{money(serviceFeeTotal(feePerPax, seated), offer.currency)}</span>
+                    <span>{serviceFeeLabel(feePerPax, t, locale)}</span><span>{money(serviceFeeTotal(feePerPax, seated), offer.currency)}</span>
                   </p>
                 )}
                 {duffel && seatsPicked.length > 0 && (
-                  <p className="mb-1 text-sm text-on-surface-variant" data-testid="flight-seats-line">{seatsLineText(seatsPicked, v => money(v, offer.currency))}</p>
+                  <p className="mb-1 text-sm text-on-surface-variant" data-testid="flight-seats-line">{seatsLineText(seatsPicked, v => money(v, offer.currency), t)}</p>
                 )}
-                {duffel && bagsLineText(bagPick, v => money(v, offer.currency)) && (
-                  <p className="mb-1 text-sm text-on-surface-variant" data-testid="flight-bags-line">{bagsLineText(bagPick, v => money(v, offer.currency))}</p>
+                {duffel && bagsLineText(bagPick, v => money(v, offer.currency), t) && (
+                  <p className="mb-1 text-sm text-on-surface-variant" data-testid="flight-bags-line">{bagsLineText(bagPick, v => money(v, offer.currency), t)}</p>
                 )}
                 <p className="mb-2 text-sm font-semibold text-on-surface">
-                  {feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: {money(offer.groupTotal + extrasTotal + serviceFeeTotal(feePerPax, seated), offer.currency)}
+                  {feePerPax > 0 ? t(SERVICE_FEE_TOTAL_LABEL) : t('Toplam')}: {money(offer.groupTotal + extrasTotal + serviceFeeTotal(feePerPax, seated), offer.currency)}
                 </p>
                 <div>
-                  {pendingReturn && <p className="mb-2 rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="offer-only-outbound">{onlyOutboundText(pendingReturn.returnDate)}</p>}
-                  <AddToCartButton disabled={busy} className={`${PRIMARY_BUTTON} w-full`} label={pendingReturn ? ADD_AND_PICK_RETURN_TEXT : undefined} onGuest={keepDraft} onAdded={() => {
+                  {pendingReturn && <p className="mb-2 rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="offer-only-outbound">{onlyOutboundText(pendingReturn.returnDate, t)}</p>}
+                  <AddToCartButton disabled={busy} className={`${PRIMARY_BUTTON} w-full`} label={pendingReturn ? t(ADD_AND_PICK_RETURN_TEXT) : undefined} onGuest={keepDraft} onAdded={() => {
                     dropFormDraft(draftKey);
                     // D114: the cart order (201) saves / updates / marks these travellers later (memory only).
                     travellerActions(duffel).forEach((a, i) => setPending(flightPassengerKey(offer.offerId, i), a));
@@ -730,9 +739,9 @@ function OfferContent() {
                   }} />
                 </div>
                 <button disabled={busy} className={`${OUTLINE_BUTTON} mt-2 w-full`}>
-                  {busy ? 'Sipariş oluşturuluyor...' : pendingReturn ? ONLY_OUTBOUND_BUY_TEXT : 'Sipariş Oluştur ve Öde'}
+                  {busy ? t('Sipariş oluşturuluyor...') : pendingReturn ? t(ONLY_OUTBOUND_BUY_TEXT) : t('Sipariş Oluştur ve Öde')}
                 </button>
-                <p className="mt-2 text-xs text-on-surface-variant">Siparişten sonra ödemeyi Seyahatlerim sayfasından yaparsınız.</p>
+                <p className="mt-2 text-xs text-on-surface-variant">{t('Siparişten sonra ödemeyi Seyahatlerim sayfasından yaparsınız.')}</p>
               </div>
             </form>
           )}

@@ -2,6 +2,9 @@
 // URL: /flights?from=&to=&date=&adults=&trip=round&returnDate=YYYY-MM-DD (one-way links have no trip/returnDate).
 import type { CartItem } from './cart';
 import { legCartTotal } from './plan';
+// Import-free t() default so node tests load the file as is (I18N-GLOSSARY: `t: TFn = trT` last).
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -10,16 +13,17 @@ const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 export interface FlightSearch { from: string; to: string; date: string; adults: number; returnDate: string | null; childAges?: number[]; infantAges?: number[] }
 
 /** "8 Aralık" for yyyy-MM-dd, the raw text when malformed. */
-export function dayMonthLong(iso: string): string {
+export function dayMonthLong(iso: string, t: TFn = trT): string {
   const m = ISO.exec(iso);
   if (!m) return iso;
   const mo = Number(m[2]);
-  return mo >= 1 && mo <= 12 ? `${Number(m[3])} ${MONTHS_TR[mo - 1]}` : iso;
+  return mo >= 1 && mo <= 12 ? t('{day} {month}', { day: Number(m[3]), month: t(MONTHS_TR[mo - 1]) }) : iso;
 }
 
 /** "Gidiş: IST → AYT, 8 Aralık" / "Dönüş: AYT → IST, 12 Aralık". */
-export function legTitle(leg: 'out' | 'back', from: string, to: string, dateIso: string): string {
-  return `${leg === 'out' ? 'Gidiş' : 'Dönüş'}: ${from} → ${to}, ${dayMonthLong(dateIso)}`;
+export function legTitle(leg: 'out' | 'back', from: string, to: string, dateIso: string, t: TFn = trT): string {
+  const date = dayMonthLong(dateIso, t);
+  return leg === 'out' ? t('Gidiş: {from} → {to}, {date}', { from, to, date }) : t('Dönüş: {from} → {to}, {date}', { from, to, date });
 }
 
 /** The return day of a URL: only with trip=round and a valid yyyy-MM-dd; anything else is one-way. */
@@ -28,10 +32,10 @@ export function returnDateOf(trip: string | null | undefined, returnDate: string
 }
 
 /** Null when the return date is fine: set, not in the past, not before the departure (same day is allowed). */
-export function returnDateError(departIso: string, returnIso: string | null | undefined, todayIso: string): string | null {
-  if (!returnIso || !ISO.test(returnIso)) return 'Dönüş tarihini seçin.';
-  if (returnIso < todayIso) return 'Geçmiş bir tarih seçilemez.';
-  if (returnIso < departIso) return 'Dönüş tarihi gidiş tarihinden önce olamaz.';
+export function returnDateError(departIso: string, returnIso: string | null | undefined, todayIso: string, t: TFn = trT): string | null {
+  if (!returnIso || !ISO.test(returnIso)) return t('Dönüş tarihini seçin.');
+  if (returnIso < todayIso) return t('Geçmiş bir tarih seçilemez.');
+  if (returnIso < departIso) return t('Dönüş tarihi gidiş tarihinden önce olamaz.');
   return null;
 }
 
@@ -63,12 +67,12 @@ export function safeBack(back: string | null | undefined): string | null {
 type LegOffer = { flightNumber: string; departureTime: string; cabin?: string };
 
 /** "Gidiş ve dönüş sepette: ₺3.400,00" when both legs have an offer in the cart (same currency), else null. */
-export function bothInCartText(items: CartItem[], outOffers: LegOffer[], backOffers: LegOffer[]): string | null {
+export function bothInCartText(items: CartItem[], outOffers: LegOffer[], backOffers: LegOffer[], t: TFn = trT, locale = 'tr-TR'): string | null {
   const out = legCartTotal(items, outOffers);
   const back = legCartTotal(items, backOffers);
   if (!out || !back || out.currency !== back.currency) return null;
-  const sum = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: out.currency }).format(out.total + back.total);
-  return `Gidiş ve dönüş sepette: ${sum}`;
+  const sum = new Intl.NumberFormat(locale, { style: 'currency', currency: out.currency }).format(out.total + back.total);
+  return t('Gidiş ve dönüş sepette: {sum}', { sum });
 }
 
 // ── PERSONA-FIXES-CONTRACT 7.9: nobody buys one way by mistake ──
@@ -85,7 +89,7 @@ export const PICK_RETURN_LINK_TEXT = 'Dönüşü seç';
 const trDay = (iso: string): string => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1');
 
 /** "Bu yalnız gidiş uçuşu. Dönüş: 20.02.2027" */
-export const onlyOutboundText = (returnDate: string): string => `Bu yalnız gidiş uçuşu. Dönüş: ${trDay(returnDate)}`;
+export const onlyOutboundText = (returnDate: string, t: TFn = trT): string => t('Bu yalnız gidiş uçuşu. Dönüş: {returnDate}', { returnDate: trDay(returnDate) });
 
 /**
  * The offer page of the outbound leg of a round trip search: `back` (the results link) has trip=round and a return day,

@@ -1,4 +1,7 @@
 /** FLIGHT-AGENT-CONTRACT.md section 1: per passenger per flight leg platform service fee. Pure helpers (api in lib/pricing.ts). */
+// Import-free t() default so node tests load the file as is (I18N-GLOSSARY: `t: TFn = trT` last).
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 export interface ServiceFee {
   vertical: string;
   amount: number;
@@ -22,7 +25,7 @@ export const FEE_ITEM_NOTE = 'müşteri iptalinde iade edilmez, havayolu veya Wa
 export const SERVICE_FEE_TOTAL_LABEL = 'Hizmet bedeli dahil toplam';
 export const FLIGHT_AGENT_NAME = 'Waylo Uçuş Satış';
 
-const tl = (v: number) => v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const tl = (v: number, locale = 'tr-TR') => v.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** The fee that applies, 0 when switched off or unknown. */
 export function effectiveFee(fee: ServiceFee | null | undefined): number {
@@ -30,8 +33,8 @@ export function effectiveFee(fee: ServiceFee | null | undefined): number {
 }
 
 /** "Hizmet bedeli (yolcu başına 49,00 TL)" (section 1.2), null when there is no fee. */
-export function serviceFeeLabel(perPassenger: number): string | null {
-  return perPassenger > 0 ? `Hizmet bedeli (yolcu başına ${tl(perPassenger)} TL)` : null;
+export function serviceFeeLabel(perPassenger: number, t: TFn = trT, locale = 'tr-TR'): string | null {
+  return perPassenger > 0 ? t('Hizmet bedeli (yolcu başına {perPassenger} TL)', { perPassenger: tl(perPassenger, locale) }) : null;
 }
 
 /** Fee of a booking: per passenger x passengers x legs. */
@@ -40,8 +43,9 @@ export function serviceFeeTotal(perPassenger: number, passengers: number, legs =
 }
 
 /** Section 2: carrier and selling agent lines on every flight document. */
-export function carrierAgentLines(airline: string | null | undefined): string[] {
-  return [`Taşıyıcı: ${airline && airline.trim() ? airline.trim() : 'Havayolu'}`, `Satıcı acente: ${FLIGHT_AGENT_NAME}`];
+export function carrierAgentLines(airline: string | null | undefined, t: TFn = trT): string[] {
+  return [t('Taşıyıcı: {Havayolu}', { Havayolu: airline && airline.trim() ? airline.trim() : t('Havayolu') }),
+    t('Satıcı acente: {FLIGHT_AGENT_NAME}', { FLIGHT_AGENT_NAME })];
 }
 
 const AIRLINES: Record<string, string> = {

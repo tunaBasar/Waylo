@@ -37,6 +37,7 @@ import { PassengerPartyPicker } from '@/components/flights/PassengerPartyPicker'
 import { adultParty, MAX_PASSENGERS_TEXT, overPassengerLimit, partyError, partyFromParams, partyValid, type Party } from '@/lib/flight-party';
 import type { PartyAges } from '@/lib/flight';
 import { GroupLimitLink } from '@/components/group/GroupLimitLink';
+import { useT } from '@/lib/i18n-context';
 
 /** PERSONA-FIXES-CONTRACT 7.7: the flight service fee per passenger for the list prices (0 when off or unknown). */
 function useFlightFee(): number {
@@ -76,6 +77,7 @@ function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filter
   leg: 'out' | 'back'; from: string; to: string; date: string; adults: number; ages: PartyAges; cabin: SearchCabin; back: string; cart: CartItem[]; filters: ResultFilters; nonce: number;
   onDate: (iso: string) => void; onOffers: (offers: FlightOffer[]) => void;
 }) {
+  const { t } = useT();
   const agesKey = `${(ages.childAges ?? []).join(',')}|${(ages.infantAges ?? []).join(',')}`;
   const key = `${from}|${to}|${date}|${adults}|${cabin}|${agesKey}|${nonce}`;
   const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string; partial: boolean } | null>(null);
@@ -84,7 +86,7 @@ function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filter
     let alive = true;
     searchFlightOffers({ from, to, date, adults, cabin, ...ages })
       .then(r => { if (alive) { setRes({ key, offers: r.data ?? [], error: '', partial: r.partial }); onOffers(r.data ?? []); } })
-      .catch((cause: unknown) => { if (alive) { setRes({ key, offers: [], error: flightErrorMessage(cause, 'Uçuş araması yapılamadı.'), partial: false }); onOffers([]); } });
+      .catch((cause: unknown) => { if (alive) { setRes({ key, offers: [], error: flightErrorMessage(cause, t('Uçuş araması yapılamadı.'), t), partial: false }); onOffers([]); } });
     return () => { alive = false; };
   }, [from, to, date, adults, cabin, key, onOffers]); // eslint-disable-line react-hooks/exhaustive-deps -- ages are part of key
   useEffect(() => {
@@ -103,16 +105,16 @@ function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filter
   const groups = cur ? groupedRows(cur.offers, filters) : [];
   const visible = groups;
   return (
-    <section id={`leg-${leg}`} className="space-y-space-sm" aria-label={legTitle(leg, from, to, date)}>
-      <h3 className="text-base font-semibold text-on-surface" data-testid={`leg-title-${leg}`}>{legTitle(leg, from, to, date)}</h3>
+    <section id={`leg-${leg}`} className="space-y-space-sm" aria-label={legTitle(leg, from, to, date, t)}>
+      <h3 className="text-base font-semibold text-on-surface" data-testid={`leg-title-${leg}`}>{legTitle(leg, from, to, date, t)}</h3>
       {(!curFares || curFares.days) && stripStart(date, todayIso()) && (
         <FareStrip days={curFares ? curFares.days : null} selected={date} onSelect={onDate} feePerPax={feePerPax} />
       )}
-      {!cur && <p className="text-sm text-on-surface-variant">Teklifler aranıyor...</p>}
+      {!cur && <p className="text-sm text-on-surface-variant">{t('Teklifler aranıyor...')}</p>}
       {cur?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{cur.error}</p>}
-      {cur?.partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{PARTIAL_TEXT}</p>}
-      {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
-      {cur && cur.offers.length > 0 && visible.length === 0 && <p className="text-sm text-on-surface-variant">Bu filtrelerle sonuç yok.</p>}
+      {cur?.partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{t(PARTIAL_TEXT)}</p>}
+      {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">{t('Bu tarihte uygun uçuş bulunamadı')}</p>}
+      {cur && cur.offers.length > 0 && visible.length === 0 && <p className="text-sm text-on-surface-variant">{t('Bu filtrelerle sonuç yok.')}</p>}
       {groups.map(g => <FlightGroupCard key={g.key} group={g} feePerPax={feePerPax} inCart={o => inCart.includes(o)} selectHref={o => offerHref(o.offerId, adults, back, ages)} />)}
       <PriceAlertButton request={alertRequestFromFlightSearch({ from, to, date, adults })} />
     </section>
@@ -120,6 +122,7 @@ function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filter
 }
 
 function FlightsContent() {
+  const { t, locale } = useT();
   const dateId = useId();
   const params = useSearchParams();
   const router = useRouter();
@@ -195,17 +198,17 @@ function FlightsContent() {
     setDate(''); setRound(false); setReturnDate(''); setParty(urlParty); setCabin(urlCabin);
   }
 
-  async function run(f: string, t: string, d: string, n: number, c: SearchCabin, ages: PartyAges) {
+  async function run(f: string, to: string, d: string, n: number, c: SearchCabin, ages: PartyAges) {
     setLoading(true);
     setError('');
     try {
-      const res = await searchFlightOffers({ from: f, to: t, date: d, adults: n, cabin: c, ...ages });
+      const res = await searchFlightOffers({ from: f, to, date: d, adults: n, cabin: c, ...ages });
       setOffers(res.data);
       setPartial(res.partial);
     } catch (cause) {
       setOffers(null);
       setPartial(false);
-      setError(flightErrorMessage(cause, 'Uçuş araması yapılamadı.'));
+      setError(flightErrorMessage(cause, t('Uçuş araması yapılamadı.'), t));
     } finally {
       setLoading(false);
     }
@@ -249,13 +252,13 @@ function FlightsContent() {
     event.preventDefault();
     const [fromPick, toPick] = await Promise.all([resolvePlace(fromText, fromSel, fetchFlightPlaceOptions), resolvePlace(toText, toSel, fetchFlightPlaceOptions)]);
     const from = fromPick?.value ?? '', to = toPick?.value ?? '';
-    if (!from || !to || !date) { setError('Kalkış, varış ve tarih seçin.'); return; }
-    if (from === to) { setError('Kalkış ve varış aynı olamaz.'); return; }
-    const partyErr = partyError(party);
+    if (!from || !to || !date) { setError(t('Kalkış, varış ve tarih seçin.')); return; }
+    if (from === to) { setError(t('Kalkış ve varış aynı olamaz.')); return; }
+    const partyErr = partyError(party, t);
     if (partyErr) { setError(partyErr); return; }
     const ret = round ? returnDate : null;
     if (round) {
-      const err = returnDateError(date, returnDate, todayIso());
+      const err = returnDateError(date, returnDate, todayIso(), t);
       if (err) { setError(err); return; }
     }
     setError('');
@@ -291,7 +294,7 @@ function FlightsContent() {
   const urlDate = params.get('date') ?? '';
   const roundView = urlReturn !== null && !!sameFrom && !!sameTo && !!urlDate;
   const backHref = `/flights?${params.toString()}`;
-  const summary = roundView ? bothInCartText(cart, outOffers, backOffers) : null;
+  const summary = roundView ? bothInCartText(cart, outOffers, backOffers, t, locale) : null;
   // One bar for the day: the one-way offers, or both legs of a round trip together. Fare strips and alerts stay unfiltered.
   const dayOffers = roundView ? [...outOffers, ...backOffers] : (offers ?? []);
   const shownOffers = applyFilters(dayOffers, filters, flightRow);
@@ -303,36 +306,36 @@ function FlightsContent() {
 
   return (
     <div className="min-w-0 space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Uçuş Ara</h2>
-      <div role="radiogroup" aria-label="Yolculuk türü" className="inline-flex rounded-lg border border-outline-variant p-0.5">
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Uçuş Ara')}</h2>
+      <div role="radiogroup" aria-label={t('Yolculuk türü')} className="inline-flex rounded-lg border border-outline-variant p-0.5">
         {([['oneway', 'Tek yön'], ['round', 'Gidiş-dönüş']] as const).map(([key, label]) => {
           const on = (key === 'round') === round;
           return (
             <button key={key} type="button" role="radio" aria-checked={on} data-testid={`trip-${key}`}
               onClick={() => { setRound(key === 'round'); if (key === 'round' && !returnDate) setReturnDate(addDaysIso(date || todayIso(), 3)); }}
               onClickCapture={touch}
-              className={`min-h-11 rounded-md px-4 text-sm font-medium ${on ? 'bg-primary text-on-primary' : 'text-on-surface'}`}>{label}</button>
+              className={`min-h-11 rounded-md px-4 text-sm font-medium ${on ? 'bg-primary text-on-primary' : 'text-on-surface'}`}>{t(label)}</button>
           );
         })}
       </div>
       <form onSubmit={submit} className={`grid min-w-0 grid-cols-1 gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm ${round ? 'md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto_auto_auto]' : 'md:grid-cols-[1fr_auto_1fr_1fr_auto_auto_auto]'}`}>
-        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={t => { touch(); setFromText(t); }} onSelect={setFromSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
+        <PlaceTypeahead label={t('Nereden')} text={fromText} onTextChange={v => { touch(); setFromText(v); }} onSelect={setFromSel} fetchOptions={fetchFlightPlaceOptions} placeholder={t('Havalimanı veya şehir')} />
         <SwapPlacesButton onClick={swap} />
-        <PlaceTypeahead label="Nereye" text={toText} onTextChange={t => { touch(); setToText(t); }} onSelect={setToSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
+        <PlaceTypeahead label={t('Nereye')} text={toText} onTextChange={v => { touch(); setToText(v); }} onSelect={setToSel} fetchOptions={fetchFlightPlaceOptions} placeholder={t('Havalimanı veya şehir')} />
         <div>
-          <DateField kind="travel" label={round ? 'Gidiş' : 'Tarih'} id={dateId} value={date} onChange={d => { touch(); setDate(d); if (round && returnDate && returnDate < d) setReturnDate(clampReturn(d, returnDate)); }} min={todayIso()} />
+          <DateField kind="travel" label={round ? t('Gidiş') : t('Tarih')} id={dateId} value={date} onChange={d => { touch(); setDate(d); if (round && returnDate && returnDate < d) setReturnDate(clampReturn(d, returnDate)); }} min={todayIso()} />
         </div>
         {round && (
           <div>
-            <DateField kind="travel" label="Dönüş" id={returnId} value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={date || todayIso()} />
+            <DateField kind="travel" label={t('Dönüş')} id={returnId} value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={date || todayIso()} />
           </div>
         )}
         <div>
           <PassengerPartyPicker value={party} onChange={p => { touch(); setParty(p); setError(''); }} />
-          {urlOverLimit && <p className="mt-1 text-xs text-on-surface-variant" data-testid="party-over-limit">{MAX_PASSENGERS_TEXT} <GroupLimitLink /></p>}
+          {urlOverLimit && <p className="mt-1 text-xs text-on-surface-variant" data-testid="party-over-limit">{t(MAX_PASSENGERS_TEXT)} <GroupLimitLink /></p>}
         </div>
-        <div role="radiogroup" aria-label="Kabin">
-          <span className="mb-1 block text-xs font-medium text-on-surface-variant" aria-hidden="true">Kabin</span>
+        <div role="radiogroup" aria-label={t('Kabin')}>
+          <span className="mb-1 block text-xs font-medium text-on-surface-variant" aria-hidden="true">{t('Kabin')}</span>
           {/* PERSONA-FIXES-CONTRACT 7.8: the cabin choices wrap on a 360 px screen instead of widening the page */}
           <div className="inline-flex max-w-full flex-wrap rounded-lg border border-outline-variant p-0.5">
             {SEARCH_CABINS.map(({ key, label }) => {
@@ -340,19 +343,19 @@ function FlightsContent() {
               return (
                 <button key={key} type="button" role="radio" aria-checked={on} data-testid={`cabin-${key}`}
                   onClick={() => { touch(); setCabin(key); }}
-                  className={`min-h-10 rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary ${on ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-surface-container'}`}>{label}</button>
+                  className={`min-h-10 rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary ${on ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-surface-container'}`}>{t(label)}</button>
               );
             })}
           </div>
         </div>
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="md:col-span-full" />}
         <div className="flex items-end">
-          <button className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover">Uçuş Ara</button>
+          <button className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover">{t('Uçuş Ara')}</button>
         </div>
       </form>
       <RecentSearches kind="flight" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
-      {!roundView && !loading && partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{PARTIAL_TEXT}</p>}
+      {!roundView && !loading && partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{t(PARTIAL_TEXT)}</p>}
       {roundView && urlReturn && (
         <div className="space-y-space-md" data-testid="round-results">
           {filterBar}
@@ -363,7 +366,7 @@ function FlightsContent() {
           {summary && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-container px-4 py-3 text-on-primary-container" data-testid="round-summary">
               <p className="text-sm font-semibold">{summary}</p>
-              <Link href="/cart" className="flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">Sepete git</Link>
+              <Link href="/cart" className="flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">{t('Sepete git')}</Link>
             </div>
           )}
         </div>
@@ -374,15 +377,15 @@ function FlightsContent() {
       )}
       {!roundView && !loading && filterBar}
       {roundView ? null : loading ? (
-        <p className="py-12 text-center text-sm text-on-surface-variant">Teklifler aranıyor...</p>
+        <p className="py-12 text-center text-sm text-on-surface-variant">{t('Teklifler aranıyor...')}</p>
       ) : offers && offers.length === 0 ? (
         <div className="py-12 text-center">
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">flight_takeoff</span>
-          <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>
+          <p className="text-sm text-on-surface-variant">{t('Bu tarihte uygun uçuş bulunamadı')}</p>
           {initialFrom && initialTo && date && (
             <button type="button" onClick={() => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, addDaysIso(date, 1), urlAdults, null, urlCabin, urlAges))}`)}
               className="mt-3 rounded-lg border border-outline-variant px-4 py-2 text-sm font-medium text-primary">
-              Sonraki gün ara
+              {t('Sonraki gün ara')}
             </button>
           )}
         </div>

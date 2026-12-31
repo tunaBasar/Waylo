@@ -90,8 +90,8 @@ export function bagsRequest(chosen: ChosenBag[]): { id: string; quantity: number
 }
 
 /** "Ek bagaj ₺2.500"; null without bags. */
-export function bagsLineText(chosen: ChosenBag[], fmt: (v: number) => string): string | null {
-  return chosen.some((c) => c.quantity > 0) ? `Ek bagaj ${fmt(bagsTotal(chosen))}` : null;
+export function bagsLineText(chosen: ChosenBag[], fmt: (v: number) => string, t: TFn = trT): string | null {
+  return chosen.some((c) => c.quantity > 0) ? t('Ek bagaj {chosen}', { chosen: fmt(bagsTotal(chosen)) }) : null;
 }
 
 /** Keeps only choices the current extras still offer (quantity clamped); used after the extras reload. */

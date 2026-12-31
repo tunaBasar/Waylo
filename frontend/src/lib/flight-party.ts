@@ -174,8 +174,9 @@ export function partyAges(p: Party): (number | null)[] {
 }
 
 /** Prefixes an error with the passenger ("3. yolcu: ") unless it already names them. */
-export function withPassenger(who: string, index: number, err: string): string {
-  return err.startsWith(`${index + 1}. yolcu:`) ? err : `${who}${err}`;
+export function withPassenger(who: string, index: number, err: string, t: TFn = trT): string {
+  if (!who || err.startsWith(t('{number}. yolcu: {rule}', { number: index + 1, rule: '' }).trimEnd())) return err;
+  return t('{number}. yolcu: {rule}', { number: index + 1, rule: err });
 }
 
 /**

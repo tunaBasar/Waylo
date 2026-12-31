@@ -2799,5 +2799,15 @@
   "{name} hesabı sizinle bölüşmek istiyor": "{name} wants to split with you",
   "Çalışma saatleri: {hours}.": "Working hours: {hours}.",
   "İlk fiyat {price}": "First price {price}",
-  "Şimdi {price}": "Now {price}"
+  "Şimdi {price}": "Now {price}",
+  "Dönüş: {from} → {to}, {date}": "Return: {from} → {to}, {date}",
+  "E-posta (yolcunun kendi adresi)": "Email (the passenger's own address)",
+  "Gidiş: {from} → {to}, {date}": "Outbound: {from} → {to}, {date}",
+  "Kalkış {departure} · Varış {arrival}": "Departure {departure} · Arrival {arrival}",
+  "{number}. bebeğin yaşı": "Age of infant {number}",
+  "{number}. yolcu Pasaport No": "Passenger {number} passport number",
+  "{number}. yolcu T.C. Kimlik No": "Passenger {number} Turkish ID number",
+  "{number}. yolcu Uyruk": "Passenger {number} nationality",
+  "{number}. çocuğun yaşı": "Age of child {number}",
+  "{who}, unvan": "{who}, title"
 }
