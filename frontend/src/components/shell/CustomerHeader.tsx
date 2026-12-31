@@ -139,12 +139,13 @@ export function AccountMenu({ hasMembership }: { hasMembership: boolean }) {
           else if (e.key === 'ArrowUp') { e.preventDefault(); openAt(-1); }
           else if (e.key === 'Escape' && open) { e.preventDefault(); close(true); }
         }}
-        className={cn('flex min-h-11 items-center gap-2 rounded-full border border-outline-variant px-3 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low active:bg-surface-container', FOCUS_RING)}>
+        aria-label={t('Hesap')}
+        className={cn('flex min-h-11 items-center gap-2 rounded-full border border-outline-variant px-1.5 min-[1440px]:px-3 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low active:bg-surface-container', FOCUS_RING)}>
         <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-xs font-bold text-on-primary-container">
           {`${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`}
         </span>
-        {t('Hesap')}
-        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{open ? 'expand_less' : 'expand_more'}</span>
+        <span aria-hidden="true" className="hidden min-[1440px]:inline">{t('Hesap')}</span>
+        <span aria-hidden="true" className="hidden min-[1440px]:inline-flex"><span className="material-symbols-outlined text-[20px]">{open ? 'expand_less' : 'expand_more'}</span></span>
       </button>
       {open && (
         <div ref={menu} id="account-menu" role="menu" aria-label={t('Hesap')} onKeyDown={onMenuKey}
@@ -169,7 +170,7 @@ export function AccountMenu({ hasMembership }: { hasMembership: boolean }) {
 }
 
 const topLink = (active: boolean) => cn(
-  'flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors hover:bg-surface-container-low active:bg-surface-container',
+  'flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors hover:bg-surface-container-low active:bg-surface-container',
   active ? 'bg-primary-container text-on-primary-container font-semibold' : 'text-on-surface-variant hover:text-on-surface',
   FOCUS_RING,
 );
@@ -181,14 +182,15 @@ export function CustomerHeader({ hasMembership }: { hasMembership: boolean }) {
   const { t } = useT();
   return (
     <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface-container-lowest">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-2 px-4 lg:px-6 xl:gap-4">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-2 px-4 lg:px-5 min-[1440px]:max-w-[1360px] min-[1440px]:gap-4 min-[1440px]:px-6">
         <Wordmark />
-        <nav aria-label={t('Ürünler')} className="hidden min-w-0 flex-1 items-center gap-0.5 whitespace-nowrap lg:flex xl:gap-1">
+        <nav aria-label={t('Ürünler')} className="hidden min-w-0 flex-1 items-center gap-0.5 whitespace-nowrap lg:flex min-[1440px]:gap-1">
           {PRODUCT_LINKS.map(l => {
             const active = isActivePath(pathname, l.href);
             return (
-              <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined} className={topLink(active)}>
-                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{l.icon}</span>
+              <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined} className={topLink(active)} data-header-entry>
+                {/* 1024-1279 px: words only, so seven entries (with Tur) and the account fit on one line */}
+                <span aria-hidden="true" className="hidden xl:inline-flex"><span className="material-symbols-outlined text-[20px]">{l.icon}</span></span>
                 {t(l.label)}
               </Link>
             );
@@ -198,21 +200,21 @@ export function CustomerHeader({ hasMembership }: { hasMembership: boolean }) {
           <nav aria-label={t('Seyahatleriniz')} className="hidden items-center gap-1 lg:flex">
             {[{ href: '/orders', label: 'Seyahatlerim', icon: 'luggage' }, { href: '/favourites', label: 'Favoriler', icon: 'favorite' }].map(l => {
               const active = isActivePath(pathname, l.href);
-              // below 1280 px icon only (aria-label + tooltip) so the header never wraps at 1024-1279 px
+              // below 1440 px icon only (aria-label + tooltip): the product entries and the account button need the room
               return (
                 <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined} aria-label={t(l.label)}
-                  className={cn(topLink(active), 'group relative w-11 justify-center px-0 xl:w-auto xl:px-3')}>
-                  <span aria-hidden="true" className="material-symbols-outlined text-[22px] xl:hidden">{l.icon}</span>
-                  <span aria-hidden="true" className="hidden xl:inline">{t(l.label)}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-inverse-surface px-2 py-1 text-xs text-inverse-on-surface opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 xl:hidden">{t(l.label)}</span>
+                  className={cn(topLink(active), 'group relative w-11 justify-center px-0 min-[1440px]:w-auto min-[1440px]:px-3')} data-header-entry>
+                  <span aria-hidden="true" className="inline-flex min-[1440px]:hidden"><span className="material-symbols-outlined text-[22px]">{l.icon}</span></span>
+                  <span aria-hidden="true" className="hidden min-[1440px]:inline">{t(l.label)}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-inverse-surface px-2 py-1 text-xs text-inverse-on-surface opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 min-[1440px]:hidden">{t(l.label)}</span>
                 </Link>
               );
             })}
           </nav>
-          <LanguageToggle />
-          <CartLink />
-          {user && <NotificationBell />}
-          <div className="ml-1 hidden lg:block"><AccountMenu hasMembership={hasMembership} /></div>
+          <span data-header-entry className="flex"><LanguageToggle /></span>
+          <span data-header-entry className="flex"><CartLink /></span>
+          {user && <span data-header-entry className="flex"><NotificationBell /></span>}
+          <div className="ml-1 hidden lg:block" data-header-entry><AccountMenu hasMembership={hasMembership} /></div>
         </div>
       </div>
     </header>
