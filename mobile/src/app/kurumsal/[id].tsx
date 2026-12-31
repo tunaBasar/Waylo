@@ -10,7 +10,7 @@ import { useAsync } from '@/features/useAsync';
 import { space } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeContext';
 import {
-  GROUP_PAYMENT_NOTE, GROUP_SENT_TEXT, NEED_LABEL, PASSENGER_COLUMNS_TEXT, PASSENGER_LIST_NOTE, STATUS_LABEL, canAnswerOffer,
+  GROUP_PAYMENT_NOTE, GROUP_SENT_TEXT, NEED_LABEL, PASSENGER_COLUMNS_TEXT, PASSENGER_LIST_NOTE, STATUS_LABEL, shownStatus, canAnswerOffer,
   canUploadPassengers, formatDay, formatTry, groupPaths, passengerLine, peopleText,
   type GroupRequest, type PassengerCheck, type PassengerView,
 } from '@/features/group/groupRequest';
@@ -49,7 +49,7 @@ export default function GroupRequestScreen() {
             <View style={{ gap: space.md }}>
               {sent === '1' && r.status === 'NEW' ? <SuccessNote text={t(GROUP_SENT_TEXT)} /> : null}
               <Section title={r.organizationName}>
-                <StatusPill tone={TONE[r.status]} text={t(STATUS_LABEL[r.status])} />
+                <StatusPill tone={TONE[shownStatus(r)]} text={t(STATUS_LABEL[shownStatus(r)])} />
                 <Muted>{`${r.origin ? `${r.origin} - ` : ''}${r.destination}, ${formatDay(r.startDate, lang)} - ${formatDay(r.endDate, lang)}`}</Muted>
                 <Muted>{`${peopleText(r, t)}, ${r.needs.map((n) => t(NEED_LABEL[n])).join(', ')}`}</Muted>
               </Section>

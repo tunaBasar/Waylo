@@ -9,7 +9,7 @@ import { PassengerListPanel } from '@/components/group/PassengerListPanel';
 import { cn } from '@/lib/utils';
 import { useWaitingWork } from '@/components/admin/WaitingWork';
 import {
-  EMPTY_OFFER_LINE, FLEX_LABEL, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, STATUS_TONE, canUploadPassengers,
+  EMPTY_OFFER_LINE, FLEX_LABEL, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, shownStatus, STATUS_TONE, canUploadPassengers,
   formatDay, formatKurus, groupPaths, istanbulToday, offerTotalKurus, peopleText, validateOffer,
   type GroupRequest, type GroupStatus, type OfferLineDraft,
 } from '@/lib/group-request';
@@ -61,7 +61,7 @@ export default function AdminGroupRequestsPage() {
             },
             { key: 'trip', header: 'Seyahat', cell: r => <span className="text-sm">{r.destination}, {formatDay(r.startDate)} - {formatDay(r.endDate)}</span> },
             { key: 'people', header: 'Kişi', cell: r => <span className="text-sm">{peopleText(r)}</span> },
-            { key: 'status', header: 'Durum', cell: r => <StatusChip tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</StatusChip> },
+            { key: 'status', header: 'Durum', cell: r => <StatusChip tone={STATUS_TONE[shownStatus(r)]}>{STATUS_LABEL[shownStatus(r)]}</StatusChip> },
             { key: 'created', header: 'Geliş', cell: r => <span className="num text-sm">{formatDay(r.createdAt)}</span> },
           ]}
         />
@@ -132,7 +132,7 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
     <section className="space-y-4 rounded-xl border border-outline-variant/60 p-4" aria-label="Talep ayrıntısı" data-testid="group-detail">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-semibold text-on-surface">{r.organizationName}</h3>
-        <StatusChip tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</StatusChip>
+        <StatusChip tone={STATUS_TONE[shownStatus(r)]}>{STATUS_LABEL[shownStatus(r)]}</StatusChip>
       </header>
       <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-on-surface-variant">Güzergâh</dt><dd>{r.origin ? `${r.origin} - ${r.destination}` : r.destination}</dd>
@@ -154,6 +154,16 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
       </Field>
       <Button variant="secondary" disabled={busy} onClick={() => void act(() => api.put<GroupRequest>(groupPaths.adminNote(id), { internalNote: note }), 'Not kaydedildi.')}>Notu kaydet</Button>
 
+      {r.offer && r.offer.expired && r.status === 'OFFERED' && (
+        <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="ops-offer-expired">
+          Bu teklifin süresi doldu, müşteri artık kabul edemez. Gerekirse yeni teklif gönderin.
+        </p>
+      )}
+      {r.offer && r.offer.status === 'DECLINED' && (
+        <p role="status" className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface" data-testid="ops-offer-declined">
+          Müşteri bu teklifi reddetti. İsterseniz yeni teklif gönderin ya da talebi kapatın.
+        </p>
+      )}
       {r.offer && r.offer.status !== 'SUPERSEDED' && <GroupOfferDocument request={r} offer={r.offer} />}
 
       {canOffer && (

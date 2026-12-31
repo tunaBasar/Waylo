@@ -62,3 +62,11 @@ test('answer and upload rules', async () => {
   assert.equal(isWaiting('OFFERED'), false);
   assert.equal(istanbulToday(new Date('2026-12-31T21:30:00Z')), '2027-01-01');
 });
+
+test('an offer past its validity reads as expired before the job flips it', async () => {
+  const { shownStatus } = await load();
+  assert.equal(shownStatus({ status: 'OFFERED', offer: { expired: true } }), 'EXPIRED');
+  assert.equal(shownStatus({ status: 'OFFERED', offer: { expired: false } }), 'OFFERED');
+  assert.equal(shownStatus({ status: 'ACCEPTED', offer: { expired: true } }), 'ACCEPTED');
+  assert.equal(shownStatus({ status: 'NEW', offer: null }), 'NEW');
+});

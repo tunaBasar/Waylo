@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { StatusChip } from '@/components/partner/ui';
-import { STATUS_LABEL, STATUS_TONE, formatDay, groupPaths, peopleText, type GroupRequest } from '@/lib/group-request';
+import { STATUS_LABEL, shownStatus, STATUS_TONE, formatDay, groupPaths, peopleText, type GroupRequest } from '@/lib/group-request';
 
 /** DECISIONS-3112-CONTRACT 7.3: the customer's group requests, newest first. */
 export default function MyGroupRequestsPage() {
@@ -42,7 +42,7 @@ export default function MyGroupRequestsPage() {
                 className="flex min-h-11 flex-col gap-1 px-4 py-3 hover:bg-surface-container active:bg-surface-container-high">
                 <span className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-on-surface">{r.organizationName}, {r.destination}</span>
-                  <StatusChip tone={STATUS_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</StatusChip>
+                  <StatusChip tone={STATUS_TONE[shownStatus(r)]}>{t(STATUS_LABEL[shownStatus(r)])}</StatusChip>
                 </span>
                 <span className="text-sm text-on-surface-variant">{formatDay(r.startDate, lang)} - {formatDay(r.endDate, lang)}, {peopleText(r, t)}</span>
               </Link>

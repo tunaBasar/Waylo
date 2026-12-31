@@ -9,7 +9,7 @@ import { StatusChip } from '@/components/partner/ui';
 import { GroupOfferDocument, GROUP_OFFER_PRINT_CSS } from '@/components/group/GroupOfferDocument';
 import { PassengerListPanel } from '@/components/group/PassengerListPanel';
 import {
-  FLEX_LABEL, GROUP_PAYMENT_NOTE, GROUP_SENT_TEXT, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, STATUS_TONE, canAnswerOffer,
+  FLEX_LABEL, GROUP_PAYMENT_NOTE, GROUP_SENT_TEXT, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, shownStatus, STATUS_TONE, canAnswerOffer,
   canUploadPassengers, formatDay, groupPaths, peopleText, type GroupRequest,
 } from '@/lib/group-request';
 
@@ -60,7 +60,7 @@ function GroupRequestView() {
       </Link>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-2xl font-semibold tracking-tight text-on-surface">{r.organizationName}</h2>
-        <StatusChip tone={STATUS_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</StatusChip>
+        <StatusChip tone={STATUS_TONE[shownStatus(r)]}>{t(STATUS_LABEL[shownStatus(r)])}</StatusChip>
       </header>
       {sent && r.status === 'NEW' && <p role="status" className="rounded-xl bg-surface-container p-3 text-sm text-on-surface" data-testid="group-sent">{t(GROUP_SENT_TEXT)}</p>}
 

@@ -130,6 +130,11 @@ export function validateGroupForm(f: GroupForm, today: string): { body: Record<s
 }
 
 /** The customer may still answer the offer: sent, not expired, request waiting for the answer. */
+/** The status to show: an offer whose validity has passed reads as expired before the nightly job flips it. */
+export function shownStatus(r: Pick<GroupRequest, 'status'> & { offer?: { expired?: boolean } | null }): GroupStatus {
+  return r.status === 'OFFERED' && r.offer?.expired ? 'EXPIRED' : r.status;
+}
+
 export function canAnswerOffer(r: GroupRequest | null | undefined): boolean {
   return !!r && r.status === 'OFFERED' && !!r.offer && r.offer.status === 'SENT' && !r.offer.expired;
 }

@@ -14,7 +14,7 @@ import { MIN_TOUCH, space, type Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import {
   EMPTY_GROUP_FORM, FLEX_LABEL, FLEXIBILITIES, GROUP_PAGE_INTRO, GROUP_PAYMENT_NOTE, GROUP_GUEST_TEXT, GROUP_SIGN_IN_AND_SEND, NEED_LABEL, NEEDS,
-  ORG_KIND_LABEL, ORG_KINDS, STATUS_LABEL, formatDay, groupPaths, istanbulToday, validateGroupForm,
+  ORG_KIND_LABEL, ORG_KINDS, STATUS_LABEL, shownStatus, formatDay, groupPaths, istanbulToday, validateGroupForm,
   type GroupErrors, type GroupField, type GroupForm, type GroupRequest,
 } from '@/features/group/groupRequest';
 import { setReturnTo } from '@/features/auth/gate';
@@ -44,7 +44,7 @@ export default function CorporateScreen() {
   const userId = user ? String(user.id) : null;
   useEffect(() => {
     const d = takeFormDraft<GroupForm>(GROUP_DRAFT_KEY, userId);
-    if (d) setForm(d);
+    if (d) setForm(d); // eslint-disable-line react-hooks/set-state-in-effect -- one restore after the sign-in
   }, [userId]);
 
   const set = <K extends GroupField>(k: K, v: GroupForm[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -95,7 +95,7 @@ export default function CorporateScreen() {
                   <View key={r.id} style={s.rowWrap}>
                     <NavRow icon="domain" label={`${r.organizationName}, ${r.destination}, ${formatDay(r.startDate, lang)}`}
                       onPress={() => router.push(`/kurumsal/${r.id}` as Href)} last={i === rows.length - 1} />
-                    <StatusPill tone={TONE[r.status]} text={t(STATUS_LABEL[r.status])} />
+                    <StatusPill tone={TONE[shownStatus(r)]} text={t(STATUS_LABEL[shownStatus(r)])} />
                   </View>
                 ))}
               </Section>

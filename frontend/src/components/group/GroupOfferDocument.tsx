@@ -56,7 +56,7 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
           <p className="whitespace-pre-line">{offer.conditions}</p>
         </section>
       )}
-      <p className="text-neutral-700">{t(GROUP_PAYMENT_NOTE)}</p>
+      {(offer.status === 'SENT' && !offer.expired) || offer.status === 'ACCEPTED' ? <p className="text-neutral-700">{t(GROUP_PAYMENT_NOTE)}</p> : null}
     </article>
   );
 }
