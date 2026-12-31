@@ -2933,3 +2933,22 @@ publishes it (`APPROVE`, `APPROVE_AND_PUBLISH`) answer 409 `DOCUMENTS_MISSING` u
 TOURISM_CERTIFICATE are APPROVED and unexpired. The organization check (`ORGANIZATION_NOT_ACTIVE`) stays first. Envelope:
 `{"status":409,"error":"DOCUMENTS_MISSING","message":"Required documents are not approved: TAX_CERTIFICATE, TOURISM_CERTIFICATE","path":"...","timestamp":"...","details":{"missing":["TAX_CERTIFICATE","TOURISM_CERTIFICATE"]}}`.
 PUBLISHED hotels are not touched and `POST /api/admin/hotels/{hotelId}/publication-status` is unchanged.
+
+### Own sales, bulk prices, reports, channel keys (hotel-service V22, V23, D123 section 4)
+All partner calls need the user token (gateway sets `X-User-Id`). `available = allotment - outOfService - held - confirmed - ownSold`;
+`GET /api/hotels/{id}/inventory` rows now also carry `ownSold`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/hotels/{hotelId}/own-sales?from&to` | ROOM_MANAGE. Own sales overlapping the range (also taken back ones, `cancelledAt` set). |
+| POST | `/api/hotels/{hotelId}/own-sales` | `{roomTypeId, checkIn, checkOut, rooms, guestName?, note?}`, at most 60 nights. Atomic over all nights; 422 `OWN_SALE_NO_ROOM` "Not enough free rooms on YYYY-MM-DD (free: n)" names the first missing night. 201. |
+| POST | `/api/hotels/{hotelId}/own-sales/{saleId}/cancel` | Take back, frees every night. 409 `OWN_SALE_ALREADY_CANCELLED`. |
+| POST | `/api/partner/organizations/{orgId}/hotel-bulk-prices/preview` | ROOM_MANAGE on every listed hotel of the org. Body `{hotelIds, roomTypeIds[], ratePlanIds[], from, to, weekdays[1..7], action SET/PERCENT_UP/PERCENT_DOWN/AMOUNT_UP/AMOUNT_DOWN, value, rounding 0/1/5/10/50}` (empty lists = all). Returns `{nights, rows, unchanged, oldMin, oldMax, newMin, newMax, currencies, warnings[{code,message}], applicable}`. Only existing prices change. |
+| POST | `/api/partner/organizations/{orgId}/hotel-bulk-prices` | Apply, same body. 422 `BULK_PRICE_NOT_APPLICABLE`. 201 with the stored operation (the single audit entry). Changed rows become MANUAL. |
+| GET | `/api/partner/organizations/{orgId}/hotel-bulk-prices` | Last 20 operations whose hotels the caller may manage. |
+| POST | `/api/partner/organizations/{orgId}/hotel-bulk-prices/{operationId}/undo` | Restores old amounts and sources of the whole operation. 409 `BULK_PRICE_CHANGED_SINCE` with `nights[{hotelId,roomTypeId,ratePlanId,stayDate}]` when any row changed since (nothing restored); 409 `BULK_PRICE_ALREADY_UNDONE`. |
+| GET | `/api/partner/organizations/{orgId}/hotel-reports?month=YYYY-MM[&hotelId]` | One hotel (ROOM_MANAGE) or every hotel of the org the caller may manage. Stored rows only; amounts are what the guest paid on Waylo before commission (`guestPaid*`, per currency). |
+| GET | `/api/partner/organizations/{orgId}/hotel-reports/csv?month[&hotelId]` | `text/csv`, UTF-8 BOM, `;`, decimal comma, formula column. |
+| GET/POST | `/api/partner/organizations/{orgId}/channel-keys` | Organization owner (HOTEL_CREATE check). POST `{name, permissions[]}` answers 201 `{key, secret}`; `secret` appears only here (`Cache-Control: no-store`). |
+| POST | `/api/partner/organizations/{orgId}/channel-keys/{keyId}/revoke` | Revoke, idempotent. |
+| * | `/api/channel/v1/**` | Channel API with `X-Api-Key`, see docs/CHANNEL-API.md. |

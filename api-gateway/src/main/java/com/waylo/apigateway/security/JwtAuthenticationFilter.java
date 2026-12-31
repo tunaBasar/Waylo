@@ -255,6 +255,11 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         if ("GET".equalsIgnoreCase(method) && path.startsWith("/api/payments/test-checkout/")) {
             return true;
         }
+        // D123 4.4: the channel API is authenticated by its X-Api-Key in the hotel service, never by a user token, so it
+        // is forwarded without identity (the spoofed identity headers are already stripped above)
+        if (path.startsWith("/api/channel/v1/")) {
+            return true;
+        }
         return false;
     }
 
