@@ -157,6 +157,10 @@
     "one": "in {count} day",
     "other": "in {count} days"
   },
+  "{count} gün ücretlenir.": {
+    "one": "{count} day is charged.",
+    "other": "{count} days are charged."
+  },
   "{count} kalem": {
     "one": "{count} item",
     "other": "{count} items"
@@ -317,6 +321,10 @@
   "{date} {weekday}, {time}": "{weekday} {date}, {time}",
   "{date} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {date}",
   "{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of {date}. No refund after that.",
+  "{date} saat {time} veya öncesinde bırakırsanız {count} gün ödersiniz.": {
+    "one": "If you return by {time} on {date}, you pay for {count} day.",
+    "other": "If you return by {time} on {date}, you pay for {count} days."
+  },
   "{date}, dolu": "{date}, booked",
   "{day} {month}": "{day} {month}",
   "{day} Ağustos'a kadar": "until the end of {day} August",
@@ -389,6 +397,7 @@
   "{line}. satır: {errors}": "Row {line}: {errors}",
   "{m} dk {s} sn": "{m} min {s} s",
   "{minutes} dk": "{minutes} min",
+  "{model} veya benzeri": "{model} or similar",
   "{n} boş yer": "{n} free places",
   "{n} odayla göster": {
     "one": "Show with {n} room",
@@ -2792,14 +2801,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "{count} gün ücretlenir.": {
-    "one": "{count} day is charged.",
-    "other": "{count} days are charged."
-  },
-  "{date} saat {time} veya öncesinde bırakırsanız {count} gün ödersiniz.": {
-    "one": "If you return by {time} on {date}, you pay for {count} day.",
-    "other": "If you return by {time} on {date}, you pay for {count} days."
-  },
-  "{model} veya benzeri": "{model} or similar"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
