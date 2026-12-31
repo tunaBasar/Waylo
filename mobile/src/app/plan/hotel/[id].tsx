@@ -211,7 +211,7 @@ export default function PlanHotel() {
                   {(a) => !a ? null : a.offers.length === 0 ? (
                     <View style={[s.card, { alignItems: 'center' }]}>
                       <Text style={[type.titleMd, { color: color.onSurface }]}>{t('Bu tarihlerde uygun oda yok')}</Text>
-                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason, t)}</Text>
+                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason, t, locale)}</Text>
                       {a.emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' && a.emptyReason.roomsNeeded && a.emptyReason.roomsNeeded > rooms ? (
                         <Button title={showWithRoomsText(a.emptyReason.roomsNeeded, t)} onPress={() => setRoomsOverride(a.emptyReason?.roomsNeeded ?? null)} />
                       ) : null}

@@ -6,6 +6,7 @@ import ts from 'typescript';
 // Compile hotel-stay.ts, strip the api/types/partner imports, and import via data: URL.
 let sequence = 0;
 const roomsStub = (await import('node:fs/promises').then(f => f.readFile(new URL('../src/lib/rooms.ts', import.meta.url), 'utf8'))).replace(/export interface RoomGuests[^\n]*\n/, '');
+const shortDateSource = await readFile(new URL('../src/lib/short-date.ts', import.meta.url), 'utf8'); // import-free
 async function mod() {
   const source = await readFile(new URL('../src/lib/hotel-stay.ts', import.meta.url), 'utf8');
   // Strip the three imports that pull in api, types, partner - replace with a stub for api.
@@ -13,7 +14,8 @@ async function mod() {
     .replace(/import \{ api \} from '@\/lib\/api';\n?/, 'const api = { get: async () => ({}), post: async () => ({}), put: async () => ({}), patch: async () => ({}), del: async () => ({}); };\n')
     .replace(/import type { Hotel } from '@\/lib\/types';\n?/, '')
     .replace(/import type { MealPlan, CancellationPolicy } from '@\/lib\/partner';\n?/, '')
-    .replace(/import \{[^}]*\} from '@\/lib\/rooms';\n?/, roomsStub);
+    .replace(/import \{[^}]*\} from '@\/lib\/rooms';\n?/, roomsStub)
+    .replace(/import \{[^}]*\} from '@\/lib\/short-date';\n?/, shortDateSource);
   const { outputText } = ts.transpileModule(stripped, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
   });
@@ -266,8 +268,10 @@ test('parseStayQuery ignores non-numeric childrenAges', () => {
 
 test('emptyReasonText explains each reason', async () => {
   const { emptyReasonText } = await mod();
-  assert.match(emptyReasonText({ code: 'NO_STOCK', date: '2026-12-02' }), /oda kalmadı.*2026-12-02/);
-  assert.match(emptyReasonText({ code: 'NO_PRICE_FOR_OCCUPANCY', date: '2026-12-02' }), /fiyat/);
+  // the day of the customer's language, never the ISO date of the API
+  assert.equal(emptyReasonText({ code: 'NO_STOCK', date: '2027-02-03' }), 'Bu tarihlerde oda kalmadı (03.02.2027)');
+  assert.match(emptyReasonText({ code: 'NO_STOCK', date: '2027-02-03' }, undefined, 'en'), /\(03\/02\/2027\)/);
+  assert.match(emptyReasonText({ code: 'NO_PRICE_FOR_OCCUPANCY', date: '2026-12-02' }), /fiyat.*02\.12\.2026/);
   assert.match(emptyReasonText({ code: 'NO_ROOM_TYPE_FOR_GROUP', date: null }), /oda tipi/);
   assert.match(emptyReasonText(null), /uygun oda yok/);
 });

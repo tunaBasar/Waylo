@@ -8,6 +8,7 @@ import type { Hotel } from '@/lib/types';
 import type { MealPlan, CancellationPolicy } from '@/lib/partner';
 import { roomsExceedAdultsText, roomsForParty, roomsNeededText, type RoomGuests } from '@/lib/rooms';
 import type { TFn } from '@/lib/i18n';
+import { dayMonthYearText } from '@/lib/short-date';
 
 /** Turkish default of `t` (type-only import above: the node test stitches this file without the i18n module). */
 const stayTrT: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (all, name: string) => (values && name in values ? String(values[name]) : all));
@@ -74,12 +75,12 @@ export interface EmptyReason {
 }
 
 /** Customer-facing sentence for an empty availability result (Turkish unless `t` is given). */
-export function emptyReasonText(r: EmptyReason | null | undefined, t: TFn = stayTrT): string {
+export function emptyReasonText(r: EmptyReason | null | undefined, t: TFn = stayTrT, locale = 'tr-TR'): string {
   if (!r) return t('Bu tarihlerde uygun oda yok');
   switch (r.code) {
-    case 'NO_STOCK': return r.date ? t('Bu tarihlerde oda kalmadı ({date})', { date: r.date }) : t('Bu tarihlerde oda kalmadı');
+    case 'NO_STOCK': return r.date ? t('Bu tarihlerde oda kalmadı ({date})', { date: dayMonthYearText(r.date, locale) }) : t('Bu tarihlerde oda kalmadı');
     case 'NO_PRICE_FOR_OCCUPANCY': return r.date
-      ? t('Bu kişi sayısı için fiyat tanımlı değil ({date})', { date: r.date }) : t('Bu kişi sayısı için fiyat tanımlı değil');
+      ? t('Bu kişi sayısı için fiyat tanımlı değil ({date})', { date: dayMonthYearText(r.date, locale) }) : t('Bu kişi sayısı için fiyat tanımlı değil');
     case 'NO_ROOM_TYPE_FOR_GROUP': {
       if (typeof r.roomsNeeded === 'number' && r.roomsNeeded >= 2) return roomsNeededText(r.roomsNeeded, t);
       const largest = r.largestRoomGuests || null;

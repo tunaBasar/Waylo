@@ -11,6 +11,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Availability } from '@/api';
 import { getHotelOrNotPublic, hotelsApi, type HotelResult } from '@/features/hotels/api';
 import { useAsync } from '@/features/useAsync';
+import { dayMonthYearText } from '@/features/shortDate';
 import { useRecordHotelView } from '@/features/recentHotels/useRecentHotels';
 import { AsyncView, Button, ErrorBanner, Muted, Title } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
@@ -36,10 +37,10 @@ import { offersForAmenities, parseAmenityParam } from '@/features/hotels/ameniti
 import { useT } from '@/i18n/LanguageContext';
 import { trT, type TFn } from '@/i18n/i18n';
 
-export function emptyReasonText(r: Availability['emptyReason'], t: TFn = trT): string {
+export function emptyReasonText(r: Availability['emptyReason'], t: TFn = trT, locale = 'tr-TR'): string {
   if (!r) return t('Bu tarihlerde uygun oda yok.');
-  if (r.code === 'NO_STOCK') return r.date ? t('Bu tarihlerde oda kalmadı ({date}).', { date: r.date }) : t('Bu tarihlerde oda kalmadı.');
-  if (r.code === 'NO_PRICE_FOR_OCCUPANCY') return r.date ? t('Bu kişi sayısı için fiyat tanımlı değil ({date}).', { date: r.date }) : t('Bu kişi sayısı için fiyat tanımlı değil.');
+  if (r.code === 'NO_STOCK') return r.date ? t('Bu tarihlerde oda kalmadı ({date}).', { date: dayMonthYearText(r.date, locale) }) : t('Bu tarihlerde oda kalmadı.');
+  if (r.code === 'NO_PRICE_FOR_OCCUPANCY') return r.date ? t('Bu kişi sayısı için fiyat tanımlı değil ({date}).', { date: dayMonthYearText(r.date, locale) }) : t('Bu kişi sayısı için fiyat tanımlı değil.');
   return groupReasonText(r, t);
 }
 
@@ -185,7 +186,7 @@ export default function HotelDetail() {
               <View style={[s.card, { alignItems: 'center' }]}>
                 <MaterialCommunityIcons name="calendar-remove-outline" size={32} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{t('Bu tarihlerde uygun oda yok')}</Text>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason, t)}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason, t, locale)}</Text>
                 {a.emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' && a.emptyReason.roomsNeeded && a.emptyReason.roomsNeeded > stay.rooms ? (
                   <Button title={showWithRoomsText(a.emptyReason.roomsNeeded, t)} onPress={() => router.setParams({ rooms: String(a.emptyReason?.roomsNeeded) })} />
                 ) : null}
