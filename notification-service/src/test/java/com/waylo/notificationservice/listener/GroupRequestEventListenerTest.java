@@ -42,7 +42,7 @@ class GroupRequestEventListenerTest {
         CrmServiceClient.CustomerLookupResponse resp = new CrmServiceClient.CustomerLookupResponse(true,
                 new CrmServiceClient.CustomerDto(UUID.randomUUID(), "Ayşe", "Y", "ayse@okul.k12.tr", null));
         when(crm.getById(any())).thenReturn(resp);
-        GroupRequestEventListener l = new GroupRequestEventListener(processed, crm, notifications, "https://waylo.test");
+        GroupRequestEventListener l = new GroupRequestEventListener(processed, crm, notifications, "https://waylo.test", null);
         GroupRequestUpdatedEvent e = event("RECEIVED");
         l.handleUpdated(e);
         ArgumentCaptor<NotificationRequest> sent = ArgumentCaptor.forClass(NotificationRequest.class);

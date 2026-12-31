@@ -30,6 +30,7 @@ class CustomerTextsHaveEnglishTest {
             "listener/OrderEventListener.java", "listener/SplitTexts.java", "listener/SplitRefundTexts.java",
             "listener/PriceAlertEventListener.java", "listener/SupportEventListener.java", "listener/FriendEventListener.java",
             "listener/FlightEventListener.java", "listener/BookingEventListener.java", "listener/PartnerDecisionListener.java",
+            "listener/CarReturnMailText.java", "listener/OrderInvoiceMail.java", "listener/GroupRequestEventListener.java",
             "service/EmailServiceImpl.java");
 
     static final Path MAIN = Path.of("src/main/java/com/waylo/notificationservice");
@@ -42,7 +43,7 @@ class CustomerTextsHaveEnglishTest {
         for (String f : CUSTOMER_SOURCES) {
             String s = Files.readString(MAIN.resolve(f), StandardCharsets.UTF_8);
             collect(keys, s, "t\\.t\\(\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
-            collect(keys, s, "static final String (?:\\w*SUBJECT|BANK_NOTE|HINT) = \"((?:[^\"\\\\]|\\\\.)*)\"");
+            collect(keys, s, "static final String (?:\\w*SUBJECT|BANK_NOTE|HINT|NOTICE) = \"((?:[^\"\\\\]|\\\\.)*)\"");
             collect(keys, s, "sendCustomerEmail\\([^\"]*\"([^\"]*)\",\\s*\"([^\"]*)\"\\)");
             if (f.endsWith("EmailServiceImpl.java")) collect(keys, s, "(?:subject|intro) = \"((?:[^\"\\\\]|\\\\.)*)\"");
         }

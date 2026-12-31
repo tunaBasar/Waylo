@@ -74,7 +74,8 @@ public class PartnerDecisionListener {
                 } else if ("LICENCE_DECIDED".equals(e.getEventType())) {
                     sendLicence(e);
                 } else if (CarReturnMailText.EVENT_TYPE.equals(e.getEventType())) {
-                    sendToCustomer(e.getUserId(), CarReturnMailText.customer(e, appBaseUrl));
+                    com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, e.getUserId());
+                    sendToCustomer(e.getUserId(), CarReturnMailText.customer(e, appBaseUrl, t), t.stored());
                 } else {
                     String[] text = decisionText(e, appBaseUrl);
                     if (text != null) sendToOwners(e.getOrganizationId(), text[0], text[1]);
@@ -115,7 +116,7 @@ public class PartnerDecisionListener {
     }
 
     /** DECISIONS-3112 1.5: mail and app notification to a customer (same channels as the licence decision). */
-    private void sendToCustomer(UUID userId, String[] text) {
+    private void sendToCustomer(UUID userId, String[] text, String language) {
         if (userId == null) return;
         String email = null;
         try {
@@ -125,10 +126,10 @@ public class PartnerDecisionListener {
             log.warn("Customer lookup failed for userId={}: {}, mail skipped", userId, ex.getMessage());
         }
         if (email != null && !email.isBlank()) {
-            notificationService.send(new NotificationRequest(userId, null, NotificationType.EMAIL, email, text[0], text[1]));
+            notificationService.send(new NotificationRequest(userId, null, NotificationType.EMAIL, email, text[0], text[1], language));
         }
         notificationService.send(new NotificationRequest(userId, null, NotificationType.PUSH, userId.toString(),
-                text[0], text[1].split("\n", 2)[0]));
+                text[0], text[1].split("\n", 2)[0], language));
     }
 
     private void sendLicence(PartnerEvent e) {

@@ -28,10 +28,15 @@ public class OrderInvoiceMail {
     public record Invoice(String kind, String title, String taxOffice, String taxNumber, String address, String email) {}
 
     public String text(UUID orderId) {
+        return text(orderId, com.waylo.notificationservice.text.MailText.TR);
+    }
+
+    /** DECISIONS-3112 9.3: the block in the customer's language. */
+    public String text(UUID orderId, com.waylo.notificationservice.text.MailText t) {
         if (orderId == null) return "";
         try {
             PackageBookingServiceClient.InvoiceEnvelope env = client.getInvoice(orderId);
-            return text(env == null ? null : env.data());
+            return text(env == null ? null : env.data(), t);
         } catch (RuntimeException ex) {
             log.warn("Invoice lookup failed for orderId={}", orderId);
             return "";
@@ -40,14 +45,18 @@ public class OrderInvoiceMail {
 
     /** Empty for Bireysel or a missing snapshot. */
     static String text(Invoice i) {
+        return text(i, com.waylo.notificationservice.text.MailText.TR);
+    }
+
+    static String text(Invoice i, com.waylo.notificationservice.text.MailText t) {
         if (i == null || !"COMPANY".equals(i.kind())) return "";
-        StringBuilder sb = new StringBuilder("\nFatura: Kurumsal\n");
-        line(sb, "Unvan", i.title());
-        line(sb, "Vergi dairesi", i.taxOffice());
-        line(sb, "Vergi numarası", i.taxNumber());
-        line(sb, "Fatura adresi", i.address());
-        line(sb, "Fatura e-postası", i.email());
-        sb.append("  Faturayı Waylo değil, hizmeti satan firma düzenler ve bu bilgilerle size gönderir.\n");
+        StringBuilder sb = new StringBuilder("\n").append(t.t("Fatura: Kurumsal")).append("\n");
+        line(sb, t.t("Unvan"), i.title());
+        line(sb, t.t("Vergi dairesi"), i.taxOffice());
+        line(sb, t.t("Vergi numarası"), i.taxNumber());
+        line(sb, t.t("Fatura adresi"), i.address());
+        line(sb, t.t("Fatura e-postası"), i.email());
+        sb.append("  ").append(t.t("Faturayı Waylo değil, hizmeti satan firma düzenler ve bu bilgilerle size gönderir.")).append("\n");
         return sb.toString();
     }
 

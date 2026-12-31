@@ -9,6 +9,7 @@ import com.waylo.notificationservice.repository.ProcessedEventRepository;
 import com.waylo.notificationservice.service.NotificationService;
 import com.waylo.notificationservice.service.RecipientLanguage;
 import com.waylo.notificationservice.text.MailText;
+import com.waylo.notificationservice.text.ReadyText;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -101,9 +102,9 @@ public class OrderEventListener {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setInvoiceMail(OrderInvoiceMail invoiceMail) { this.invoiceMail = invoiceMail; }
 
-    private String invoiceText(OrderEvent e) {
+    private String invoiceText(OrderEvent e, MailText t) {
         if (invoiceMail == null || processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) return "";
-        return invoiceMail.text(e.getOrderId());
+        return invoiceMail.text(e.getOrderId(), t);
     }
 
     @KafkaListener(topics = "order-events", groupId = GROUP, containerFactory = "kafkaListenerContainerFactory")
@@ -111,7 +112,7 @@ public class OrderEventListener {
         try {
             if (record.value() instanceof OrderEvent e) {
                 if ("ORDER_PAID".equals(e.getEventType())) {
-                    handle(e, t -> new String[]{t.t("Siparişiniz onaylandı"), confirmationBody(e, appBaseUrl, sellerNames(e), t) + invoiceText(e)});
+                    handle(e, t -> new String[]{t.t("Siparişiniz onaylandı"), confirmationBody(e, appBaseUrl, sellerNames(e), t) + invoiceText(e, t)});
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
                     handle(e, t -> new String[]{cancelSubject(e, t), refundBody(e, t)});
                 } else if ("FLIGHT_TICKETED".equals(e.getEventType())) {
@@ -343,7 +344,7 @@ public class OrderEventListener {
                     sb.append("  ").append(t.t("Bilet kodu (PNR): {pnr}", "pnr", i.pnr().trim())).append("\n");
                 }
                 if (i.cancelRuleText() != null && !i.cancelRuleText().isBlank()) {
-                    sb.append("  ").append(t.t("İptal koşulu: {rule}", "rule", t.t(i.cancelRuleText().trim()))).append("\n");
+                    sb.append("  ").append(t.t("İptal koşulu: {rule}", "rule", ReadyText.of(i.cancelRuleText(), t))).append("\n");
                 }
                 String seller = sellers == null || i.supplierOrganizationId() == null ? null : sellers.get(i.supplierOrganizationId());
                 if (!"FLIGHT".equals(i.vertical()) && seller != null && !seller.isBlank()) {
@@ -395,10 +396,25 @@ public class OrderEventListener {
         return sb.toString();
     }
 
-    /** "E-bilet no: ..." line; null when there is nothing to show. */
+    /**
+     * "E-bilet no: ..." line; null when there is nothing to show. Live run 31.12 (web and app since 018619f1): only real
+     * 13 digit e-ticket numbers are shown, a Duffel test order says TEST instead of "1, 2".
+     */
     static String eTicketLine(java.util.List<String> numbers, boolean testMode, MailText t) {
-        if (numbers == null || numbers.isEmpty()) return null;
-        return t.t("E-bilet no: {numbers}", "numbers", String.join(", ", numbers));
+        java.util.List<String> real = realTicketNumbers(numbers);
+        if (!real.isEmpty()) return t.t("E-bilet no: {numbers}", "numbers", String.join(", ", real));
+        return testMode ? t.t("E-bilet no: {numbers}", "numbers", "TEST") : null;
+    }
+
+    /** The 13 digit numbers (spaces and dashes ignored), in order, without repeats. Twin of the web's lib/ticket-numbers.ts. */
+    static java.util.List<String> realTicketNumbers(java.util.List<String> numbers) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (numbers == null) return out;
+        for (String raw : numbers) {
+            String n = raw == null ? "" : raw.replaceAll("[\\s-]", "");
+            if (n.matches("\\d{13}") && !out.contains(n)) out.add(n);
+        }
+        return out;
     }
 
     static String ticketedBody(OrderEvent e) {
@@ -439,9 +455,9 @@ public class OrderEventListener {
     /** FLIGHT_TICKETING_FAILED: reason, refund incl. service fee, card timing (fox 08.12). */
     static String ticketFailedBody(OrderEvent e, MailText t) {
         StringBuilder sb = new StringBuilder(t.t("Biletiniz kesilemedi. Sipariş no: {orderId}", "orderId", e.getOrderId())).append("\n");
-        if (e.getCancelReason() != null && !e.getCancelReason().isBlank()) sb.append(t.t(e.getCancelReason().trim())).append("\n");
+        if (e.getCancelReason() != null && !e.getCancelReason().isBlank()) sb.append(ReadyText.of(e.getCancelReason(), t)).append("\n");
         sb.append(t.t("İade tutarı (hizmet bedeli dahil): {amount}", "amount", t.money(e.getRefundAmount(), e.getCurrency()))).append("\n");
-        sb.append(t.t("İade 1-7 iş günü içinde kartınıza yansır."));
+        sb.append(t.t("Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir."));
         if (e.isTestMode()) sb.append("\n").append(t.t("Test modu: gerçek bilet kesilmez"));
         return sb.toString();
     }
@@ -454,7 +470,7 @@ public class OrderEventListener {
         boolean refunded = e.getRefundAmount() != null && e.getRefundAmount().signum() > 0;
         // BUS-COMPLIANCE section 5.4: the bus company cancelled the trip, the first line names it (push text too)
         String itemSubject = itemCancelSubject(e, t);
-        String reason = e.getCancelReason() != null && !e.getCancelReason().isBlank() ? t.t(e.getCancelReason().trim()) : null;
+        String reason = e.getCancelReason() != null && !e.getCancelReason().isBlank() ? ReadyText.of(e.getCancelReason(), t) : null;
         String head = itemSubject != null
                 ? itemSubject + ". " + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n" + e.getItems().get(0).description() + "\n"
                 + t.t("Siparişinizin diğer kalemleri geçerli.") + "\n"

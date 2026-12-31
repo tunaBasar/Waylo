@@ -62,7 +62,7 @@ class FlightTicketingMailTest {
         String body = OrderEventListener.ticketFailedBody(e);
         assertThat(body).startsWith("Biletiniz kesilemedi.")
                 .contains("Havayolu biletinizi kesemedi.", "İade tutarı (hizmet bedeli dahil): 5.280,00 TL",
-                        "1-7 iş günü içinde kartınıza yansır");
+                        "Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.");
     }
 
     @Test

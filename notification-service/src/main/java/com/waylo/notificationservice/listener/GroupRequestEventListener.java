@@ -29,14 +29,17 @@ public class GroupRequestEventListener {
     private final CrmServiceClient crmServiceClient;
     private final NotificationService notificationService;
     private final String appBaseUrl;
+    private final com.waylo.notificationservice.service.RecipientLanguage languages;
 
     public GroupRequestEventListener(ProcessedEventRepository processedEventRepository, CrmServiceClient crmServiceClient,
                                      NotificationService notificationService,
-                                     @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl) {
+                                     @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
+                                     com.waylo.notificationservice.service.RecipientLanguage languages) {
         this.processedEventRepository = processedEventRepository;
         this.crmServiceClient = crmServiceClient;
         this.notificationService = notificationService;
         this.appBaseUrl = appBaseUrl;
+        this.languages = languages;
     }
 
     @KafkaListener(topics = "group-request-events", groupId = GROUP, containerFactory = "kafkaListenerContainerFactory")
@@ -51,8 +54,7 @@ public class GroupRequestEventListener {
     }
 
     void handleUpdated(GroupRequestUpdatedEvent e) {
-        String subject = subject(e.getKind());
-        if (subject == null || e.getCustomerId() == null) return;
+        if (subject(e.getKind()) == null || e.getCustomerId() == null) return;
         if (processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) return;
         String recipient = null;
         try {
@@ -62,37 +64,47 @@ public class GroupRequestEventListener {
             log.warn("Customer lookup failed for customerId={}: {}, skipping notification", e.getCustomerId(), ex.getMessage());
         }
         if (recipient != null) {
-            notificationService.send(new NotificationRequest(e.getCustomerId(), null, NotificationType.EMAIL, recipient, subject,
-                    body(e, appBaseUrl)));
+            com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, e.getCustomerId());
+            notificationService.send(new NotificationRequest(e.getCustomerId(), null, NotificationType.EMAIL, recipient,
+                    subject(e.getKind(), t), body(e, appBaseUrl, t), t.stored()));
         }
         processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
     }
 
     static String subject(String kind) {
+        return subject(kind, com.waylo.notificationservice.text.MailText.TR);
+    }
+
+    /** DECISIONS-3112 9.3: subject and body in the customer's language. */
+    static String subject(String kind, com.waylo.notificationservice.text.MailText t) {
         if (kind == null) return null;
         return switch (kind) {
-            case "RECEIVED" -> "Grup talebinizi aldık";
-            case "OFFERED" -> "Grup teklifiniz hazır";
-            case "ACCEPTED" -> "Grup teklifini kabul ettiniz";
-            case "DECLINED" -> "Grup teklifini reddettiniz";
-            case "EXPIRED" -> "Grup teklifinin süresi doldu";
-            case "CLOSED" -> "Grup talebiniz kapatıldı";
+            case "RECEIVED" -> t.t("Grup talebinizi aldık");
+            case "OFFERED" -> t.t("Grup teklifiniz hazır");
+            case "ACCEPTED" -> t.t("Grup teklifini kabul ettiniz");
+            case "DECLINED" -> t.t("Grup teklifini reddettiniz");
+            case "EXPIRED" -> t.t("Grup teklifinin süresi doldu");
+            case "CLOSED" -> t.t("Grup talebiniz kapatıldı");
             default -> null;
         };
     }
 
     static String body(GroupRequestUpdatedEvent e, String appBaseUrl) {
+        return body(e, appBaseUrl, com.waylo.notificationservice.text.MailText.TR);
+    }
+
+    static String body(GroupRequestUpdatedEvent e, String appBaseUrl, com.waylo.notificationservice.text.MailText t) {
         StringBuilder sb = new StringBuilder();
         if (e.getOrganizationName() != null && !e.getOrganizationName().isBlank()) {
-            sb.append("Kurum: ").append(e.getOrganizationName().trim()).append("\n\n");
+            sb.append(t.t("Kurum: {name}", "name", e.getOrganizationName().trim())).append("\n\n");
         }
         sb.append(switch (e.getKind()) {
-            case "RECEIVED" -> "Grup talebiniz bize ulaştı. Operasyon ekibimiz talebinizi inceleyip size teklif hazırlayacak.";
-            case "OFFERED" -> "Talebiniz için teklif hazırladık. Teklifi görmek, yazdırmak ve kabul etmek ya da reddetmek için talep sayfanızı açın.";
-            case "ACCEPTED" -> "Teklifi kabul ettiniz. Ödeme bu aşamada alınmaz: operasyon ekibimiz ödeme ve sonraki adımlar için sizinle iletişime geçecek.";
-            case "DECLINED" -> "Teklifi reddettiniz. Yeni bir teklif isterseniz talep sayfanızdan bize yazabilirsiniz.";
-            case "EXPIRED" -> "Teklifin geçerlilik süresi doldu. Yeni bir teklif için bizimle iletişime geçebilirsiniz.";
-            default -> "Grup talebiniz kapatıldı.";
+            case "RECEIVED" -> t.t("Grup talebiniz bize ulaştı. Operasyon ekibimiz talebinizi inceleyip size teklif hazırlayacak.");
+            case "OFFERED" -> t.t("Talebiniz için teklif hazırladık. Teklifi görmek, yazdırmak ve kabul etmek ya da reddetmek için talep sayfanızı açın.");
+            case "ACCEPTED" -> t.t("Teklifi kabul ettiniz. Ödeme bu aşamada alınmaz: operasyon ekibimiz ödeme ve sonraki adımlar için sizinle iletişime geçecek.");
+            case "DECLINED" -> t.t("Teklifi reddettiniz. Yeni bir teklif isterseniz talep sayfanızdan bize yazabilirsiniz.");
+            case "EXPIRED" -> t.t("Teklifin geçerlilik süresi doldu. Yeni bir teklif için bizimle iletişime geçebilirsiniz.");
+            default -> t.t("Grup talebiniz kapatıldı.");
         });
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
