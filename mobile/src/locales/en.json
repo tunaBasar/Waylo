@@ -559,6 +559,7 @@
   "{name}, {city}, gecelik {price}'den başlayan": "{name}, {city}, from {price} per night",
   "{name}, {dates} hâlâ geçerli.": "{name}, {dates} is still valid.",
   "{name}, {n} kişi için: {amount}": "{name}, for {n} people: {amount}",
+  "{name}, 2 yetişkin için gecelik {price}'den": "{name}, from {price} per night for 2 adults",
   "{name}, gecelik {price}": "{name}, {price} per night",
   "{name}, gecelik {price}'den": "{name}, from {price} per night",
   "{name}: {n} kişi": "{name}: {n} people",
@@ -671,6 +672,7 @@
   "18 yaşından küçük yolcu veli bilgisiyle seyahat eder.": "A passenger under 18 travels with parent or guardian details.",
   "18 yaşından küçük yolcular için veli bilgisi gerekli.": "Passengers under 18 need guardian details.",
   "2 kişi, 1 gece": "2 people, 1 night",
+  "2 yetişkin için gecelik {price}'den": "From {price} per night for 2 adults",
   "2-3 ay sonra": "2 to 3 months later",
   "24 saat açık resepsiyon": "24-hour front desk",
   "24 saat içinde herkes ödemezse sipariş iptal olur, ödenen paylar tam iade edilir.": "If not everyone pays within 24 hours, the order is cancelled and the shares already paid are fully refunded.",
@@ -2786,6 +2788,7 @@
   "Önceki gün": "Previous day",
   "Önceki sürümler ({count})": "Earlier versions ({count})",
   "Öne çıkan": "Featured",
+  "Öne çıkan: {title}, 2 yetişkin için gecelik {price}'den. Tatil planla.": "Featured: {title}, from {price} per night for 2 adults. Plan a holiday.",
   "Öne çıkan: {title}, gecelik {price}'den. Tatil planla.": "Featured: {title}, from {price} per night. Plan a holiday.",
   "Öneriler alınamadı. Bağlantınızı kontrol edip yeniden yazın.": "Could not get suggestions. Check your connection and type again.",
   "Öneriler yükleniyor": "Loading suggestions",
@@ -3782,8 +3785,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "2 yetişkin için gecelik {price}'den": "From {price} per night for 2 adults",
-  "{name}, 2 yetişkin için gecelik {price}'den": "{name}, from {price} per night for 2 adults",
-  "Öne çıkan: {title}, 2 yetişkin için gecelik {price}'den. Tatil planla.": "Featured: {title}, from {price} per night for 2 adults. Plan a holiday."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
