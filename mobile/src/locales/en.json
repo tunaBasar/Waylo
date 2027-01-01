@@ -1612,6 +1612,7 @@
   "Evcil hayvan": "Pets",
   "Evcil hayvan için ücret alınmaz.": "No fee for pets.",
   "Evcil hayvan kabul edilir": "Pets allowed",
+  "Evcil hayvan kabul edilmez.": "Pets are not accepted.",
   "Evcil hayvan kuralı: {rule}": "Pet rule: {rule}",
   "Evcil hayvanımla (köpek, kedi) gelebilir miyim?": "Can I bring my pet (dog, cat)?",
   "Evcil hayvanla geliyorum": "I am coming with a pet",
@@ -1904,6 +1905,7 @@
   "Haziran": "June",
   "Henüz arkadaşınız yok. E-posta ile istek gönderebilirsiniz.": "You have no friends yet. You can send a request by email.",
   "Henüz arkadaşınız yok. Profilden “Arkadaşlarım” sayfasına gidin.": "You have no friends yet. Go to “My friends” in your profile.",
+  "Henüz değerlendirme yok": "No reviews yet",
   "Henüz destek talebiniz yok. Yeni talep açabilir ya da bir siparişinizin detayından talep oluşturabilirsiniz.": "You have no support requests yet. You can open a new one or create one from an order's details.",
   "Henüz favori oteliniz yok.": "You have no favourite hotels yet.",
   "Henüz fiyat alarmınız yok. Uçuş veya otobüs aramasının altından kurabilirsiniz.": "You have no price alerts yet. You can set one below a flight or bus search.",
@@ -3704,7 +3706,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Evcil hayvan kabul edilmez.": "Pets are not accepted.",
-  "Henüz değerlendirme yok": "No reviews yet"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
