@@ -2,6 +2,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { HotelPriceAlert } from '@/components/hotel/HotelPriceAlert';
 import { SourceLanguageNote } from '@/components/SourceLanguageNote';
 import { HotelPetRuleBlock } from '@/features/pets/PetRule';
+import { askPetLater } from '@/features/pets/petRules';
 import { RoomGroupCard } from '@/components/RoomGroupCard';
 import { groupRooms } from '@/features/hotels/rooms';
 import { setReturnTo } from '@/features/auth/gate';
@@ -224,7 +225,7 @@ export default function HotelDetail() {
               render={(g) => <RoomGroupCard key={g[0].roomTypeId} group={g} rooms={stay.rooms} checkIn={p.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />} />}
           </AsyncView>
           <HotelAmenities data={amenityData} />
-          <HotelPetRuleBlock hotelId={p.id} petsAllowed={!!amenityData?.hotelCodes.includes('pets_allowed')} />
+          <HotelPetRuleBlock hotelId={p.id} petsAllowed={!!amenityData?.hotelCodes.includes('pets_allowed')} onAsk={() => askPetLater(p.id)} askLabel={t('Kuralı otele sorun: oda seçin, istek hazır olacak')} />
           <HotelArrivalFacts hotelId={p.id} />
           {point ? (
             <View onLayout={(e) => { konumY.current = e.nativeEvent.layout.y; }}>

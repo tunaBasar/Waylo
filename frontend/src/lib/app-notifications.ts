@@ -36,5 +36,5 @@ export function notificationHref(n: Pick<AppNotification, 'subject' | 'bookingId
 
 export function whenText(iso: string, locale = 'tr-TR'): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale, { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale, { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); // z7: "01.01.2027 09:20", two digits for the day
 }

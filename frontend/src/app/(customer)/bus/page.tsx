@@ -2,6 +2,7 @@
 
 import { perPersonText } from '@/lib/per-person';
 import { CompanyPetRule } from '@/components/PetRule';
+import { withPetSentence } from '@/lib/pet-rules';
 import { DateField } from '@/components/calendar/DateField';
 
 import { currentLoginUrl } from '@/lib/surface';
@@ -505,6 +506,7 @@ function BusContent() {
               <p className="font-semibold text-on-surface">{o.companyName ?? t('Otobüs firması')}</p>
               <p className="text-xs text-on-surface-variant">{o.busBrand} {o.busModel}, {LAYOUT_LABEL[o.layout]}</p>
               {accessLine(o, t) && <p className="text-xs text-on-surface-variant" data-testid="bus-access">{accessLine(o, t)}</p>}
+              <CompanyPetRule kind="bus" organizationId={o.organizationId} className="text-xs text-on-surface-variant" />
             </div>
             <div>
               <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title={t('ertesi gün')} aria-label={t('ertesi gün')} className="ml-0.5 text-xs font-semibold text-on-surface-variant">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt), t)}</p>
@@ -655,7 +657,6 @@ function BusContent() {
                 </label>
               </div>
             )}
-            <CompanyPetRule kind="bus" organizationId={selected.organizationId} />
             <PromoCodeField vertical="OTOBÜS" supplierOrganizationId={selected.organizationId} grossAmount={total}
               currency={selected.currency} code={promoCode} onCodeChange={setPromoCode} />
             {/* y2: the company's statement on the seat page; not stated = ask with a prefilled request */}
@@ -665,6 +666,7 @@ function BusContent() {
                   <button type="button" className="font-medium text-primary underline" data-testid="bus-access-ask"
                     onClick={() => setSpecial(d => ({ ...d, text: d.text.trim() ? `${d.text.trim()} ${t(ACCESS_ASK_TEXT)}` : t(ACCESS_ASK_TEXT) }))}>{t('Firmaya sor')}</button></p>
               )}
+              <CompanyPetRule kind="bus" organizationId={selected.organizationId} className="mt-1" onAsk={() => setSpecial(d => ({ ...d, text: withPetSentence(d.text, t) }))} />
             </div>
             <SpecialRequestField vertical="BUS" value={special} onChange={setSpecial} compact />
             {picked.length > 0 && (

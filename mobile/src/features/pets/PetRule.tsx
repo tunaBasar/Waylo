@@ -7,7 +7,7 @@ import { Tap } from '@/components/Tap';
 import { useT } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { MIN_TOUCH, space } from '@/theme/theme';
-import { ASK_HOTEL, companyPetLine, hotelPetLines, petRuleIncomplete, type HotelPetRule } from './petRules';
+import { ASK_HOTEL, ASK_HOTEL_HINT, companyPetLine, hotelPetLines, petFeeNote, petRuleIncomplete, type HotelPetRule } from './petRules';
 import { petRulesApi } from './api';
 
 export function useHotelPetRule(hotelId: string | null | undefined): HotelPetRule | null | undefined {
@@ -22,7 +22,7 @@ export function useHotelPetRule(hotelId: string | null | undefined): HotelPetRul
   return state && state.id === hotelId ? state.rule : undefined;
 }
 
-export function HotelPetRuleBlock({ hotelId, petsAllowed, onAsk }: { hotelId: string | null | undefined; petsAllowed?: boolean; onAsk?: () => void }) {
+export function HotelPetRuleBlock({ hotelId, petsAllowed, onAsk, totalText = null, askLabel }: { hotelId: string | null | undefined; petsAllowed?: boolean; onAsk?: () => void; totalText?: string | null; askLabel?: string }) {
   const { t } = useT();
   const { color, type } = useTheme();
   const rule = useHotelPetRule(hotelId);
@@ -38,25 +38,42 @@ export function HotelPetRuleBlock({ hotelId, petsAllowed, onAsk }: { hotelId: st
       {lines.map((l) => <Text key={l} style={[type.bodyMd, { color: color.onSurface }]}>{l}</Text>)}
       {petRuleIncomplete(rule) ? (onAsk
         ? <Tap onPress={onAsk} accessibilityRole="button" style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
-            <Text style={[type.bodyMd, { color: color.primary, textDecorationLine: 'underline' }]}>{t(ASK_HOTEL)}</Text>
+            <Text style={[type.bodyMd, { color: color.primary, textDecorationLine: 'underline' }]}>{askLabel ?? t(ASK_HOTEL)}</Text>
           </Tap>
-        : <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(ASK_HOTEL)}</Text>) : null}
+        : <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(ASK_HOTEL_HINT)}</Text>) : null}
+      {petFeeNote(rule, totalText, t) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="pet-fee-note">{petFeeNote(rule, totalText, t)}</Text> : null}
     </View>
   );
 }
 
-export function CompanyPetRule({ kind, organizationId }: { kind: 'bus' | 'car'; organizationId: string | null | undefined }) {
+const cache = new Map<string, Promise<string | null>>();
+const companyRule = (kind: 'bus' | 'car', org: string) => {
+  const k = `${kind}|${org}`;
+  if (!cache.has(k)) cache.set(k, (kind === 'bus' ? petRulesApi.bus(org) : petRulesApi.car(org)).catch((e) => { cache.delete(k); throw e; }));
+  return cache.get(k)!;
+};
+
+/** Stated rule, or "Evcil hayvan: Firma belirtmedi, özel istekle sorun." (z7); `onAsk` adds "Firmaya sor". */
+export function CompanyPetRule({ kind, organizationId, onAsk }: { kind: 'bus' | 'car'; organizationId: string | null | undefined; onAsk?: () => void }) {
   const { t } = useT();
   const { color, type } = useTheme();
   const [rule, setRule] = useState<{ id: string; text: string | null } | null>(null);
   useEffect(() => {
     if (!organizationId) return;
     let cancelled = false;
-    (kind === 'bus' ? petRulesApi.bus(organizationId) : petRulesApi.car(organizationId))
-      .then((text) => { if (!cancelled) setRule({ id: organizationId, text }); })
-      .catch(() => { /* nothing shown */ });
+    companyRule(kind, organizationId).then((text) => { if (!cancelled) setRule({ id: organizationId, text }); }).catch(() => { /* nothing shown */ });
     return () => { cancelled = true; };
   }, [kind, organizationId]);
-  const line = rule && rule.id === organizationId ? companyPetLine(rule.text, t) : null;
-  return line ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="company-pet-rule">{line}</Text> : null;
+  if (!rule || rule.id !== organizationId) return null;
+  const stated = !!rule.text?.trim();
+  return (
+    <View style={{ gap: space.xs }} testID="company-pet-rule">
+      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{companyPetLine(rule.text, t)}</Text>
+      {!stated && onAsk ? (
+        <Tap onPress={onAsk} accessibilityRole="button" style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
+          <Text style={[type.bodyMd, { color: color.primary, textDecorationLine: 'underline' }]}>{t('Firmaya sor')}</Text>
+        </Tap>
+      ) : null}
+    </View>
+  );
 }

@@ -3715,5 +3715,17 @@
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
   "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Yeni rezervasyon bağlandı. Eski rezervasyonun iptali için sorulacaksınız.": "The new booking is linked. You will be asked before the old booking is cancelled."
+  "Yeni rezervasyon bağlandı. Eski rezervasyonun iptali için sorulacaksınız.": "The new booking is linked. You will be asked before the old booking is cancelled.",
+  "Evcil hayvan kuralı: firma belirtmedi, özel istekle sorun. Rehber köpek her zaman kabul edilir.": "Pet rule: the company has not stated one, ask with a special request. A guide dog is always accepted.",
+  "Evcil hayvan ücreti (gecelik ₺{fee}) otelde ödenir, fiyatımıza dahil değildir.": "The pet fee (₺{fee} per night) is paid at the hotel and is not included in our price.",
+  "Evcil hayvan ücreti (gecelik ₺{fee}) otelde ödenir, {total} toplamına dahil değildir.": "The pet fee (₺{fee} per night) is paid at the hotel and is not included in the total of {total}.",
+  "Evcil hayvan ücreti varsa otelde ödenir, ödediğiniz tutara dahil değildir.": "A pet fee, if any, is paid at the hotel and is not included in the amount you pay.",
+  "Evcil hayvan ücretini otel belirtmedi. Ücret varsa otelde ödenir, fiyatımıza dahil değildir.": "The hotel has not stated a pet fee. Any fee is paid at the hotel and is not included in our price.",
+  "Evcil hayvan ücretini otel belirtmedi. Ücret varsa otelde ödenir, {total} toplamına dahil değildir.": "The hotel has not stated a pet fee. Any fee is paid at the hotel and is not included in the total of {total}.",
+  "Evcil hayvan: Firma belirtmedi, özel istekle sorun.": "Pets: the company has not stated a rule, ask with a special request.",
+  "Firma cevap vermezse isteğiniz garanti değildir.": "If the company does not answer, your request is not guaranteed.",
+  "Kuralı otele sorun: oda seçin, istek hazır olacak": "Ask the hotel: choose a room, the request will be ready",
+  "Kuralı otele sorun: teklifte özel isteğe \"Evcil hayvanla geliyorum\" ekleyin.": "Ask the hotel: in the offer, add \"I am coming with a pet\" to the special request.",
+  "Sorunuz için siparişte \"Destek talebi aç\" ile bize yazın.": "For questions, write to us with \"Open a support request\" on the order.",
+  "{date} tarihine kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {date}."
 }

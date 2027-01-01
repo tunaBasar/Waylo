@@ -54,12 +54,14 @@ export const QUICK_CHOICES: Record<SpecialVertical, QuickChoice[]> = {
     { key: 'child-seat', label: 'Çocuk koltuğu', sentence: 'Çocuk koltuğu rica ediyoruz.' },
     { key: 'extra-driver', label: 'Ek sürücü', sentence: 'Ek sürücü eklemek istiyoruz.' },
     { key: 'late', label: 'Geç saatte teslim', sentence: 'Aracı geç saatte teslim alacağız.' },
+    { key: 'pet', label: 'Evcil hayvanla geliyorum', sentence: 'Evcil hayvanla geliyorum: tür, kilo.' },
   ],
   BUS: [
     { key: 'front', label: 'Ön sıra', sentence: 'Ön sıralarda yer rica ediyorum.' },
     { key: 'boarding-help', label: 'Biniş sırasında yardım', sentence: 'Biniş sırasında yardım rica ediyorum.' },
     { key: 'guide-dog', label: 'Rehber köpekle geliyorum', sentence: 'Rehber köpekle geliyorum.' },
     { key: 'wheelchair', label: 'Tekerlekli sandalye', sentence: 'Tekerlekli sandalye kullanıyorum.' },
+    { key: 'pet', label: 'Evcil hayvanla geliyorum', sentence: 'Evcil hayvanla geliyorum: tür, kilo.' },
   ],
   TOUR: [
     { key: 'vegetarian', label: 'Vejetaryen yemek', sentence: 'Vejetaryen yemek rica ediyoruz.' },

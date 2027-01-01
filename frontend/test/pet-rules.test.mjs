@@ -23,7 +23,14 @@ test('the special request gets the pet sentence once; companies show only what t
   assert.equal(m.withPetSentence(''), 'Evcil hayvanla geliyorum: tür, kilo.');
   assert.equal(m.withPetSentence('Sessiz oda.'), 'Sessiz oda. Evcil hayvanla geliyorum: tür, kilo.');
   assert.equal(m.withPetSentence(m.withPetSentence('')), 'Evcil hayvanla geliyorum: tür, kilo.');
-  assert.equal(m.companyPetLine('  '), null);
+  assert.equal(m.companyPetLine('  '), m.COMPANY_PET_UNSTATED);
+  assert.equal(m.petFeeNote({ maxKg: 5, kinds: 'Köpek', feePerNight: 250, rooms: null }, '₺5.400'), 'Evcil hayvan ücreti (gecelik ₺250) otelde ödenir, ₺5.400 toplamına dahil değildir.');
+  assert.match(m.petFeeNote(null, '₺5.400'), /otel belirtmedi/);
+  assert.equal(m.petFeeNote({ maxKg: 5, kinds: 'Köpek', feePerNight: 0, rooms: null }, 'x'), null);
+  assert.match(m.noAnswerText('2099-01-18T21:00:00Z'), /ücretsiz iptal/);
+  assert.doesNotMatch(m.noAnswerText('2000-01-01T00:00:00Z'), /ücretsiz iptal/);
+  assert.equal(m.mentionsPet('Evcil hayvanla geliyorum: tür, kilo.'), true);
+  assert.equal(m.mentionsPet('Rehber köpekle geliyorum.'), false);
   assert.equal(m.companyPetLine('Kafeste'), 'Evcil hayvan kuralı: Kafeste');
 });
 

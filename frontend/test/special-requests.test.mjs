@@ -10,8 +10,8 @@ const m = await import(`data:text/javascript;base64,${Buffer.from(outputText).to
 test('quick choices of the contract, late arrival gets the hour', () => {
   assert.deepEqual(m.QUICK_CHOICES.HOTEL.map(c => c.label), ['Bebek yatağı', 'Geç giriş', 'Yan yana odalar', 'Sessiz oda',
     'Tekerlekli sandalyeye uygun oda', 'Rehber köpekle geliyorum', 'Evcil hayvanla geliyorum']);
-  assert.equal(m.QUICK_CHOICES.CAR.length, 4);
-  assert.equal(m.QUICK_CHOICES.BUS.length, 4);
+  assert.equal(m.QUICK_CHOICES.CAR.length, 5);
+  assert.equal(m.QUICK_CHOICES.BUS.length, 5);
   assert.deepEqual(m.QUICK_CHOICES.TOUR.map(c => c.key), ['vegetarian', 'walking', 'wheelchair', 'guide-dog']);
   assert.deepEqual(m.specialTargets([{ vertical: 'FLIGHT' }, { vertical: 'TOUR', special: { text: 'Vejetaryen' } }], [{ id: 'f', vertical: 'FLIGHT' }, { id: 't', vertical: 'TOUR' }]).map(x => x.itemId), ['t']);
   const late = m.QUICK_CHOICES.HOTEL.find(c => c.key === 'late');

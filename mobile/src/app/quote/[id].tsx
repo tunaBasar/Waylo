@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { quotePartyLine } from '@/features/plan/planParty';
 import { HotelPetRuleBlock } from '@/features/pets/PetRule';
-import { withPetSentence } from '@/features/pets/petRules';
+import { mentionsPet, takePetAsk, withPetSentence } from '@/features/pets/petRules';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
@@ -51,6 +51,11 @@ export default function QuoteScreen() {
   const [sheet, setSheet] = useState(false);
   const [promo, setPromo] = useState('');
   const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
+  // z7: "Kuralı otele sorun" on the hotel screen fills the request of this offer
+  const askHotel = state.data?.hotelId;
+  useEffect(() => {
+    if (askHotel && takePetAsk(askHotel)) setSpecial((s) => ({ ...s, text: withPetSentence(s.text ?? '', t) })); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [askHotel, t]);
   // D146: opt-in, 2 rooms and more: one booking per room, each cancellable alone
   const [splitRooms, setSplitRooms] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -137,7 +142,7 @@ export default function QuoteScreen() {
               </View>
               {qq.expired ? null : (
                 <>
-                <HotelPetRuleBlock hotelId={qq.hotelId} onAsk={() => setSpecial((s) => ({ ...s, text: withPetSentence(s.text ?? '', t) }))} />
+                <HotelPetRuleBlock hotelId={qq.hotelId} petsAllowed={mentionsPet(special.text)} totalText={money(qq.totalAmount, qq.currency)} onAsk={() => setSpecial((s) => ({ ...s, text: withPetSentence(s.text ?? '', t) }))} />
                 <SpecialRequestField vertical="HOTEL" value={special} onChange={setSpecial} compact
                   roomSlots={roomSlots(qq.roomGuests, qq.adults, 0)} />
                 </>

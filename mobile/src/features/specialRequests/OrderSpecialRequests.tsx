@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { mentionsPet, noAnswerText, petFeeNote } from '@/features/pets/petRules';
 import { StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '@/api';
 import { Button, ErrorBanner, Field } from '@/components/ui';
@@ -17,6 +18,7 @@ interface ItemLike {
   id: string; vertical: string; description: string; adults?: number | null; childrenCount?: number | null;
   checkIn?: string | null; cancelOutcome?: string | null; guestFirstName?: string | null; guestLastName?: string | null;
   roomGuests?: unknown;
+  freeCancellationUntil?: string | null;
   flight?: { airline?: string | null; flightNumber?: string | null; pnr?: string | null } | null;
 }
 type Rooms = { adults: number; children?: number | null; childrenAges?: number[] | null }[];
@@ -87,7 +89,9 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
               ? <Text style={[type.bodyMd, { color: color.onSurface }]} testID="guests-unnamed">{t('{count} kişi daha (adı girilmedi)', { count: Math.max(0, (item.adults ?? 0) + (item.childrenCount ?? 0) - 1 - (row?.guestNames ?? []).flat().filter((n) => n && n.trim()).length) })}</Text> : null}
             {row?.namesChangedAt ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Misafir adları değiştirildi, otele bildirildi.')}</Text> : null}
             {row?.text ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{`${t('Özel istek')}: ${row.text}`}</Text> : null}
+            {item.vertical === 'HOTEL' && mentionsPet(row?.text) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{petFeeNote(null, null, t)}</Text> : null}
             {status ? <Text style={[type.labelLg, { color: color.onSurface }]}>{row?.answerNote ? `${status} · ${row.answerNote}` : status}</Text> : null}
+            {row?.status === 'OPEN' ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{noAnswerText(item.freeCancellationUntil, t)}</Text> : null}
             {(pending || (namesMode && slots.length > 0)) && editing !== item.id ? (
               <Button kind="secondary" title={namesMode ? t('Misafir adını değiştir') : row ? t('İsteği değiştir') : t('Özel istek ekleyin')}
                 onPress={() => {

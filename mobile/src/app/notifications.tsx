@@ -27,7 +27,7 @@ export default function Notifications() {
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={accountStyles.strong}>{n.subject || n.type}</Text>
                 <Text style={accountStyles.body}>{n.body}</Text>
-                <Text style={accountStyles.meta}>{new Date(n.createdAt).toLocaleString(locale, { timeZone: 'Europe/Istanbul' })}</Text>
+                <Text style={accountStyles.meta}>{new Date(n.createdAt).toLocaleString(locale, { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</Text>
               </View>
             </Pressable>
           </Section>

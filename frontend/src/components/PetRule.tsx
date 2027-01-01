@@ -3,7 +3,7 @@
 // D143: the pet rule of a hotel (hotel page, offer, order) and of a bus or car company (before buying).
 import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n-context';
-import { ASK_HOTEL, companyPetLine, hotelPetLines, petRuleIncomplete, type HotelPetRule } from '@/lib/pet-rules';
+import { ASK_HOTEL, ASK_HOTEL_HINT, companyPetLine, hotelPetLines, petFeeNote, petRuleIncomplete, type HotelPetRule } from '@/lib/pet-rules';
 import { petRulesApi } from '@/lib/pet-rules-api';
 
 /** GET /api/hotels/{id}/pet-rule; undefined while loading, null after an error (then nothing is claimed). */
@@ -23,7 +23,7 @@ export function useHotelPetRule(hotelId: string | null | undefined): HotelPetRul
  * The hotel's pet lines. Shown when the hotel accepts pets (amenity pets_allowed) or stated a rule. A missing fact
  * gives "Kuralı otele sorun": with `onAsk` a button that prefills the special request, else plain text.
  */
-export function HotelPetRuleBlock({ hotelId, petsAllowed, onAsk, compact }: { hotelId: string | null | undefined; petsAllowed?: boolean; onAsk?: () => void; compact?: boolean }) {
+export function HotelPetRuleBlock({ hotelId, petsAllowed, onAsk, compact, totalText = null, askLabel }: { hotelId: string | null | undefined; petsAllowed?: boolean; onAsk?: () => void; compact?: boolean; askLabel?: string; /** z7: "₺5.400" of the offer */ totalText?: string | null }) {
   const { t } = useT();
   const rule = useHotelPetRule(hotelId);
   if (rule === undefined) return null;
@@ -36,24 +36,38 @@ export function HotelPetRuleBlock({ hotelId, petsAllowed, onAsk, compact }: { ho
       </p>
       {lines.map(l => <p key={l} className="text-on-surface">{l}</p>)}
       {petRuleIncomplete(rule) && (onAsk
-        ? <button type="button" onClick={onAsk} className="text-primary underline underline-offset-2">{t(ASK_HOTEL)}</button>
-        : <p className="text-on-surface-variant">{t(ASK_HOTEL)}</p>)}
+        ? <button type="button" onClick={onAsk} className="min-h-11 text-left text-primary underline underline-offset-2" data-testid="pet-ask">{askLabel ?? t(ASK_HOTEL)}</button>
+        : <p className="text-on-surface-variant">{t(ASK_HOTEL_HINT)}</p>)}
+      {petFeeNote(rule, totalText, t) && <p className="text-on-surface-variant" data-testid="pet-fee-note">{petFeeNote(rule, totalText, t)}</p>}
     </div>
   );
 }
 
-/** Bus or car company: "Evcil hayvan kuralı: …" or nothing when the company said nothing. */
-export function CompanyPetRule({ kind, organizationId }: { kind: 'bus' | 'car'; organizationId: string | null | undefined }) {
+const cache = new Map<string, Promise<string | null>>();
+const companyRule = (kind: 'bus' | 'car', org: string) => {
+  const k = `${kind}|${org}`;
+  if (!cache.has(k)) cache.set(k, (kind === 'bus' ? petRulesApi.bus(org) : petRulesApi.car(org)).catch(e => { cache.delete(k); throw e; }));
+  return cache.get(k)!;
+};
+
+/**
+ * Bus or car company: "Evcil hayvan kuralı: …", or "Evcil hayvan: Firma belirtmedi, özel istekle sorun." (z7: a
+ * missing line read as "no"). With `onAsk` the unstated line gets the "Firmaya sor" button that fills the request.
+ */
+export function CompanyPetRule({ kind, organizationId, onAsk, className = 'text-sm text-on-surface-variant' }: { kind: 'bus' | 'car'; organizationId: string | null | undefined; onAsk?: () => void; className?: string }) {
   const { t } = useT();
   const [rule, setRule] = useState<{ id: string; text: string | null } | null>(null);
   useEffect(() => {
     if (!organizationId) return;
     let cancelled = false;
-    (kind === 'bus' ? petRulesApi.bus(organizationId) : petRulesApi.car(organizationId))
-      .then(text => { if (!cancelled) setRule({ id: organizationId, text }); })
-      .catch(() => { /* nothing shown */ });
+    companyRule(kind, organizationId).then(text => { if (!cancelled) setRule({ id: organizationId, text }); }).catch(() => { /* nothing shown */ });
     return () => { cancelled = true; };
   }, [kind, organizationId]);
-  const line = rule && rule.id === organizationId ? companyPetLine(rule.text, t) : null;
-  return line ? <p className="text-sm text-on-surface-variant" data-testid="company-pet-rule">{line}</p> : null;
+  if (!rule || rule.id !== organizationId) return null;
+  const stated = !!rule.text?.trim();
+  return (
+    <p className={className} data-testid="company-pet-rule">{companyPetLine(rule.text, t)}
+      {!stated && onAsk && <>{' '}<button type="button" onClick={onAsk} className="font-medium text-primary underline" data-testid="company-pet-ask">{t('Firmaya sor')}</button></>}
+    </p>
+  );
 }

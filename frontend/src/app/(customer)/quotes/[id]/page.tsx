@@ -5,7 +5,7 @@ import { perPersonText } from '@/lib/per-person';
 import { checkoutErrorSentence } from '@/lib/checkout-errors';
 import { quotePartyAges, quotePartyLine } from '@/lib/plan-party';
 import { HotelPetRuleBlock } from '@/components/PetRule';
-import { withPetSentence } from '@/lib/pet-rules';
+import { mentionsPet, takePetAsk, withPetSentence } from '@/lib/pet-rules';
 import { roomSplitText } from '@/lib/rooms';
 import { PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { useToast } from '@/components/Toast';
@@ -156,6 +156,10 @@ function QuoteContent() {
   const [promoCode, setPromoCode] = useState('');
   const [guestFirstEdit, setGuestFirstEdit] = useState<string | null>(null);
   const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
+  // z7: "Kuralı otele sorun" on the hotel page fills the request of this offer
+  useEffect(() => {
+    if (quote?.hotelId && takePetAsk(String(quote.hotelId))) setSpecial(s => ({ ...s, text: withPetSentence(s.text ?? '', t) })); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [quote?.hotelId, t]);
   // D146: opt-in, 2 rooms and more: one booking per room, each cancellable alone
   const [splitRooms, setSplitRooms] = useState(false);
   const [guestLastEdit, setGuestLastEdit] = useState<string | null>(null);
@@ -400,7 +404,7 @@ function QuoteContent() {
 
           {expired ? <QuoteExpired quote={quote} /> : (
             <div className="space-y-3">
-              <HotelPetRuleBlock compact hotelId={quote.hotelId ? String(quote.hotelId) : null}
+              <HotelPetRuleBlock compact hotelId={quote.hotelId ? String(quote.hotelId) : null} petsAllowed={mentionsPet(special.text)} totalText={formatCurrency(quote.totalAmount, quote.currency, locale)}
                 onAsk={() => setSpecial(s => ({ ...s, text: withPetSentence(s.text ?? '', t) }))} />
               <SpecialRequestField vertical="HOTEL" value={special} onChange={setSpecial} compact
                 roomSlots={roomSlots(quote.roomGuests, quote.adults, quote.childrenAges.length)} />

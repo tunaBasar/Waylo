@@ -3,6 +3,7 @@
 import { HotelPriceAlert } from '@/components/hotel/HotelPriceAlert';
 import { SourceLanguageNote } from '@/components/i18n/SourceLanguageNote';
 import { HotelPetRuleBlock } from '@/components/PetRule';
+import { askPetLater } from '@/lib/pet-rules';
 import { usePageTitle } from '@/lib/use-page-title';
 import { usePageShown } from '@/lib/use-page-shown';
 import { kidsText, resizeParty, splitAges } from '@/lib/party-text';
@@ -637,7 +638,7 @@ function HotelsDetailContent() {
       </>}
 
           <HotelAmenities data={amenityData} />
-          <div className="pt-4"><HotelPetRuleBlock hotelId={hotel.id} petsAllowed={!!amenityData?.hotelCodes.includes('pets_allowed')} /></div>
+          <div className="pt-4"><HotelPetRuleBlock hotelId={hotel.id} petsAllowed={!!amenityData?.hotelCodes.includes('pets_allowed')} onAsk={() => { askPetLater(hotel.id); document.getElementById('rooms')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} askLabel={t('Kuralı otele sorun: oda seçin, istek hazır olacak')} /></div>
           <HotelArrivalFacts hotelId={hotel.id} />
           {point && <div className="pt-4"><HotelLocation point={point} address={hotel.address} city={hotel.city} /></div>}
           <div className="pt-4"><HotelReviews hotelId={hotel.id} /></div>

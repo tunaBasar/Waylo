@@ -46,8 +46,60 @@ export function withPetSentence(text: string, t: TFn = trT): string {
 }
 
 /** Bus or car company: the stated text or null (nothing invented). */
-export function companyPetLine(rule: string | null | undefined, t: TFn = trT): string | null {
+export function companyPetLine(rule: string | null | undefined, t: TFn = trT): string {
   const r = rule?.trim();
-  return r ? t('Evcil hayvan kuralı: {rule}', { rule: r }) : null;
+  // z7 second walk: an empty rule says so, "nothing" read as "not allowed"
+  return r ? t('Evcil hayvan kuralı: {rule}', { rule: r }) : t(COMPANY_PET_UNSTATED);
+}
+
+export const COMPANY_PET_UNSTATED = 'Evcil hayvan: Firma belirtmedi, özel istekle sorun.';
+/** z7: the fee is never in our total; shown in the offer, on the order and under a pet request. */
+export const PET_FEE_NOTE = 'Evcil hayvan ücreti varsa otelde ödenir, ödediğiniz tutara dahil değildir.';
+/**
+ * z7: what the guest pays at the hotel, next to our total. Fee stated: per night; free: null (the rule line says it);
+ * not stated: says so. `total` is the formatted amount ("₺5.400"), null leaves the total out.
+ */
+export function petFeeNote(r: HotelPetRule | null | undefined, total: string | null, t: TFn = trT): string | null {
+  if (r && petsRefused(r)) return null;
+  const fee = r?.feePerNight;
+  if (fee === 0) return null;
+  if (fee != null) return total
+    ? t('Evcil hayvan ücreti (gecelik ₺{fee}) otelde ödenir, {total} toplamına dahil değildir.', { fee: money(fee), total })
+    : t('Evcil hayvan ücreti (gecelik ₺{fee}) otelde ödenir, fiyatımıza dahil değildir.', { fee: money(fee) });
+  return total
+    ? t('Evcil hayvan ücretini otel belirtmedi. Ücret varsa otelde ödenir, {total} toplamına dahil değildir.', { total })
+    : t('Evcil hayvan ücretini otel belirtmedi. Ücret varsa otelde ödenir, fiyatımıza dahil değildir.');
+}
+
+/**
+ * z7: "Kuralı otele sorun" on the hotel page: the next offer of this hotel opens with the pet sentence in the special
+ * request. Kept in memory for the session only (no storage, no personal data).
+ */
+let pendingPetHotel: string | null = null;
+export function askPetLater(hotelId: string): void { pendingPetHotel = hotelId; }
+/** True once for the offer of that hotel, then forgotten. */
+export function takePetAsk(hotelId: string | null | undefined): boolean {
+  if (!hotelId || pendingPetHotel !== hotelId) return false;
+  pendingPetHotel = null;
+  return true;
+}
+
+/**
+ * z7: a request waiting for the company. No invented answer time: what happens without an answer, the free
+ * cancellation date only when it is still ahead, and where to write.
+ */
+export function noAnswerText(freeCancellationUntil: string | null | undefined, t: TFn = trT, now: Date = new Date()): string {
+  const base = t('Firma cevap vermezse isteğiniz garanti değildir.');
+  const until = freeCancellationUntil ? new Date(freeCancellationUntil) : null;
+  const free = until && !Number.isNaN(until.getTime()) && until.getTime() > now.getTime()
+    ? ` ${t('{date} tarihine kadar ücretsiz iptal edebilirsiniz.', { date: until.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric' }) })}` : '';
+  return `${base}${free} ${t('Sorunuz için siparişte "Destek talebi aç" ile bize yazın.')}`;
+}
+
+/** z7: on the hotel page there is no request field, so the plain "ask" says where to ask. */
+export const ASK_HOTEL_HINT = 'Kuralı otele sorun: teklifte özel isteğe "Evcil hayvanla geliyorum" ekleyin.';
+/** True when a special request text mentions a pet (the quick choice sentence or the word). */
+export function mentionsPet(text: string | null | undefined): boolean {
+  return /evcil hayvan|köpek|kedi/i.test(text ?? '') && !/^\s*rehber köpekle geliyorum\.?\s*$/i.test(text ?? '');
 }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { mentionsPet, noAnswerText, petFeeNote } from '@/lib/pet-rules';
 import { useT } from '@/lib/i18n-context';
 import { ApiError } from '@/lib/api';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
@@ -13,6 +14,8 @@ interface ItemLike {
   id: string; vertical: string; description: string; adults?: number | null; childrenCount?: number | null;
   checkIn?: string | null; cancelOutcome?: string | null; guestFirstName?: string | null; guestLastName?: string | null;
   roomGuests?: unknown;
+  /** z7: end of free cancellation, for the "no answer" line */
+  freeCancellationUntil?: string | null;
   flight?: { airline?: string | null; flightNumber?: string | null; pnr?: string | null } | null;
 }
 type Rooms = { adults: number; children?: number | null; childrenAges?: number[] | null }[];
@@ -94,11 +97,13 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
             )}
             {row?.namesChangedAt && <p className="text-xs text-on-surface-variant">{t('Misafir adları değiştirildi, otele bildirildi.')}</p>}
             {row?.text && <p className="whitespace-pre-line break-words text-xs text-on-surface"><span className="font-bold">{t('Özel istek')}:</span> {row.text}</p>}
+            {item.vertical === 'HOTEL' && mentionsPet(row?.text) && <p className="text-xs text-on-surface-variant" data-testid="order-pet-fee">{petFeeNote(null, null, t)}</p>}
             {status && (
               <p className="mt-1 text-xs font-semibold text-on-surface" data-testid="special-request-status">
                 {status}{row?.answerNote ? ` · ${row.answerNote}` : ''}
               </p>
             )}
+            {row?.status === 'OPEN' && <p className="text-xs text-on-surface-variant" data-testid="special-no-answer">{noAnswerText(item.freeCancellationUntil, t)}</p>}
             {(pending || (namesMode && slots.length > 0)) && editing !== item.id && (
               <button type="button" className={`${BTN} mt-2`} data-testid={namesMode ? 'guest-names-change' : undefined} onClick={() => {
                 setDraft({ text: row?.text ?? '', guestNames: row?.guestNames ?? undefined });

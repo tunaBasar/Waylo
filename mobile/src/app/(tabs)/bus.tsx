@@ -4,6 +4,7 @@ import type { SpecialDraft } from '@/features/specialRequests/specialRequests';
 import { ACCESS_ASK_TEXT, ACCESS_FILTER_LABEL, ACCESS_NOT_STATED_TEXT, ACCESS_SOURCE_TEXT, accessLine, hasWheelchairSpace } from '@/features/bus/access';
 import { CompanyPetRule } from '@/features/pets/PetRule';
 import { AccessibilityInfo, findNodeHandle, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { withPetSentence } from '@/features/pets/petRules';
 import { subHeading } from '@/components/a11y';
 import { TermHelp } from '@/components/TermHelp';
 import { Pressable } from '@/components/Tap';
@@ -288,6 +289,7 @@ function SeatPicker({ offer, search, onBar, register, scrollToView }: {
             {accessLine(offer, tx) ? null : (
               <Button kind="secondary" title={tx('Firmaya sor')} onPress={() => setSpecial((d) => ({ ...d, text: d.text.trim() ? `${d.text.trim()} ${tx(ACCESS_ASK_TEXT)}` : tx(ACCESS_ASK_TEXT) }))} />
             )}
+            <CompanyPetRule kind="bus" organizationId={offer.organizationId} onAsk={() => setSpecial((d) => ({ ...d, text: withPetSentence(d.text, tx) }))} />
             <SpecialRequestField vertical="BUS" value={special} onChange={setSpecial} compact />
           </View>
           <View style={s.card}>
@@ -339,7 +341,6 @@ function SeatPicker({ offer, search, onBar, register, scrollToView }: {
             <Text style={[s.label, { textAlign: 'center' }]}>{tx('Arka')}</Text>
           </View>
           <Text {...subHeading} style={s.section}>{tx('Yolcu bilgileri ({count} / {max} koltuk)', { count: picked.length, max: MAX_SEATS })}</Text>
-          <CompanyPetRule kind="bus" organizationId={offer.organizationId} />
           {picked.length === 0 ? <Muted>{tx('Haritadan koltuk seçin.')}</Muted> : null}
           {picked.map((p, idx) => (
             <View key={p.seatNo} ref={(v) => { cardRefs.current[p.seatNo] = v; }} style={[s.card, badSeat === p.seatNo && msg ? { borderColor: color.error, borderWidth: 2 } : null]}>
@@ -644,6 +645,7 @@ export default function Bus() {
                           {showRoute(t) ? <RouteToggle trip={t} /> : null}
                           <Text style={s.muted}>{tx('{count} boş koltuk', { count: t.availableSeats })}</Text>
                           {accessLine(t, tx) ? <Text style={s.muted} testID="bus-access">{accessLine(t, tx)}</Text> : null}
+                          <CompanyPetRule kind="bus" organizationId={t.organizationId} />
                           {planStay && arrivesAfterCheckIn(planStay.checkIn, t.departureAt, t.arrivalAt) ? <Text style={s.body}>{BUS_NEXT_DAY_TEXT}</Text> : null}
                           <Button kind="secondary" title={tx('Koltuk seç')} onPress={() => setSelected(key)} />
                         </Card>
