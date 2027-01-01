@@ -481,7 +481,7 @@ function HotelsContent() {
       <div className="relative w-full">
         <span aria-hidden="true" className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">search</span>
         <input aria-label={t('Otel adı veya şehir ara')} value={search} onChange={e => setSearch(e.target.value)}
-          className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline pl-10 pr-10 py-2.5 rounded-xl text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all"
+          className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline min-h-11 pl-10 pr-10 py-2.5 rounded-xl text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all"
           placeholder={t('Otel adı veya şehir ara...')} />
       </div>
 

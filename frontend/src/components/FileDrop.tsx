@@ -78,7 +78,7 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
             className="min-h-11 rounded-lg px-3 text-sm font-semibold text-on-surface-variant hover:bg-surface-container disabled:opacity-50">{t('Kaldır')}</button>
         </div>
       ) : (
-        <div role="button" tabIndex={disabled ? -1 : 0} aria-label={`${t('Dosya seçin ya da buraya sürükleyin')}: ${label}`} aria-describedby={hintId} aria-disabled={disabled}
+        <div role="button" tabIndex={disabled ? -1 : 0} aria-label={`${t('Dosya seçin ya da buraya sürükleyin')}, ${hint ?? dropHint(accept, maxBytes, t)}: ${label}`} aria-disabled={disabled}
           onClick={open}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
           onDragOver={e => { e.preventDefault(); if (!disabled) setDragging(true); }}

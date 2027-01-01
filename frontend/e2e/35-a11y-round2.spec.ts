@@ -108,5 +108,6 @@ test('flight search: the focus lands on the result heading', async ({ page }) =>
   await page.goto('/flights?from=IST&to=AYT&date=' + new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10));
   const heading = page.getByTestId('flight-results-heading');
   test.skip(!(await heading.count().catch(() => 0)) && !(await page.waitForTimeout(3000).then(() => heading.count())), 'no result list');
-  await expect(heading).toBeFocused();
+  // the live flight search can take its time (provider), the focus comes when the list does
+  await expect(heading).toBeFocused({ timeout: 30000 });
 });

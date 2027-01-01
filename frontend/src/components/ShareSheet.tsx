@@ -49,7 +49,7 @@ export function ShareSheet({ data, label, icon = 'share', className = '', testId
   return (
     <div className={className}>
       <button type="button" onClick={onClick} aria-expanded={!!open} data-testid={testId}
-        className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm font-medium text-primary hover:bg-primary/10">
+        className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm font-medium text-primary hover:bg-primary/10 hover:text-primary-pressed">
         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>{' '}{label ?? t('Paylaş')}
       </button>
       {open && (

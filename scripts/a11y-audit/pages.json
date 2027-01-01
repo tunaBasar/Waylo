@@ -102,7 +102,7 @@
  {
   "name": "Misafire gönder + share dialog",
   "as": "hz-musteri-1@persona.walkthrough.dev",
-  "url": "/orders/28a75de8-3682-42fa-a00e-f6b48967b6a4/misafir",
+  "url": "/orders/28a75de8-3682-42fa-a00e-f6b48967b6a4/misafir?item=3ffeeab3-da12-4cdd-9c4b-a1d082bb7b16",
   "click": [
    "[data-testid=guest-share]"
   ]
@@ -120,5 +120,16 @@
   "name": "pet rule on amenities",
   "as": "s1-butik-otel-2@persona.walkthrough.dev",
   "url": "/partner/amenities"
+ },
+ {
+  "name": "partner reports (Otel otel)",
+  "as": "s1-butik-otel-2@persona.walkthrough.dev",
+  "url": "/partner/reports",
+  "wait": 6000
+ },
+ {
+  "name": "group requests list",
+  "as": "hz-musteri-1@persona.walkthrough.dev",
+  "url": "/kurumsal/talepler"
  }
 ]
