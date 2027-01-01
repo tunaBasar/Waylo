@@ -2079,6 +2079,7 @@
   "Kırgızistan": "Kyrgyzstan",
   "kısa açıklama": "short description",
   "Kısa açıklama 10 ile 200 karakter arasında olmalı.": "The short description must be between 10 and 200 characters.",
+  "Kısa kod: {code}": "Short code: {code}",
   "Kısaca": "In short",
   "Kız": "Girls",
   "Kız ve erkek sayısının toplamı grup sayısını aşamaz.": "Girls and boys together cannot be more than the group.",
@@ -2673,6 +2674,7 @@
   "Pz": "Su",
   "Pzt": "Mon",
   "QR kod": "QR code",
+  "QR okunmazsa görevliye bu kodu söyleyin.": "If the QR cannot be read, tell the staff this code.",
   "Rampa": "Ramp",
   "Reddedildi": "Declined",
   "Reddedilemedi": "Could not be declined",
@@ -3463,7 +3465,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Kısa kod: {code}": "Short code: {code}",
-  "QR okunmazsa görevliye bu kodu söyleyin.": "If the QR cannot be read, tell the staff this code."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
