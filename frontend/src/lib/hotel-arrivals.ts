@@ -83,6 +83,17 @@ export function scannedText(at: string | null): string | null {
 }
 
 /**
+ * y6 item 6, one sentence on the row: what the reception can do and what happens by itself (VoucherService window:
+ * check-in day 00:00 until check-out day 12:00, Istanbul; NoShowService closes it). No money words: that is the owner's.
+ */
+export function rowHintText(r: Pick<ArrivalRow, 'source' | 'scannedAt' | 'noShow' | 'checkIn' | 'checkOut'>): string | null {
+  if (r.source !== 'WAYLO' || r.scannedAt) return null;
+  const dm = (iso: string) => iso.slice(8, 10) + '.' + iso.slice(5, 7);
+  if (r.noShow) return 'Kod süresinde okutulmadığı için kayıt kendiliğinden "Gelmedi" oldu.';
+  return `Kodu giriş günü (${dm(r.checkIn)}) 00:00'dan çıkış günü (${dm(r.checkOut)}) 12:00'ye kadar okutun; okutulmazsa kayıt kendiliğinden "Gelmedi" olur, daha erken gelen misafirin ek gecesini telefon rezervasyonu olarak ekleyin.`;
+}
+
+/**
  * D133 item 4, what the code does (package-booking NoShowService, VoucherService): a Waylo code not scanned by 12:00 of
  * the check-out day makes the stay "Gelmedi"; the money goes to the hotel whatever the cancellation rule, no refund.
  */

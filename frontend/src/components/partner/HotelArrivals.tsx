@@ -21,7 +21,7 @@ import { openHotelRequests, openRequestsElsewhere } from '@/lib/open-guest-reque
 import type { SpecialRequestView } from '@/lib/special-requests';
 import { api } from '@/lib/api';
 import {
-  ARRIVAL_KIND_LABEL, NO_SHOW_TEXT, mergeArrivals, ownRow, ownSaleOnList, rowTitle, scannedText, wayloRow,
+  ARRIVAL_KIND_LABEL, NO_SHOW_TEXT, mergeArrivals, ownRow, ownSaleOnList, rowHintText, rowTitle, scannedText, wayloRow,
   type ArrivalKind, type ArrivalRow, type WayloArrival,
 } from '@/lib/hotel-arrivals';
 import { cn } from '@/lib/utils';
@@ -154,6 +154,7 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
                     ? <PartnerSpecialRequest organizationId={organizationId} row={current.special.find(s => `w:${s.orderItemId}` === r.key)} onAnswered={() => setReload(n => n + 1)} />
                     : r.request && <p className="text-on-surface">Özel istek: {r.request}</p>}
                   {r.note && <p className="text-on-surface-variant">Not: {r.note}</p>}
+                  {rowHintText(r) && <p className="text-xs text-on-surface-variant print:hidden" data-testid="row-hint">{rowHintText(r)}</p>}
                   {r.source === 'OWN' && editingId === r.key && (() => {
                     const sale = current.own.find(s => `o:${s.id}` === r.key);
                     return sale ? <OwnSaleGuestEdit hotelId={hotelId} sale={sale} onDone={saved => { setEditingId(null); if (saved) setReload(n => n + 1); }} /> : null;

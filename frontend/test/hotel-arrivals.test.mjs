@@ -37,6 +37,16 @@ test('y6: lead guest first, then the further guests; without names who booked; n
   assert.equal(m.rowTitle({ names: [], orderCode: null, source: 'OWN' }), 'Telefon rezervasyonu, misafir adı girilmedi');
 });
 
+test('y6: the row says what the reception can do and what happens by itself, no money words', () => {
+  const open = m.wayloRow({ ...waylo, voucherStatus: 'ISSUED', redeemedAt: null }, undefined);
+  const t = m.rowHintText(open);
+  assert.match(t, /20\.01\) 00:00'dan .* \(22\.01\) 12:00'ye kadar okutun/);
+  assert.match(t, /kendiliğinden "Gelmedi"/);
+  assert.ok(!/aktar|iade|ödeme/i.test(t));
+  assert.equal(m.rowHintText(m.wayloRow(waylo, undefined)), null);
+  assert.match(m.rowHintText(m.wayloRow({ ...waylo, voucherStatus: 'NO_SHOW', redeemedAt: null }, undefined)), /Gelmedi" oldu/);
+});
+
 test('own sales join the same list with phone, source and the list rules of the server', () => {
   const s = { id: 's1', hotelId: 'h', roomTypeId: 'rt', checkIn: '2027-01-20', checkOut: '2027-01-21', rooms: 1, guestName: 'Zeynep Kaya', note: 'Geç gelir',
     createdBy: 'u', createdAt: '', cancelledAt: null, guestPhone: '0532 111 22 33', persons: 2, source: 'WHATSAPP' };
