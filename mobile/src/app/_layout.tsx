@@ -130,6 +130,9 @@ function Shell() {
   );
 }
 
+// A crashed screen: Turkish (or English) words, Tekrar dene and a way back, never the English expo-router default.
+export { ErrorScreen as ErrorBoundary } from '@/features/ErrorScreen';
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(THEME_FONTS);
   const fontsReady = fontsLoaded || !!fontError; // on error continue with system fonts

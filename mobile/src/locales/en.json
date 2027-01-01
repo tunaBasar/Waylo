@@ -3103,5 +3103,13 @@
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Fiyat için seçin": "Select for price"
+  "Fiyat için seçin": "Select for price",
+  "Ana sayfa": "Home",
+  "Bir işlem yapıyorduysanız sonucunu Seyahatlerim sayfasında görebilirsiniz. Lütfen işlemi tekrarlamadan önce oraya bakın.": "If you were doing something, My trips shows its result. Please look there before you try it again.",
+  "Bu ekran açılamadı.": "This screen could not be opened.",
+  "Bu sayfa açılamadı.": "This page could not be opened.",
+  "Hata kodu: {code}": "Error code: {code}",
+  "Panel ana sayfası": "Panel home",
+  "Sayfayı yeniden deneyin. Sorun sürerse hata kodunu destek ekibine iletin.": "Try the page again. If it keeps failing, give the error code to the support team.",
+  "Siparişleriniz ve ödemeleriniz etkilenmedi.": "Your orders and payments are not affected."
 }

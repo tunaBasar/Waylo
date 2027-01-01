@@ -52,6 +52,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={`${body.variable} ${mono.variable} ${icons.variable} bg-surface min-h-screen`}>
         <LiveRegion />
+        {/* No white page when the JavaScript does not run (blocked, or a weak connection gave up on it). */}
+        <noscript>
+          <div style={{ padding: '2rem 1rem', textAlign: 'center', fontFamily: 'sans-serif' }}>
+            <p><strong>Waylo tarayıcınızda JavaScript ile çalışır.</strong> Lütfen JavaScript&apos;i açın ya da sayfayı yeniden yükleyin.</p>
+            <p lang="en">Waylo needs JavaScript in your browser. Please turn it on or reload the page.</p>
+          </div>
+        </noscript>
         <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
           <LanguageRoot>
           <DocumentTitle />
