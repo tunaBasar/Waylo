@@ -96,3 +96,11 @@ test('team scope (4.6): hotel lists, grant and revoke follow the server rules', 
   assert.equal(perms.canRevokeGrant(hotelOwner1, g('HOTEL_STAFF', 'h2')), false);
   assert.equal(perms.canRevokeGrant(manager, g('HOTEL_STAFF')), false);
 });
+test('hotel staff and managers see no page that answers 403 (feedback s6 item 7)', () => {
+  const full = ['/partner', '/partner/room-types', '/partner/amenities', '/partner/bulk-prices', '/partner/reports', '/partner/channel',
+    '/partner/documents', '/partner/orders', '/partner/redeem', '/partner/team'].map(href => ({ href }));
+  assert.deepEqual(hrefs(perms.hotelNavFor(staff, 'h1', full)), ['/partner', '/partner/orders', '/partner/redeem']);
+  assert.deepEqual(hrefs(perms.hotelNavFor(manager, 'h1', full)),
+    ['/partner', '/partner/room-types', '/partner/amenities', '/partner/bulk-prices', '/partner/reports', '/partner/orders', '/partner/redeem', '/partner/team']);
+  assert.equal(perms.hotelNavFor(owner, 'h1', full).length, full.length);
+});

@@ -22,6 +22,8 @@ export default function ReportsPage() {
   const today = useMemo(() => toIso(new Date()), []);
   const months = useMemo(() => monthOptions(today), [today]);
   const [month, setMonth] = useState(today.slice(0, 7));
+  // the chain report checks every hotel of the organisation: only the organisation owner may open it (s6, manager 403)
+  const chainAllowed = membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER' && r.scopeType === 'ORGANIZATION') ?? false;
   const [scope, setScope] = useState<string>(currentHotel ?? CHAIN);
   const [report, setReport] = useState<MonthReport | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -85,7 +87,7 @@ export default function ReportsPage() {
         <label className="space-y-1 min-w-[200px]">
           <span className="text-[11px] font-medium text-on-surface-variant">Kapsam</span>
           <select className={cn(inputClass, 'min-h-11')} value={scope} onChange={e => setScope(e.target.value)}>
-            {hotels.length > 1 && <option value={CHAIN}>Tüm otelleriniz (zincir)</option>}
+            {hotels.length > 1 && chainAllowed && <option value={CHAIN}>Tüm otelleriniz (zincir)</option>}
             {hotels.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
           </select>
         </label>

@@ -2,7 +2,11 @@ import type { Membership } from './partner';
 
 type NavLike = { href: string };
 
-const MANAGE_ONLY_HREFS = ['/partner/room-types', '/partner/rate-plans', '/partner/calendar', '/partner/automation'];
+// hotel-service: ROOM_MANAGE / HOTEL_MANAGE (owner or manager of the hotel)
+const MANAGE_ONLY_HREFS = ['/partner/room-types', '/partner/rate-plans', '/partner/calendar', '/partner/automation',
+  '/partner/amenities', '/partner/bulk-prices', '/partner/reports'];
+// hotel-service: HOTEL_CREATE, the organization owner only (channel keys, hotel documents); feedback s6 item 7
+const OWNER_ONLY_HREFS = ['/partner/channel', '/partner/documents'];
 const TEAM_HREF = '/partner/team';
 
 /** HOTEL_MANAGE / ROOM_MANAGE holders: organization owner, or owner/manager granted on this very hotel. */
@@ -56,6 +60,7 @@ export function hotelNavFor<T extends NavLike>(membership: Membership | null | u
   const team = canViewTeam(membership);
   return fullNav.filter(item => {
     if (MANAGE_ONLY_HREFS.includes(item.href)) return manage;
+    if (OWNER_ONLY_HREFS.includes(item.href)) return membership.roles.some(r => r.role === 'ORGANIZATION_OWNER' && r.scopeType === 'ORGANIZATION');
     if (item.href === TEAM_HREF) return team;
     return true;
   });
