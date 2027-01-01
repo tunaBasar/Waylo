@@ -1190,6 +1190,12 @@ Cancels the hold and frees the reserved vehicle.
   `data`: the rental `facts`. 422 `RENTAL_NOT_PICKED_UP`, `PICKUP_VALUES_EMPTY`, `INVALID_FUEL`, `INVALID_ODOMETER`; 404 for another company.
 - `POST /api/partner/organizations/{orgId}/rentals/{id}/return/photos` (multipart `file`, JPEG/PNG by magic bytes, 10 MB): `{id, fileName,
   contentType, sizeBytes}`. `GET .../return/photos/{photoId}` returns the file.
+- `POST /api/partner/organizations/{orgId}/rentals/{id}/pickup/photos` (car return lane 2 A, same file rules): an optional photo at the handover,
+  at most 8, after the scan and before the return record (422 `RENTAL_NOT_PICKED_UP`, `PICKUP_PHOTOS_CLOSED`, `TOO_MANY_PHOTOS`). Read through
+  `.../return/photos/{photoId}`, by the renter too. Not allowed in a return version's `photoIds` (422 `INVALID_PHOTO`).
+- Lane 2: `facts` also carry `orderId`, `pickupPhotoIds`, `lastDayRate` (last day of the rental's price lines, the late-return suggestion),
+  `depositAmount` and `depositNotice`. Rental answers (`/api/rentals/me`, `/api/rentals/{id}`) carry `pickedUpAt` and `returnRecorded`.
+  `carReturnRecorded` carries `amounts` ("LATE=1600.00;FUEL=300.50") and `currency`; the mail names them.
 - `POST /api/partner/organizations/{orgId}/rentals/{id}/return` (201): body `{returnedAt, pickupOdometer?, returnOdometer?, pickupFuel?, returnFuel?,
   condition: NO_DAMAGE|DAMAGE, note?, charges: [{type: LATE|KM|FUEL|DAMAGE|CLEANING|OTHER, amount, note?}], photoIds}`. Return time and condition
   required, DAMAGE needs a note and at least one photo, at most 8 photos, OTHER needs a note. A second call within 24 hours of the first version adds

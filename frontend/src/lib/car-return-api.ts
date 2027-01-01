@@ -46,6 +46,12 @@ export const carReturnApi = {
   },
   photo: (orgId: string, rentalId: string, photoId: string) =>
     api.getBlob(`${partner(orgId)}/rentals/${enc(rentalId)}/return/photos/${enc(photoId)}`),
+  /** Car return lane 2 A: a photo at the handover (read through `photo` like the return photos). */
+  uploadPickupPhoto: (orgId: string, rentalId: string, file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return api.postForm<ReturnPhoto>(`${partner(orgId)}/rentals/${enc(rentalId)}/pickup/photos`, fd);
+  },
 
   // customer
   customerDetail: (rentalId: string) => api.get<ReturnDetail>(`/api/rentals/${enc(rentalId)}/return`),

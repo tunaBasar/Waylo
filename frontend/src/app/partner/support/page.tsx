@@ -18,7 +18,8 @@ export default function PartnerSupportPage() {
   const { organizationId, loading: workspaceLoading } = usePartner();
   // Part 1: customer cases of the organization (as before).
   const [cases, setCases] = useState<SupportCase[] | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  // car return lane 2 B: "Talebi açın" of a disputed rental opens /partner/support?case=<id>
+  const [selected, setSelected] = useState<string | null>(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('case')));
   const [detail, setDetail] = useState<SupportCase | null>(null);
   const [error, setError] = useState<string | null>(null);
   // An applicant (PENDING organization) has no right to read customer cases: the first part is hidden then, no red error.

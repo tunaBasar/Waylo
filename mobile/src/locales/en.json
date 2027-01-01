@@ -2864,5 +2864,21 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Araçta": "On rent",
+  "Depozitoyu kiralama firması teslimde alır. Waylo depozitoyu tutmaz ve ek tutarları tahsil etmez.": "The rental company takes the deposit at pick-up. Waylo does not hold the deposit and does not collect the extra amounts.",
+  "Dönüşte": "At return",
+  "Tamamlandı": "Completed",
+  "Teslimde": "At pick-up",
+  "Teslimde {pickup}, dönüşte {back}.": "{pickup} at pick-up, {back} at return.",
+  "fotoğraf": "photo",
+  "{count} dakika": {
+    "one": "{count} minute",
+    "other": "{count} minutes"
+  },
+  "{count} saat": {
+    "one": "{count} hour",
+    "other": "{count} hours"
+  },
+  "{time} geç": "{time} late"
 }

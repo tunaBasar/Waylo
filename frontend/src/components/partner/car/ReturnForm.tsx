@@ -5,7 +5,8 @@ import { ApiError } from '@/lib/api';
 import { Button, Field, Section, inputClass } from '@/components/partner/ui';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import {
-  CHARGE_LABEL, CHARGES_NOTICE, CONDITION_LABEL, MAX_RETURN_PHOTOS, chargesTotal, extraKmAmount, fuelLabel, kmSummary,
+  CHARGE_LABEL, CHARGES_NOTICE, CONDITION_LABEL, DEPOSIT_NOTICE, MAX_RETURN_PHOTOS, chargesTotal, extraKmAmount, fuelLabel,
+  fuelShortText, kmSummary, lateMinutes, lateText,
   returnErrorText, returnFormErrors, type ChargeType, type ReturnCondition, type ReturnDetail,
 } from '@/lib/car-return';
 import type { ReturnPhoto, ReturnRequest } from '@/lib/car-return-api';
@@ -67,6 +68,19 @@ export function ReturnForm({ detail, upload, submit, withReason, onSaved }: {
   const addKmCharge = () => {
     if (kmFee <= 0) return;
     setCharges(cs => [...cs.filter(c => c.type !== 'KM'), { type: 'KM', amount: kmFee.toFixed(2), note: `${km?.extra} km` }]);
+  };
+
+  // car return lane 2 D: suggestions only, the company decides (same as the extra km)
+  const late = lateMinutes(f.returnAt, returnedAt ? new Date(returnedAt).toISOString() : null);
+  const lateDay = f.lastDayRate ?? null;
+  const addLateCharge = () => {
+    if (!late || !lateDay) return;
+    setCharges(cs => [...cs.filter(c => c.type !== 'LATE'), { type: 'LATE', amount: lateDay.toFixed(2), note: lateText(late) }]);
+  };
+  const fuelShort = fuelShortText(pickupFuel, returnFuel);
+  const addFuelCharge = () => {
+    if (!fuelShort || charges.some(c => c.type === 'FUEL')) return;
+    setCharges(cs => [...cs, { type: 'FUEL', amount: '', note: fuelShort }]);
   };
 
   const onFiles = async (files: FileList | null) => {
@@ -135,12 +149,24 @@ export function ReturnForm({ detail, upload, submit, withReason, onSaved }: {
         <p role="note" className="rounded-xl bg-secondary-container p-3 text-sm text-on-secondary-container">{f.moneyNotice}</p>
       )}
 
+      <p role="note" className="rounded-xl bg-surface-container-low p-3 text-sm text-on-surface" data-testid="deposit-notice">
+        {f.depositNotice ?? DEPOSIT_NOTICE}
+      </p>
+
       <Section title="Dönüş">
         <div className="space-y-3">
           <Field label="Dönüş zamanı" error={errors.returnedAt}>
             <input type="datetime-local" value={returnedAt} onChange={e => setReturnedAt(e.target.value)} className={inputClass}
               {...fieldErrorProps('err-returnedAt', errors.returnedAt)} />
           </Field>
+          {late && (
+            <div className="space-y-2 rounded-xl bg-secondary-container p-3 text-sm text-on-secondary-container" data-testid="late-hint">
+              <p>Planlanan dönüşten <span className="num font-semibold">{lateText(late)}</span>.{lateDay ? <> Bu kiralamanın bir günlük ücreti <span className="num">{money(lateDay, f.currency)}</span>.</> : null} Ek tutar sizin kararınızdır.</p>
+              {lateDay ? (
+                <Button type="button" variant="secondary" onClick={addLateCharge}>Geç iade için bir günlük ücreti ekle ({money(lateDay, f.currency)})</Button>
+              ) : null}
+            </div>
+          )}
           <fieldset className="space-y-1">
             <legend className="text-xs font-medium text-on-surface-variant">Aracın durumu</legend>
             <div className="flex gap-2" role="radiogroup" aria-invalid={errors.condition ? true : undefined}>
@@ -210,6 +236,14 @@ export function ReturnForm({ detail, upload, submit, withReason, onSaved }: {
           )}
           {fuelSteps(pickupFuel, setPickupFuel, 'Teslimde yakıt', 'fuel-pickup')}
           {fuelSteps(returnFuel, setReturnFuel, 'Dönüşte yakıt', 'fuel-return')}
+          {fuelShort && (
+            <div className="space-y-2 rounded-xl bg-secondary-container p-3 text-sm text-on-secondary-container" data-testid="fuel-hint">
+              <p>{fuelShort} Yakıt farkını isterseniz tutarı siz yazın.</p>
+              {!charges.some(c => c.type === 'FUEL') && (
+                <Button type="button" variant="secondary" onClick={addFuelCharge}>Yakıt farkı satırı ekle</Button>
+              )}
+            </div>
+          )}
         </div>
       </Section>
 

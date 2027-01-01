@@ -10,6 +10,8 @@ import { Button, Field, PageHeader, Section, inputClass } from '@/components/pan
 import { CAMERA_TEXT, cameraErrorText, frameSize, scanIntervalMs, scanMode } from '@/lib/qr-scan';
 import { PickupValuesForm } from '@/components/partner/car/PickupValuesForm';
 import { BusScanResult, type BusScan } from '@/components/partner/BusScanResult';
+import { PickupPhotosCard } from '@/components/car/HandoverPhotos';
+import { carReturnApi } from '@/lib/car-return-api';
 
 interface RedeemResult {
   voucherId: string;
@@ -202,6 +204,11 @@ export default function RedeemPage() {
       )}
       {result?.bus && <BusScanResult bus={result.bus} />}
       {result?.rentalId && organizationId && <PickupValuesForm key={result.voucherId} organizationId={organizationId} rentalId={result.rentalId} />}
+      {result?.rentalId && organizationId && (
+        <PickupPhotosCard key={`ph-${result.voucherId}`} ids={[]}
+          upload={async f => (await carReturnApi.uploadPickupPhoto(organizationId, result.rentalId as string, f)).data}
+          loadPhoto={p => carReturnApi.photo(organizationId, result.rentalId as string, p)} />
+      )}
     </div>
   );
 }

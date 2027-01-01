@@ -9,10 +9,11 @@ import { useT } from '@/lib/i18n-context';
 import { errorText } from '@/lib/error-text';
 import { CarPriceLines } from '@/components/CarPriceLines';
 import { hasSeasonLines } from '@/lib/car-price-lines';
+import { rentalStageLabel } from '@/lib/car-return';
 
 export default function RentalsPage() {
   const { t, lang } = useT();
-  const [rentals, setRentals] = useState<Array<{ id: string; pickupBranchId: string; returnBranchId: string; chargeableDays: number; dailyRate: number; oneWayFee: number; totalAmount: number; currency: string; depositAmount: number; kmLimitPerDay: number | null; priceLines?: { days: number; dailyRate: number }[] | null; category: Category; transmission: Transmission; status: string; pickupAt: string; returnAt: string }>>([]);
+  const [rentals, setRentals] = useState<Array<{ id: string; pickupBranchId: string; returnBranchId: string; chargeableDays: number; dailyRate: number; oneWayFee: number; totalAmount: number; currency: string; depositAmount: number; kmLimitPerDay: number | null; priceLines?: { days: number; dailyRate: number }[] | null; pickedUpAt?: string | null; returnRecorded?: boolean; category: Category; transmission: Transmission; status: string; pickupAt: string; returnAt: string }>>([]);
   const [branchMap, setBranchMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -81,7 +82,7 @@ export default function RentalsPage() {
                         ? 'bg-surface-container text-on-surface-variant'
                         : 'bg-warning-container text-on-warning-container'
                   }`}>
-                    {t(RENTAL_STATUS_LABEL[rental.status as RentalStatus])}
+                    {t(rentalStageLabel(rental) ?? RENTAL_STATUS_LABEL[rental.status as RentalStatus])}
                   </span>
                 </div>
               </div>

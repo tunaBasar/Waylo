@@ -7,6 +7,8 @@ import { carReturnApi } from '@/lib/car-return-api';
 import { supportApi } from '@/lib/support';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { ReturnRecordView } from '@/components/car/ReturnRecordView';
+import { PhotoGrid } from '@/components/car/HandoverPhotos';
+import { DEPOSIT_NOTICE } from '@/lib/car-return';
 import { useT } from '@/lib/i18n-context';
 
 /**
@@ -37,8 +39,17 @@ export function CarReturnPanel({ orderId, itemId }: { orderId: string; itemId: s
   }, [orderId, itemId]);
 
   if (!rentalId) return null;
+  const pickupPhotos = detail?.facts.pickupPhotoIds ?? [];
+  // car return lane 2 E: who holds the deposit, once on the customer's page
+  const deposit = <p className="text-xs text-on-surface-variant" data-testid="deposit-notice">{t(DEPOSIT_NOTICE)}</p>;
   if (!detail?.current) {
-    return <p className="text-sm text-on-surface-variant" data-testid="car-picked-up">{t('Araç teslim alındı. Dönüşte firma iade kaydını girer.')}</p>;
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-on-surface-variant" data-testid="car-picked-up"><span className="font-semibold text-on-surface">{t('Araçta')}.</span> {t('Araç teslim alındı. Dönüşte firma iade kaydını girer.')}</p>
+        <PhotoGrid title={t('Teslimde')} ids={pickupPhotos} loadPhoto={p => carReturnApi.customerPhoto(rentalId, p)} t={t} />
+        {deposit}
+      </div>
+    );
   }
 
   const send = async (e: React.FormEvent) => {
@@ -59,8 +70,11 @@ export function CarReturnPanel({ orderId, itemId }: { orderId: string; itemId: s
 
   return (
     <div className="space-y-2 rounded-xl border border-outline-variant p-3" data-testid="car-return-record">
-      <p className="font-semibold text-on-surface">{t('Araç iade kaydı')}</p>
+      <p className="font-semibold text-on-surface">{t('Araç iade kaydı')} <span className="ml-1 rounded-full bg-tertiary-container px-2 py-0.5 text-xs text-on-tertiary-container" data-testid="car-stage">{t('Tamamlandı')}</span></p>
+      <PhotoGrid title={t('Teslimde')} ids={pickupPhotos} loadPhoto={p => carReturnApi.customerPhoto(rentalId, p)} t={t} />
+      {pickupPhotos.length > 0 && <p className="text-sm font-semibold text-on-surface">{t('Dönüşte')}</p>}
       <ReturnRecordView record={detail.current} loadPhoto={p => carReturnApi.customerPhoto(rentalId, p)} t={t} locale={locale} />
+      {deposit}
       {caseId ? (
         <p role="status" className="text-sm">
           {t('İtirazınız alındı.')} <Link href="/support" className="font-semibold text-primary underline">{t('Talebi görüntüle')}</Link>

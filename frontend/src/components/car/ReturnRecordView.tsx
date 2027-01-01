@@ -9,7 +9,7 @@ function money(n: number, currency: string, locale = 'tr-TR') {
 }
 
 /** Loads the photos as blob URLs (the files need the session token) and frees them on unmount. */
-function usePhotoUrls(ids: string[], load: (id: string) => Promise<Blob>) {
+export function usePhotoUrls(ids: string[], load: (id: string) => Promise<Blob>) {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const key = ids.join(',');
   useEffect(() => {

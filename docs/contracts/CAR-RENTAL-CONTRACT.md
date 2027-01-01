@@ -96,3 +96,22 @@ Internal (X-Service-Token, path `/internal/car-holds`):
   charges as information only). Saving writes `carRentalReturned` to `car-rental-events`; package-booking releases the escrow once.
 - Overdue: planned return + 3 h without a record = "Dönüş onayı bekliyor"; one reminder mail a day, at most 5; operations record with a reason.
   No automatic release. Partner tabs: "Teslim edilecek", "Kirada", "Dönüş onayı bekliyor", "Tamamlanan". Endpoints: API-DOCS "Car return".
+
+## 7. Handover and return, second round (01.01.2027, the company that handed over and took back a car)
+
+- A. Photos at the handover: `POST /api/partner/organizations/{orgId}/rentals/{id}/pickup/photos` (multipart `file`), optional, at most
+  8, only after the scan and before the return is recorded (422 `RENTAL_NOT_PICKED_UP`, `PICKUP_PHOTOS_CLOSED`, `TOO_MANY_PHOTOS`).
+  Same table as the return photos (`rental_return_photos.kind` = `PICKUP`, V16), same files, 10 MB and JPEG/PNG rule, metadata
+  stripping and clean-up. They are read through the existing return photo paths; the renter may read them (return photos only
+  when they are in the current version). A return version cannot list a pickup photo (422 `INVALID_PHOTO`). The return facts
+  carry `pickupPhotoIds`; the customer's order shows "Teslimde" next to the return photos ("Dönüşte"), web and app.
+- B. The company's return page says "Müşteri itiraz etti" with a link to the support case when a customer case of the order
+  with the objection topic ("Araç iadesi ve hasar") exists (the partner support list, matched by `facts.orderId`).
+- C. Rentals answer `pickedUpAt` and `returnRecorded`; the customer's rental list and the car part of the order say "Araçta" between
+  pickup and return and "Tamamlandı" after the return record. The return mail names the extra amounts ("Firmanın kaydettiği ek
+  tutarlar: Geç iade 1.600,00 TL, Yakıt farkı 300,50 TL"), in the customer's language; the event carries `amounts` and `currency`.
+- D. The return form hints, suggestions only: a late return ("3 saat 20 dakika geç") with one more day's price of THIS rental
+  (`facts.lastDayRate`, the last day of its price lines, season included) as a button that adds a `LATE` line, and less fuel
+  back than out ("Teslimde dolu, dönüşte 1/2.") with a button that adds an empty `FUEL` line. The company decides the amounts.
+- E. Once on the return form and on the customer's order: "Depozitoyu kiralama firması teslimde alır. Waylo depozitoyu tutmaz ve ek
+  tutarları tahsil etmez." (`facts.depositNotice`). This is what the code does: no deposit or extra amount passes through Waylo.

@@ -9,6 +9,7 @@ import { carReturnApi } from '@/lib/car-return-api';
 import { Button, EmptyState, LoadingRows, PageHeader, Section } from '@/components/partner/ui';
 import { ReturnForm } from '@/components/partner/car/ReturnForm';
 import { ReturnRecordView } from '@/components/car/ReturnRecordView';
+import { PickupPhotosCard, ReturnDisputeNote } from '@/components/car/HandoverPhotos';
 
 /** DECISIONS-3112 1.7: "Dönüşü kaydet" of one rental (record, and correct it within 24 hours). */
 export default function RentalReturnPage() {
@@ -35,6 +36,15 @@ export default function RentalReturnPage() {
     <div className="max-w-xl space-y-space-md">
       <PageHeader title="Dönüşü kaydet" subtitle={`Kiralama ${id.slice(0, 8).toUpperCase()}`} />
       <Link href="/partner/car/rentals" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">Kiralamalara dön</Link>
+
+      <ReturnDisputeNote organizationId={organizationId} orderId={detail.facts.orderId} />
+      {detail.facts.pickedUpAt && (
+        <Section title="Teslim fotoğrafları">
+          <PickupPhotosCard ids={detail.facts.pickupPhotoIds ?? []} closed={!!detail.current}
+            upload={async f => (await carReturnApi.uploadPickupPhoto(organizationId, id, f)).data}
+            loadPhoto={p => carReturnApi.photo(organizationId, id, p)} />
+        </Section>
+      )}
 
       {saved && (
         <p role="status" className="rounded-xl bg-tertiary-container p-3 text-sm text-on-tertiary-container">

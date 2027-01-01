@@ -45,6 +45,12 @@ export interface RentalFacts {
   currency: string;
   phase: ReturnPhase;
   moneyNotice: string | null;
+  /** Car return lane 2 (B, A, D, E); missing on an older server. */
+  orderId?: string | null;
+  pickupPhotoIds?: string[];
+  lastDayRate?: number | null;
+  depositAmount?: number | null;
+  depositNotice?: string | null;
 }
 
 export interface ReturnDetail { current: ReturnView | null; versions: ReturnView[]; facts: RentalFacts }
@@ -199,6 +205,48 @@ export function returnErrorText(code: string | null | undefined): string | null 
     case 'DAMAGE_PHOTO_REQUIRED': return 'Hasar için en az bir fotoğraf ekleyin.';
     case 'DAMAGE_NOTE_REQUIRED': return 'Hasarı açıklayın.';
     case 'REASON_REQUIRED': return 'Lütfen bir gerekçe yazın.';
+    case 'PICKUP_PHOTOS_CLOSED': return 'Dönüş kaydedildi, teslim fotoğrafı eklenemez.';
+    case 'TOO_MANY_PHOTOS': return 'En fazla 8 fotoğraf ekleyebilirsiniz.';
     default: return null;
   }
+}
+
+
+// ---- car return lane 2 (01.01.2027) ----
+
+/** E: who holds the deposit, as the code does it (same sentence as the server's RentalFacts.depositNotice). */
+export const DEPOSIT_NOTICE = 'Depozitoyu kiralama firması teslimde alır. Waylo depozitoyu tutmaz ve ek tutarları tahsil etmez.';
+export const MAX_PICKUP_PHOTOS = 8;
+
+/** D: minutes the car came back after the planned return, null when on time (or a value is missing). */
+export function lateMinutes(plannedReturnAt: string | null | undefined, returnedAt: string | null | undefined): number | null {
+  if (!plannedReturnAt || !returnedAt) return null;
+  const late = Math.floor((new Date(returnedAt).getTime() - new Date(plannedReturnAt).getTime()) / 60_000);
+  return Number.isFinite(late) && late > 0 ? late : null;
+}
+
+/** "3 saat 20 dakika geç", "45 dakika geç", "2 gün 1 saat geç". */
+export function lateText(minutes: number, t: TFn = trT): string {
+  const d = Math.floor(minutes / 1440);
+  const h = Math.floor((minutes % 1440) / 60);
+  const m = minutes % 60;
+  const parts: string[] = [];
+  if (d > 0) parts.push(t('{count} gün', { count: d }));
+  if (h > 0) parts.push(t('{count} saat', { count: h }));
+  if (m > 0 && d === 0) parts.push(t('{count} dakika', { count: m }));
+  return t('{time} geç', { time: parts.join(' ') });
+}
+
+/** D: "Teslimde dolu, dönüşte 1/2." when less fuel came back than went out, else null. */
+export function fuelShortText(pickupFuel: number | null | undefined, returnFuel: number | null | undefined, t: TFn = trT): string | null {
+  if (pickupFuel == null || returnFuel == null || returnFuel >= pickupFuel) return null;
+  return t('Teslimde {pickup}, dönüşte {back}.', { pickup: fuelLabel(pickupFuel, t).toLocaleLowerCase('tr-TR'), back: fuelLabel(returnFuel, t).toLocaleLowerCase('tr-TR') });
+}
+
+/** C: the customer's word for a confirmed rental after the handover: "Araçta", then "Tamamlandı" once the return is recorded. */
+export function rentalStageLabel(r: { status?: string | null; pickedUpAt?: string | null; returnRecorded?: boolean | null }): string | null {
+  if (r.status !== 'CONFIRMED') return null;
+  if (r.returnRecorded) return 'Tamamlandı';
+  if (r.pickedUpAt) return 'Araçta';
+  return null;
 }
