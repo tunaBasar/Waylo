@@ -601,6 +601,7 @@
   "{people} kişi: her arkadaş {each}, sizin payınız {owner}": "{people} people: each friend {each}, your share {owner}",
   "{place} (işletmeci: {operator})": "{place} (operated by {operator})",
   "{place} için tur yok. Başka bir yer deneyin.": "No tours for {place}. Try another place.",
+  "{plate} (değişebilir)": "{plate} (may change)",
   "{prefix} {label}": "{prefix} {label}",
   "{prefix}Ad ve soyadı kimlikteki gibi girin.": "{prefix}Enter your first and last name as on your ID.",
   "{price} / gece": "{price} / night",
@@ -1515,6 +1516,7 @@
   "Düzenleyen:": "Organised by:",
   "E-bilet": "E-ticket",
   "E-bilet bulunamadı.": "The e-ticket was not found.",
+  "E-bilet ekranı için internet bağlantısı gerekir. Binişte bu ekrandaki karekodu ve kısa kodu gösterin.": "The e-ticket screen needs an internet connection. At boarding, show the QR code and short code on this screen.",
   "E-bilet PDF'i sipariş sahibinde ({owner}).": "The e-ticket PDF is with the order owner ({owner}).",
   "E-bilet PDF'i sipariş sahibinde.": "The e-ticket PDF is with the order owner.",
   "E-bilet sipariş sahibinde ({owner}). Siz binişte aşağıdaki karekodu gösterebilirsiniz.": "The e-ticket is with the order owner ({owner}). You can show the QR code below when boarding.",
@@ -2948,6 +2950,7 @@
   "Per": "Thu",
   "perşembe": "Thursday",
   "Perşembe": "Thursday",
+  "Plaka": "Plate",
   "Plaka: {plate} (değişebilir, {time} itibarıyla)": "Plate: {plate} (may change, as of {time})",
   "Plaka: {plate} (değişebilir)": "Plate: {plate} (may change)",
   "Plan": "Plan",
@@ -3895,8 +3898,5 @@
   "Zafer Bayramı": "Victory Day",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "E-bilet ekranı için internet bağlantısı gerekir. Binişte bu ekrandaki karekodu ve kısa kodu gösterin.": "The e-ticket screen needs an internet connection. At boarding, show the QR code and short code on this screen.",
-  "Plaka": "Plate",
-  "{plate} (değişebilir)": "{plate} (may change)"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
