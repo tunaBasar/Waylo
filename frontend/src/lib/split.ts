@@ -53,7 +53,7 @@ export function splitBlockedText(items: { vertical?: string; flight?: { supplier
   return items?.some(i => i.vertical === 'FLIGHT' && i.flight?.supplier === 'DUFFEL') ? SPLIT_DUFFEL_TEXT : null;
 }
 
-export const SPLIT_DEADLINE_NOTE = 'Herkesin 24 saat içinde payını ödemesi gerekir. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.';
+export const SPLIT_DEADLINE_NOTE = 'Herkesin payını son ödeme saatine kadar ödemesi gerekir: en fazla 24 saat, yolculuk yakınsa daha kısa. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.';
 export const MAX_SPLIT_PARTICIPANTS = 9;
 
 const SHARE_STATUS_TR: Record<string, string> = {
@@ -120,6 +120,7 @@ export function deadlineCountdown(deadlineIso: string, nowMs: number, t: (text: 
 
 const SPLIT_ERRORS_TR: Record<string, string> = {
   SPLIT_NOT_FRIENDS: 'Seçilen kişilerin hepsi arkadaşınız olmalı.',
+  SPLIT_TOO_LATE: 'Hizmet yakında başlıyor, arkadaşlarınızın ödemesi için yeterli süre kalmadı. Bu siparişi bölüşmeden ödeyin.',
   TOO_MANY_OPEN_SPLITS: 'Bölüşerek ödenmeyi bekleyen siparişleriniz sınıra ulaştı. Yeni bir siparişi bölüşmek için önce birinin ödenmesini bekleyin ya da birini iptal edin.',
   SPLIT_HOLD_UNAVAILABLE: 'Bu siparişteki uçuşun fiyatını havayolu 24 saat tutmadığı için hesap bölüştürülemez.',
   CONSENT_CODE_INVALID: 'Kod hatalı ya da süresi dolmuş.',

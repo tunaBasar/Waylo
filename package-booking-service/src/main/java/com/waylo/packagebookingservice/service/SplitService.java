@@ -75,6 +75,25 @@ public class SplitService {
 
     static final int MAX_PARTICIPANTS = 9;
     static final Duration CODE_TTL = Duration.ofMinutes(10);
+    /** The split deadline ends this long before the first service starts (boarding, check-in, pickup, departure). */
+    static final Duration BEFORE_SERVICE = Duration.ofHours(2);
+    /** At least this much time must remain for the friends to pay, else the split is refused. */
+    static final Duration MIN_SPLIT_TIME = Duration.ofHours(1);
+    static final String SPLIT_TOO_LATE_TEXT = "Hizmet yakında başlıyor, arkadaşlarınızın ödemesi için yeterli süre kalmadı. Bu siparişi bölüşmeden ödeyin.";
+
+    /** The earlier of the window's end and BEFORE_SERVICE before the earliest service start of the order's live items. */
+    static Instant deadlineBeforeService(Instant windowEnd, List<OrderItem> items) {
+        Instant out = windowEnd;
+        for (OrderItem i : items) {
+            if (i.getCancelOutcome() != null) continue;
+            // D153: a hotel counts from 22:00 (Istanbul) of the check-in day, so a stay of tonight can still be split
+            Instant start = i.getVertical() == com.waylo.packagebookingservice.domain.OrderItemVertical.HOTEL && i.getCheckIn() != null
+                    ? i.getCheckIn().atTime(22, 0).atZone(java.time.ZoneId.of("Europe/Istanbul")).toInstant()
+                    : CancellationPolicyResolver.serviceStart(i);
+            if (start != null && start.minus(BEFORE_SERVICE).isBefore(out)) out = start.minus(BEFORE_SERVICE);
+        }
+        return out;
+    }
     static final int CONSENT_REQUEST_LIMIT = 5;
     static final Duration CONSENT_REQUEST_WINDOW = Duration.ofHours(1);
     static final int MAX_CODE_ATTEMPTS = 5;
@@ -209,9 +228,17 @@ public class SplitService {
         if (deadline.isBefore(now.plus(Duration.ofMinutes(1)))) {
             throw notSplittable("WINDOW_PASSED", "The split window of this order has already passed");
         }
+        List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
+        // hog 01.01.2027 (#263613a4): the split must be paid before the first service starts (a bus at 08:00 next day had
+        // a deadline of 13:48): the deadline ends BEFORE_SERVICE before the earliest start, and a split with less than
+        // MIN_SPLIT_TIME left is refused with a sentence.
+        Instant beforeService = deadlineBeforeService(deadline, items);
+        if (beforeService.isBefore(deadline)) {
+            if (beforeService.isBefore(now.plus(MIN_SPLIT_TIME))) throw new SplitException(409, "SPLIT_TOO_LATE", SPLIT_TOO_LATE_TEXT);
+            deadline = beforeService;
+        }
         requireFriends(userId, others);
 
-        List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
         for (OrderItem item : items) {
             if (item.getFulfillmentRef() == null || item.getCancelOutcome() != null) continue;
             try {

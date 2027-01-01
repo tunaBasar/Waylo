@@ -174,3 +174,17 @@ over the shares, rounded per item) can differ by a kuruş.
   provider payment is cancelled as before, so a retry can store its rows again.
 - Supplier parts use the commission rate at the time of each share payment. If an admin changes the rate while a split
   is open, the rows can differ from the escrow item's supplier amount, and the reconciliation view shows the difference.
+
+## D153 (01.01.2027): the deadline ends before the journey
+
+Found on order #263613a4: the split of an order with a bus at 08:00 the next day got a deadline of 13:48 that day.
+- The split deadline is the earlier of the window (order creation + `waylo.split.deadline-minutes`, default 24 h) and
+  2 hours before the earliest start of a live (not cancelled) item of the order. Start of a HOTEL item for this rule:
+  22:00 Istanbul of the check-in day (so a stay of tonight can be split until 20:00); bus, car, tour and flight: the real
+  departure / pickup time.
+- When that service-bound deadline leaves less than 1 hour from now, the split is refused: 409 `SPLIT_TOO_LATE`,
+  "Hizmet yakında başlıyor, arkadaşlarınızın ödemesi için yeterli süre kalmadı. Bu siparişi bölüşmeden ödeyin."
+- Texts no longer promise 24 h: "Herkesin payını son ödeme saatine kadar ödemesi gerekir: en fazla 24 saat, yolculuk
+  yakınsa daha kısa. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir." Invitations, mails and the
+  panel show the real deadline.
+

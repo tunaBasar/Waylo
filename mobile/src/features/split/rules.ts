@@ -27,7 +27,7 @@ export function weightedShares(totalAmount: number, parts: number[]): number[] |
 }
 
 /** PERSONA-FIXES 8.7: what happens to an open split, shown to everyone in it. */
-export const SPLIT_OUTCOME_TEXT = '24 saat içinde herkes ödemezse sipariş iptal olur, ödenen paylar tam iade edilir.';
+export const SPLIT_OUTCOME_TEXT = 'Herkesin payını son ödeme saatine kadar ödemesi gerekir: en fazla 24 saat, yolculuk yakınsa daha kısa. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.';
 /** Shown instead of the split button: a DUFFEL hold cannot wait for the split deadline (SplitService). */
 export const SPLIT_DUFFEL_TEXT = 'Havayolu bu uçuşun fiyatını kısa süre tuttuğu için hesap bölüştürülemez.';
 
@@ -74,6 +74,7 @@ export const FRIEND_REQUEST_SENT = 'İstek gönderildi. Bu e-posta ile bir hesap
 
 const SPLIT_ERRORS: Record<string, string> = {
   SPLIT_NOT_FRIENDS: 'Seçilen kişilerin hepsi arkadaşınız olmalı.',
+  SPLIT_TOO_LATE: 'Hizmet yakında başlıyor, arkadaşlarınızın ödemesi için yeterli süre kalmadı. Bu siparişi bölüşmeden ödeyin.',
   TOO_MANY_OPEN_SPLITS: 'Bölüşerek ödenmeyi bekleyen siparişleriniz sınıra ulaştı. Yeni bir siparişi bölüşmek için önce birinin ödenmesini bekleyin ya da birini iptal edin.',
   SPLIT_HOLD_UNAVAILABLE: 'Bu siparişteki uçuşun fiyatını havayolu 24 saat tutmadığı için hesap bölüştürülemez.',
   CONSENT_CODE_INVALID: 'Kod hatalı ya da süresi dolmuş.',

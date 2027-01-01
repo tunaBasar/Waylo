@@ -2996,7 +2996,6 @@
   "Sürücü bu araç için gereken en düşük yaşta değil.": "The minimum driver age is not met.",
   "Teklifler ve sizin için ayrılan yerler kısa süre geçerlidir. Teklif sayfasındaki geri sayım bitince aramayı yenilemeniz gerekir.": "Offers and booking holds are valid for a short time. When the countdown on the offer page ends, you need to refresh the search.",
   "Ödeme araç dönüşüne kadar bekler": "Payment waits until the car is returned",
-  "Ödeme bekleyen bir siparişi arkadaşlarınızla bölüşebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için 1 gün süre vardır. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.": "You can split an order awaiting payment with your friends. Each participant pays an equal share. Someone else can pay a person's share only with that person's one-time confirmation code. Everyone has 1 day to pay. An order with a flight whose price the airline does not hold for 24 hours cannot be split.",
   "Ödeme firmaya aktarıldı": "Payment passed to the company",
   "Ödeme firmaya aktarılıyor": "Payment being passed to the company",
   "Ödeme süresi içinde tamamlanmadığı için sizin için ayrılan yerler bırakıldı. Bu sipariş artık ödenemez, lütfen yeniden arama yapın.": "The places held for you were released because the payment was not completed in time. This order can no longer be paid, please search again.",
@@ -4305,5 +4304,8 @@
   "Varış {time} · {duration} · {stops}": "Arrives {time} · {duration} · {stops}",
   "Varış {time} (ertesi gün) · {duration} · {stops}": "Arrives {time} (next day) · {duration} · {stops}",
   "Siparişiniz oluşturuldu, ancak misafir adları veya özel isteğiniz kaydedilemedi. Lütfen bunları sipariş sayfasından girin.": "Your order has been created, but the guest names or your special request could not be saved. Please enter them on the order page.",
-  "{room}. oda için ilk misafirin adını ve soyadını yazın.": "Please enter the first and last name of the first guest for room {room}."
+  "{room}. oda için ilk misafirin adını ve soyadını yazın.": "Please enter the first and last name of the first guest for room {room}.",
+  "Herkesin payını son ödeme saatine kadar ödemesi gerekir: en fazla 24 saat, yolculuk yakınsa daha kısa. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.": "Everyone must pay their share by the payment deadline: at most 24 hours, shorter when the trip is close. If someone does not pay, the order is cancelled and the payments made are refunded.",
+  "Hizmet yakında başlıyor, arkadaşlarınızın ödemesi için yeterli süre kalmadı. Bu siparişi bölüşmeden ödeyin.": "The service starts soon, there is not enough time left for your friends to pay. Please pay this order without splitting it.",
+  "Ödeme bekleyen bir siparişi arkadaşlarınızla bölüşebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için en fazla 1 gün süre vardır, yolculuk yakınsa daha kısa. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.": "You can split an order awaiting payment with your friends. Each participant pays an equal share. Someone else can pay a person's share only with that person's one-time confirmation code. Everyone has at most 1 day to pay, shorter when the trip is close. An order with a flight whose price the airline does not hold for 24 hours cannot be split."
 }

@@ -2798,7 +2798,6 @@
     "one": "You have {count} order waiting for payment. Pay or cancel it to place a new order.",
     "other": "You have {count} orders waiting for payment. Pay or cancel one of them to place a new order."
   },
-  "Ödeme bekleyen bir siparişi arkadaşlarınızla bölüşebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için 1 gün süre vardır. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.": "You can split an order awaiting payment with your friends. Each participant pays an equal share. Someone else can pay a person's share only with that person's one-time confirmation code. Everyone has 1 day to pay. An order with a flight whose price the airline does not hold for 24 hours cannot be split.",
   "Ödeme bekleyen siparişleriniz sınıra ulaştı. Yeni sipariş için birini ödeyin ya da iptal edin.": "You have reached the limit of orders waiting for payment. Pay or cancel one before a new order.",
   "Ödeme düğmesi kaydedilmemiş fatura bilgisini önce kaydeder.": "The pay button saves unsaved billing details first.",
   "Ödeme firmaya aktarıldı": "Payment passed to the company",
@@ -3903,5 +3902,8 @@
   "Zafer Bayramı": "Victory Day",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Herkesin payını son ödeme saatine kadar ödemesi gerekir: en fazla 24 saat, yolculuk yakınsa daha kısa. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.": "Everyone must pay their share by the payment deadline: at most 24 hours, shorter when the trip is close. If someone does not pay, the order is cancelled and the payments made are refunded.",
+  "Hizmet yakında başlıyor, arkadaşlarınızın ödemesi için yeterli süre kalmadı. Bu siparişi bölüşmeden ödeyin.": "The service starts soon, there is not enough time left for your friends to pay. Please pay this order without splitting it.",
+  "Ödeme bekleyen bir siparişi arkadaşlarınızla bölüşebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için en fazla 1 gün süre vardır, yolculuk yakınsa daha kısa. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.": "You can split an order awaiting payment with your friends. Each participant pays an equal share. Someone else can pay a person's share only with that person's one-time confirmation code. Everyone has at most 1 day to pay, shorter when the trip is close. An order with a flight whose price the airline does not hold for 24 hours cannot be split."
 }

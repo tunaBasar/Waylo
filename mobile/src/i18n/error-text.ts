@@ -67,6 +67,7 @@ export const ERROR_TEXT: Readonly<Record<string, string>> = {
   INVENTORY_UNAVAILABLE: 'Bu tarihlerde bu odadan yeterli sayıda boş oda kalmadı.',
   // split bill and friends
   SPLIT_NOT_FRIENDS: 'Seçilen kişilerin hepsi arkadaşınız olmalı.',
+  SPLIT_TOO_LATE: 'Hizmet yakında başlıyor, arkadaşlarınızın ödemesi için yeterli süre kalmadı. Bu siparişi bölüşmeden ödeyin.',
   SPLIT_HOLD_UNAVAILABLE: 'Bu siparişteki uçuşun fiyatını havayolu 24 saat tutmadığı için hesap bölüştürülemez.',
   SPLIT_EXISTS: 'Bu sipariş zaten bölüşülüyor.',
   SPLIT_NOT_OPEN: 'Bölüşme artık açık değil.',

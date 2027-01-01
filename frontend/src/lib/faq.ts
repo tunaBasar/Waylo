@@ -37,7 +37,7 @@ export const faqGroups = (t: TFn = trT): FaqGroup[] => [
     id: 'odeme', title: t('Ödeme'),
     items: [
       { q: t('Nasıl ödeme yaparım?'), a: t('Siparişinizi oluşturduktan sonra ödeme adımında kartınızla ödersiniz. Ödemeniz hizmet kullanılana kadar Waylo\'da bekler, sonra hizmeti sağlayan firmaya aktarılır.') },
-      { q: t('Arkadaşlarımla ödemeyi nasıl bölüşürüm?'), a: t('Ödeme bekleyen bir siparişi arkadaşlarınızla bölüşebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için 1 gün süre vardır. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.') },
+      { q: t('Arkadaşlarımla ödemeyi nasıl bölüşürüm?'), a: t('Ödeme bekleyen bir siparişi arkadaşlarınızla bölüşebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için en fazla 1 gün süre vardır, yolculuk yakınsa daha kısa. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.') },
       { q: t('Herkes süre içinde ödemezse ne olur?'), a: t('Süre dolduğunda ödeme tamamlanmamışsa sipariş iptal edilir ve yapılan her ödeme iade edilir.') },
       { q: t('Promosyon kodunu nereye yazarım?'), a: t('Kodu sepette ya da ürün kartındaki promosyon alanına yazarsınız. Kod geçerliyse indirim ödenecek tutara yansır.') },
     ],

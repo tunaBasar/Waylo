@@ -96,12 +96,12 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
           {picked.map((id, i) => (
             <Text key={id} style={[type.bodyLg, { color: color.onSurface }]}>{t('{name}, {n} kişi için: {amount}', { name: list.find((f) => f.userId === id)?.displayName ?? '', n: partsOf(id), amount: money(wShares[i + 1], order.currency, locale) })}</Text>
           ))}
-          <Muted>{t('Herkesin ödemesi için 24 saat süre var. Süre dolarsa sipariş iptal edilir ve ödenenler iade edilir.')}</Muted>
+          <Muted>{t('Herkesin payını son ödeme saatine kadar ödemesi gerekir: en fazla 24 saat, yolculuk yakınsa daha kısa. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.')}</Muted>
         </>
       ) : preview && !weighted ? (
         <>
           <Text style={[type.bodyLg, { color: color.onSurface }]}>{t('{people} kişi: her arkadaş {each}, sizin payınız {owner}', { people: preview.people, each: money(preview.each, order.currency, locale), owner: money(preview.owner, order.currency, locale) })}</Text>
-          <Muted>{t('Herkesin ödemesi için 24 saat süre var. Süre dolarsa sipariş iptal edilir ve ödenenler iade edilir.')}</Muted>
+          <Muted>{t('Herkesin payını son ödeme saatine kadar ödemesi gerekir: en fazla 24 saat, yolculuk yakınsa daha kısa. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.')}</Muted>
         </>
       ) : null}
       <ErrorBanner message={msg} />
