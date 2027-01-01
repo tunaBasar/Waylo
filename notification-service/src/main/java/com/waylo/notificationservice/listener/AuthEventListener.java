@@ -27,9 +27,13 @@ public class AuthEventListener {
     private final ProcessedEventRepository processedEventRepository;
     private final Duration maxAge;
 
+    private final com.waylo.notificationservice.service.ClosedAccountCleaner closedAccounts;
+
     public AuthEventListener(EmailService emailService, ObjectMapper objectMapper,
                              ProcessedEventRepository processedEventRepository,
-                             @Value("${waylo.mail.auth-event-max-age:PT24H}") Duration maxAge) {
+                             @Value("${waylo.mail.auth-event-max-age:PT24H}") Duration maxAge,
+                             com.waylo.notificationservice.service.ClosedAccountCleaner closedAccounts) {
+        this.closedAccounts = closedAccounts;
         this.emailService = emailService;
         this.objectMapper = objectMapper;
         this.processedEventRepository = processedEventRepository;
@@ -77,7 +81,11 @@ public class AuthEventListener {
                         event.getEmail(), event.getName(), "RESET_PASSWORD", event.getToken(), lang);
                 case "EMAIL_CHANGE_CODE" -> emailService.sendEmailCode(
                         event.getEmail(), event.getName(), "CHANGE_EMAIL", event.getToken(), lang);
-                case "USER_DELETED", "PROFILE_UPDATED", "USER_UPDATED" -> log.debug("Ignoring non-email auth event: {}", event.getEventType());
+                // D144 3: account notices (EMAIL_CHANGED goes to the old address, the token carries the new one)
+                case "PASSWORD_CHANGED", "EMAIL_CHANGED", "ACCOUNT_CLOSED" -> emailService.sendAccountNotice(
+                        event.getEmail(), event.getName(), event.getEventType(), event.getToken(), lang);
+                case "USER_DELETED" -> closedAccounts.erase(event.getUserId()); // D144 2, idempotent
+                case "PROFILE_UPDATED", "USER_UPDATED" -> log.debug("Ignoring non-email auth event: {}", event.getEventType());
                 default -> log.warn("Unknown auth event type: {}", event.getEventType());
             }
             markProcessed(eventId);

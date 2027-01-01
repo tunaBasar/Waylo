@@ -24,7 +24,7 @@ class AuthEventListenerTest {
     private final EmailService emailService = mock(EmailService.class);
     private final ProcessedEventRepository processed = mock(ProcessedEventRepository.class);
     // findAndRegisterModules: like the Spring Jackson2 bean in production (Java time support for occurredAt)
-    private final AuthEventListener listener = new AuthEventListener(emailService, new ObjectMapper().findAndRegisterModules(), processed, Duration.ofHours(24));
+    private final AuthEventListener listener = new AuthEventListener(emailService, new ObjectMapper().findAndRegisterModules(), processed, Duration.ofHours(24), org.mockito.Mockito.mock(com.waylo.notificationservice.service.ClosedAccountCleaner.class));
     private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
     private final Logger logger = (Logger) LoggerFactory.getLogger(AuthEventListener.class);
 
@@ -97,5 +97,15 @@ class AuthEventListenerTest {
     @Test
     void malformedJson_goesToDlt() {
         assertThrows(IllegalArgumentException.class, () -> listener.handleAuthEvent("{nope"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void d144_userDeleted_erasesPushTokensAndNotifications_noMail() {
+        var cleaner = org.mockito.Mockito.mock(com.waylo.notificationservice.service.ClosedAccountCleaner.class);
+        var l = new AuthEventListener(emailService, new ObjectMapper().findAndRegisterModules(), processed, Duration.ofHours(24), cleaner);
+        java.util.UUID user = java.util.UUID.randomUUID();
+        l.handleAuthEvent("{\"eventType\":\"USER_DELETED\",\"userId\":\"" + user + "\",\"eventId\":\"" + java.util.UUID.randomUUID() + "\"}");
+        org.mockito.Mockito.verify(cleaner).erase(user);
+        org.mockito.Mockito.verifyNoInteractions(emailService);
     }
 }

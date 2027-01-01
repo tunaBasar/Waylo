@@ -35,8 +35,11 @@ public class AuthEventListener {
     private final CustomerRepository customerRepository;
     private final IdempotencyService idempotencyService;
 
+    private final com.waylo.crmservice.service.ClosedAccountEraser eraser;
+
     public AuthEventListener(CustomerService customerService, CustomerRepository customerRepository,
-                             IdempotencyService idempotencyService) {
+                             IdempotencyService idempotencyService, com.waylo.crmservice.service.ClosedAccountEraser eraser) {
+        this.eraser = eraser;
         this.idempotencyService = idempotencyService;
         this.customerService = customerService;
         this.customerRepository = customerRepository;
@@ -77,6 +80,7 @@ public class AuthEventListener {
                     c.setEmail("deleted+" + userId + "@deleted.invalid"); c.setFirstName("Silinmiş"); c.setLastName("Kullanıcı");
                     c.setPhone(null); c.setPassportNumber(null); c.setActive(false); customerRepository.save(c);
                 });
+                eraser.erase(userId); // D144 2, idempotent
                 return;
             }
             if ("PROFILE_UPDATED".equals(eventType) || "USER_UPDATED".equals(eventType)) {

@@ -32,11 +32,13 @@ class AuthEventListenerTest {
     private Acknowledgment ack;
     @Mock
     private com.waylo.crmservice.service.IdempotencyService idempotency;
+    @Mock
+    private com.waylo.crmservice.service.ClosedAccountEraser eraser;
 
     private final UUID userId = UUID.randomUUID();
 
     private AuthEventListener listener() {
-        return new AuthEventListener(new CustomerServiceImpl(repository, mapper), repository, idempotency);
+        return new AuthEventListener(new CustomerServiceImpl(repository, mapper), repository, idempotency, eraser);
     }
 
     private static ConsumerRecord<String, Object> rec(Object value) {
@@ -122,6 +124,8 @@ class AuthEventListenerTest {
         verify(repository, never()).delete(any());
         verify(repository, never()).insertIfAbsent(any(), anyString(), anyString(), anyString());
         verify(ack, times(2)).acknowledge();
+        // D144 2: travellers, favourites and price alerts go too, on every delivery (idempotent delete)
+        verify(eraser, times(2)).erase(userId);
     }
 
     @Test
@@ -129,6 +133,7 @@ class AuthEventListenerTest {
         when(repository.findById(userId)).thenReturn(java.util.Optional.empty());
         listener().handleAuthEvent(rec("{\"eventType\":\"USER_DELETED\",\"userId\":\"" + userId + "\"}"), ack);
         verify(repository, never()).save(any());
+        verify(eraser).erase(userId); // a missed customer row still erases what the account left
         verify(ack).acknowledge();
     }
 

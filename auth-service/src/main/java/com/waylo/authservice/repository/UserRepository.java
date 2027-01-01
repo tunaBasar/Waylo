@@ -26,4 +26,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
                or lower(concat(u.firstName, ' ', u.lastName)) like concat(:q, '%')
             """)
     Page<User> search(@Param("q") String q, Pageable pageable);
+
+    /** D144 2: ids of accounts closed since `since`, for the daily catch-up of the services that erase on USER_DELETED. */
+    @org.springframework.data.jpa.repository.Query("select u.id from User u where u.deletedAt >= :since order by u.deletedAt")
+    java.util.List<java.util.UUID> findClosedSince(@org.springframework.data.repository.query.Param("since") java.time.LocalDateTime since,
+                                                   org.springframework.data.domain.Pageable page);
 }

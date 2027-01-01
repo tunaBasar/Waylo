@@ -36,3 +36,9 @@ export const isOpenBusiness = (v: unknown): v is OpenBusiness =>
 /** D144 2: what the closing deletes and what stays, exactly as the services do it. */
 export const WHAT_IS_DELETED_TEXT = 'Kapatınca hesabınız, kayıtlı yolcularınız, favorileriniz, fiyat alarmlarınız, ehliyet bilgileriniz ve fotoğrafları, bildirimleriniz ve bu cihazdaki son aramalarınız silinir; yorumlarınız adınız olmadan kalır.';
 export const WHAT_STAYS_TEXT = 'Ödenmiş siparişleriniz ve üzerlerindeki adlar yasal saklama süresince saklanır, gönderilen sipariş e-postalarından yalnız gönderildiği bilgisi kalır; kapatma geri alınamaz.';
+
+/** D144 4: "Verilerimi iste": the support form with the KVKK topic; the legal time and what is sent. No self-made export. */
+export const PERSONAL_DATA_PATH_WEB = '/support?topic=PERSONAL_DATA';
+export const PERSONAL_DATA_PATH_APP = '/support/new?topic=PERSONAL_DATA';
+export const PERSONAL_DATA_TITLE = 'Verilerimi iste';
+export const PERSONAL_DATA_TEXT = 'KVKK madde 13 gereği başvurunuzu en geç 30 gün içinde yanıtlarız. Size hesabınızdaki kişisel verileri (ad, e-posta, telefon, kayıtlı yolcular, siparişler, ehliyet bilgileri, yorumlar) ve bunları neden, ne kadar süre sakladığımızı e-posta ile göndeririz.';

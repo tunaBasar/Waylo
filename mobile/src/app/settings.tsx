@@ -1,6 +1,6 @@
-import { usePathname, useRouter } from 'expo-router';
+import { usePathname, useRouter, type Href } from 'expo-router';
 import { ClosingOverview } from '@/features/account/ClosingOverview';
-import { CLOSING_PATH, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/features/account/closing';
+import { CLOSING_PATH, PERSONAL_DATA_PATH_APP, PERSONAL_DATA_TEXT, PERSONAL_DATA_TITLE, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/features/account/closing';
 import { loyaltyApi } from '@/features/loyalty/api';
 import { useRef, useState } from 'react';
 import { announceLegalMissing } from '@/features/legal/payGate';
@@ -54,10 +54,11 @@ export default function Settings() {
   async function confirmEmailChange() {
     setEmailBusy(true); setEmailError(null);
     try { await api.post('/api/me/email/confirm', { code: emailCode }); await clearSession(); }
-    catch (e) { setEmailError(e instanceof Error ? t(e.message) : t('Kod doğrulanamadı')); }
+    catch (e) { setEmailError(e instanceof Error ? t(e.message) : t('Kod doğrulanamadı')); setCodeFailed(n => n + 1); }
     finally { setEmailBusy(false); }
   }
 
+  const [codeFailed, setCodeFailed] = useState(0);
   const newEmailRef = useRef<FieldRef>(null);
   const emailPasswordRef = useRef<FieldRef>(null);
   async function requestEmailChange() {
@@ -103,6 +104,10 @@ export default function Settings() {
       <Section>
         <LanguageSettings />
       </Section>
+      <Section title={t(PERSONAL_DATA_TITLE)}>
+        <Hint>{t(PERSONAL_DATA_TEXT)}</Hint>
+        <Button kind="secondary" title={t(PERSONAL_DATA_TITLE)} onPress={() => router.push(PERSONAL_DATA_PATH_APP as Href)} />
+      </Section>
       <Section title={t('Görünüm')}>
         {OPTIONS.map((o) => {
           const checked = preference === o.value;
@@ -124,7 +129,7 @@ export default function Settings() {
         {pendingEmail ? (
           <>
             <Hint>{t('Yeni gelen kutunuzu kontrol edin: {email} adresine 6 haneli bir kod gönderdik (15 dakika geçerli). Onaylayana kadar mevcut adresinizle giriş yapabilirsiniz, onaydan sonra yeniden giriş yapmanız gerekir.', { email: pendingEmail })}</Hint>
-            <CodeField label={t('E-posta değişikliği kodu')} value={emailCode} onChange={setEmailCode} />
+            <CodeField label={t('E-posta değişikliği kodu')} value={emailCode} onChange={setEmailCode} clearOn={codeFailed} />
             <ErrorBanner message={emailError} />
             <Button title={emailBusy ? t('Doğrulanıyor...') : t('Kodu onayla')} disabled={emailBusy || !isCompleteCode(emailCode)} onPress={confirmEmailChange} />
             <Button kind="secondary" title={t('Başka bir adres gir')} onPress={() => { setPendingEmail(null); setEmailError(null); }} />

@@ -79,3 +79,6 @@ waylo:
         callers: [hotel-service, bus-service, car-rental-service, payment-service, notification-service, package-booking-service]
       - path: /internal/users
         callers: [notification-service]
+      # D144 2: daily catch-up of missed USER_DELETED events
+      - path: /internal/closed-accounts
+        callers: [crm-service, notification-service, car-rental-service]

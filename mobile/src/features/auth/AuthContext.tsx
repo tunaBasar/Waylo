@@ -140,7 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const applyAuth = useCallback(async (d: { token: string; refreshToken: string }) => {
     await api.tokens.set({ token: d.token, refreshToken: d.refreshToken });
   }, []);
-  const clearSession = useCallback(async () => { await api.tokens.clear(); await clearOrdersSnapshot(); await clearTickets(); await clearCart(user?.id); setUser(null); }, [user?.id]);
+  // D144 2: after the closing the device keeps nothing of the account (recents too, as at sign-out)
+  const clearSession = useCallback(async () => { formDraftUserChanged(null); await api.tokens.clear(); await clearOrdersSnapshot(); await clearTickets(); await clearCart(user?.id); await clearRecentSearches(); await clearRecentHotels(); setUser(null); }, [user?.id]);
 
   const forgotPassword = useCallback(async (email: string) => {
     await api.publicPost('/api/auth/forgot-password', { email });

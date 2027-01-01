@@ -127,6 +127,18 @@ public class DriverLicenceService {
         deleteQuietly(l.extraStorageKey);
     }
 
+    /** D144 2: a closed account (USER_DELETED): the licence row and its photos go; a second call finds nothing. Idempotent. */
+    @Transactional
+    public boolean deleteForClosedAccount(UUID userId) {
+        return licences.findByUserId(userId).map(l -> {
+            licences.delete(l);
+            deleteQuietly(l.frontStorageKey);
+            deleteQuietly(l.backStorageKey);
+            deleteQuietly(l.extraStorageKey);
+            return true;
+        }).orElse(false);
+    }
+
     // ---- admin ----
 
     @Transactional(readOnly = true)

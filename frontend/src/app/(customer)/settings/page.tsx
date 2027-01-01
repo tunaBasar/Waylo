@@ -10,7 +10,7 @@ import { applyThemePreference, readThemePreference, type ThemePreference } from 
 import { useT } from '@/lib/i18n-context';
 import { LanguageSettings } from '@/components/i18n/LanguageChoice';
 import { ClosingOverview } from '@/components/account/ClosingOverview';
-import { CLOSING_PATH, isOpenBusiness, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/lib/account-closing';
+import { CLOSING_PATH, isOpenBusiness, PERSONAL_DATA_PATH_WEB, PERSONAL_DATA_TEXT, PERSONAL_DATA_TITLE, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/lib/account-closing';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] = [
   { value: 'light', label: 'Açık', hint: 'Varsayılan' },
@@ -65,6 +65,7 @@ function AppearanceSection() {
 export default function SettingsPage() {
   const { logout } = useAuth();
   const { t } = useT();
+  const [codeFailed, setCodeFailed] = useState(0);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // D144 1: what is still open (server), loaded when "Hesabı Sil" is pressed; the password only when nothing blocks
   const [open, setOpen] = useState<OpenBusiness | null>(null);
@@ -102,9 +103,11 @@ export default function SettingsPage() {
     setConfirming(true);
     try {
       await api.post('/api/me/email/confirm', { code: codeBoxes.join('') });
-      logout(`/login?message=${encodeURIComponent(t('E-posta adresiniz güncellendi. Lütfen yeni adresinizle giriş yapın.'))}`);
+      // D144 5: the sign-in page opens with the NEW address, not the one the browser remembers
+      logout(`/login?message=${encodeURIComponent(t('E-posta adresiniz güncellendi. Lütfen yeni adresinizle giriş yapın.'))}${pendingEmail ? `&email=${encodeURIComponent(pendingEmail)}` : ''}`);
     } catch (error) {
       setEmailError(error instanceof Error ? t(error.message) : t('Kod doğrulanamadı'));
+      setCodeFailed(n => n + 1); // D144 5
     } finally {
       setConfirming(false);
     }
@@ -164,6 +167,12 @@ export default function SettingsPage() {
 
       <LanguageSettings />
 
+      <div className="rounded-2xl bg-surface-container-lowest p-5 shadow-sm" data-testid="personal-data">
+        <h4 className="text-sm font-semibold text-on-surface">{t(PERSONAL_DATA_TITLE)}</h4>
+        <p className="mt-1 text-xs text-on-surface-variant">{t(PERSONAL_DATA_TEXT)}</p>
+        <Link href={PERSONAL_DATA_PATH_WEB} className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-xs font-medium text-on-primary">{t(PERSONAL_DATA_TITLE)}</Link>
+      </div>
+
       <AppearanceSection />
 
       <GoogleLinkSection />
@@ -190,7 +199,7 @@ export default function SettingsPage() {
             <p className="text-xs text-on-surface-variant">
               {t('{email} adresine 6 haneli bir kod gönderdik (15 dakika geçerli). Kodu girene kadar mevcut adresinizle giriş yapmaya devam edebilirsiniz. Onaydan sonra tüm oturumlarınız kapanır ve yeni adresinizle giriş yapmanız gerekir.', { email: pendingEmail })}
             </p>
-            <CodeInput value={codeBoxes} onChange={setCodeBoxes} disabled={confirming} label={t('E-posta değişikliği kodu')} />
+            <CodeInput value={codeBoxes} onChange={setCodeBoxes} disabled={confirming} label={t('E-posta değişikliği kodu')} clearOn={codeFailed} />
             {emailError && <p className="text-xs text-error">{emailError}</p>}
             <button onClick={confirmEmailChange} disabled={confirming || codeBoxes.join('').length !== 6} className="min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium disabled:opacity-50">
               {confirming ? t('Doğrulanıyor...') : t('Kodu onayla')}

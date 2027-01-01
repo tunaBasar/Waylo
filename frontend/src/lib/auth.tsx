@@ -11,6 +11,7 @@ import { AuthError, verifyPath } from './email-verification';
 import { clearPendingNext, readPendingNext, savePendingNext } from './pending-next';
 import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
 import { clearSession, getSessionItem, saveSession, sessionArea, setRefreshSharing, setSessionItem } from './api';
+import { clearTabLeftovers } from './tab-leftovers';
 import { announceLogout, announceTokens, askOpenTabs, clearSignedOut, listenToOtherTabs, markSignedOut, userIdOf, withRefreshLock } from './session-share';
 import { formDraftUserChanged } from './form-draft';
 import { pageLang, storedLang, syncAccountLanguage } from './account-language';
@@ -119,7 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setRefreshSharing(withRefreshLock, announceTokens);
     return listenToOtherTabs({
-      logout: () => { formDraftUserChanged(null); clearSession(); setSession({ user: null, token: null, loading: false }); },
+      logout: () => { formDraftUserChanged(null); clearTabLeftovers(); clearSession(); setSession({ user: null, token: null, loading: false }); },
       tokens: token => setSession(prev => (prev.user ? { ...prev, token } : prev)),
     });
   }, []);
@@ -208,6 +209,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     clearAllRecent(); // shared devices: recent searches go with the session
     clearRecentHotels(); // and the recently viewed hotels
+    clearTabLeftovers(); // D144 2: trip context, planner and a kept form draft of this tab
     clearCart(); // before waylo_user goes away: the cart is keyed by it
     setSession({ user: null, token: null, loading: false });
     const leaving = userIdOf(getSessionItem('waylo_user'));

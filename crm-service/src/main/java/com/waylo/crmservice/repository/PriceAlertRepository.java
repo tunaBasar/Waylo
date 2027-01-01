@@ -28,4 +28,9 @@ public interface PriceAlertRepository extends JpaRepository<PriceAlert, UUID> {
     /** The checking job's batch: ACTIVE alerts, never checked first, then the oldest check. */
     @Query("SELECT a FROM PriceAlert a WHERE a.status = :status ORDER BY a.lastCheckedAt ASC NULLS FIRST, a.createdAt ASC")
     List<PriceAlert> findDue(@Param("status") PriceAlert.Status status, Pageable page);
+
+    /** D144 2: everything of a closed account (USER_DELETED), in one statement; idempotent. */
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("delete from PriceAlert x where x.customerId = :customerId")
+    int deleteAllOfCustomer(@org.springframework.data.repository.query.Param("customerId") java.util.UUID customerId);
 }
