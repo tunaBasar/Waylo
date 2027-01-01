@@ -62,6 +62,11 @@ export const flightsApi = {
   again: (offerId: string) => api.get<{ kind: 'SAME' | 'CHANGED' | 'GONE' | 'SHARED'; offer: FlightOffer | null; oldTotal: number | null; newTotal: number | null }>(`/api/flight-offers/${enc(offerId)}/again`),
   /** i2-4 (hog): the flight screen's own offer request (SHARED = keep the offer you have). */
   own: (offerId: string) => api.get<{ kind: 'SAME' | 'CHANGED' | 'GONE' | 'SHARED'; offer: FlightOffer | null; oldTotal: number | null; newTotal: number | null }>(`/api/flight-offers/${enc(offerId)}/own`),
+  /** hog 01.01: the city of an airport code for the cart line ('Köln' for CGN), null when unknown or offline. */
+  airportCity: (code: string): Promise<string | null> => (/^[A-Z]{3}$/.test(code)
+    ? api.get<{ iataCode: string; cityName?: string | null; name: string }[]>(`/api/flight-places?q=${enc(code)}`)
+      .then((r) => { const hit = (r ?? []).find((p) => p.iataCode === code); return hit ? (hit.cityName || hit.name) : null; }).catch(() => null)
+    : Promise.resolve(null)),
   offerExtras: (offerId: string) => api.get<OfferExtras>(`/api/flight-offers/${enc(offerId)}/extras`),
   offer: (id: string, adults?: number, ages?: PartyAges) =>
     api.get<FlightOffer>(`/api/flight-offers/${encodeURIComponent(id)}?${new URLSearchParams({ adults: String(clampAdults(adults)), ...agesQs(ages) }).toString()}`).catch(mapFlightError),

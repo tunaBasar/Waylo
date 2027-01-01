@@ -188,6 +188,15 @@ export default function FlightOfferScreen() {
   const { user } = useAuth();
   const state = useAsync(() => flightsApi.offer(id, adults, { childAges: party.childAges as number[], infantAges: party.infantAges as number[] }), [id, adults, agesKey]);
   const feeState = useAsync(() => flightsApi.serviceFee(), []);
+  // hog 01.01: city names for the cart line ('Köln (CGN)'), looked up once per airport
+  const [cities, setCities] = useState<Record<string, string>>({});
+  const depCode = state.data?.departureAirport ?? '', arrCode = state.data?.arrivalAirport ?? '';
+  useEffect(() => {
+    for (const code of [depCode, arrCode]) {
+      if (!code) continue;
+      void flightsApi.airportCity(code).then((c) => { if (c) setCities((m) => (m[code] ? m : { ...m, [code]: c })); });
+    }
+  }, [depCode, arrCode]);
   const owned = useRef(new OwnOffers()); // offers that already are our own request (live 01.01: no endless new-price question)
   // hog 01.01: a lower price goes on with one quiet line instead of a question
   const [fell, setFell] = useState<{ by: number; total: number } | null>(null);
@@ -367,7 +376,7 @@ export default function FlightOfferScreen() {
     const trip = trip0 && mixed ? { ...trip0, party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : trip0;
     const ok = cart.add({
       vertical: 'FLIGHT', label: cartLabel(o), detail: tripDetail(localIso(depOf(o)), localIso(arrOf(o))),
-      when: { departAt: localIso(depOf(o)), arriveAt: localIso(arrOf(o)), from: o.departureAirport, to: o.arrivalAirport, ...(o.departureZone ? { departZone: o.departureZone } : {}), ...(o.arrivalZone ? { arriveZone: o.arrivalZone } : {}) }, amount: offerGroupTotal(o, adults, party.childAges.length) + (isDuffelOffer(o) ? extrasTotal : 0), currency: o.currency,
+      when: { departAt: localIso(depOf(o)), arriveAt: localIso(arrOf(o)), from: o.departureAirport, to: o.arrivalAirport, ...(o.departureZone ? { departZone: o.departureZone } : {}), ...(o.arrivalZone ? { arriveZone: o.arrivalZone } : {}), ...(cities[o.departureAirport] ? { fromName: cities[o.departureAirport] } : {}), ...(cities[o.arrivalAirport] ? { toName: cities[o.arrivalAirport] } : {}) }, amount: offerGroupTotal(o, adults, party.childAges.length) + (isDuffelOffer(o) ? extrasTotal : 0), currency: o.currency,
       ...(isDuffelOffer(o) && seatsPicked.length > 0 ? { seats: seatsPicked } : {}),
       ...(isDuffelOffer(o) && bagsRequest(bagPick).length > 0 ? { bags: bagPick } : {}),
       request: isDuffelOffer(o)

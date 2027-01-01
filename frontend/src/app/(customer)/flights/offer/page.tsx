@@ -63,6 +63,7 @@ import { useT } from '@/lib/i18n-context';
 import { fareBreakdownLines, partyCounts } from '@/lib/flight-child-fare';
 import { arrOf, depOf, flightWallClock } from '@/lib/flight-time';
 import { againStep, OwnOffers } from '@/lib/flight-own';
+import { airportCity } from '@/lib/places';
 
 // the local date and time of the airport as the offer writes it (the day is read from the text, UTC noon keeps it)
 const dateTime = (iso: string, locale = 'tr-TR') => {
@@ -371,6 +372,15 @@ function OfferContent() {
   const { plan } = usePlan();
   const cartNow = useCartItems();
   const [offer, setOffer] = useState<FlightOffer | null>(null);
+  // hog 01.01: city names for the cart line ('Köln (CGN)'), looked up once per airport
+  const [cities, setCities] = useState<Record<string, string>>({});
+  const depCode = offer?.departureAirport ?? '', arrCode = offer?.arrivalAirport ?? '';
+  useEffect(() => {
+    for (const code of [depCode, arrCode]) {
+      if (!code) continue;
+      void airportCity(code).then(c => { if (c) setCities(m => (m[code] ? m : { ...m, [code]: c })); });
+    }
+  }, [depCode, arrCode]);
   const [seats, setSeats] = useState<AvailableSeat[]>([]);
   const [allowedSeatNos, setAllowedSeatNos] = useState<ReadonlySet<string>>(() => new Set());
   const [pax, setPax] = useState<Pax[]>([]);
@@ -568,7 +578,7 @@ function OfferContent() {
         currency: offer.currency, expiresAt: offer.expiresAt,
         ...(offer.testMode ? { testMode: true } : {}),
         trip: { flightNumber: offer.flightNumber, departureDate: offer.departureLocal ? offer.departureLocal.slice(0, 10) : istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: total, ...(mixed ? { party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : {}) },
-        when: cartWhen(depOf(offer), arrOf(offer), offer.departureAirport, offer.arrivalAirport, { departZone: offer.departureZone, arriveZone: offer.arrivalZone }),
+        when: cartWhen(depOf(offer), arrOf(offer), offer.departureAirport, offer.arrivalAirport, { departZone: offer.departureZone, arriveZone: offer.arrivalZone, fromName: cities[offer.departureAirport], toName: cities[offer.arrivalAirport] }),
         request: {
           offerId: offer.offerId,
           ...(d.group ? { flightPassengers: d.group } : { flightPassengers: [{ firstName: d.first, lastName: d.last }], ...d.payload }),
@@ -584,7 +594,7 @@ function OfferContent() {
       currency: offer.currency, expiresAt: offer.expiresAt,
       ...(offer.testMode ? { testMode: true } : {}),
       trip: { flightNumber: offer.flightNumber, departureDate: offer.departureLocal ? offer.departureLocal.slice(0, 10) : istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: total, ...(mixed ? { party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : {}) },
-      when: cartWhen(depOf(offer), arrOf(offer), offer.departureAirport, offer.arrivalAirport, { departZone: offer.departureZone, arriveZone: offer.arrivalZone }),
+      when: cartWhen(depOf(offer), arrOf(offer), offer.departureAirport, offer.arrivalAirport, { departZone: offer.departureZone, arriveZone: offer.arrivalZone, fromName: cities[offer.departureAirport], toName: cities[offer.arrivalAirport] }),
       request: { offerId: offer.offerId, flightPassengers: got.passengers },
     };
   }

@@ -26,7 +26,7 @@ export interface CartItem {
     party?: { adults: number; children: number; infants: number } };
   /** flight and bus items: leg times (Istanbul local 'YYYY-MM-DDTHH:mm') and ends for the trip plan; display only, never sent, missing in old items */
   /** departAt/arriveAt are the wall clocks of the place; flights also keep the airports' zones (i6: a later summer time change or a re-read needs them) */
-  when?: { departAt: string; arriveAt?: string | null; from: string; to: string; departZone?: string | null; arriveZone?: string | null };
+  when?: { departAt: string; arriveAt?: string | null; from: string; to: string; departZone?: string | null; arriveZone?: string | null; fromName?: string | null; toName?: string | null };
   /** flight items: Duffel seats chosen with their prices (SEAT-MAP-CONTRACT 6.4, display only; the request carries `seats`, the hold total is the truth) */
   seats?: { segmentIndex: number; designator: string; price: number; passengerIndex?: number }[];
   /** flight items: Duffel extra bags with their prices (DUFFEL-PASSENGERS-BAGS-CONTRACT 4, display only; the request carries `bags: [{id, quantity}]`) */

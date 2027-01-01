@@ -93,3 +93,12 @@ test('y5: a bus line says company, from, to, day and hour, then the seats', asyn
   { title: 'Pusula Turizm · Ankara → Antalya', subtitle: '08.02.2027 21:30 - 06:30 · Koltuk 13, 14' });
   assert.equal(cartItemDisplay({ vertical: 'BUS', label: ' -  koltuk 13', request: {}, when: { departAt: '2027-02-08T21:30', from: 'Ankara', to: 'Antalya' } }).title, 'Ankara → Antalya');
 });
+
+test('a flight line says cities, day and the airports\' own hours, +1 on the next day (hog 01.01)', async () => {
+  const { cartItemDisplay } = await load();
+  const base = { vertical: 'FLIGHT', label: 'ZZ1421 CGN -> AYT', trip: { flightNumber: 'ZZ1421', departureDate: '2027-02-05', passengers: 1 }, request: {} };
+  const cgn = cartItemDisplay({ ...base, when: { departAt: '2027-02-05T03:05', arriveAt: '2027-02-05T08:54', from: 'CGN', to: 'AYT', fromName: 'Köln', toName: 'Antalya' } });
+  assert.equal(cgn.subtitle.split(' · ')[0], 'Köln (CGN) - Antalya (AYT), 05.02.2027 03:05 - 08:54');
+  const late = cartItemDisplay({ ...base, when: { departAt: '2027-02-05T15:15', arriveAt: '2027-02-06T01:20', from: 'CGN', to: 'AYT' } });
+  assert.match(late.subtitle, /^CGN - AYT, 05\.02\.2027 15:15 - 01:20\+1/);
+});

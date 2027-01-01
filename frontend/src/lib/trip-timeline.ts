@@ -24,12 +24,14 @@ export function istanbulLocal(iso: string | null | undefined): string | null {
 
 /** The `when` of a flight or bus cart item; undefined when the departure is unreadable. */
 export function cartWhen(departAt: string | null | undefined, arriveAt: string | null | undefined, from: string | null | undefined, to: string | null | undefined,
-  zones?: { departZone?: string | null; arriveZone?: string | null }): CartItem['when'] {
+  zones?: { departZone?: string | null; arriveZone?: string | null; fromName?: string | null; toName?: string | null }): CartItem['when'] {
   const d = istanbulLocal(departAt);
   if (!d) return undefined;
   const w: NonNullable<CartItem['when']> = { departAt: d, arriveAt: istanbulLocal(arriveAt), from: (from ?? '').trim(), to: (to ?? '').trim() };
   if (zones?.departZone) w.departZone = zones.departZone;
   if (zones?.arriveZone) w.arriveZone = zones.arriveZone;
+  if (zones?.fromName) w.fromName = zones.fromName;
+  if (zones?.toName) w.toName = zones.toName;
   return w;
 }
 

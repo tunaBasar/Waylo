@@ -46,7 +46,7 @@ export interface SummaryLineItem {
   tourDeparture?: { state: string; minPeople?: number | null; sold?: number | null; decisionDate?: string | null } | null;
   flight?: {
     departureAt?: string | null; passengerFirstName?: string | null; passengerLastName?: string | null;
-    segments?: { departureAirport: string; arrivalAirport: string; departureTime: string; departureLocal?: string | null }[] | null;
+    segments?: { departureAirport: string; arrivalAirport: string; departureTime: string; departureLocal?: string | null; arrivalLocal?: string | null }[] | null;
     passengers?: { index: number; firstName: string; lastName: string; bags?: { kind: string; maxWeightKg?: number | null; quantity: number }[] | null }[] | null;
   } | null;
 }
@@ -107,7 +107,12 @@ export function summaryItemLines(i: SummaryLineItem, f: SummaryLineFacts, t: Sum
   } else if (i.vertical === 'FLIGHT') {
     const segs = i.flight?.segments ?? [];
     if (segs.length > 0) {
-      for (const s of segs) out.push(`${fmt.dateTime(s.departureLocal || s.departureTime)}, ${s.departureAirport} → ${s.arrivalAirport}`);
+      // hog 01.01: with the airports' own hours the line also says the arrival hour, +1 on the next day
+      for (const s of segs) {
+        const arr = s.departureLocal && s.arrivalLocal && s.arrivalLocal.length >= 16
+          ? ` - ${s.arrivalLocal.slice(11, 16)}${s.arrivalLocal.slice(0, 10) > s.departureLocal.slice(0, 10) ? '+1' : ''}` : '';
+        out.push(`${fmt.dateTime(s.departureLocal || s.departureTime)}${arr}, ${s.departureAirport} → ${s.arrivalAirport}`);
+      }
     } else if (i.flight?.departureAt) {
       out.push(fmt.dateTime(i.flight.departureAt));
     }

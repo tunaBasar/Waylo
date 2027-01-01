@@ -63,6 +63,15 @@ export const tripDetail = (departAt: string, arriveAt?: string | null): string =
   return `${a} - ${b.slice(0, 10) === a.slice(0, 10) ? b.slice(11) : b}`;
 };
 
+/** 'Köln (CGN) - Antalya (AYT), 05.02.2027 03:05 - 08:54+1' (twin of web flightWhenLine). */
+export const flightWhenLine = (w: NonNullable<CartItem['when']>): string => {
+  const place = (name: string | null | undefined, code: string) => (name ? `${name} (${code})` : code);
+  const hm = (x?: string | null) => (x && x.length >= 16 ? x.slice(11, 16) : '');
+  const next = w.arriveAt && w.arriveAt.slice(0, 10) > w.departAt.slice(0, 10) ? '+1' : '';
+  const route = w.from && w.to ? `${place(w.fromName, w.from)} - ${place(w.toName, w.to)}, ` : '';
+  return `${route}${trDateTime(w.departAt).slice(0, 10)} ${hm(w.departAt)}${hm(w.arriveAt) ? ` - ${hm(w.arriveAt)}${next}` : ''}`;
+};
+
 /** Joins text parts as sentences: adds a full stop where a part ends without one. Empty parts are skipped. */
 export const joinSentences = (...parts: (string | null | undefined)[]): string =>
   parts.map((p) => (p ?? '').trim()).filter(Boolean).map((p) => (/[.!?]$/.test(p) ? p : `${p}.`)).join(' ');
@@ -100,7 +109,8 @@ function buildView(i: Pick<CartItem, 'vertical' | 'label' | 'request'> & { detai
     const who = party
       ? [t('{count} yetişkin', { count: party.adults }), party.children > 0 ? t('{count} çocuk', { count: party.children }) : null, party.infants > 0 ? t('{count} bebek', { count: party.infants }) : null].filter(Boolean).join(', ')
       : (i.trip.passengers ?? 1) > 1 ? t('{count} yolcu', { count: i.trip.passengers ?? 1 }) : '';
-    return { title: `${i.trip.flightNumber} ${i.when.from} → ${i.when.to}${who ? `, ${who}` : ''}`, detail: shownDates(tripDetail(i.when.departAt, i.when.arriveAt), t) };
+    // hog 01.01: 'Köln (CGN) - Antalya (AYT), 05.02.2027 03:05 - 08:54', the airports' own hours, +1 on the next day
+    return { title: `${i.trip.flightNumber} ${i.when.from} → ${i.when.to}${who ? `, ${who}` : ''}`, detail: shownDates(flightWhenLine(i.when), t) };
   }
   if (i.vertical === 'CAR' && p0 && r0 && i.detail) {
     const branch = i.place ?? (i.detail.split(', ').slice(1).join(', ') || null);

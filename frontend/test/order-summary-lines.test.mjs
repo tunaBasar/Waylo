@@ -40,6 +40,9 @@ test('summary: flight, bus and tour', () => {
     segments: [{ departureAirport: 'IST', arrivalAirport: 'AYT', departureTime: '2027-02-01T08:00' }],
     passengers: [{ index: 2, firstName: 'Can', lastName: 'Demir', bags: [] }, { index: 1, firstName: 'Ayşe', lastName: 'Demir', bags: [{ kind: 'checked', quantity: 1 }] }] } }, {}, t, fmt);
   assert.deepEqual(flight, ['[2027-02-01T08:00], IST → AYT', 'Yolcular: Ayşe Demir, Can Demir', 'Bagaj: var']);
+  const cgn = m.summaryItemLines({ vertical: 'FLIGHT', flight: { segments: [{ departureAirport: 'CGN', arrivalAirport: 'AYT', departureTime: '2027-02-05T14:15:00Z',
+    departureLocal: '2027-02-05T15:15:00', arrivalLocal: '2027-02-06T01:20:00' }] } }, {}, t, fmt);
+  assert.equal(cgn[0], '[2027-02-05T15:15:00] - 01:20+1, CGN → AYT', 'hog 01.01: the airports\' own hours, +1 on the next day');
   const bus = m.summaryItemLines({ vertical: 'BUS' }, { bus: { from: 'Ankara', to: 'İzmir', at: '2027-02-01T21:00', passengers: ['Ayşe D.'] } }, t, fmt);
   assert.deepEqual(bus, ['[2027-02-01T21:00], Ankara → İzmir', 'Yolcular: Ayşe D.']);
   const tour = m.summaryItemLines({ vertical: 'TOUR', pickupAt: '2027-04-10T07:00', tourDeparture: { state: 'OPEN', minPeople: 10, decisionDate: '2027-03-21' },

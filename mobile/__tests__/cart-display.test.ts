@@ -52,3 +52,11 @@ describe('cart display', () => {
     expect(cartItemView({ vertical: 'PARKING', label: 'Bilinmeyen', detail: 'eski satır' } as unknown as Parameters<typeof cartItemView>[0])).toEqual({ title: 'Bilinmeyen', detail: 'eski satır' });
   });
 });
+
+it('a flight line says cities, day and the airports\' own hours, +1 on the next day (hog 01.01)', () => {
+  const base = { vertical: 'FLIGHT' as const, label: 'ZZ1421 CGN → AYT', trip: { flightNumber: 'ZZ1421', departureDate: '2027-02-05', passengers: 1 } };
+  expect(cartItemView({ ...base, when: { departAt: '2027-02-05T03:05', arriveAt: '2027-02-05T08:54', from: 'CGN', to: 'AYT', fromName: 'Köln', toName: 'Antalya' } }).detail)
+    .toBe('Köln (CGN) - Antalya (AYT), 05.02.2027 03:05 - 08:54');
+  expect(cartItemView({ ...base, when: { departAt: '2027-02-05T15:15', arriveAt: '2027-02-06T01:20', from: 'CGN', to: 'AYT' } }).detail)
+    .toBe('CGN - AYT, 05.02.2027 15:15 - 01:20+1');
+});

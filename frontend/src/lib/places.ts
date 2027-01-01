@@ -106,3 +106,13 @@ export async function resolvePlace(text: string, selected: PlaceOption | null, f
     return null;
   }
 }
+
+/** hog 01.01: the city of an airport code for the cart line ('Köln' for CGN), null when unknown or offline. */
+export async function airportCity(code: string): Promise<string | null> {
+  if (!/^[A-Z]{3}$/.test(code)) return null;
+  try {
+    const res = await api.get<Array<{ iataCode: string; cityName?: string | null; name: string }>>(`/api/flight-places?q=${enc(code)}`);
+    const hit = (res.data ?? []).find(p => p.iataCode === code);
+    return hit ? (hit.cityName || hit.name) : null;
+  } catch { return null; }
+}

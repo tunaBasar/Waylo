@@ -11,7 +11,7 @@ export interface DisplayItem {
   request?: Record<string, unknown>;
   trip?: { flightNumber?: string; departureDate?: string; passengers?: number; party?: { adults: number; children: number; infants: number } };
   /** bus (y5) and flight items: departure and arrival (local ISO), from and to, display only */
-  when?: { departAt?: string | null; arriveAt?: string | null; from?: string; to?: string } | null;
+  when?: { departAt?: string | null; arriveAt?: string | null; from?: string; to?: string; fromName?: string | null; toName?: string | null } | null;
   /** hotel items: the stay, display only */
   stay?: { checkIn: string; checkOut: string };
   /** car items: pickup branch name, bus items: company name, tour items: agency, display only */
@@ -33,6 +33,15 @@ export function turkishDates(text: string): string {
 }
 
 /** Dates of a label in the reader's form: Turkish 30.12.2026, English 30/12/2026 (I18N-GLOSSARY). */
+/** 'Köln (CGN) - Antalya (AYT), 05.02.2027 03:05 - 08:54+1' (day already shown in the reader's form). */
+export function flightWhenLine(w: NonNullable<DisplayItem['when']>, day: string): string {
+  const place = (name: string | null | undefined, code: string | undefined) => (name ? `${name} (${code ?? ''})` : code ?? '');
+  const hm = (x?: string | null) => (x && x.length >= 16 ? x.slice(11, 16) : '');
+  const next = w.arriveAt && w.departAt && w.arriveAt.slice(0, 10) > w.departAt.slice(0, 10) ? '+1' : '';
+  const route = w.from && w.to ? `${place(w.fromName, w.from)} - ${place(w.toName, w.to)}, ` : '';
+  return `${route}${day} ${hm(w.departAt)}${hm(w.arriveAt) ? ` - ${hm(w.arriveAt)}${next}` : ''}`;
+}
+
 function shownDates(text: string, t: DisplayT): string {
   const tr = turkishDates(text);
   return t('Ocak') === 'Ocak' ? tr : tr.replace(/\b(\d{2})\.(\d{2})\.(\d{4})\b/g, '$1/$2/$3');
@@ -124,7 +133,11 @@ function buildDisplay(item: DisplayItem, t: DisplayT): { title: string; subtitle
       const pax = party
         ? [t('{count} yetişkin', { count: party.adults }), party.children > 0 && t('{count} çocuk', { count: party.children }), party.infants > 0 && t('{count} bebek', { count: party.infants })].filter(Boolean).join(', ')
         : item.trip?.passengers ? t('{count} yolcu', { count: item.trip.passengers }) : people;
-      return { title: cut(route), subtitle: join([item.trip?.departureDate && shownDates(item.trip.departureDate, t), pax]) };
+      // hog 01.01: the line says what is bought: 'Köln (CGN) - Antalya (AYT), 05.02.2027 03:05 - 08:54' from the airports'
+      // own hours (when.departAt/arriveAt), +1 when it lands the next day; an item without `when` keeps the day only
+      const w = item.when;
+      const line = w?.departAt ? flightWhenLine(w, shownDates(w.departAt.slice(0, 10), t)) : item.trip?.departureDate && shownDates(item.trip.departureDate, t);
+      return { title: cut(route), subtitle: join([line, pax]) };
     }
     case 'BUS': {
       const m = /^(.*?) - (.*?) koltuk(?:\s+(.*))?$/.exec(label);
