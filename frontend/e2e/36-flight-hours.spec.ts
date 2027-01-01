@@ -103,8 +103,10 @@ for (const zone of ZONES) {
 
       await group.locator('a[href*="/flights/offer"]').first().click();
       await page.waitForURL(/\/flights\/offer/);
-      await expect(page.locator('main')).toContainText(DEP);
-      await hoursRight(await page.locator('main').textContent(), 'offer page');
+      // the offer page renders its own main (the search form may still be mounted a moment): read the one with the flight
+      const offerMain = page.locator('main').filter({ hasText: fno }).last();
+      await expect(offerMain).toContainText(DEP);
+      await hoursRight(await offerMain.textContent(), 'offer page');
 
       const card0 = page.locator('form', { has: page.locator('fieldset') }).locator('fieldset').first();
       await card0.getByLabel('Ad (kimlikteki gibi)', { exact: true }).fill('Saat');
@@ -113,7 +115,10 @@ for (const zone of ZONES) {
       await page.getByRole('button', { name: 'Sepete ekle' }).click();
       await page.waitForURL(/\/cart/);
       await expect(page.locator('main')).toContainText(fno);
-      await hoursRight(await page.locator('main').textContent(), 'cart');
+      // dff418b4: the cart line says the departure airport's day (no hour); it must be the Istanbul day and no wrong hour
+      const cartText = await page.locator('main').textContent();
+      expect(cartText ?? '', 'cart: the Istanbul day').toContain(day.split('-').reverse().join('.'));
+      for (const w of WRONG) expect(cartText ?? '', `cart: no ${w}`).not.toContain(w);
 
       await page.getByRole('button', { name: 'Sepeti satın al' }).click();
       await page.waitForURL(/\/orders\?created=/, { timeout: 60_000 });
