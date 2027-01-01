@@ -21,7 +21,11 @@ export function invoiceIssuerSentence(sellers: (string | null | undefined)[], t:
 
 export interface RepeatItem {
   vertical: string;
-  flight?: { flightNumber?: string | null; segments?: { departureAirport: string; arrivalAirport: string; departureTime?: string | null }[] | null } | null;
+  flight?: {
+    flightNumber?: string | null; segments?: { departureAirport: string; arrivalAirport: string; departureTime?: string | null }[] | null;
+    /** ADULT, CHILD or INFANT with the whole years of a child or infant (y9-supheci-3); older items have none */
+    passengers?: { type?: string | null; age?: number | null }[] | null;
+  } | null;
 }
 
 /**
@@ -35,9 +39,25 @@ export function repeatFlightSearch(items: RepeatItem[]): string | null {
   const segs = first.segments!;
   const from = segs[0].departureAirport, to = segs[segs.length - 1].arrivalAirport;
   if (!from || !to) return null;
-  const adults = Math.max(1, Math.min(9, legs.filter(l => l.flight!.flightNumber === first.flightNumber).length));
+  // y9-supheci-3: the party of the first leg (adults, children and infants with their ages), one adult per item on older items
+  let adults = 0;
+  const childAges: (number | null)[] = [], infantAges: (number | null)[] = [];
+  for (const l of legs.filter(l => l.flight!.flightNumber === first.flightNumber)) {
+    const people = l.flight!.passengers && l.flight!.passengers.length > 0 ? l.flight!.passengers : [{ type: 'ADULT' }];
+    for (const p of people) {
+      const age = typeof (p as { age?: unknown }).age === 'number' ? (p as { age: number }).age : null;
+      if (p.type === 'CHILD') childAges.push(age);
+      else if (p.type === 'INFANT') infantAges.push(age);
+      else adults++;
+    }
+  }
+  adults = Math.max(1, Math.min(9, adults));
+  // an age the order does not know leaves the children out: the search asks for them, never as adults
+  const known = [...childAges, ...infantAges].every(a => a !== null);
+  const kids = known && childAges.length ? `&childAges=${childAges.join(',')}` : '';
+  const babies = known && infantAges.length ? `&infantAges=${infantAges.join(',')}` : '';
   const back = legs.some(l => l.flight!.segments![0].departureAirport === to && l.flight!.segments![l.flight!.segments!.length - 1].arrivalAirport === from);
-  return `/flights?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&adults=${adults}${back ? '&trip=round' : ''}`;
+  return `/flights?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&adults=${adults}${kids}${babies}${back ? '&trip=round' : ''}`;
 }
 
 export const companyProfilePaths = {

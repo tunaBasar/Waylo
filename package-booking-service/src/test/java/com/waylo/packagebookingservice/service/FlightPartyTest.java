@@ -121,6 +121,12 @@ class FlightPartyTest {
         var childJson = M.readTree(OrderServiceImpl.internalPassengersJson(list, 1, infantOf));
         assertThat(childJson.size()).isEqualTo(1);
         assertThat(childJson.path(0).path("type").asString()).isEqualTo("CHILD");
+        // y9-supheci-3: the ages travel for "Bu yolculuğu tekrar al", the adult has none, the child's birth date stays out
+        var today = LocalDate.now(java.time.ZoneId.of("Europe/Istanbul"));
+        assertThat(childJson.path(0).path("age").asInt()).isEqualTo(java.time.Period.between(LocalDate.of(2018, 6, 1), today).getYears());
+        assertThat(childJson.path(0).has("birthDate")).isFalse();
+        assertThat(adultJson.path(0).has("age")).isFalse();
+        assertThat(adultJson.path(1).path("age").asInt()).isEqualTo(java.time.Period.between(LocalDate.of(2025, 10, 1), today).getYears());
     }
 
     static FlightHoldClient.HoldDto hold(String passengersJson, Integer adults) throws Exception {

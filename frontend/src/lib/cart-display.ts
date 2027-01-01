@@ -113,7 +113,8 @@ function buildDisplay(item: DisplayItem, t: DisplayT): { title: string; subtitle
       return { title: cut(model), subtitle: join([dates, place]) };
     }
     case 'FLIGHT': {
-      const comma = label.lastIndexOf(', ');
+      // y9-supheci-3: the route ends at the first comma ("TK1 IST -> AYT, 1 yetişkin, 1 çocuk"), the party never sits in the title
+      const comma = label.indexOf(', ');
       const route = (comma > 0 ? label.slice(0, comma) : label).replace(/\s*->\s*/g, ' → ');
       const people = comma > 0 ? label.slice(comma + 2) : '';
       const party = item.trip?.party;

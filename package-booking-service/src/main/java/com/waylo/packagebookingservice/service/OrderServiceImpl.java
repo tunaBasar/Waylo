@@ -428,6 +428,7 @@ public class OrderServiceImpl implements OrderService {
             o.put("lastName", p.path("lastName").asString(null));
             // FLIGHT-CHILDREN-CONTRACT.md 2: ADULT, CHILD or INFANT; infantOf = the adult's index of an infant
             o.put("type", p.path("type").asString("ADULT"));
+            FlightParty.putChildAge(o, p.path("birthDate").asString(null));
             if (p.path("infantOf").isNumber()) o.put("infantOf", p.path("infantOf").asInt());
             tools.jackson.databind.node.ArrayNode seats = o.putArray("seats");
             if (hold.seats() != null) {
@@ -883,6 +884,7 @@ public class OrderServiceImpl implements OrderService {
         o.put("firstName", p.firstName().trim());
         o.put("lastName", p.lastName().trim());
         o.put("type", p.typeOrAdult());
+        FlightParty.putChildAge(o, p.birthDate() == null ? null : p.birthDate().toString());
         o.putArray("seats");
         o.putArray("bags");
         for (int j = 0; j < list.size(); j++) {
@@ -895,6 +897,7 @@ public class OrderServiceImpl implements OrderService {
             b.put("firstName", infant.firstName().trim());
             b.put("lastName", infant.lastName().trim());
             b.put("type", FlightParty.INFANT);
+            FlightParty.putChildAge(b, infant.birthDate() == null ? null : infant.birthDate().toString());
             b.put("infantOf", 0);
             b.put("identityType", id.type());
             b.put("identityNumber", PassengerIdentity.mask(id.type(), id.number()));

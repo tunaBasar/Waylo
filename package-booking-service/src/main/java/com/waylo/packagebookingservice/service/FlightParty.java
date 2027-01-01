@@ -117,4 +117,19 @@ public final class FlightParty {
     private static BusinessRuleException invalid() {
         return new BusinessRuleException("INVALID_PASSENGERS", INVALID_PASSENGERS_TEXT);
     }
+
+    /**
+     * y9-supheci-3: a child or infant of the order keeps its whole years (Istanbul today, at the sale) so that "Bu yolculuğu
+     * tekrar al" searches with the same party. Only the age, never the birth date of a child; nothing for adults or bad input.
+     */
+    static void putChildAge(tools.jackson.databind.node.ObjectNode o, String birthDate) {
+        String type = o.path("type").asString("");
+        if (birthDate == null || !(CHILD.equals(type) || INFANT.equals(type))) return;
+        try {
+            LocalDate born = LocalDate.parse(birthDate);
+            o.put("age", Period.between(born, LocalDate.now(java.time.ZoneId.of("Europe/Istanbul"))).getYears());
+        } catch (java.time.format.DateTimeParseException e) {
+            // no age: the search asks for it
+        }
+    }
 }
