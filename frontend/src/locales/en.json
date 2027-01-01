@@ -4269,7 +4269,7 @@
   "{amount} iade edildi (#{code}). Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir; bu, hesabınızı kapatmanıza engel değildir. Hesabınız kapandıktan sonra sormak isterseniz İletişim sayfasındaki adrese sipariş numarası #{code} ile yazın.": "{amount} was refunded (#{code}). It may take a few business days to show on your card, depending on your bank; this does not stop you from closing your account. If you want to ask about it after your account is closed, write to the address on the Contact page with order number #{code}.",
   "Plaka: {plate} (değişebilir)": "Plate: {plate} (may change)",
   "Plaka: {plate} (değişebilir, {time} itibarıyla)": "Plate: {plate} (may change, as of {time})",
-  "Atatürk'ü Anma, Gençlik ve Spor Bayramı": "Commemoration of Atatürk, Youth and Sports Day",
+  "Atatürk'ü Anma, Gençlik ve Spor Bayramı": "Youth and Sports Day (19 May)",
   "Bugün resmî tatil ({name}).": "Today is a public holiday ({name}).",
   "Cumhuriyet Bayramı": "Republic Day",
   "Cumhuriyet Bayramı arifesi": "Eve of Republic Day",
