@@ -321,7 +321,7 @@ public class TourService {
                 rows.add(new TourDtos.ManifestRow(h.id, h.orderId, String.valueOf(p.get("name")),
                         ((Number) p.get("age")).intValue(), String.valueOf(p.get("identityMasked")), g == null ? null : g.trim(),
                         h.status.name(), h.contactPhone, str(p.get("identityType")), str(p.get("identityNumber")),
-                        str(p.get("nationality")), str(p.get("birthDate")), h.contactEmail));
+                        str(p.get("nationality")), str(p.get("birthDate")), h.contactEmail, h.singleRooms));
             }
         }
         return rows;

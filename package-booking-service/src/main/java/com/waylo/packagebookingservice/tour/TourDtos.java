@@ -92,5 +92,6 @@ public final class TourDtos {
      */
     public record ManifestRow(UUID holdId, UUID orderId, String name, int age, String identity, String guardian,
                               String status, String contactPhone, String identityType, String identityNumber,
-                              String nationality, String birthDate, String contactEmail) { }
+                              String nationality, String birthDate, String contactEmail,
+                              /** Single rooms booked in this purchase (the rest share double rooms). */ int singleRooms) { }
 }
