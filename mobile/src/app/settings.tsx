@@ -1,5 +1,6 @@
 import { usePathname, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { announceLegalMissing } from '@/features/legal/payGate';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -7,7 +8,7 @@ import { leaveForPlanner, logoutExit } from '@/features/auth/gate';
 import { api, ApiError } from '@/api';
 import { isCompleteCode } from '@/features/auth/code';
 import { CodeField } from '@/features/auth/CodeUi';
-import { Button, ErrorBanner, Field } from '@/components/ui';
+import { Button, ErrorBanner, Field, type FieldRef } from '@/components/ui';
 import { Hint, Icon, Section, StackScreen } from '@/features/account/AccountUi';
 import { MIN_TOUCH, space, type Theme, type ThemePreference } from '@/theme/theme';
 import { useStyles, useTheme, useThemePreference } from '@/theme/ThemeContext';
@@ -54,7 +55,13 @@ export default function Settings() {
     finally { setEmailBusy(false); }
   }
 
+  const newEmailRef = useRef<FieldRef>(null);
+  const emailPasswordRef = useRef<FieldRef>(null);
   async function requestEmailChange() {
+    if (emailBusy) return;
+    // dead buttons: pressable; names the first empty field, focuses it and announces it
+    const gap = !newEmail.trim() ? [t('Yeni e-posta adresini yazın.'), newEmailRef] as const : !emailPassword ? [t('Mevcut şifrenizi yazın.'), emailPasswordRef] as const : null;
+    if (gap) { setEmailError(gap[0]); announceLegalMissing(gap[0]); gap[1].current?.focus(); return; }
     setEmailBusy(true); setEmailError(null);
     try {
       await api.post('/api/me/email', { newEmail: newEmail.trim(), currentPassword: emailPassword });
@@ -107,10 +114,10 @@ export default function Settings() {
           </>
         ) : (
           <>
-            <Field label={t('Yeni e-posta')} value={newEmail} onChangeText={setNewEmail} keyboardType="email-address" />
-            <Field label={t('Mevcut şifreniz')} value={emailPassword} onChangeText={setEmailPassword} secureTextEntry />
+            <Field ref={newEmailRef} label={t('Yeni e-posta')} value={newEmail} onChangeText={setNewEmail} keyboardType="email-address" />
+            <Field ref={emailPasswordRef} label={t('Mevcut şifreniz')} value={emailPassword} onChangeText={setEmailPassword} secureTextEntry />
             <ErrorBanner message={emailError} />
-            <Button title={t('Doğrulama kodu gönder')} disabled={emailBusy || !newEmail.trim() || !emailPassword} onPress={requestEmailChange} />
+            <Button title={t('Doğrulama kodu gönder')} disabled={emailBusy} onPress={requestEmailChange} />
           </>
         )}
       </Section>

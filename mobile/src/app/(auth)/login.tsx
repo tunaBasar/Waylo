@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { DONE_KEY, NEXT_KEY, submitOnDone } from '@/features/auth/keyboard';
+import { announceLegalMissing } from '@/features/legal/payGate';
+import { DONE_KEY, NEXT_KEY } from '@/features/auth/keyboard';
 import { useT } from '@/i18n/LanguageContext';
 import { errorText } from '@/i18n/error-text';
 import { Link, useRouter } from 'expo-router';
@@ -25,6 +26,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unverified, setUnverified] = useState(false);
+  const emailRef = useRef<FieldRef>(null);
   const passwordRef = useRef<FieldRef>(null);
   const canSubmit = !busy && !!email && !!password;
 
@@ -55,6 +57,10 @@ export default function Login() {
   }
 
   async function submit() {
+    if (busy) return;
+    // dead buttons: pressable; names the first empty field, focuses it and announces it
+    const gap = !email ? [t('E-posta adresinizi yazın.'), emailRef] as const : !password ? [t('Şifrenizi yazın.'), passwordRef] as const : null;
+    if (gap) { setError(gap[0]); announceLegalMissing(gap[0]); gap[1].current?.focus(); return; }
     setBusy(true); setError(null); setUnverified(false);
     // Leave the auth screens while they are still allowed; the guard flip afterwards then evicts nothing.
     const leave = () => {
@@ -73,11 +79,11 @@ export default function Login() {
       <AuthShell title={t("Waylo'ya giriş")}>
       <Hint>{t('Otel, uçuş ve araç kiralama tek yerde')}</Hint>
       <ErrorBanner message={error} />
-      <Field label={t('E-posta')} value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email"
+      <Field ref={emailRef} label={t('E-posta')} value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email"
         returnKeyType={NEXT_KEY} submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} />
       <Field ref={passwordRef} label={t('Şifre')} value={password} onChangeText={setPassword} secureTextEntry
-        returnKeyType={DONE_KEY} onSubmitEditing={submitOnDone(canSubmit, submit)} />
-      <Button title={busy ? t('Giriş yapılıyor...') : t('Giriş yap')} onPress={submit} disabled={!canSubmit} />
+        returnKeyType={DONE_KEY} onSubmitEditing={() => { if (canSubmit) void submit(); }} />
+      <Button title={busy ? t('Giriş yapılıyor...') : t('Giriş yap')} onPress={submit} disabled={busy} />
       {/* i5: after the fields, not before the e-mail */}
       {unverified ? <Button kind="secondary" title={t('Doğrulama kodu gönder ve kodu gir')} onPress={() => { void enterCode(); }} /> : null}
       {googleButtonVisible(googleAndroidClientId()) ? <Button kind="secondary" title={t(GOOGLE_BUTTON_TEXT)} onPress={() => { void google(); }} disabled={busy} /> : null}

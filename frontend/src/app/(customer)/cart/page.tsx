@@ -196,6 +196,7 @@ export default function CartPage() {
   const [promo, setPromo] = useState('');
   const [busy, setBusy] = useState(false);
   const buyInFlight = useRef(false);
+  const [gateMsg, setGateMsg] = useState<string | null>(null);
   const { error, attempt, setError } = useFormError();
   const [openOrdersErr, setOpenOrdersErr] = useState(false);
   const [licenceErr, setLicenceErr] = useState(false);
@@ -299,6 +300,16 @@ export default function CartPage() {
     if (authLoading) return; // F78: session not read yet, never bounce a member through /login
     if (!user) { router.push('/login'); return; }
     if (buyInFlight.current) return;
+    // dead buttons: pressable; names the first missing thing and moves the focus to its first field
+    const gate = mixed ? t('Sepetteki kalemler farklı para birimlerinde, birlikte satın alınamaz.') : identityReason(items, t);
+    if (gate) {
+      setGateMsg(gate);
+      const k = items.findIndex(i => !itemIdentitiesOk(i));
+      const field = k >= 0 ? document.querySelector<HTMLElement>(`[data-cart-identity="${items[k].id}"] input`) : null;
+      (field ?? document.getElementById('cart-gate'))?.focus();
+      return;
+    }
+    setGateMsg(null);
     const specialErr = items.map(i => draftProblem(i.special, t)).find(Boolean);
     if (specialErr) { setError(specialErr); return; }
     buyInFlight.current = true;
@@ -408,12 +419,14 @@ export default function CartPage() {
                   {i.vertical === 'TOUR' ? <TourCartLines item={i} /> : <SellerBox vertical={i.vertical} provider={i.vertical === 'BUS' ? i.place : null} />}
                 </div>
                 <button onClick={() => { const rest = removeItem(items, i.id); if (rest.length === 0) dropPackage(); saveCart(rest); }} className="text-sm text-error underline">{t('Kaldır')}</button>
+                <div data-cart-identity={i.id}>
                 {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' && (
                   <CartPassport item={i} onChange={numbers => saveCart(items.map(x => (x.id === i.id ? withPassportNumbers(x, numbers) : x)))} />
                 )}
                 {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'IDENTITY' && (
                   <CartIdentity item={i} onChange={inputs => saveCart(items.map(x => (x.id === i.id ? withIdentities(x, inputs) : x)))} />
                 )}
+                </div>
                 {(i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
                   <div className="mt-2 w-full">
                     <SpecialRequestField vertical={i.vertical} value={i.special ?? { text: '' }} otherGuests={i.special?.slots ?? 0} compact
@@ -459,7 +472,8 @@ export default function CartPage() {
             <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_FROM_CART_PATH} className="font-medium underline" data-testid="cart-upload-licence">{t(UPLOAD_LICENCE_TEXT)}</Link></>}{openOrdersErr && <> <Link href="/orders" className="font-medium underline" data-testid="open-orders-link">{t(OPEN_ORDERS_LINK_TEXT)}</Link></>}</FormError>
             <BuyWithoutCar items={items} licencePending={licencePending || licenceErr} busy={busy} onBuy={() => void buy()} />
             {!identitiesOk && <p role="status" className="text-sm text-error" data-testid="cart-identity-reason">{identityReason(items, t)}</p>}
-            <button onClick={buy} disabled={busy || mixed || !identitiesOk}
+            {gateMsg && <p id="cart-gate" tabIndex={-1} role="alert" className="text-sm font-medium text-error" data-testid="cart-gate">{gateMsg}</p>}
+            <button onClick={buy} disabled={busy} aria-describedby={gateMsg ? 'cart-gate' : undefined}
               className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
               {busy ? t('İşleniyor...') : t('Sepeti satın al')}
             </button>

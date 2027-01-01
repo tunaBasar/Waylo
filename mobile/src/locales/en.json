@@ -3199,5 +3199,13 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Adınızı yazın.": "Enter your first name.",
+  "E-posta adresinizi yazın.": "Enter your email address.",
+  "E-postanıza gelen 6 haneli onay kodunu yazın.": "Enter the 6-digit confirmation code from your email.",
+  "Mevcut şifrenizi yazın.": "Enter your current password.",
+  "Soyadınızı yazın.": "Enter your last name.",
+  "Yeni e-posta adresini yazın.": "Enter the new email address.",
+  "adı ve soyadı yazın.": "enter the first and last name.",
+  "Şifrenizi yazın.": "Enter your password."
 }

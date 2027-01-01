@@ -170,8 +170,9 @@ test.describe('english sweep', () => {
       await page.getByLabel('Male', { exact: true }).first().check();
       await page.locator('button[aria-label^="Seat"][aria-label*="free"]').first().click();
       await s.snap('/bus passenger form');
-      // the button stays disabled until the form is complete (by design): touch the ID field to show its error text
-      await expect(page.getByRole('button', { name: 'Add to cart' }).first()).toBeDisabled();
+      // o3: the button stays pressable; a press names the first missing thing (the name of seat N)
+      await page.getByRole('button', { name: 'Add to cart' }).first().click();
+      await expect(page.getByTestId('bus-buy-missing')).toContainText('enter the first and last name');
       const id = page.getByPlaceholder('Turkish ID No.').first();
       await id.fill('123');
       await id.blur();

@@ -202,9 +202,13 @@ export function SplitPanel({ orderId, verticals = [], split, isOwner, onChanged 
                   <LegalAcceptBox orderId={orderId} verticals={verticals} shareId={s.shareId} onChange={acceptFor(s.shareId)} />
                   {legalMissing(s.shareId)}
                   <div className="flex flex-wrap items-center gap-2">
-                    <input inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
+                    <input id={`split-code-${s.shareId}`} inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
                       placeholder={t('6 haneli kod')} aria-label={t('Onay kodu')} data-testid="split-code" className={`w-32 ${input}`} />
-                    <button type="button" disabled={busy || !isValidConsentCode(code)} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>{`${t('Öde')}${testLabel}`}</button>
+                    <button type="button" disabled={busy} onClick={() => {
+                      // dead buttons: pressable; an incomplete code is named and the field gets the focus
+                      if (!isValidConsentCode(code)) { setMsg(t('E-postanıza gelen 6 haneli onay kodunu yazın.')); document.getElementById(`split-code-${s.shareId}`)?.focus(); return; }
+                      void payShare(s, code.trim());
+                    }} data-testid="split-code-pay" className={btn}>{`${t('Öde')}${testLabel}`}</button>
                   </div>
                   </>
                 )}
@@ -244,7 +248,7 @@ export function SplitPanel({ orderId, verticals = [], split, isOwner, onChanged 
           <button type="button" disabled={busy} className={btn2} onClick={() => setConfirmCancel(false)}>{t('Vazgeç')}</button>
         </div>
       )}
-      {msg && <p className="text-xs text-error">{msg}</p>}
+      {msg && <p role="alert" className="text-xs text-error">{msg}</p>}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { useCart } from '@/features/cart/CartContext';
 import { CartIdentity } from '@/features/cart/CartIdentity';
 import { CartPassport } from '@/features/cart/CartPassport';
 import { missingReturns, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/features/flights/roundTrip';
+import { announceLegalMissing } from '@/features/legal/payGate';
 import { IDENTITY_NOTE, identitiesReady, identityNeed, identityReason, itemIdentitiesOk } from '@/features/cart/identity';
 import { licenceErrorText } from '@/features/licence/rules';
 import { checkoutErrorMessage, ordersApi } from '@/features/orders/api';
@@ -113,6 +114,10 @@ export default function CartScreen() {
     : applyPoints(pointsBalance, tryFare, pointsCurrency, true);
 
   async function buy() {
+    if (busy) return; // a second press while the order is being created does nothing
+    // dead buttons: pressable, names the first missing thing (announced; the text stays above the button)
+    const missing = !online ? t('Sipariş oluşturmak için internet bağlantısı gerekir.') : !identitiesReady(cart.items) ? identityReason(cart.items, t) ?? t(IDENTITY_NOTE) : null;
+    if (missing) { setError(missing); announceLegalMissing(missing); return; }
     const specialErr = cart.items.map((i) => draftProblem(i.special, t)).find(Boolean);
     if (specialErr) { setError(specialErr); return; }
     setBusy(true); setError(null); setLicenceError(false);
@@ -170,7 +175,7 @@ export default function CartScreen() {
   const fee = currency === 'TRY' ? serviceFeeTotal(feePerPax, feeLegs) : 0;
   const sum = fareSum == null ? null : fareSum + fee - pointsUse.discount;
   const identitiesOk = identitiesReady(cart.items);
-  const disabled = busy || !online || !identitiesOk;
+  const disabled = busy;
   const actionLabel = busy ? t('İşleniyor...') : t('Siparişi oluştur');
 
   return (

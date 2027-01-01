@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { BirthDateField } from '@/components/BirthDateField';
+import { firstPassengerProblem } from '@/features/flights/passengerGate';
+import { announceLegalMissing } from '@/features/legal/payGate';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -28,7 +30,7 @@ import { afterOrderAction, cardChanged, fillCard, travellersForCard, usedElsewhe
 import { flightPassengerKey, setPending } from '@/features/travellers/pending';
 import {
   DUPLICATE_IDENTITY_TEXT, draftsFor, duplicatePassengerIndex, flightCartLabel, flightPassengersRequest, clampAdults, offerGroupTotal,
-  passengerForms, passengersValid, priceNoteText, totalsText, withServiceFee, type PassengerDraft,
+  passengerForms, priceNoteText, totalsText, withServiceFee, type PassengerDraft,
 } from '@/features/flights/passengers';
 import { allowedSeats, seatsFor } from '@/features/flights/seats';
 import { OfferSeatMapSection, SeatMap } from '@/components/flights/SeatMap';
@@ -225,7 +227,6 @@ export default function FlightOfferScreen() {
     }
     return null;
   };
-  const valid = passengersValid(forms) && internalBirthProblem() === null;
   const [dpEdits, setDpEdits] = useState<Partial<DuffelPassengerInput>[]>([]);
   const lead: DuffelPassengerInput = { ...emptyDuffelPassenger(user?.email ?? ''), ...(dpEdits[0] ?? {}) };
   // D112: one Duffel passenger per traveller; e-mail and phone are the lead's, given once.
@@ -321,6 +322,9 @@ export default function FlightOfferScreen() {
   const pendingReturn = linkReturn && !returnLegInCart(cart.items, linkReturn) ? linkReturn : null;
   /** Adds this offer to the cart; `withRound` marks the outbound leg and goes back to the return list. */
   const addFlight = (o: FlightOffer, withRound: boolean) => {
+    // dead buttons: the button stays pressable and names the first missing thing (message next to it, announced)
+    const problem = isDuffelOffer(o) ? duffelProblem(o) : firstPassengerProblem(forms, t) ?? internalBirthProblem();
+    if (problem) { setMsg(problem); announceLegalMissing(problem); return; }
     if (!user) { keepDraft(); setReturnTo(`/flight/${id}?${partyQs}`); router.navigate('/(auth)/login'); return; }
     const trip0 = tripOf(o, total);
     const trip = trip0 && mixed ? { ...trip0, party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : trip0;
@@ -462,8 +466,8 @@ export default function FlightOfferScreen() {
                 <Text style={s.title}>{`${feePerPax > 0 ? t(SERVICE_FEE_TOTAL_LABEL) : t('Toplam')}: ${money(offerGroupTotal(o, adults, party.childAges.length) + (isDuffelOffer(o) ? extrasTotal : 0) + serviceFeeTotal(feePerPax, seated), o.currency)}`}</Text>
               ) : null}
               {pendingReturn ? <Muted>{onlyOutboundText(pendingReturn, t)}</Muted> : null}
-              <Button title={pendingReturn ? t(ADD_AND_PICK_RETURN_TEXT) : t('Sepete ekle')} disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => addFlight(o, pendingReturn !== null)} />
-              {pendingReturn ? <Button kind="secondary" title={t(ONLY_OUTBOUND_BUY_TEXT)} disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => addFlight(o, false)} /> : null}
+              <Button title={pendingReturn ? t(ADD_AND_PICK_RETURN_TEXT) : t('Sepete ekle')} onPress={() => addFlight(o, pendingReturn !== null)} />
+              {pendingReturn ? <Button kind="secondary" title={t(ONLY_OUTBOUND_BUY_TEXT)} onPress={() => addFlight(o, false)} /> : null}
               {isDuffelOffer(o) && duffelProblem(o) ? <Muted>{duffelProblem(o)}</Muted> : null}
               {!isDuffelOffer(o) && internalBirthProblem() ? <Muted>{internalBirthProblem()}</Muted> : null}
               {msg ? <Muted>{msg}</Muted> : null}
