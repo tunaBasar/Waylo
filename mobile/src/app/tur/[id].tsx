@@ -32,7 +32,7 @@ import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
 import { departureMinimumLines } from '@/features/tours/tourMinimum';
-import { INSURANCE_SCOPE_TEXT, insuranceLine } from '@/features/tours/tourTrust';
+import { COMPLAINT_ROUTE_TEXT, INSURANCE_SCOPE_TEXT, buyerFactLines, dayMealsText, insuranceLine, mealCounts, mealCountsText } from '@/features/tours/tourTrust';
 import { SourceLanguageNote } from '@/components/SourceLanguageNote';
 import { dayMonthYearText } from '@/features/shortDate';
 
@@ -185,7 +185,8 @@ function Body({ tour }: { tour: PublicTour }) {
   const { user } = useAuth();
   const [departureId, setDepartureId] = useState<string | null>(tour.departures[0]?.id ?? null);
   const [travellers, setTravellers] = useState<Traveller[]>([{ ...EMPTY_TRAVELLER }]);
-  const [singleRooms, setSingleRooms] = useState(0);
+  // TOUR-TRUST-CONTRACT 3: the single rooms are the adults ticked for one, so the names and the number never differ
+  const singleRooms = travellers.filter((x) => x.singleRoom).length;
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(user?.email ?? '');
   const [errors, setErrors] = useState<TravellerErrors[]>([]);
@@ -203,7 +204,7 @@ function Body({ tour }: { tour: PublicTour }) {
   const keepDraft = () => saveFormDraft(draftKey, { departureId, travellers, saveState, singleRooms, phone, email } satisfies TourFormDraft);
   useFormDraftRestore<TourFormDraft>(draftKey, user?.id != null ? String(user.id) : null, (d) => {
     if (d.departureId && tour.departures.some((x) => x.id === d.departureId)) setDepartureId(d.departureId);
-    setTravellers(d.travellers); setSaveState(d.saveState); setSingleRooms(d.singleRooms); setPhone(d.phone); setEmail(d.email);
+    setTravellers(d.travellers); setSaveState(d.saveState); setPhone(d.phone); setEmail(d.email);
   });
   const afterOrder = () => travellers.map((x, k) => afterOrderAction(card(x), stateAt(k).chip, stateAt(k).ticked));
   const departure = tour.departures.find((d) => d.id === departureId) ?? null;
@@ -276,6 +277,7 @@ function Body({ tour }: { tour: PublicTour }) {
         <View key={p.day}>
           <Text style={s.h3}>{t('{n}. gün: {title}', { n: p.day, title: p.title })}</Text>
           {p.text ? <Muted>{p.text}</Muted> : null}
+          {dayMealsText(t, p) ? <Muted>{dayMealsText(t, p)}</Muted> : null}
         </View>
       ))}
       {tour.included.length > 0 ? <><Text style={s.h2} accessibilityRole="header">{t('Fiyata dahil')}</Text>{tour.included.map((x) => <Muted key={x}>{`• ${x}`}</Muted>)}</> : null}
@@ -287,6 +289,9 @@ function Body({ tour }: { tour: PublicTour }) {
       <Muted>{freeCancelLabel(t, departure?.freeCancelUntil, tour.freeCancelDays, locale)}</Muted>
       <Muted>{t(AGENCY_CANCEL_NOTE)}</Muted>
       {insuranceLine(t, tour.insurance) ? <Muted>{`${insuranceLine(t, tour.insurance)}. ${t(INSURANCE_SCOPE_TEXT)}`}</Muted> : null}
+      {mealCountsText(t, mealCounts(tour.plan)) ? <Muted>{mealCountsText(t, mealCounts(tour.plan))}</Muted> : null}
+      {buyerFactLines(t, tour.facts, (departure ?? tour.departures[0])?.capacity).map((line) => <Muted key={line}>{line}</Muted>)}
+      <Muted>{t(COMPLAINT_ROUTE_TEXT)}</Muted>
 
       <Text style={s.h2} accessibilityRole="header">{t('Rezervasyon')}</Text>
       {tour.departures.length === 0 ? <Muted>{t('Şu anda satışta kalkış tarihi yok.')}</Muted> : null}
@@ -316,8 +321,16 @@ function Body({ tour }: { tour: PublicTour }) {
             ) : null}
           </View>
           {tour.singleSupplement != null ? (
-            <Field label={t('Tek kişilik oda sayısı (oda başı {price} fark)', { price: formatTry(tour.singleSupplement, locale) })} value={String(singleRooms)} keyboardType="number-pad"
-              onChangeText={(v) => setSingleRooms(Math.max(0, Math.min(travellers.length, Number(v) || 0)))} />
+            <>
+              <Text style={s.p}>{t('Tek kişilik oda (oda başı {price} fark)', { price: formatTry(tour.singleSupplement, locale) })}</Text>
+              <Muted>{t('İşaretlemediğiniz katılımcılar iki kişilik odada kalır.')}</Muted>
+              {travellers.map((x, i) => (x.birthDate && needsGuardian(x.birthDate, departure.date) ? null : (
+                <Tap key={i} accessibilityRole="checkbox" accessibilityState={{ checked: !!x.singleRoom }} style={[s.dep, x.singleRoom && s.chipOn]}
+                  onPress={() => setTravellers((l) => l.map((y, k) => (k === i ? { ...y, singleRoom: !y.singleRoom } : y)))}>
+                  <Text style={s.p}>{`${x.singleRoom ? '☑' : '☐'} ${t('{name} tek kişilik odada kalır', { name: `${x.firstName} ${x.lastName}`.trim() || t('{n}. katılımcı', { n: i + 1 }) })}`}</Text>
+                </Tap>
+              )))}
+            </>
           ) : null}
           <Field label={t('İletişim telefonu')} value={phone} keyboardType="phone-pad" autoComplete="tel" onChangeText={setPhone} />
           <Field label={t('E-posta')} value={email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" onChangeText={setEmail} />

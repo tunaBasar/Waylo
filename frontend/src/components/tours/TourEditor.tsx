@@ -23,15 +23,22 @@ import {
 
 interface Form {
   title: string; summary: string; description: string; departureCity: string; places: string;
-  days: string; nights: string; plan: { title: string; text: string }[]; included: string; excluded: string;
+  days: string; nights: string; plan: PlanRow[]; included: string; excluded: string;
   meetingPoint: string; languages: string; minAge: string; maxAge: string; accessibilityNote: string;
   freeCancelDays: string; priceAdult: string; priceChild: string; childMaxAge: string; singleSupplement: string;
+  /** TOUR-TRUST-CONTRACT 2: optional buyer facts */
+  hotel: string; vehicle: string; roommateRule: string; tripPhone: string; complaintContact: string;
 }
 
+/** A plan day with its meals as ticks (TOUR-TRUST-CONTRACT 2). */
+interface PlanRow { title: string; text: string; breakfast: boolean; lunch: boolean; dinner: boolean }
+const EMPTY_DAY: PlanRow = { title: '', text: '', breakfast: false, lunch: false, dinner: false };
+
 const EMPTY: Form = {
-  title: '', summary: '', description: '', departureCity: '', places: '', days: '1', nights: '0', plan: [{ title: '', text: '' }],
+  title: '', summary: '', description: '', departureCity: '', places: '', days: '1', nights: '0', plan: [{ ...EMPTY_DAY }],
   included: '', excluded: '', meetingPoint: '', languages: 'Türkçe', minAge: '', maxAge: '', accessibilityNote: '',
   freeCancelDays: '30', priceAdult: '', priceChild: '', childMaxAge: '', singleSupplement: '',
+  hotel: '', vehicle: '', roommateRule: '', tripPhone: '', complaintContact: '',
 };
 
 const num = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
@@ -39,7 +46,7 @@ const num = (s: string): number | null => (s.trim() === '' ? null : Number(s.rep
 function fromTour(t: ManagedTour): Form {
   const plan = Array.from({ length: t.days }, (_, i) => {
     const d = t.plan.find(p => p.day === i + 1);
-    return { title: d?.title ?? '', text: d?.text ?? '' };
+    return { title: d?.title ?? '', text: d?.text ?? '', breakfast: !!d?.breakfast, lunch: !!d?.lunch, dinner: !!d?.dinner };
   });
   const s = (n: number | null) => (n == null ? '' : String(n));
   return {
@@ -48,6 +55,8 @@ function fromTour(t: ManagedTour): Form {
     meetingPoint: t.meetingPoint ?? '', languages: t.languages ?? '', minAge: s(t.minAge), maxAge: s(t.maxAge),
     accessibilityNote: t.accessibilityNote ?? '', freeCancelDays: s(t.freeCancelDays ?? 30), priceAdult: s(t.priceAdult),
     priceChild: s(t.priceChild), childMaxAge: s(t.childMaxAge), singleSupplement: s(t.singleSupplement),
+    hotel: t.facts?.hotel ?? '', vehicle: t.facts?.vehicle ?? '', roommateRule: t.facts?.roommateRule ?? '',
+    tripPhone: t.facts?.tripPhone ?? '', complaintContact: t.facts?.complaintContact ?? '',
   };
 }
 
@@ -56,13 +65,21 @@ function toRequest(f: Form): TourRequest {
   return {
     title: f.title.trim(), summary: f.summary.trim(), description: f.description.trim() || null, departureCity: f.departureCity.trim(),
     places: lines(f.places), days, nights: Number(f.nights),
-    plan: f.plan.slice(0, days).map((p, i) => ({ day: i + 1, title: p.title.trim(), text: p.text.trim() || null })).filter(p => p.title),
+    // meals are sent only when the agency ticked at least one meal somewhere: else they stay "not stated"
+    plan: f.plan.slice(0, days).map((p, i) => ({ day: i + 1, title: p.title.trim(), text: p.text.trim() || null,
+      ...(f.plan.some(x => x.breakfast || x.lunch || x.dinner) ? { breakfast: p.breakfast, lunch: p.lunch, dinner: p.dinner } : {}) })).filter(p => p.title),
     included: lines(f.included), excluded: lines(f.excluded), meetingPoint: f.meetingPoint.trim() || null,
     languages: f.languages.trim() || null, minAge: num(f.minAge), maxAge: num(f.maxAge),
     accessibilityNote: f.accessibilityNote.trim() || null, freeCancelDays: num(f.freeCancelDays), priceAdult: num(f.priceAdult) ?? 0,
     priceChild: num(f.priceChild), childMaxAge: num(f.childMaxAge), singleSupplement: num(f.singleSupplement),
+    facts: {
+      hotel: f.hotel.trim() || null, vehicle: f.vehicle.trim() || null, roommateRule: f.roommateRule || null,
+      tripPhone: f.tripPhone.trim() || null, complaintContact: f.complaintContact.trim() || null,
+    },
   };
 }
+
+const MEAL_LABEL = { breakfast: 'Kahvaltı', lunch: 'Öğle yemeği', dinner: 'Akşam yemeği' } as const;
 
 /** Partner answers whose Turkish text comes from the server (scanned tickets, m.10 essential change), else tourErrorText. */
 const SERVER_TEXT_CODES = new Set(['TOUR_VOUCHER_SCANNED', 'TOUR_ESSENTIALS_LOCKED']);
@@ -276,7 +293,7 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
 
   function setDays(v: string) {
     const n = Math.max(1, Math.min(60, Number(v) || 1));
-    setForm(f => ({ ...f, days: v, plan: Array.from({ length: n }, (_, i) => f.plan[i] ?? { title: '', text: '' }) }));
+    setForm(f => ({ ...f, days: v, plan: Array.from({ length: n }, (_, i) => f.plan[i] ?? { ...EMPTY_DAY }) }));
     setHasUnsavedChanges(true);
   }
 
@@ -373,6 +390,16 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
                 <textarea className={inputClass} rows={3} maxLength={2000} disabled={!editable} value={p.text}
                   onChange={e => set('plan', form.plan.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
               </Field>
+              <fieldset className="flex flex-wrap gap-4">
+                <legend className="text-xs text-on-surface-variant">{`${i + 1}. gün fiyata dahil yemekler`}</legend>
+                {(['breakfast', 'lunch', 'dinner'] as const).map(m => (
+                  <label key={m} className="flex min-h-11 items-center gap-2 text-sm text-on-surface">
+                    <input type="checkbox" disabled={!editable} checked={p[m]}
+                      onChange={e => set('plan', form.plan.map((x, j) => (j === i ? { ...x, [m]: e.target.checked } : x)))} />
+                    {MEAL_LABEL[m]}
+                  </label>
+                ))}
+              </fieldset>
             </li>
           ))}
         </ol>
@@ -393,6 +420,22 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
           {text('minAge', 'Alt yaş sınırı', { mode: 'numeric' })}
           {text('maxAge', 'Üst yaş sınırı', { mode: 'numeric' })}
           <div className="sm:col-span-2">{text('accessibilityNote', 'Erişilebilirlik notu', { area: 2, max: 1000 })}</div>
+        </div>
+      </Section>
+
+      <Section title="Müşterinin sorduğu bilgiler" description="Hepsi isteğe bağlıdır. Doldurduklarınız tur sayfasında, siparişte ve rezervasyon belgesinde gösterilir.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">{text('hotel', 'Konaklama', { max: 300, hint: "Örnek: Göreme'de 4 yıldızlı otel ya da dengi. Otelin adını biliyorsanız yazın." })}</div>
+          {text('vehicle', 'Araç', { max: 200, hint: 'Örnek: 46 koltuklu klimalı otobüs' })}
+          <Field label="Yalnız gelen ya da oda arkadaşı vazgeçen katılımcı">
+            <select className={inputClass} disabled={!editable} value={form.roommateRule} onChange={e => set('roommateRule', e.target.value)}>
+              <option value="">Belirtilmedi</option>
+              <option value="SINGLE_SUPPLEMENT">Tek kişilik odada kalır, tek kişilik oda farkı uygulanır</option>
+              <option value="SHARE_SAME_GENDER">Aynı cinsiyetten bir katılımcıyla oda paylaşır</option>
+            </select>
+          </Field>
+          {text('tripPhone', 'Yolculukta aranacak telefon', { max: 30, hint: 'Örnek: +90 532 000 00 00 (rehber veya acente)' })}
+          {text('complaintContact', 'Şikayet için iletişim', { max: 300, hint: 'Örnek: sikayet@acente.com.tr veya 0232 000 00 00' })}
         </div>
       </Section>
 

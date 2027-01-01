@@ -28,7 +28,7 @@ import { creditText } from '@/lib/hotel-media';
 import { currentLoginUrl } from '@/lib/surface';
 import { usePageShown } from '@/lib/use-page-shown';
 import { departureMinimumLines } from '@/lib/tour-minimum';
-import { INSURANCE_SCOPE_TEXT, insuranceLine } from '@/lib/tour-trust';
+import { COMPLAINT_ROUTE_TEXT, INSURANCE_SCOPE_TEXT, buyerFactLines, dayMealsText, insuranceLine, mealCounts, mealCountsText } from '@/lib/tour-trust';
 import { SourceLanguageNote } from '@/components/i18n/SourceLanguageNote';
 import { dayMonthYearText } from '@/lib/short-date';
 import {
@@ -171,7 +171,8 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   const [loadError, setLoadError] = useState<string | null>(null);
   const [departureId, setDepartureId] = useState<string | null>(null);
   const [travellers, setTravellers] = useState<Traveller[]>([{ ...EMPTY_TRAVELLER }]);
-  const [singleRooms, setSingleRooms] = useState(0);
+  // TOUR-TRUST-CONTRACT 3: the single rooms are the adults ticked for one, so the names and the number never differ
+  const singleRooms = travellers.filter(x => x.singleRoom).length;
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState<string | null>(null);
   const [errors, setErrors] = useState<TravellerErrors[]>([]);
@@ -185,7 +186,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   const [ordered, setOrdered] = useState(false);
   usePageShown(() => {
     if (!ordered) return;
-    setOrdered(false); setTravellers([{ ...EMPTY_TRAVELLER }]); setSingleRooms(0); setErrors([]); setSaveState([]); setError(null);
+    setOrdered(false); setTravellers([{ ...EMPTY_TRAVELLER }]); setErrors([]); setSaveState([]); setError(null);
   });
   const saved = useSavedTravellers();
   const toast = useToast();
@@ -212,7 +213,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
     if (!d) return;
     /* eslint-disable react-hooks/set-state-in-effect */
     if (d.departureId && tour.departures.some(x => x.id === d.departureId)) setDepartureId(d.departureId);
-    setTravellers(d.travellers); setSaveState(d.saveState); setSingleRooms(d.singleRooms); setPhone(d.phone); setEmail(d.email);
+    setTravellers(d.travellers); setSaveState(d.saveState); setPhone(d.phone); setEmail(d.email);
     /* eslint-enable react-hooks/set-state-in-effect */
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per loaded tour and user
   }, [tour, userId]);
@@ -349,6 +350,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                   <li key={p.day}>
                     <p className="text-sm font-semibold text-on-surface">{t('{n}. gün: {title}', { n: p.day, title: p.title })}</p>
                     {p.text && <p className="mt-0.5 whitespace-pre-line text-sm text-on-surface-variant">{p.text}</p>}
+                    {dayMealsText(t, p) && <p className="mt-0.5 text-sm text-on-surface-variant" data-testid="plan-meals">{dayMealsText(t, p)}</p>}
                   </li>
                 ))}
               </ol>
@@ -375,6 +377,9 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
             {insuranceLine(t, tour.insurance) && (
               <p data-testid="tour-insurance">{insuranceLine(t, tour.insurance)}. {t(INSURANCE_SCOPE_TEXT)}</p>
             )}
+            {mealCountsText(t, mealCounts(tour.plan)) && <p>{mealCountsText(t, mealCounts(tour.plan))}</p>}
+            {buyerFactLines(t, tour.facts, (departure ?? tour.departures[0])?.capacity).map(line => <p key={line} data-testid="tour-fact">{line}</p>)}
+            <p>{t(COMPLAINT_ROUTE_TEXT)}</p>
           </section>
         </div>
 
@@ -427,9 +432,18 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                     )}
                   </div>
                   {tour.singleSupplement != null && (
-                    <div><label htmlFor="single" className={label}>{t('Tek kişilik oda (oda başı {price} fark)', { price: formatTry(tour.singleSupplement, locale) })}</label>
-                      <input id="single" type="number" min={0} max={travellers.length} className={input} value={singleRooms}
-                        onChange={e => setSingleRooms(Math.max(0, Math.min(travellers.length, Number(e.target.value) || 0)))} /></div>
+                    <fieldset className="space-y-1" data-testid="single-rooms">
+                      <legend className={label}>{t('Tek kişilik oda (oda başı {price} fark)', { price: formatTry(tour.singleSupplement, locale) })}</legend>
+                      <p className="text-xs text-on-surface-variant">{t('İşaretlemediğiniz katılımcılar iki kişilik odada kalır.')}</p>
+                      {travellers.map((x, i) => (x.birthDate && needsGuardian(x.birthDate, departure.date) ? null : (
+                        <label key={i} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-on-surface">
+                          <input type="checkbox" checked={!!x.singleRoom} onChange={e => {
+                            setTravellers(travellers.map((y, k) => (k === i ? { ...y, singleRoom: e.target.checked } : y)));
+                          }} />
+                          {t('{name} tek kişilik odada kalır', { name: `${x.firstName} ${x.lastName}`.trim() || t('{n}. katılımcı', { n: i + 1 }) })}
+                        </label>
+                      )))}
+                    </fieldset>
                   )}
                   <div className="grid gap-3">
                     <div><label htmlFor="phone" className={label}>{t('İletişim telefonu')}</label>

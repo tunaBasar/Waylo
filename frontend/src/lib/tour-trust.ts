@@ -41,3 +41,75 @@ export function insuranceLine(t: Translate, ins: TourInsurance | null | undefine
 
 /** What the insurance covers, in the words of 1618 m.12 and Seyahat Acentaları Yönetmeliği m.4 (no more). */
 export const INSURANCE_SCOPE_TEXT = 'Bu sigorta, acentenin iflası dahil, size taahhüt edilen hizmetlerin verilmemesi veya taahhüt edildiği gibi verilmemesinden doğan sorumluluğu en az tur bedeli kadar karşılar (1618 sayılı Kanun m.12).';
+
+/** TOUR-TRUST-CONTRACT 2: what a buyer asks, every field optional (server TourDtos.BuyerFacts). */
+export interface BuyerFacts {
+  hotel?: string | null; vehicle?: string | null; roommateRule?: string | null; tripPhone?: string | null; complaintContact?: string | null;
+}
+
+export const ROOMMATE_RULE_TEXT: Record<string, string> = {
+  SINGLE_SUPPLEMENT: 'Yalnız katılan ya da oda arkadaşı turdan vazgeçen katılımcı tek kişilik odada kalır, tek kişilik oda farkı uygulanır.',
+  SHARE_SAME_GENDER: 'Yalnız katılan ya da oda arkadaşı turdan vazgeçen katılımcı, acentenin ayarladığı aynı cinsiyetten bir katılımcıyla odasını paylaşır.',
+};
+
+/** What always holds when something goes wrong on the way (6502 s. Kanun m.68, m.73). */
+export const COMPLAINT_ROUTE_TEXT = 'Çözülmezse Waylo destek sayfasından yazın. Tüketici Hakem Heyeti\'ne veya Tüketici Mahkemesi\'ne de başvurabilirsiniz.';
+
+interface MealDay { breakfast?: boolean | null; lunch?: boolean | null; dinner?: boolean | null }
+
+/** "Yemek: kahvaltı, öğle yemeği" of one day; null when the agency did not tick anything for the day. */
+export function dayMealsText(t: Translate, d: MealDay): string | null {
+  if (d.breakfast == null && d.lunch == null && d.dinner == null) return null;
+  const parts = [d.breakfast ? t('kahvaltı') : '', d.lunch ? t('öğle yemeği') : '', d.dinner ? t('akşam yemeği') : ''].filter(Boolean);
+  return parts.length ? t('Yemek: {meals}', { meals: parts.join(', ') }) : t('Yemek dahil değil');
+}
+
+/** The meals over the whole tour; null without any tick. */
+export function mealCountsText(t: Translate, m: { breakfast: number; lunch: number; dinner: number } | null | undefined): string | null {
+  if (!m) return null;
+  return t('Fiyata dahil yemekler: kahvaltı {b}, öğle yemeği {l}, akşam yemeği {d}', { b: m.breakfast, l: m.lunch, d: m.dinner });
+}
+
+export function mealCounts(plan: readonly MealDay[]): { breakfast: number; lunch: number; dinner: number } | null {
+  if (!plan.some(d => d.breakfast != null || d.lunch != null || d.dinner != null)) return null;
+  return { breakfast: plan.filter(d => d.breakfast).length, lunch: plan.filter(d => d.lunch).length, dinner: plan.filter(d => d.dinner).length };
+}
+
+/** The tour page lines of the buyer facts, only filled ones; capacity = the chosen departure's group size. */
+export function buyerFactLines(t: Translate, f: BuyerFacts | null | undefined, capacity?: number | null): string[] {
+  const out: string[] = [];
+  if (f?.hotel) out.push(t('Konaklama: {hotel}', { hotel: f.hotel }));
+  if (f?.vehicle) out.push(t('Araç: {vehicle}', { vehicle: f.vehicle }));
+  if (capacity) out.push(t('Grup en çok {count} kişi', { count: capacity }));
+  if (f?.roommateRule && ROOMMATE_RULE_TEXT[f.roommateRule]) out.push(t(ROOMMATE_RULE_TEXT[f.roommateRule]));
+  if (f?.tripPhone) out.push(t('Yolculukta acenteye ulaşın: {phone}', { phone: f.tripPhone }));
+  if (f?.complaintContact) out.push(t('Şikayet için acente: {contact}', { contact: f.complaintContact }));
+  return out;
+}
+
+const money = (n: number, locale: string) => n.toLocaleString(locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+/** "Yetişkin 2 x 6.900 TL = 13.800 TL", "Tek kişilik oda 1 x 2.200 TL = 2.200 TL" from the sale's price lines. */
+export function priceLineTexts(t: Translate, lines: readonly TourPriceLine[] | null | undefined, locale = 'tr-TR'): string[] {
+  const label: Record<string, string> = { ADULT: 'Yetişkin', CHILD: 'Çocuk', SINGLE_ROOM: 'Tek kişilik oda' };
+  return (lines ?? []).map(l => t('{label} {quantity} x {unit} TL = {amount} TL', {
+    label: t(label[l.kind] ?? l.kind), quantity: l.quantity, unit: money(l.unit, locale), amount: money(l.amount, locale),
+  }));
+}
+
+/** Order page lines from the sale: price lines, single rooms, hotel, meals, insurance, contacts (meeting point is shown elsewhere). */
+export function tourSaleLines(t: Translate, s: TourSale | null | undefined, locale = 'tr-TR'): string[] {
+  if (!s) return [];
+  const out = priceLineTexts(t, s.priceLines, locale);
+  if (s.singleRoomGuests?.length) out.push(t('Tek kişilik odada: {names}', { names: s.singleRoomGuests.join(', ') }));
+  if (s.hotel) out.push(t('Konaklama: {hotel}', { hotel: s.hotel }));
+  const meals = mealCountsText(t, s.meals);
+  if (meals) out.push(meals);
+  if (s.vehicle) out.push(t('Araç: {vehicle}', { vehicle: s.vehicle }));
+  if (s.roommateRule && ROOMMATE_RULE_TEXT[s.roommateRule]) out.push(t(ROOMMATE_RULE_TEXT[s.roommateRule]));
+  const ins = insuranceLine(t, s.insurance);
+  if (ins) out.push(ins);
+  if (s.tripPhone) out.push(t('Yolculukta acenteye ulaşın: {phone}', { phone: s.tripPhone }));
+  if (s.complaintContact) out.push(t('Şikayet için acente: {contact}', { contact: s.complaintContact }));
+  return out;
+}

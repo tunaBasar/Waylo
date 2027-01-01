@@ -12,14 +12,35 @@ public final class TourDtos {
 
     private TourDtos() { }
 
-    public record PlanDay(int day, String title, String text) { }
+    /** breakfast, lunch, dinner (TOUR-TRUST-CONTRACT 2): ticks of the day, null = not stated (old plans). */
+    public record PlanDay(int day, String title, String text, Boolean breakfast, Boolean lunch, Boolean dinner) {
+        public PlanDay(int day, String title, String text) {
+            this(day, title, text, null, null, null);
+        }
+    }
+
+    /**
+     * TOUR-TRUST-CONTRACT 2: what a buyer asks (hotel, vehicle, room mate rule SINGLE_SUPPLEMENT or SHARE_SAME_GENDER,
+     * phone on the way, where to complain). Every field optional; null as a whole on old tours.
+     */
+    public record BuyerFacts(String hotel, String vehicle, String roommateRule, String tripPhone, String complaintContact) { }
 
     /** Partner draft. freeCancelDays null = no free cancellation. Prices in TRY, tax included. */
     public record Request(String title, String summary, String description, String departureCity, List<String> places,
                           Integer days, Integer nights, List<PlanDay> plan, List<String> included, List<String> excluded,
                           String meetingPoint, String languages, Integer minAge, Integer maxAge, String accessibilityNote,
                           Integer freeCancelDays, BigDecimal priceAdult, BigDecimal priceChild, Integer childMaxAge,
-                          BigDecimal singleSupplement) { }
+                          BigDecimal singleSupplement, BuyerFacts facts) {
+        public Request(String title, String summary, String description, String departureCity, List<String> places,
+                       Integer days, Integer nights, List<PlanDay> plan, List<String> included, List<String> excluded,
+                       String meetingPoint, String languages, Integer minAge, Integer maxAge, String accessibilityNote,
+                       Integer freeCancelDays, BigDecimal priceAdult, BigDecimal priceChild, Integer childMaxAge,
+                       BigDecimal singleSupplement) {
+            this(title, summary, description, departureCity, places, days, nights, plan, included, excluded, meetingPoint,
+                    languages, minAge, maxAge, accessibilityNote, freeCancelDays, priceAdult, priceChild, childMaxAge,
+                    singleSupplement, null);
+        }
+    }
 
     public record Photo(UUID id, int position, String review, String rejectReason, String url) { }
 
@@ -67,7 +88,7 @@ public final class TourDtos {
                           String meetingPoint, String languages, Integer minAge, Integer maxAge, String accessibilityNote,
                           Integer freeCancelDays, BigDecimal priceAdult, BigDecimal priceChild, Integer childMaxAge,
                           BigDecimal singleSupplement, String currency, List<Photo> photos, List<Departure> departures,
-                          Instant submittedAt, Instant publishedAt, Instant updatedAt) { }
+                          Instant submittedAt, Instant publishedAt, Instant updatedAt, BuyerFacts facts) { }
 
     public record PublicCard(UUID id, String title, String summary, String departureCity, List<String> places, int days,
                              int nights, BigDecimal priceFrom, String currency, String coverUrl, LocalDate nextDeparture,
@@ -85,7 +106,7 @@ public final class TourDtos {
                              String accessibilityNote, Integer freeCancelDays, BigDecimal priceAdult, BigDecimal priceChild,
                              Integer childMaxAge, BigDecimal singleSupplement, String currency, List<String> photoUrls,
                              List<Departure> departures, String agencyName, String tursabNumber, List<String> photoCredits,
-                             Insurance insurance) {
+                             Insurance insurance, BuyerFacts facts) {
         /** photoCredits: one entry per photoUrls entry, null when the photo is the agency's own. insurance: the agency's
          * valid compulsory package tour insurance (TOUR-TRUST-CONTRACT 1), null when it has none yet. */
         public PublicTour(UUID id, String title, String summary, String description, String departureCity,
@@ -96,7 +117,7 @@ public final class TourDtos {
                           List<Departure> departures, String agencyName, String tursabNumber) {
             this(id, title, summary, description, departureCity, places, days, nights, plan, included, excluded, meetingPoint,
                     languages, minAge, maxAge, accessibilityNote, freeCancelDays, priceAdult, priceChild, childMaxAge,
-                    singleSupplement, currency, photoUrls, departures, agencyName, tursabNumber, List.of(), null);
+                    singleSupplement, currency, photoUrls, departures, agencyName, tursabNumber, List.of(), null, null);
         }
     }
 

@@ -56,14 +56,27 @@ public final class TourRules {
         return day != null && d.state == TourDeparture.State.OPEN && today.isAfter(day);
     }
 
-    /** A traveller as sent by the client. guardianOf: 1-based number of an adult of this purchase chosen as guardian. */
+    /** A traveller as sent by the client. guardianOf: 1-based number of an adult of this purchase chosen as guardian.
+     * singleRoom (TOUR-TRUST-CONTRACT 3): this adult sleeps in a single room; null from older clients. */
     public record Traveller(String firstName, String lastName, String identityType, String identityNumber,
                             String nationality, LocalDate birthDate, String guardianName, String guardianPhone,
-                            Integer guardianOf) { }
+                            Integer guardianOf, Boolean singleRoom) {
+        public Traveller(String firstName, String lastName, String identityType, String identityNumber,
+                         String nationality, LocalDate birthDate, String guardianName, String guardianPhone,
+                         Integer guardianOf) {
+            this(firstName, lastName, identityType, identityNumber, nationality, birthDate, guardianName, guardianPhone,
+                    guardianOf, null);
+        }
+    }
 
     /** A checked traveller: identity normalized, age on the departure day, child price or not, guardian resolved. */
     public record Checked(String firstName, String lastName, PassengerIdentity.Identity identity, LocalDate birthDate,
-                          int age, boolean child, String guardianName, String guardianPhone) {
+                          int age, boolean child, String guardianName, String guardianPhone, boolean singleRoom) {
+        public Checked(String firstName, String lastName, PassengerIdentity.Identity identity, LocalDate birthDate,
+                       int age, boolean child, String guardianName, String guardianPhone) {
+            this(firstName, lastName, identity, birthDate, age, child, guardianName, guardianPhone, false);
+        }
+
         public String name() { return firstName + " " + lastName; }
     }
 
@@ -133,10 +146,16 @@ public final class TourRules {
             boolean child = childPrice && ages[i] <= price.childMaxAge();
             if (child) children++; else adults++;
             total = total.add(child ? price.child() : price.adult());
-            out.add(new Checked(t.firstName().trim(), t.lastName().trim(), id, t.birthDate(), ages[i], child, gName, gPhone));
+            out.add(new Checked(t.firstName().trim(), t.lastName().trim(), id, t.birthDate(), ages[i], child, gName, gPhone,
+                    Boolean.TRUE.equals(t.singleRoom())));
         }
         if (singleRooms < 0 || singleRooms > adults) {
             throw new TourException(422, "TOUR_PARTY_INVALID", "Single rooms must be between 0 and the number of adults");
+        }
+        long named = out.stream().filter(Checked::singleRoom).count();
+        if (named > 0 && (named != singleRooms || out.stream().anyMatch(c -> c.singleRoom() && c.age() < ADULT_AGE))) {
+            // TOUR-TRUST-CONTRACT 3: the names in single rooms must match their number, adults only
+            throw new TourException(422, "TOUR_PARTY_INVALID", "Mark as many adults for a single room as single rooms are booked");
         }
         if (singleRooms > 0) {
             if (price.singleSupplement() == null) {

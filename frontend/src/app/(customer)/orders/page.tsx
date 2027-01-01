@@ -1,6 +1,7 @@
 'use client';
 
 import { orderPeople, perPersonText } from '@/lib/per-person';
+import { tourSaleLines } from '@/lib/tour-trust';
 import { orderBalance, orderBalanceText } from '@/lib/order-balance';
 import { announce, focusHeading } from '@/lib/a11y';
 import { tourOrderLines } from '@/lib/tours';
@@ -787,7 +788,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
             // i1: the e-ticket (passenger list, PNR) belongs to the owner; a payer boards with the order's QR (SPLIT-BILL 2.6)
             : <p className="text-xs text-on-surface-variant" data-testid="bus-eticket-owner-note">{order.ownerDisplayName ? t('E-bilet sipariş sahibinde ({owner}). Siz binişte aşağıdaki karekodu gösterebilirsiniz.', { owner: order.ownerDisplayName }) : t('E-bilet sipariş sahibinde. Siz binişte aşağıdaki karekodu gösterebilirsiniz.')}</p>)}
           {item.vertical === 'CAR' && item.fulfillmentRef && <CarLicenceWaitNote rentalId={item.fulfillmentRef} />}
-          {item.vertical === 'TOUR' && tourOrderLines(item, t, locale).map(l => <p key={l} data-testid="item-tour-line">{l}</p>)}
+          {item.vertical === 'TOUR' && [...tourOrderLines(item, t, locale), ...tourSaleLines(t, item.tourSale, locale)].map(l => <p key={l} data-testid="item-tour-line">{l}</p>)}
           {item.vertical === 'TOUR' && item.tourDeparture && departureMinimumLines(item.tourDeparture, t, d => dayMonthYearText(d, locale)).map(l => <p key={l} data-testid="item-tour-minimum">{l}</p>)}
           {item.vertical === 'FLIGHT' && item.flight && (
             <>

@@ -251,6 +251,13 @@ function itemRows(i: DocItem): string {
     (i.tourTravellers ?? []).forEach((x) => out.push(row(T('Katılımcı'), x?.name ? (x.type === 'CHILD' ? T('{name} (çocuk)', { name: x.name }) : T('{name} (yetişkin)', { name: x.name })) : null)));
     if (!i.tourTravellers?.length) out.push(row(T('Katılımcılar'), guestCounts(i.adults, i.childrenCount)));
     const ins = i.tourSale?.insurance;
+    const sale = i.tourSale;
+    (sale?.priceLines ?? []).forEach((l) => out.push(row(T(({ ADULT: 'Yetişkin', CHILD: 'Çocuk', SINGLE_ROOM: 'Tek kişilik oda' } as Record<string, string>)[l.kind] ?? l.kind),
+      T('{quantity} x {unit} = {amount}', { quantity: l.quantity, unit: docMoney(Number(l.unit), i.currency), amount: docMoney(Number(l.amount), i.currency) }))));
+    if (sale?.singleRoomGuests?.length) out.push(row(T('Tek kişilik odada'), sale.singleRoomGuests.join(', ')));
+    out.push(row(T('Konaklama'), sale?.hotel));
+    if (sale?.meals) out.push(row(T('Yemekler'), T('kahvaltı {b}, öğle yemeği {l}, akşam yemeği {d}', { b: sale.meals.breakfast, l: sale.meals.lunch, d: sale.meals.dinner })));
+    out.push(row(T('Araç'), sale?.vehicle));
     if (ins?.insurer && ins.policyNumber) {
       out.push(row(T('Zorunlu paket tur sigortası'), T('{insurer}, poliçe no {number}, {from}-{until}', {
         insurer: ins.insurer, number: ins.policyNumber, from: dateOnly(ins.validFrom) ?? '', until: dateOnly(ins.validUntil) ?? '' })));
@@ -258,7 +265,7 @@ function itemRows(i: DocItem): string {
     const dep = i.tourDeparture;
     if (dep?.state === 'GUARANTEED') out.push(row(T('Kalkış durumu'), T('Kesin kalkış')));
     else if (dep?.state === 'OPEN' && dep.minPeople && dep.minPeople >= 2) {
-      out.push(row(T('Kalkış durumu'), typeof dep.sold === 'number'
+      out.push(row(T('Kalkış durumu'), typeof dep.sold === 'number' && dep.sold > 0
         ? T('En az {min} kişiyle kesinleşir, şu an {count} kişi.', { min: dep.minPeople, count: dep.sold }) : T('En az {min} kişiyle kesinleşir.', { min: dep.minPeople })));
       out.push(row(T('Karar günü'), dateOnly(dep.decisionDate)));
       out.push(row(T('Kalkış olmazsa'), T('Yeterli katılım olmazsa tur iptal edilir ve ödediğiniz tutarın tamamı iade edilir.')));

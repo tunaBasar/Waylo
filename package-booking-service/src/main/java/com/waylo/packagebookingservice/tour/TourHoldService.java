@@ -201,8 +201,8 @@ public class TourHoldService {
                 h.expiresAt, description(t, d, h), t.freeCancelDays == null ? null : t.freeCancelDays.intValue(),
                 h.adults, h.children, mailPassengersJson(passengers(h.passengersJson)), t.agencyName,
                 TourService.validTursab(documents, t.organizationId, LocalDate.now(clock.withZone(TourService.ISTANBUL))),
-                t.meetingPoint, TourSaleFacts.json(TourService.validInsurance(documents, t.organizationId,
-                        LocalDate.now(clock.withZone(TourService.ISTANBUL)))));
+                t.meetingPoint, TourSaleFacts.json(t, d, h, passengers(h.passengersJson), TourService.validInsurance(documents,
+                        t.organizationId, LocalDate.now(clock.withZone(TourService.ISTANBUL)))));
     }
 
     static String description(Tour t, TourDeparture d, TourHold h) {
@@ -225,6 +225,7 @@ public class TourHoldService {
             o.put("birthDate", c.birthDate().toString());
             o.put("age", c.age());
             o.put("child", c.child());
+            if (c.singleRoom()) o.put("singleRoom", true);
             if (c.guardianName() != null) {
                 o.put("guardianName", c.guardianName());
                 o.put("guardianPhone", c.guardianPhone());

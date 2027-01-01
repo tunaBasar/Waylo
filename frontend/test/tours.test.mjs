@@ -91,8 +91,8 @@ test('cart item of a tour: flat request, display fields, cancel line by date or 
   assert.equal(c.request.travellers[0].identityNumber, '10000000146');
   assert.deepEqual(c.tour, { tourId: 'tour1', departureAt: '2027-06-10T08:30', travellers: 1, freeCancelUntil: '2027-06-03', freeCancelDays: 7, tursabNumber: '12345', minPeople: 20 });
   const tr = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]));
-  assert.equal(m.freeCancelLabel(tr, '2027-06-03', 7), '03.06.2027 gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.');
-  assert.equal(m.freeCancelLabel(tr, null, 7), 'Kalkıştan 7 gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.');
+  assert.equal(m.freeCancelLabel(tr, '2027-06-03', 7), '03.06.2027 gün sonuna kadar ücretsiz iptal. Sonrasında siz iptal ederseniz iade yapılmaz. Öngöremediğiniz zorunlu bir durumda destek sayfasından yazın (Yönetmelik m.16/4).');
+  assert.equal(m.freeCancelLabel(tr, null, 7), 'Kalkıştan 7 gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında siz iptal ederseniz iade yapılmaz. Öngöremediğiniz zorunlu bir durumda destek sayfasından yazın (Yönetmelik m.16/4).');
   assert.equal(m.travellerNamesText([{ firstName: 'Ayşe', lastName: 'Yılmaz' }, { firstName: 'Can', lastName: '' }]), 'Ayşe Yılmaz, Can');
   assert.equal(m.travellerNamesText(null), '');
   assert.ok(m.TOUR_ERROR_TEXT.CART_ITEM_EXPIRED);
@@ -115,7 +115,7 @@ test('tour order lines: agency with TÜRSAB, Istanbul times, party, agency cance
 
 test('freeCancelLabel: a passed free cancellation day is not shown as a promise (live 31.12)', () => {
   const t = (x, v) => x.replace(/\{(\w+)\}/g, (a, k) => (v && k in v ? String(v[k]) : a));
-  assert.equal(m.freeCancelLabel(t, '2026-12-30', 30, '2026-12-31'), 'Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.');
+  assert.equal(m.freeCancelLabel(t, '2026-12-30', 30, '2026-12-31'), 'Bu kalkış için ücretsiz iptal süresi doldu. Siz iptal ederseniz iade yapılmaz. Öngöremediğiniz zorunlu bir durumda destek sayfasından yazın (Yönetmelik m.16/4).');
   assert.match(m.freeCancelLabel(t, '2026-12-31', 30, '2026-12-31'), /^31\.12\.2026 gün sonuna kadar/);
   assert.equal(m.istanbulToday(new Date('2026-12-31T21:30:00Z')), '2027-01-01');
 });

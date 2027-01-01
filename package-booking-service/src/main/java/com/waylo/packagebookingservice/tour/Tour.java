@@ -48,6 +48,12 @@ public class Tour {
     @Column(name = "price_child") public BigDecimal priceChild;
     @Column(name = "child_max_age") public Short childMaxAge;
     @Column(name = "single_supplement") public BigDecimal singleSupplement;
+    /** V49 (TOUR-TRUST-CONTRACT 2): optional buyer facts. */
+    public String hotel;
+    public String vehicle;
+    @Column(name = "roommate_rule") public String roommateRule;
+    @Column(name = "trip_phone") public String tripPhone;
+    @Column(name = "complaint_contact") public String complaintContact;
     @Column(nullable = false, columnDefinition = "bpchar(3)") public String currency = "TRY";
     @Column(name = "created_by", nullable = false, updatable = false) public UUID createdBy;
     @Column(name = "created_at", nullable = false, updatable = false) public Instant createdAt;

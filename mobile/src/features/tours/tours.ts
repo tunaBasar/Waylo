@@ -3,11 +3,15 @@
  * of frontend/src/lib/tours.ts (same names and behaviour); the API calls live in ./api.
  */
 import { ApiError } from '@/api/client';
-import type { TourInsurance } from './tourTrust';
+import type { BuyerFacts, TourInsurance, TourSale } from './tourTrust';
 
 export type DepartureState = 'OPEN' | 'GUARANTEED' | 'CLOSED' | 'CANCELLED';
 
-export interface PlanDay { day: number; title: string; text: string | null }
+export interface PlanDay {
+  day: number; title: string; text: string | null;
+  /** TOUR-TRUST-CONTRACT 2: meals of the day as ticks, absent or null = not stated (old tours). */
+  breakfast?: boolean | null; lunch?: boolean | null; dinner?: boolean | null;
+}
 
 export interface TourDeparture {
   id: string; date: string; time: string; capacity: number; free: number; sold: number;
@@ -36,6 +40,8 @@ export interface PublicTour {
   agencyName: string; tursabNumber: string | null;
   /** TOUR-TRUST-CONTRACT 1: the agency's valid compulsory package tour insurance, null or absent when none yet. */
   insurance?: TourInsurance | null;
+  /** TOUR-TRUST-CONTRACT 2: optional buyer facts, null on old tours. */
+  facts?: BuyerFacts | null;
 }
 
 export interface Traveller {
@@ -43,6 +49,8 @@ export interface Traveller {
   nationality: string | null; birthDate: string; guardianName: string | null; guardianPhone: string | null;
   /** 1-based number of an adult of this purchase chosen as guardian. */
   guardianOf: number | null;
+  /** TOUR-TRUST-CONTRACT 3: this adult sleeps in a single room. */
+  singleRoom?: boolean;
 }
 
 export const DEPARTURE_STATE_LABEL: Record<DepartureState, string> = {
@@ -106,7 +114,7 @@ export function departureText(d: Pick<TourDeparture, 'date' | 'time'>, locale = 
 }
 
 export function cancelTermsText(freeCancelDays: number | null): string {
-  return `Hareketten ${freeCancelDays ?? 30} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.`;
+  return `Hareketten ${freeCancelDays ?? 30} gün öncesine kadar ücretsiz iptal. Sonrasında siz iptal ederseniz iade yapılmaz. Öngöremediğiniz zorunlu bir durumda destek sayfasından yazın (Yönetmelik m.16/4).`;
 }
 
 export const AGENCY_CANCEL_NOTE = 'Acente turu iptal ederse ödediğiniz tutarın tamamı iade edilir.';
@@ -121,7 +129,7 @@ export function durationLabel(t: Translate, days: number, nights: number): strin
 
 /** cancelTermsText through the translation keys. */
 export function cancelTermsLabel(t: Translate, freeCancelDays: number | null): string {
-  return t('Hareketten {days} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { days: freeCancelDays ?? 30 });
+  return t('Hareketten {days} gün öncesine kadar ücretsiz iptal. Sonrasında siz iptal ederseniz iade yapılmaz. Öngöremediğiniz zorunlu bir durumda destek sayfasından yazın (Yönetmelik m.16/4).', { days: freeCancelDays ?? 30 });
 }
 
 /**
@@ -131,9 +139,9 @@ export function cancelTermsLabel(t: Translate, freeCancelDays: number | null): s
 export function freeCancelLabel(t: Translate, freeCancelUntil: string | null | undefined, freeCancelDays: number | null, locale = 'tr-TR',
                                 today: string = istanbulToday()): string {
   // live 31.12: a departure whose free cancellation day has passed must not show a date in the past as a promise
-  if (freeCancelUntil && freeCancelUntil < today) return t('Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.');
-  if (freeCancelUntil) return t('{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { date: formatDate(freeCancelUntil, locale) });
-  return t('Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { days: freeCancelDays ?? 30 });
+  if (freeCancelUntil && freeCancelUntil < today) return t('Bu kalkış için ücretsiz iptal süresi doldu. Siz iptal ederseniz iade yapılmaz. Öngöremediğiniz zorunlu bir durumda destek sayfasından yazın (Yönetmelik m.16/4).');
+  if (freeCancelUntil) return t('{date} gün sonuna kadar ücretsiz iptal. Sonrasında siz iptal ederseniz iade yapılmaz. Öngöremediğiniz zorunlu bir durumda destek sayfasından yazın (Yönetmelik m.16/4).', { date: formatDate(freeCancelUntil, locale) });
+  return t('Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında siz iptal ederseniz iade yapılmaz. Öngöremediğiniz zorunlu bir durumda destek sayfasından yazın (Yönetmelik m.16/4).', { days: freeCancelDays ?? 30 });
 }
 
 /** Today in Istanbul as 'yyyy-MM-dd'. */
@@ -223,7 +231,7 @@ export function travellerRequest(t: Traveller) {
     firstName: t.firstName.trim(), lastName: t.lastName.trim(), identityType: t.identityType,
     identityNumber: t.identityNumber.replace(/\s/g, ''), nationality: t.identityType === 'PASSPORT' ? (t.nationality ?? '').trim().toUpperCase() : null,
     birthDate: t.birthDate, guardianName: t.guardianOf != null ? null : (t.guardianName?.trim() || null),
-    guardianPhone: t.guardianPhone?.trim() || null, guardianOf: t.guardianOf,
+    guardianPhone: t.guardianPhone?.trim() || null, guardianOf: t.guardianOf, ...(t.singleRoom ? { singleRoom: true } : {}),
   };
 }
 
@@ -290,6 +298,8 @@ export interface TourOrderFacts {
   agencyName?: string | null; tursabNumber?: string | null; pickupAt?: string | null; returnAt?: string | null;
   adults?: number | null; childrenCount?: number | null;
   tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null; tourMeetingPoint?: string | null;
+  /** TOUR-TRUST-CONTRACT 3: what the buyer was shown at the sale. */
+  tourSale?: TourSale | null;
 }
 
 /** "01.05.2027 09:30": the order API sends tour times as Istanbul local ('yyyy-MM-ddTHH:mm[:ss]'), older rows with an offset. */

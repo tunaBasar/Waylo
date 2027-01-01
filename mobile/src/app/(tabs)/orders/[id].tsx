@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { orderPeople, perPersonText } from '@/features/perPerson';
+import { tourSaleLines } from '@/features/tours/tourTrust';
 import { announce, focusScreenTitle } from '@/a11y/focus';
 import { BackHandler, Linking, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
@@ -384,7 +385,7 @@ export default function OrderDetail() {
                   {i.vertical === 'BUS' && orderTravelText(i.pickupAt, i.returnAt, 'bus') ? <Muted>{orderTravelText(i.pickupAt, i.returnAt, 'bus', t)}</Muted> : null}
                   {i.vertical === 'CAR' && i.fulfillmentRef ? <CarLicenceWaitNote rentalId={i.fulfillmentRef} /> : null}
                   {i.vertical === 'CAR' && o.status === 'CONFIRMED' ? <CarReturnPanel orderId={o.id} itemId={i.id} currency={i.currency} /> : null}
-                  {i.vertical === 'TOUR' ? tourOrderLines(i, t, locale).map((l) => <Muted key={l}>{l}</Muted>) : null}
+                  {i.vertical === 'TOUR' ? [...tourOrderLines(i, t, locale), ...tourSaleLines(t, i.tourSale, locale)].map((l) => <Muted key={l}>{l}</Muted>) : null}
                   {i.vertical === 'TOUR' && i.tourDeparture ? departureMinimumLines(i.tourDeparture, t, (d) => dayMonthYearText(d, locale)).map((l) => <Muted key={l}>{l}</Muted>) : null}
                   {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') && o.shared ? (
                     // i1: the e-ticket belongs to the owner; a payer boards with the order's QR (SPLIT-BILL 2.6)

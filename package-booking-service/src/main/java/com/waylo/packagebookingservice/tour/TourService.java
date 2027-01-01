@@ -168,7 +168,7 @@ public class TourService {
         return new PublicTour(t.id, t.title, t.summary, t.description, t.departureCity, list(t.placesJson), t.days, t.nights,
                 plan(t.planJson), list(t.includedJson), list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge),
                 toInt(t.maxAge), t.accessibilityNote, toInt(t.freeCancelDays), t.priceAdult, t.priceChild,
-                toInt(t.childMaxAge), t.singleSupplement, t.currency, urls, deps, t.agencyName, tursab, credits, insurance);
+                toInt(t.childMaxAge), t.singleSupplement, t.currency, urls, deps, t.agencyName, tursab, credits, insurance, facts(t));
     }
 
     /** Departures a customer can buy now: the same rule for the list, the detail page and the hold. */
@@ -264,7 +264,7 @@ public class TourService {
         if (!before.equals(essentials(t)) && hasSoldFuture(t.id)) {
             // Paket Tur Sözleşmeleri Yönetmeliği m.10: an essential change lets the traveller step back; not on Waylo for now
             throw new TourException(409, "TOUR_ESSENTIALS_LOCKED", "Satılmış gelecek kalkışı olan bir turda gün sayısı, kalkış "
-                    + "şehri, gezilen yerler, program, buluşma noktası ve fiyata dahil olanlar değiştirilemez: bu, satın alan müşteriler için sözleşmenin "
+                    + "şehri, gezilen yerler, program, buluşma noktası, otel ve fiyata dahil olanlar değiştirilemez: bu, satın alan müşteriler için sözleşmenin "
                     + "esaslı bir değişikliği olur. Fiyat, fotoğraf ve açıklamaları değiştirebilirsiniz.");
         }
         t.agencyName = organizationName(orgId);
@@ -275,7 +275,7 @@ public class TourService {
     /** What the buyers bought (m.10): days, nights, departure city, places, programme, meeting point, what is included. */
     static String essentials(Tour t) {
         return t.days + "|" + t.nights + "|" + t.departureCity + "|" + t.placesJson + "|" + t.planJson + "|" + t.meetingPoint
-                + "|" + t.includedJson;
+                + "|" + t.includedJson + "|" + t.hotel;
     }
 
     private boolean hasSoldFuture(UUID tourId) {
@@ -562,7 +562,7 @@ public class TourService {
                 t.description, t.departureCity, list(t.placesJson), t.days, t.nights, plan(t.planJson), list(t.includedJson),
                 list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge), toInt(t.maxAge), t.accessibilityNote,
                 toInt(t.freeCancelDays), t.priceAdult, t.priceChild, toInt(t.childMaxAge), t.singleSupplement, t.currency, ph,
-                deps, t.submittedAt, t.publishedAt, t.updatedAt);
+                deps, t.submittedAt, t.publishedAt, t.updatedAt, facts(t));
     }
 
     Departure departure(TourDeparture d, int sold) {
@@ -634,7 +634,8 @@ public class TourService {
         List<PlanDay> cleanPlan = new ArrayList<>();
         for (PlanDay day : plan) {
             if (day == null || day.day() < 1 || day.day() > r.days()) throw TourException.invalid("plan", "Each day must be within the tour");
-            cleanPlan.add(new PlanDay(day.day(), text(day.title(), "plan.title", 2, 120, true), text(day.text(), "plan.text", 0, 2000, false)));
+            cleanPlan.add(new PlanDay(day.day(), text(day.title(), "plan.title", 2, 120, true), text(day.text(), "plan.text", 0, 2000, false),
+                    day.breakfast(), day.lunch(), day.dinner()));
         }
         t.planJson = JSON.writeValueAsString(cleanPlan);
         t.includedJson = writeList(r.included(), "included", 40, 200);
@@ -663,6 +664,25 @@ public class TourService {
         t.childMaxAge = r.priceChild() == null ? null : r.childMaxAge().shortValue();
         t.singleSupplement = money(r.singleSupplement());
         t.currency = "TRY";
+        // TOUR-TRUST-CONTRACT 2: optional buyer facts, a draft without them stays valid
+        TourDtos.BuyerFacts f = r.facts();
+        t.hotel = f == null ? null : text(f.hotel(), "facts.hotel", 0, 300, false);
+        t.vehicle = f == null ? null : text(f.vehicle(), "facts.vehicle", 0, 200, false);
+        String rule = f == null ? null : text(f.roommateRule(), "facts.roommateRule", 0, 30, false);
+        if (rule != null && !rule.equals("SINGLE_SUPPLEMENT") && !rule.equals("SHARE_SAME_GENDER")) {
+            throw TourException.invalid("facts.roommateRule", "roommateRule must be SINGLE_SUPPLEMENT or SHARE_SAME_GENDER");
+        }
+        t.roommateRule = rule;
+        String phone = f == null ? null : text(f.tripPhone(), "facts.tripPhone", 0, 30, false);
+        if (phone != null && !phone.matches(TourRules.PHONE)) throw TourException.invalid("facts.tripPhone", "Geçerli bir telefon numarası girin.");
+        t.tripPhone = phone;
+        t.complaintContact = f == null ? null : text(f.complaintContact(), "facts.complaintContact", 0, 300, false);
+    }
+
+    /** The buyer facts of a tour, null when none is filled (old tours). */
+    static TourDtos.BuyerFacts facts(Tour t) {
+        if (t.hotel == null && t.vehicle == null && t.roommateRule == null && t.tripPhone == null && t.complaintContact == null) return null;
+        return new TourDtos.BuyerFacts(t.hotel, t.vehicle, t.roommateRule, t.tripPhone, t.complaintContact);
     }
 
     private static BigDecimal money(BigDecimal v) {

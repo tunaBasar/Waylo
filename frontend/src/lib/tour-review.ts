@@ -59,7 +59,25 @@ export function tourSaleFacts(t: ManagedTour): ReviewFact[] {
     fact('Rehberlik dilleri', t.languages),
     fact('Erişilebilirlik', t.accessibilityNote),
     { label: 'İptal koşulu', value: cancel, missing: t.freeCancelDays == null },
+    // TOUR-TRUST-CONTRACT 2: optional buyer facts as the customer reads them
+    fact('Konaklama', t.facts?.hotel ?? null),
+    fact('Yemekler', mealsReview(t.plan)),
+    fact('Araç', t.facts?.vehicle ?? null),
+    fact('Oda arkadaşı kuralı', t.facts?.roommateRule ? ROOMMATE_REVIEW[t.facts.roommateRule] ?? t.facts.roommateRule : null),
+    fact('Yolculukta telefon', t.facts?.tripPhone ?? null),
+    fact('Şikayet için', t.facts?.complaintContact ?? null),
   ];
+}
+
+const ROOMMATE_REVIEW: Record<string, string> = {
+  SINGLE_SUPPLEMENT: 'Yalnız gelen tek kişilik odada kalır, fark uygulanır', SHARE_SAME_GENDER: 'Aynı cinsiyetten bir katılımcıyla oda paylaşır',
+};
+
+/** Ticked meals over the plan (same count as tour-trust mealCounts), null when no day has a tick. */
+function mealsReview(plan: ManagedTour['plan']): string | null {
+  if (!plan.some(d => d.breakfast != null || d.lunch != null || d.dinner != null)) return null;
+  const n = (k: 'breakfast' | 'lunch' | 'dinner') => plan.filter(d => d[k]).length;
+  return `kahvaltı ${n('breakfast')}, öğle ${n('lunch')}, akşam ${n('dinner')} (${plan.length} gün)`;
 }
 
 export interface DepartureReviewRow {
