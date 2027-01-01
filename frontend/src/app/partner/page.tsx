@@ -500,7 +500,7 @@ function PackagesCard({ organizationId }: { organizationId: string }) {
   const btn = `inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors ${focusRing}`;
   return (
     <section className="space-y-space-sm" data-testid="packages-entry">
-      <PageHeader title={PACKAGE_SHELF_TITLE} />
+      <PageHeader level={2} title={PACKAGE_SHELF_TITLE} />
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <p className="max-w-prose text-sm text-on-surface-variant">
           {items.length === 0 ? PACKAGE_PARTNER_EMPTY_TEXT : `Yayında ${count('PUBLISHED')} · İncelemede ${count('PENDING_REVIEW')} · Taslak ${count('DRAFT')}`}
@@ -576,7 +576,7 @@ export default function PartnerOrganizationsPage() {
 
       {organizationId && isTourOrg && !staff && (
         <section className="space-y-space-sm" data-testid="tour-next-steps">
-          <PageHeader title="Seyahat acentesi" subtitle="Satışa açılmak için sırasıyla tamamlayın" />
+          <PageHeader level={2} title="Seyahat acentesi" subtitle="Satışa açılmak için sırasıyla tamamlayın" />
           <Card className="p-4 text-sm">
             <ol className="list-decimal space-y-1 pl-5 text-on-surface">
               <li><Link className="underline" href="/partner/tour/documents">Belgeler</Link>: TÜRSAB belgenizi ve vergi levhanızı yükleyin. Waylo onaylayınca turlarınız satılabilir.</li>
@@ -592,6 +592,7 @@ export default function PartnerOrganizationsPage() {
       {organizationId && !isBusOrg && !isCarRentalOrg && !isTourOrg && (
         <section className="space-y-space-sm">
           <PageHeader
+            level={2}
             title="Oteller"
             subtitle={membership ? `${membership.organizationName} işletmesine ait oteller` : undefined}
             actions={isOwner && !showHotelForm && <Button icon="add" variant="secondary" onClick={() => setShowHotelForm(true)}>Otel ekle</Button>}
