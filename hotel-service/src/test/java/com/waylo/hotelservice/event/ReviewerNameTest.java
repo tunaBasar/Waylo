@@ -29,7 +29,7 @@ class ReviewerNameTest {
         ReviewRepository repo = mock(ReviewRepository.class);
         UUID user = UUID.randomUUID();
         when(repo.clearReviewerName(user)).thenReturn(2);
-        AccountDeletionListener l = new AccountDeletionListener(repo, "localhost:9092");
+        AccountDeletionListener l = new AccountDeletionListener(repo);
         assertThat(l.handle("{\"eventType\":\"USER_DELETED\",\"userId\":\"" + user + "\"}")).isEqualTo(2);
         assertThat(l.handle("{\"eventType\":\"USER_UPDATED\",\"userId\":\"" + user + "\"}")).isZero();
         assertThat(l.handle("not json")).isZero();
