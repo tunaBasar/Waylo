@@ -4067,5 +4067,7 @@
   "{date} tarihine kadar": "until {date}",
   "Çıkış en geç {hour}": "Check-out by {hour}",
   "Oda listesi": "Room list",
-  "Evcil hayvan kabul edilmez.": "Pets are not accepted."
+  "Evcil hayvan kabul edilmez.": "Pets are not accepted.",
+  "Henüz değerlendirme yok": "No reviews yet",
+  "Henüz değerlendirme yok.": "No reviews yet."
 }

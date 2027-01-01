@@ -292,7 +292,7 @@ export default function Hotels() {
                 <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{landingCity ? t('{city}: satıştaki oteller', { city: landingCity }) : t('Satıştaki oteller')}</Text>
                 {landingItems.map((h) => (
                   <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
-                    rating={ratingChip(h.averageScore, h.reviewCount, locale, t)} price={landingPriceText(h.fromPrice, locale, t)} detail={t('{count} kişi, 1 gece · önümüzdeki 30 günün en düşüğü', { count: LANDING_QUERY.adults })}
+                    rating={ratingChip(h.averageScore, h.reviewCount, locale, t)} noReviews={h.reviewCount === 0} price={landingPriceText(h.fromPrice, locale, t)} detail={t('{count} kişi, 1 gece · önümüzdeki 30 günün en düşüğü', { count: LANDING_QUERY.adults })}
                     accessibilityLabel={landingCardLabel(h, locale, t)} returnTo="/hotels"
                     onPress={() => router.push(`/hotel/${h.id}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`)} />
                 ))}
@@ -326,7 +326,7 @@ export default function Hotels() {
                     const price = resultPriceInfo(h.cheapestOffer, query.checkIn, undefined, locale, t);
                     return (
                       <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={`${h.city}, ${countryLabel(h.country)}`}
-                        starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount, locale, t)}
+                        starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount, locale, t)} noReviews={h.reviewCount === 0}
                         price={price ? `${price.lead} ${price.amount}` : null} detail={price ? price.badges.join(' · ') : null}
                         accessibilityLabel={price ? `${h.name}, ${h.city}, ${price.line}, ${price.badges.join(', ')}` : `${h.name}, ${h.city}`}
                         returnTo="/hotels" onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`)} />

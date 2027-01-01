@@ -23,8 +23,13 @@ export function HotelReviews({ hotelId }: { hotelId: string }) {
   }, [hotelId, page]);
 
   if (!data) return null;
-  // i4: no review is said calmly, with who may write one (only guests who stayed)
-  if (data.total === 0) return <p className="text-sm text-on-surface-variant" data-testid="hotel-reviews-none">{t('Bu otel için henüz değerlendirme yok. Değerlendirmeyi yalnız bu otelde konaklamış misafirler, konaklamadan sonra yazabilir.')}</p>;
+  // i4: no review is said calmly, with who may write one (only guests who stayed); the app says the same sentence
+  if (data.total === 0) return (
+    <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm space-y-1" data-testid="hotel-reviews">
+      <h3 className="text-lg font-semibold text-on-surface">{t('Değerlendirmeler')}</h3>
+      <p className="text-sm text-on-surface-variant" data-testid="hotel-reviews-none">{t('Bu otel için henüz değerlendirme yok. Değerlendirmeyi yalnız bu otelde konaklamış misafirler, konaklamadan sonra yazabilir.')}</p>
+    </div>
+  );
   const pages = Math.max(1, Math.ceil(data.total / PAGE));
   return (
     <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm space-y-3" data-testid="hotel-reviews">

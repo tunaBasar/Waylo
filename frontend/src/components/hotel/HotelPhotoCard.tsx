@@ -84,6 +84,7 @@ export function HotelPhotoCard({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <RatingChipView rating={rating} className="shadow-none ring-1 ring-outline-variant" />
+              {!rating && reviewCount === 0 && <span className="text-xs text-on-surface-variant" data-testid="no-reviews">{t('Henüz değerlendirme yok')}</span>}
               {!!starRating && (
                 <span className="text-xs text-on-surface-variant">{t('{count} yıldızlı', { count: starRating })}</span>
               )}

@@ -56,7 +56,7 @@ export default function Favourites() {
         <AsyncView<Hotel[]> state={{ ...state, data: shown }} isEmpty={(d) => d.length === 0} emptyText={t('Henüz favori oteliniz yok.')}>
           {(hotels) => hotels.map((h) => (
             <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city}
-              starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount)}
+              starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount)} noReviews={h.reviewCount === 0}
               accessibilityLabel={t('{name}, {city}', { name: h.name, city: h.city })} returnTo="/favourites" onPress={() => router.push(`/hotel/${h.id}?${stay}`)} />
           ))}
         </AsyncView>

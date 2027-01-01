@@ -23,6 +23,8 @@ export type HotelPhotoCardProps = {
   starRating: number;
   /** D103 5-point rating chip on the photo ("4,6 Harika · 642 yorum"); only when reviews exist. */
   rating?: RatingChip | null;
+  /** topic 4: the hotel has no reviews yet (reviewCount 0, not unknown) */
+  noReviews?: boolean;
   /** Legacy score chip next to the stars (planner results keep it, look unchanged). */
   scoreText?: string | null;
   /** Main price line, e.g. "Gecelik ₺1.550,00'den başlayan". */
@@ -61,6 +63,10 @@ export function HotelPhotoCard(p: HotelPhotoCardProps) {
                 {p.rating.score}{p.rating.word ? ` ${p.rating.word}` : ''}
                 <Text style={[type.labelSm, { color: color.onPhoto }]}>{` · ${p.rating.count}`}</Text>
               </Text>
+            </View>
+          ) : p.noReviews ? (
+            <View style={s.ratingChip} testID="no-reviews">
+              <Text style={[type.labelSm, { color: color.onPhoto }]}>{t('Henüz değerlendirme yok')}</Text>
             </View>
           ) : null}
         </View>
