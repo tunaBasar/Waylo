@@ -145,6 +145,10 @@
     "one": "{count} day",
     "other": "{count} days"
   },
+  "{count} gün {price}": {
+    "one": "{count} day {price}",
+    "other": "{count} days {price}"
+  },
   "{count} gün ×": {
     "one": "{count} day ×",
     "other": "{count} days ×"
@@ -1424,6 +1428,9 @@
   "Güney Afrika": "South Africa",
   "Güney Kore": "South Korea",
   "Günlük": "Per day",
+  "Günlük fiyatlar": "Daily prices",
+  "Günlük ortalama": "Daily average",
+  "günlük ortalama {price}": "daily average {price}",
   "Gürcistan": "Georgia",
   "Güvenli ödemeye geç": "Go to secure payment",
   "Güvenliğiniz için kimlik numaraları cihazda saklanmaz. Lütfen yeniden girin.": "For your security ID numbers are not stored on the device. Please enter them again.",
@@ -1640,7 +1647,9 @@
   "Kalem: {description}": "Item: {description}",
   "Kalemler": "Items",
   "Kalkış": "Departure",
+  "Kalkış durumu": "Departure status",
   "Kalkış gerçekleşti, iptal yapılamaz": "The trip has departed and can no longer be cancelled",
+  "Kalkış olmazsa": "If the tour does not go ahead",
   "Kalkış saati": "Departure time",
   "Kalkış saati bilinmiyor": "Departure time unknown",
   "kalkış şehri": "departure city",
@@ -1681,6 +1690,7 @@
   "Kapatıldı": "Closed",
   "kapı genişliği": "door width",
   "Kaplıca (termal)": "Thermal spa",
+  "Karar günü": "Decision day",
   "Kart bilgileriniz iyzico'nun güvenli ödeme sayfasında alınır, Waylo'ya iletilmez.": "Your card details are taken on iyzico's secure payment page and are not passed to Waylo.",
   "Kas": "Nov",
   "Kasım": "November",
@@ -2828,15 +2838,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Kalkış durumu": "Departure status",
-  "Kalkış olmazsa": "If the tour does not go ahead",
-  "Karar günü": "Decision day",
-  "Günlük fiyatlar": "Daily prices",
-  "Günlük ortalama": "Daily average",
-  "günlük ortalama {price}": "daily average {price}",
-  "{count} gün {price}": {
-    "one": "{count} day {price}",
-    "other": "{count} days {price}"
-  }
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
