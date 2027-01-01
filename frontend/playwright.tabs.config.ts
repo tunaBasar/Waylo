@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 /** Browser-only specs without the shared fixture (no stack needed): `npx playwright test -c playwright.tabs.config.ts`. */
 export default defineConfig({
   testDir: './e2e',
-  testMatch: /(11-session-tabs|12-phone-width)\.spec\.ts/,
+  testMatch: /(11-session-tabs|12-phone-width|13-month-end-width)\.spec\.ts/,
   workers: 1,
   timeout: 90_000,
   expect: { timeout: 15_000 },

@@ -63,6 +63,11 @@ export function closingOf(r: Pick<MonthEndRow, 'opening' | 'released' | 'ledgerD
 
 export const rowAddsUp = (r: MonthEndRow): boolean => Math.round(closingOf(r) * 100) === Math.round(r.closing * 100);
 
+/** D136 4: a table cell without the currency ("1.234,56"); the table says the currency once (1366 px fit). */
+export function amountCell(value: number | null | undefined): string {
+  return tl(value, 'TRY').replace(/ TL$/, '');
+}
+
 /** "1.234,56 TL" (Turkish grouping), with the sign. */
 export function tl(value: number | null | undefined, currency = 'TRY'): string {
   const n = Number(value ?? 0);

@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { orgLabel } from '@/lib/org-names';
 import { currentReportMonth, defaultReportMonth, isValidMonth } from '@/lib/withholding';
 import {
-  bankText, byLongestWait, dayText, daysText, istanbulDateTime, monthChoices, monthEndCsvName, monthEndCsvPath, monthEndDetailPath, monthEndPath, monthName, payoutTypeText,
+  amountCell, bankText, byLongestWait, dayText, daysText, istanbulDateTime, monthChoices, monthEndCsvName, monthEndCsvPath, monthEndDetailPath, monthEndPath, monthName, payoutTypeText,
   partnerMismatchText, profileText, reasonText, requestText, rowAddsUp, rowNotes, salesAddUp, tl, waitingBlockers, CSV_BUTTON_TEXT, LEDGER_MISMATCH_TEXT, LEDGER_OK_TEXT, MONTH_OPEN_TEXT, NOTHING_AUTOMATIC_TEXT,
   STATEMENT_RULE_TEXT, TAX_MISSING_TEXT, WAITING_ORDER_TEXT, WAITING_PATH,
   type MonthEndDetail, type MonthEndRow, type MonthEndStatement, type WaitingCompany,
@@ -131,7 +131,7 @@ export default function MonthEndPage() {
           {data.rows.length === 0 ? <EmptyState icon="receipt_long" title="Bu ay hareket yok" /> : (
             <div className="overflow-x-auto rounded-xl border border-outline-variant bg-surface-container-lowest">
               <table className="w-full text-xs" data-testid="month-end-table">
-                <caption className="sr-only">{`Ay sonu dökümü ${monthName(data.month)}`}</caption>
+                <caption className="px-2 py-1 text-left text-xs text-on-surface-variant">{`Ay sonu dökümü ${monthName(data.month)} · tutarlar TL`}</caption>
                 <thead className="bg-surface-container-low">
                   <tr>
                     <th scope="col" className="px-1.5 py-2 text-left font-semibold align-bottom">Firma</th>
@@ -152,7 +152,7 @@ export default function MonthEndPage() {
                         {rowNotes(r).map(n => <p key={n} className="text-xs font-normal text-on-surface-variant" data-testid="month-end-row-note">{n}</p>)}
                       </th>
                       {[r.opening, r.sales, r.commission, r.withholding, r.released, r.ledgerDebits, r.adjustments, r.reservedForPayout, r.paidOut, r.closing, r.toPay, r.debt]
-                        .map((v, i) => <td key={i} className={TD}>{tl(v, r.currency)}</td>)}
+                        .map((v, i) => <td key={i} className={TD}>{r.currency === 'TRY' ? amountCell(v) : tl(v, r.currency)}</td>)}
                     </tr>
                   ))}
                 </tbody>
