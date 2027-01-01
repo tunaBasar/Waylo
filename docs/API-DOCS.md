@@ -2443,7 +2443,7 @@ Admin (`ADMIN`):
 | POST | `/api/admin/payouts/{id}/paid` | `{reference (unique), paidAt? (not future), expectedVersion?}` |
 | POST | `/api/admin/payouts/{id}/failed`, `/cancel` | `{reason, expectedVersion?}`; reserved money returns to the balance |
 | GET | `/api/admin/bank-accounts?status=PENDING_VERIFICATION` | verification queue (masked) |
-| POST | `/api/admin/bank-accounts/{id}/verify`, `/reject` | reject needs `{reason}`; an admin cannot verify an account they changed |
+| POST | `/api/admin/bank-accounts/{id}/verify`, `/reject` | reject needs `{reason}`; an admin cannot verify an account they changed. reject also takes back a VERIFIED account (409 `BANK_ACCOUNT_IN_USE` while a payout to it is REQUESTED, APPROVED or PROCESSING); `POST /api/admin/payout-profiles/{id}/reject` also takes back an ACTIVE profile and suspends its payout account |
 | GET | `/api/admin/organizations/{organizationId}/payout-balance` | partner balance + `adjustmentsNet`, `reconciles` |
 | POST | `/api/admin/organizations/{organizationId}/payout-adjustments` | `{currency, amount, direction: DEBIT \| CREDIT, reason, orderItemId?, idempotencyKey}` (e.g. chargeback after release) |
 
