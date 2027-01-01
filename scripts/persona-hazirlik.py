@@ -285,13 +285,17 @@ def prepare_z1(check):
     fam = order(c1, e1, [pax(10, n1, 'FEMALE'), pax(11, 'Ali Demir'), pax(12, 'Zeynep Demir', 'FEMALE', child_birth, guardianSeatNo=10,
                                                                              guardianPhone='0532 111 22 33')])
     single = order(c2, e2, [pax(20, n2)])
-    wish = order(c3, e3, [pax(24, n3, 'FEMALE')])
+    # the special request must be written before the payment (SPECIAL_REQUEST_CLOSED after it)
+    s, b, _ = call('POST', '/api/orders/bus', dict({'tripId': trip, 'fromSeq': 0, 'toSeq': 1, 'passengers': [pax(24, n3, 'FEMALE')],
+                                                    'contactEmail': e3}, **contact), c3)
+    wish = data(b) or sys.exit(f'HATA: bus order {s} {err(b)}')
     item = next(i for i in wish['items'] if i['vertical'] == 'BUS')
     s, b, _ = call('PUT', f"/api/orders/{wish['id']}/items/{item['id']}/special-request",
-                   {'text': 'Yanımda tekerlekli sandalye var, bagaja yerleştirilmesi için yardım rica ederim.'}, c3)
+                   {'text': 'Koltuk değneğim var, binişte yardım lütfen.'}, c3)
     sr = 'ok' if s == 200 else f'{s} {err(b)}'
+    pay(c3, wish['id'])
     s, b, _ = call('POST', f'{P}/trips/{trip}/seat-blocks', {'fromSeq': 0, 'toSeq': 1, 'name': 'Gişe satışı (kâğıt bilet)',
-                                                             'seats': [{'seatNo': 30, 'gender': None}, {'seatNo': 31, 'gender': None}]}, owner)
+                                                             'seats': [{'seatNo': 30, 'gender': 'MALE'}, {'seatNo': 31, 'gender': 'MALE'}]}, owner)
     paper = 'ok' if s == 201 else f'{s} {err(b)}'
     prepared = {'trip': trip, 'code': body['code'], 'departure': start.isoformat(), 'route': f"{t_from.get('city')} -> {t_to.get('city')}",
                 'passengers': 7, 'orders': {'family of 3 with a child (seats 10-12)': fam['id'], 'single (seat 20)': single['id'],
@@ -329,20 +333,37 @@ def prepare_z2(check):
         co.ensure_driver_licence(tok, admin)
     now = datetime.datetime.now(IST).replace(second=0, microsecond=0)
 
-    def car(tok, pick, ret):
-        s, b, _ = call('POST', '/api/orders/car', {'pickupBranchId': branch, 'returnBranchId': branch, 'category': rate['category'],
-                                                  'transmission': rate['transmission'], 'pickupAt': iso(pick), 'returnAt': iso(ret),
-                                                  'driverAge': 35}, token=tok)
+    def car(tok, pick, days):
+        """Orders the first free window from `pick` on (earlier guests may have the car): then 10:00 of the next 11 days."""
+        # the first try at `pick`, then 10:00 of the following days (inside the branch's opening hours)
+        tries = [pick] + [(pick + datetime.timedelta(days=d)).replace(hour=10, minute=30) for d in range(1, 12)]
+        s = 409
+        for p in tries:
+            for r in rates or [rate]:  # a priced class may have no sellable car (documents): try each class
+                for _ in range(4):  # the gateway limits orders per minute: wait when it says so
+                    s, b, _ = call('POST', '/api/orders/car', {'pickupBranchId': branch, 'returnBranchId': branch, 'category': r['category'],
+                                                              'transmission': r['transmission'], 'pickupAt': iso(p),
+                                                              'returnAt': iso(p + datetime.timedelta(days=days)), 'driverAge': 35}, token=tok)
+                    if s != 429:
+                        break
+                    time.sleep(25)
+                if s != 409:
+                    break
+            if s != 409:
+                break
+            say(f'  car busy {iso(p)} +{days} d')
         o = data(b) or {}
         if not o.get('id'):
             sys.exit(f'HATA: car order {s} {err(b)} {b}')
         pay(tok, o['id'])
-        return o
+        return o, p
 
-    # the product wants a pickup at least 2 hours ahead: both rentals are ordered that way and moved afterwards
+    # the product wants a pickup at least 2 hours ahead on :00/:30, and the company's one priced car may be rented:
+    # both rentals are ordered in the first free windows and their times are moved afterwards (see artificial)
     lead = now + datetime.timedelta(hours=2, minutes=10)
-    hand = car(c1, lead, lead + datetime.timedelta(days=2))
-    back = car(c2, lead + datetime.timedelta(minutes=5), lead + datetime.timedelta(days=1))
+    lead = lead.replace(minute=0) + datetime.timedelta(minutes=30 if lead.minute < 30 else 60)
+    hand, hand_at = car(c1, lead, 1)
+    back, _ = car(c2, hand_at + datetime.timedelta(days=1, hours=1), 1)
     hand_item, back_item = hand['items'][0], back['items'][0]
     rental_hand = psql('package_booking_db', f"SELECT fulfillment_ref FROM order_items WHERE id='{hand_item['id']}'")
     rental_back = psql('package_booking_db', f"SELECT fulfillment_ref FROM order_items WHERE id='{back_item['id']}'")
@@ -367,11 +388,12 @@ def prepare_z2(check):
     prepared = {'handOverNow': {'order': hand['id'], 'rental': rental_hand, 'driver': n1, 'pickupAt': iso(pick_now), 'licence': 'APPROVED'},
                 'returnsToday': {'order': back['id'], 'rental': rental_back, 'driver': n2, 'handedOver': handed, 'km': 48210,
                                  'fuel': '6/8', 'photo': photo, 'returnAt': iso(due)}}
-    artificial = ['orders made 2 h 10 min ahead (the product minimum), then in car_rental_db rentals.pickup_at of the hand-over '
+    artificial = ['orders made in the first free windows of the car (at least 2 h ahead, :00/:30), then in car_rental_db rentals.pickup_at of the hand-over '
                   'rental moved to 15 minutes from now and its voucher opened now (package_booking_db vouchers.valid_from)',
                   'the returning rental was scanned with km/fuel/photo now, then its pickup_at set to yesterday 10:00 and '
                   'return_at to today ' + due.strftime('%H:%M'),
                   'order_items keep the original (ordered) times; only the rental rows show the moved times']
+
     state['made'][pid] = {'day': today, 'prepared': prepared, 'artificial': artificial}
     save_state()
     write_persona(pid, staff_body(pid, email, OWNERS[kind][1], prepared, artificial))
@@ -389,16 +411,22 @@ def prepare_z3(check):
     say(f'{pid}: role {ensure_role(owner, org, email, "ORGANIZATION_STAFF")}')
     made = state['made'].get(pid)
     now = datetime.datetime.now(IST).replace(second=0, microsecond=0)
-    if made and made.get('day') == now.date().isoformat():
+    if made and made.get('day') == now.date().isoformat() and made.get('prepared'):
         say('  departure of today exists, reused')
         return write_persona(pid, staff_body(pid, email, OWNERS[kind][1], made['prepared'], made['artificial']))
     P = f'/api/partner/organizations/{org}/tours'
     tours = [t for t in data(call('GET', P, token=owner)[1]) or [] if t.get('status') == 'PUBLISHED']
     tour = tours[0] if tours else sys.exit('HATA: Ege Kervan has no published tour')
-    start = now + datetime.timedelta(hours=3)
-    s, b, _ = call('POST', f"{P}/{tour['id']}/departures", {'date': start.date().isoformat(), 'time': start.strftime('%H:%M'),
-                                                          'capacity': 20}, owner)
-    dep = (data(b) or {}).get('id') or sys.exit(f'HATA: departure {s} {err(b)} {b}')
+    half = (made or {}).get('departureOnly') or {}
+    if half.get('day') == now.date().isoformat():
+        dep, start = half['id'], datetime.datetime.fromisoformat(half['start'])
+    else:
+        start = now + datetime.timedelta(hours=3)
+        s, b, _ = call('POST', f"{P}/{tour['id']}/departures", {'date': start.date().isoformat(), 'time': start.strftime('%H:%M'),
+                                                              'capacity': 20}, owner)
+        dep = (data(b) or {}).get('id') or sys.exit(f'HATA: departure {s} {err(b)} {b}')
+        state['made'][pid] = {'departureOnly': {'day': now.date().isoformat(), 'id': dep, 'start': start.isoformat()}}
+        save_state()
     (e1, c1, n1), (e2, c2, n2), (e3, c3, n3) = customers(3)
 
     def person(first_name, last_name, birth, **extra):
@@ -417,8 +445,8 @@ def prepare_z3(check):
         return o['id']
 
     o1 = order(c1, e1, [person('Ayşe', 'Demir', '1984-05-06'), person('Ali', 'Demir', '1982-02-11'),
-                        person('Zeynep', 'Demir', kid(9), guardianOf=1)])
-    o2 = order(c2, e2, [person('Mehmet', 'Kaya', '1979-09-30'), person('Efe', 'Kaya', kid(12), guardianOf=1)])
+                        person('Zeynep', 'Demir', kid(9), guardianOf=1, guardianPhone='+905321112233')])
+    o2 = order(c2, e2, [person('Mehmet', 'Kaya', '1979-09-30'), person('Efe', 'Kaya', kid(12), guardianOf=1, guardianPhone='+905324445566')])
     o3 = order(c3, e3, [person('Elif', 'Şahin', '1991-12-01')])
     prepared = {'tour': tour.get('title'), 'departure': dep, 'startsAt': start.isoformat(), 'participants': 6, 'children': 2,
                 'orders': {'family of 3': o1, 'parent and child': o2, 'single': o3},
@@ -448,13 +476,19 @@ def prepare_y6(check):
     tomorrow, after = today + datetime.timedelta(days=1), today + datetime.timedelta(days=3)
     types = data(call('GET', f'/api/hotels/{hotel}/room-types', token=owner)[1]) or []
     plans = data(call('GET', f'/api/hotels/{hotel}/rate-plans', token=owner)[1]) or []
-    room = types[0] if types else sys.exit('HATA: no room type')
+    room = next((t for t in types if t.get('code') == 'STD'), types[0] if types else None) or sys.exit('HATA: no room type')
     plan = plans[0] if plans else sys.exit('HATA: no rate plan')
     (e1, c1, n1), (e2, c2, n2), (e3, c3, n3) = customers(3)
 
     def book(tok, rooms, adults, check_in, check_out, do_pay=True):
-        s, b, _ = call('POST', '/api/quotes', {'hotelId': hotel, 'roomTypeId': room['id'], 'ratePlanId': plan['id'], 'checkIn': str(check_in),
-                                              'checkOut': str(check_out), 'rooms': rooms, 'adults': adults, 'childrenAges': []}, tok)
+        for rt in [room] + [x for x in types if x is not room]:  # a room type may be sold out on these nights
+            for pl in plans:
+                s, b, _ = call('POST', '/api/quotes', {'hotelId': hotel, 'roomTypeId': rt['id'], 'ratePlanId': pl['id'], 'checkIn': str(check_in),
+                                                      'checkOut': str(check_out), 'rooms': rooms, 'adults': adults, 'childrenAges': []}, tok)
+                if (data(b) or {}).get('quoteId'):
+                    break
+            if (data(b) or {}).get('quoteId'):
+                break
         q = data(b) or {}
         if not q.get('quoteId'):
             sys.exit(f'HATA: quote {s} {err(b)} {b}')
@@ -466,12 +500,13 @@ def prepare_y6(check):
             pay(tok, o['id'])
         return o
 
-    two = book(c1, 2, 4, tomorrow, after)
+    two = book(c1, 2, 4, tomorrow, after, do_pay=False)
     item = two['items'][0]
+    # before the payment: the text closes once the order is paid
     s, b, _ = call('PUT', f"/api/orders/{two['id']}/items/{item['id']}/special-request",
-                   {'text': 'Odalar yan yana olabilir mi? Geç saatte (23:00 gibi) varacağız.',
-                    'guestNames': [['Ayşe Demir', 'Ali Demir'], ['Fatma Demir', 'Hasan Demir']]}, c1)
+                   {'text': 'Odalar yan yana olabilir mi? Geç saatte (23:00 gibi) varacağız.'}, c1)
     sr = 'ok' if s == 200 else f'{s} {err(b)}'
+    pay(c1, two['id'])
     late = book(c2, 1, 2, tomorrow, after, do_pay=False)
     time.sleep(90)  # "paid late": pays a minute and a half after the order, inside the 15 minute hold
     pay(c2, late['id'])
