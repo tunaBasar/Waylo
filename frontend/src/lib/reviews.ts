@@ -35,14 +35,17 @@ export interface ReviewableItem {
   description: string;
   checkIn: string | null;
   checkOut: string | null;
+  /** D135: the name the review will show ("Ayşe K."), null without a guest name on the order item. */
+  reviewerName?: string | null;
 }
 
 export const reviewApi = {
   publicList: (hotelId: string, page = 0, size = 10) =>
     api.get<HotelReviewPage>(`/api/hotels/${encodeURIComponent(hotelId)}/reviews?page=${page}&size=${size}`),
   reviewable: () => api.get<ReviewableItem[]>('/api/me/reviewable-hotel-items'),
-  create: (orderItemId: string, score: number, text: string) =>
-    api.post<HotelReview>('/api/me/hotel-reviews', { orderItemId, score, text: text.trim() || null }),
+  /** hideName (D135): "Adımı gösterme", the review shows "Waylo misafiri". */
+  create: (orderItemId: string, score: number, text: string, hideName = false) =>
+    api.post<HotelReview>('/api/me/hotel-reviews', { orderItemId, score, text: text.trim() || null, ...(hideName ? { hideName: true } : {}) }),
   partnerList: (orgId: string, page = 0, size = 20) =>
     api.get<HotelReviewPage>(`/api/partner/organizations/${encodeURIComponent(orgId)}/hotel-reviews?page=${page}&size=${size}`),
   respond: (orgId: string, id: string, text: string) =>

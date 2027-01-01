@@ -14,13 +14,14 @@ export function ReviewForm({ item, onDone }: { item: ReviewableItem; onDone: (sc
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [hideName, setHideName] = useState(false);
 
   const submit = async () => {
     if (score < 1) { setMsg(t('Lütfen 1-5 arası puan seçin')); return; }
     setBusy(true);
     setMsg(null);
     try {
-      await reviewApi.create(item.orderItemId, score, text);
+      await reviewApi.create(item.orderItemId, score, text, hideName);
       onDone(score);
     } catch (err) {
       setMsg(err instanceof ApiError ? reviewErrorMessage(err.code, errorText(err, t, lang, 'Değerlendirme gönderilemedi'), t) : t('Değerlendirme gönderilemedi'));
@@ -46,6 +47,16 @@ export function ReviewForm({ item, onDone }: { item: ReviewableItem; onDone: (sc
       </div>
       <textarea value={text} maxLength={2000} onChange={e => setText(e.target.value)} rows={3} placeholder={t('Yorumunuz (isteğe bağlı)')}
         className="w-full rounded-lg bg-surface-container-lowest p-2 text-sm text-on-surface" />
+      {/* D135: the reader sees the name before sending; "Adımı gösterme" publishes it as "Waylo misafiri" */}
+      <p className="text-xs text-on-surface-variant" data-testid="review-name-note">
+        {hideName || !item.reviewerName ? t('Yorumunuz "Waylo misafiri" adıyla yayınlanır.') : t('Yorumunuz "{name}" adıyla yayınlanır.', { name: item.reviewerName })}
+      </p>
+      {item.reviewerName && (
+        <label className="flex min-h-11 items-center gap-2 text-sm text-on-surface">
+          <input type="checkbox" checked={hideName} onChange={e => setHideName(e.target.checked)} data-testid="review-hide-name" />
+          {t('Adımı gösterme')}
+        </label>
+      )}
       <div className="flex gap-2">
         <button type="button" disabled={busy} onClick={() => void submit()}
           className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{t('Gönder')}</button>

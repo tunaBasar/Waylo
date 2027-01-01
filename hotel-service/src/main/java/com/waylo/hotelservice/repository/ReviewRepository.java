@@ -34,4 +34,9 @@ public interface ReviewRepository extends JpaRepository<HotelReview, UUID> {
     @Query("select new com.waylo.hotelservice.dto.ReviewStats(r.hotelId, count(r), sum(r.score)) from HotelReview r "
             + "where r.hotelId in :ids and r.status = com.waylo.hotelservice.domain.ReviewStatus.PUBLISHED group by r.hotelId")
     List<ReviewStats> statsFor(@Param("ids") Collection<UUID> ids);
+
+    /** D135: a closed account keeps its reviews, without the name ("Waylo misafiri"). */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update HotelReview r set r.reviewerName = null where r.customerId = :customerId and r.reviewerName is not null")
+    int clearReviewerName(@Param("customerId") UUID customerId);
 }

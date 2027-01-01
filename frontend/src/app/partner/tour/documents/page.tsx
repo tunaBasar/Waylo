@@ -49,7 +49,7 @@ export default function TourDocumentsPage() {
       <PageHeader title="Belgeler" subtitle="Belgeleriniz Waylo ekibi tarafından incelenir. Turlarınız onaylı TÜRSAB belgesi ve zorunlu paket tur sigortasıyla yayına alınır." />
       <ErrorNotice text={error} />
       {docs !== null && !hasValidPolicy(docs, istanbulToday()) && (
-        <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="insurance-reminder">
+        <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="insurance-notice">
           Zorunlu paket tur sigortanızı yükleyin. Yeni turlar poliçe onaylanmadan yayına alınmaz. Yayındaki turlarınız{' '}
           {INSURANCE_GRACE_UNTIL.split('-').reverse().join('.')} tarihine kadar satışta kalır, bu tarihten sonra onaylı ve geçerli poliçe olmadan satış durur.
         </p>

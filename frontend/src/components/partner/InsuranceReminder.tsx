@@ -26,7 +26,7 @@ export function InsuranceReminder({ organizationId }: { organizationId: string |
   }, [organizationId]);
   if (!missing) return null;
   return (
-    <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="insurance-reminder">
+    <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="insurance-notice">
       Zorunlu paket tur sigortanız Waylo&apos;da onaylı değil. Yayındaki turlarınız {INSURANCE_GRACE_UNTIL.split('-').reverse().join('.')} tarihine
       kadar satışta kalır, yeni turlar poliçe onaylanmadan yayına alınmaz.{' '}
       <Link href="/partner/tour/documents" className="inline-flex min-h-11 items-center font-semibold underline">Poliçeyi yükleyin</Link>

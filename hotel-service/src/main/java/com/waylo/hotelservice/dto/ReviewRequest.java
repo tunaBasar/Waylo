@@ -7,4 +7,9 @@ import jakarta.validation.constraints.Size;
 
 import java.util.UUID;
 
-public record ReviewRequest(@NotNull UUID orderItemId, @Min(1) @Max(5) int score, @Size(max = 2000) String text) {}
+/** hideName (D135): "Adımı gösterme", the review shows "Waylo misafiri"; null = show "Ayşe K.". */
+public record ReviewRequest(@NotNull UUID orderItemId, @Min(1) @Max(5) int score, @Size(max = 2000) String text, Boolean hideName) {
+    public ReviewRequest(UUID orderItemId, int score, String text) {
+        this(orderItemId, score, text, null);
+    }
+}

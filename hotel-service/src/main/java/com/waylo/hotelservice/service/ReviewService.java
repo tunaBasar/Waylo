@@ -91,6 +91,10 @@ public class ReviewService {
         }
         HotelReview review = new HotelReview(hotel.getId(), request.orderItemId(), userId, request.score(),
                 normalize(request.text()), Instant.now(clock));
+        // D135: only "Ayşe K." is kept, made here from the guest of the order item; "Adımı gösterme" keeps nothing
+        if (!Boolean.TRUE.equals(request.hideName())) {
+            review.setReviewerName(ReviewerName.of(eligibility.guestFirstName(), eligibility.guestLastName()));
+        }
         return ReviewResponse.fullView(reviews.saveAndFlush(review));
     }
 
@@ -127,7 +131,7 @@ public class ReviewService {
             Hotel hotel = hotelOf(e);
             if (isMember(userId, hotel.getOrganizationId())) return null;
             return new ReviewableItemResponse(e.orderItemId(), hotel.getId(), hotel.getName(), e.description(),
-                    e.checkIn(), e.checkOut());
+                    e.checkIn(), e.checkOut(), ReviewerName.of(e.guestFirstName(), e.guestLastName()));
         }).filter(java.util.Objects::nonNull).toList();
     }
 

@@ -3712,7 +3712,16 @@
   "çarşamba": "Wednesday",
   "Şu an mesai dışındayız; ekibimiz {when} 09.00'da başlar ve yanıtı genellikle o gün {close} saatine kadar verir.": "We are outside working hours now; our team starts {when} at 09:00 and usually replies by {close} that day.",
   "Bekleyen puan: {count}. Hizmeti kullandığınızda hesabınıza eklenir.": "Pending points: {count}. They are added to your account once you use the service.",
-  "Bu siparişten {count} puan kazanırsınız ({amount} TL değerinde), hizmeti kullandığınızda hesabınıza eklenir.": "You earn {count} points with this order (worth {amount} TL); they are added to your account once you use the service.",
+  "Bu siparişten {count} puan kazanırsınız ({amount} TL değerinde), hizmeti kullandığınızda hesabınıza eklenir.": {
+    "one": "You earn {count} point with this order (worth {amount} TL); it is added to your account once you use the service.",
+    "other": "You earn {count} points with this order (worth {amount} TL); they are added to your account once you use the service."
+  },
   "Değerlendirmeleri yalnız bu otelde Waylo üzerinden konaklayıp çıkış yapan misafirler yazabilir.": "Only guests who stayed at this hotel through Waylo and checked out can write reviews.",
-  "Puanla ödeme, en az {min} puanınız olduğunda burada açılır. Şu anki bakiyeniz {count} puan.": "Paying with points opens here once you have at least {min} points. Your balance now is {count} points."
+  "Puanla ödeme, en az {min} puanınız olduğunda burada açılır. Şu anki bakiyeniz {count} puan.": {
+    "one": "Paying with points opens here once you have at least {min} points. Your balance now is {count} point.",
+    "other": "Paying with points opens here once you have at least {min} points. Your balance now is {count} points."
+  },
+  "Adımı gösterme": "Do not show my name",
+  "Yorumunuz \"Waylo misafiri\" adıyla yayınlanır.": "Your review is published as \"Waylo guest\".",
+  "Yorumunuz \"{name}\" adıyla yayınlanır.": "Your review is published as \"{name}\"."
 }

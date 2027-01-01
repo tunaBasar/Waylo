@@ -78,6 +78,6 @@ public class ReviewEligibilityService {
     private static ReviewEligibilityResponse respond(OrderItem item, Order order, String reason) {
         return new ReviewEligibilityResponse(item.getId(), reason == null, reason, order.getCustomerId(),
                 item.getFulfillmentRef(), item.getSupplierOrganizationId(), item.getDescription(),
-                item.getCheckIn(), item.getCheckOut());
+                item.getCheckIn(), item.getCheckOut(), item.getPassengerFirstName(), item.getPassengerLastName());
     }
 }

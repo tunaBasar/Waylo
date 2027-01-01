@@ -656,15 +656,15 @@ Response `data`: `{currency}`.
 #### `GET /api/hotels/{id}/reviews?page=&size=` - Published reviews (public)
 
 `page` default 0, `size` default 10. Response `data`: `{items: [{id, hotelId, score, text, status, partnerResponse, respondedAt, createdAt,
-orderItemId (null), moderationReason (null), moderatedAt (null)}], page, size, total, averageScore, reviewCount}`. Private fields are hidden in the public view.
+orderItemId (null), moderationReason (null), moderatedAt (null), reviewerName}], page, size, total, averageScore, reviewCount}`. Private fields are hidden in the public view. `reviewerName` (D135, hotel V26): "Ayşe K.", null for old reviews, "Adımı gösterme" and closed accounts (auth-events USER_DELETED clears it).
 
 #### `GET /api/me/reviewable-hotel-items` - My items I can still review (customer)
 
-Response: list of `{orderItemId, hotelId, hotelName, description, checkIn, checkOut}`.
+Response: list of `{orderItemId, hotelId, hotelName, description, checkIn, checkOut, reviewerName}` (`reviewerName`: the name the review will show, from the order item's guest).
 
 #### `POST /api/me/hotel-reviews` - Write a review (customer)
 
-Body: `orderItemId` (required UUID), `score` (int, 1..5), `text` (optional, max 2000). Platform ADMIN gets 403. Eligibility is checked against
+Body: `orderItemId` (required UUID), `score` (int, 1..5), `text` (optional, max 2000), `hideName` (optional, true = no name stored). Platform ADMIN gets 403. Eligibility is checked against
 package-booking-service (`review-eligibility`); response `ReviewResponse` with the owner-visible fields.
 
 #### `GET /api/me/hotel-reviews` - My reviews (customer)
@@ -2984,7 +2984,7 @@ The expiry job runs every `waylo.split.expiry.interval-ms` (env `SPLIT_EXPIRY_IN
 | Method | Path | Who | Notes |
 |--------|------|-----|-------|
 | POST | `/api/orders/{id}/split` | owner | Body `{ participantIds: [1..9 uuids] }` -> 201 split view. 422 `SPLIT_PARTICIPANTS_INVALID` (empty, >9, duplicates, owner), 422 `ORDER_NOT_SPLITTABLE` (not PENDING or holds already expired), 409 `SPLIT_EXISTS`, 422 `SPLIT_NOT_FRIENDS`, 409 `SPLIT_HOLD_UNAVAILABLE` (a vertical refused the extension, order unchanged), 503 `FRIENDS_UNAVAILABLE`. Publishes `splitInvited` per participant. |
-| GET | `/api/orders/{id}/split` | owner or share holder | Split view. 404 when the order is not split. |
+| GET | `/api/orders/{id}/split` | owner or share holder | Split view. 200 with `data: null` when the order is not split (D135, was 404). |
 | POST | `/api/orders/{id}/split/shares/{shareId}/accept` | share participant | INVITED -> ACCEPTED (idempotent). |
 | POST | `/api/orders/{id}/split/shares/{shareId}/decline` | share participant (not the owner) | INVITED/ACCEPTED -> DECLINED, publishes `splitShareDeclined` to the owner. |
 | POST | `/api/orders/{id}/split/shares/{shareId}/reassign` | owner | Body `{ participantId }`, DECLINED share only: another accepted friend -> INVITED (+ `splitInvited`), the owner -> ACCEPTED. 422 `SPLIT_PARTICIPANTS_INVALID` (already has a share), 422 `SPLIT_NOT_FRIENDS`. |

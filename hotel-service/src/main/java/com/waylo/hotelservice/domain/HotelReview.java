@@ -59,6 +59,10 @@ public class HotelReview {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** V26 (D135): "Ayşe K." as shown, null on old reviews, with "Adımı gösterme" and after the account is closed. */
+    @Column(name = "reviewer_name", length = 40)
+    private String reviewerName;
+
     public HotelReview() {}
 
     public HotelReview(UUID hotelId, UUID orderItemId, UUID customerId, int score, String text, Instant now) {
@@ -85,6 +89,8 @@ public class HotelReview {
     public UUID getModeratedBy() { return moderatedBy; }
     public Instant getModeratedAt() { return moderatedAt; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getReviewerName() { return reviewerName; }
+    public void setReviewerName(String reviewerName) { this.reviewerName = reviewerName; }
 
     public void respond(String response, UUID by, Instant now) {
         this.partnerResponse = response;

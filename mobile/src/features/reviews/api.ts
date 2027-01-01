@@ -7,7 +7,7 @@ export interface HotelReview {
   reviewerName?: string | null;
 }
 export interface HotelReviewPage { items: HotelReview[]; page: number; size: number; total: number; averageScore: number | null; reviewCount: number }
-export interface ReviewableItem { orderItemId: string; hotelId: string; hotelName: string; description: string; checkIn: string | null; checkOut: string | null }
+export interface ReviewableItem { orderItemId: string; hotelId: string; hotelName: string; description: string; checkIn: string | null; checkOut: string | null; reviewerName?: string | null }
 
 export const MAX_REVIEW_TEXT = 2000;
 
@@ -50,6 +50,7 @@ export const reviewsApi = {
   list: (hotelId: string, page = 0, size = 10) =>
     api.get<HotelReviewPage>(`/api/hotels/${encodeURIComponent(hotelId)}/reviews?page=${page}&size=${size}`),
   reviewable: () => api.get<ReviewableItem[]>('/api/me/reviewable-hotel-items'),
-  create: (orderItemId: string, score: number, text: string) =>
-    api.post<HotelReview>('/api/me/hotel-reviews', { orderItemId, score, text: text.trim() || null }),
+  /** hideName (D135): "Adımı gösterme", the review shows "Waylo misafiri". */
+  create: (orderItemId: string, score: number, text: string, hideName = false) =>
+    api.post<HotelReview>('/api/me/hotel-reviews', { orderItemId, score, text: text.trim() || null, ...(hideName ? { hideName: true } : {}) }),
 };
