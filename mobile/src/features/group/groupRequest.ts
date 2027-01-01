@@ -28,7 +28,43 @@ export interface GroupRequest {
 }
 export interface PassengerView {
   position: number; firstName: string; lastInitial: string; birthYear: number | null; gender: 'MALE' | 'FEMALE';
-  identityType: 'TCKN' | 'PASSPORT'; maskedIdentity: string | null; nationality: string;
+  identityType: 'TCKN' | 'PASSPORT'; maskedIdentity: string | null; nationality: string; room?: string | null;
+}
+/** D151 print list: full names and rooms only. */
+export interface PrintPassenger { position: number; firstName: string; lastName: string; room: string | null }
+export interface PrintList {
+  requestId: string; organizationName: string; destination: string; startDate: string; endDate: string; rooms: number | null;
+  people: number; passengers: PrintPassenger[];
+}
+export interface PassengerOne {
+  firstName: string; lastName: string; birthDate: string; gender: string; tckn: string; passport: string; nationality: string; room: string;
+}
+
+/** Short request number like the orders show theirs: "#2864840b". */
+export function requestCode(id: string): string {
+  return `#${id.slice(0, 8)}`;
+}
+
+/** D151 rooms in the order they appear, with who is in each, and who has no room yet. */
+export function roomGroups<T extends { room?: string | null }>(list: T[]): { rooms: { room: string; people: T[] }[]; noRoom: T[] } {
+  const map = new Map<string, T[]>();
+  const noRoom: T[] = [];
+  for (const p of list) {
+    if (!p.room) { noRoom.push(p); continue; }
+    const k = p.room.toLocaleLowerCase('tr-TR');
+    const g = map.get(k);
+    if (g) g.push(p); else map.set(k, [p]);
+  }
+  return { rooms: [...map.values()].map(people => ({ room: people[0].room as string, people })), noRoom };
+}
+
+export const MONEY_MISMATCH_TEXT = 'Teklif {offered} kişi içindi, listenizde {listed} kişi var. Tutar kendiliğinden değişmez, Waylo\'ya yazın, yeni teklif gönderilir.';
+export const MONEY_MISMATCH_QUESTION = 'Teklif {offered} kişi içindi, listemizde şimdi {listed} kişi var. Yeni teklif gönderebilir misiniz?';
+
+/** D151 the people the offer was made for against the list, null when they match or nothing is known. */
+export function peopleMismatch(offered: number | null | undefined, listed: number): { offered: number; listed: number } | null {
+  if (!offered || listed <= 0 || offered === listed) return null;
+  return { offered, listed };
 }
 export interface CheckedRow { line: number; ok: boolean; errors: string[]; passenger: PassengerView | null }
 export interface PassengerCheck { rows: CheckedRow[]; fileErrors: string[]; saved: boolean; count: number }
@@ -254,6 +290,10 @@ export function passengerLine(p: PassengerView, t: GroupTFn = fill): string {
     .filter(Boolean).join(', ');
 }
 
+export function passengerName(p: PassengerView): string {
+  return `${p.firstName} ${p.lastInitial}`;
+}
+
 /** Bytes of a picked file as base64 (the server decodes UTF-8 or Windows-1254). */
 export function bytesToBase64(bytes: Uint8Array): string {
   let bin = '';
@@ -267,6 +307,11 @@ export const groupPaths = {
   accept: (id: string) => `/api/me/group-requests/${encodeURIComponent(id)}/accept`,
   decline: (id: string) => `/api/me/group-requests/${encodeURIComponent(id)}/decline`,
   passengers: (id: string) => `/api/me/group-requests/${encodeURIComponent(id)}/passengers`,
+  passengerOne: (id: string) => `/api/me/group-requests/${encodeURIComponent(id)}/passengers/one`,
+  passengerAt: (id: string, position: number) => `/api/me/group-requests/${encodeURIComponent(id)}/passengers/${position}`,
+  passengerRoom: (id: string, position: number) => `/api/me/group-requests/${encodeURIComponent(id)}/passengers/${position}/room`,
+  print: (id: string, kind: 'ROOMS' | 'PASSENGERS') => `/api/me/group-requests/${encodeURIComponent(id)}/passengers/print?kind=${kind}`,
+  adminPrint: (id: string, kind: 'ROOMS' | 'PASSENGERS') => `/api/admin/group-requests/${encodeURIComponent(id)}/passengers/print?kind=${kind}`,
   template: '/api/me/group-requests/passenger-template',
   travellerImport: '/api/customers/me/travellers/import',
   adminList: (status?: GroupStatus | '') => `/api/admin/group-requests${status ? `?status=${status}` : ''}`,
