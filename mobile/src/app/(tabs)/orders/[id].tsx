@@ -379,7 +379,11 @@ export default function OrderDetail() {
                   {i.vertical === 'CAR' && o.status === 'CONFIRMED' ? <CarReturnPanel orderId={o.id} itemId={i.id} currency={i.currency} /> : null}
                   {i.vertical === 'TOUR' ? tourOrderLines(i, t, locale).map((l) => <Muted key={l}>{l}</Muted>) : null}
                   {i.vertical === 'TOUR' && i.tourDeparture ? departureMinimumLines(i.tourDeparture, t, (d) => dayMonthYearText(d, locale)).map((l) => <Muted key={l}>{l}</Muted>) : null}
-                  {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') ? (
+                  {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') && o.shared ? (
+                    // i1: the e-ticket belongs to the owner; a payer boards with the order's QR (SPLIT-BILL 2.6)
+                    <Muted>{o.ownerDisplayName ? t('E-bilet sipariş sahibinde ({owner}). Siz binişte aşağıdaki karekodu gösterebilirsiniz.', { owner: o.ownerDisplayName }) : t('E-bilet sipariş sahibinde. Siz binişte aşağıdaki karekodu gösterebilirsiniz.')}</Muted>
+                  ) : null}
+                  {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') && !o.shared ? (
                     <ActionButton kind="secondary" title={t('E-bileti göster')}
                       onPress={() => router.push(busETicketHref(i.fulfillmentRef as string, i.cancellationPolicy, i.cancelFreeHoursBefore) as Href)} />
                   ) : null}

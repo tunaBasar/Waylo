@@ -767,7 +767,10 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           {canCancelSingleItem(order.status, order.items, item, isOwner, split?.status === 'OPEN') && (
             <ItemCancelPanel order={order} item={item} onChanged={onChanged} />
           )}
-          {item.vertical === 'BUS' && item.fulfillmentRef && canShowTicket(order.status, item) && <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />}
+          {item.vertical === 'BUS' && item.fulfillmentRef && canShowTicket(order.status, item) && (isOwner
+            ? <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />
+            // i1: the e-ticket (passenger list, PNR) belongs to the owner; a payer boards with the order's QR (SPLIT-BILL 2.6)
+            : <p className="text-xs text-on-surface-variant" data-testid="bus-eticket-owner-note">{order.ownerDisplayName ? t('E-bilet sipariş sahibinde ({owner}). Siz binişte aşağıdaki karekodu gösterebilirsiniz.', { owner: order.ownerDisplayName }) : t('E-bilet sipariş sahibinde. Siz binişte aşağıdaki karekodu gösterebilirsiniz.')}</p>)}
           {item.vertical === 'CAR' && item.fulfillmentRef && <CarLicenceWaitNote rentalId={item.fulfillmentRef} />}
           {item.vertical === 'TOUR' && tourOrderLines(item, t, locale).map(l => <p key={l} data-testid="item-tour-line">{l}</p>)}
           {item.vertical === 'TOUR' && item.tourDeparture && departureMinimumLines(item.tourDeparture, t, d => dayMonthYearText(d, locale)).map(l => <p key={l} data-testid="item-tour-minimum">{l}</p>)}

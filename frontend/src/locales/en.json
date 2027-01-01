@@ -3378,5 +3378,7 @@
   "İletişim kişisi 2 ile 200 karakter olmalı.": "The contact person must be 2 to 200 characters.",
   "İptal koşulları": "Cancellation terms",
   "İptal koşulları en fazla 2000 karakter olabilir.": "Cancellation terms can be at most 2000 characters.",
-  "İptal koşulları otel ve ulaşım firmasının koşullarına göre sözleşmede yazılır. Kesin tarihleri ve tutarları sözleşmeden önce size yazılı bildiririz.": "The cancellation terms follow the terms of the hotel and the transport company and are written in the contract. We send you the exact dates and amounts in writing before the contract."
+  "İptal koşulları otel ve ulaşım firmasının koşullarına göre sözleşmede yazılır. Kesin tarihleri ve tutarları sözleşmeden önce size yazılı bildiririz.": "The cancellation terms follow the terms of the hotel and the transport company and are written in the contract. We send you the exact dates and amounts in writing before the contract.",
+  "E-bilet sipariş sahibinde ({owner}). Siz binişte aşağıdaki karekodu gösterebilirsiniz.": "The e-ticket is with the order owner ({owner}). You can show the QR code below when boarding.",
+  "E-bilet sipariş sahibinde. Siz binişte aşağıdaki karekodu gösterebilirsiniz.": "The e-ticket is with the order owner. You can show the QR code below when boarding."
 }

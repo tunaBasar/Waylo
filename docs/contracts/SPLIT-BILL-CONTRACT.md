@@ -59,6 +59,12 @@ INVITED|ACCEPTED|DECLINED|PAID|REFUNDED, payer_id, payment_intent_id, paid_at, c
 - Visibility: participants with an ACCEPTED or PAID share may read the order and, once confirmed, its vouchers/QR;
   `GET /api/orders` of a participant lists the order with `shared: true` and `ownerDisplayName`. Only the owner may
   cancel a confirmed order (existing policy); its refund is distributed to the payers pro rata to their paid shares.
+- 2.6 What a payer may do (i1, 01.01.2027). A payer (ACCEPTED or PAID share, `shared: true`) sees what the order page
+  shows him: items, amounts, status, the vouchers/QR (he may board or check in with them). The rest stays with the
+  owner: the bus e-ticket (passenger list and PNR of bus-service, owner only; the payer's page says "E-bilet sipariş
+  sahibinde (owner). Siz binişte aşağıdaki karekodu gösterebilirsiniz." instead of a button that ends in 404), item and
+  order cancellation, seat changes and check-in, invoice data (`OrderInvoiceBlock owner=false` reads only), the
+  booking document of the order. A payer never sees identity numbers or contact data of other travellers.
 
 ## 3. Payments (payment-service)
 - Internal `POST /internal/payments/orders/{orderId}/share-intents { shareId, payerId, amount, currency }` creates a

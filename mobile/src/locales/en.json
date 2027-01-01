@@ -3048,5 +3048,7 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "E-bilet sipariş sahibinde ({owner}). Siz binişte aşağıdaki karekodu gösterebilirsiniz.": "The e-ticket is with the order owner ({owner}). You can show the QR code below when boarding.",
+  "E-bilet sipariş sahibinde. Siz binişte aşağıdaki karekodu gösterebilirsiniz.": "The e-ticket is with the order owner. You can show the QR code below when boarding."
 }
