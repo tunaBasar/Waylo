@@ -1,5 +1,6 @@
 'use client';
 
+import { HotelPriceAlert } from '@/components/hotel/HotelPriceAlert';
 import { FormError } from '@/lib/form-errors';
 import { resizeParty, splitAges } from '@/lib/party-text';
 import { listRoomsEmptyText, moreRoomsOf, nightlyForText, planRoomsEmptyButton, roomsForParty } from '@/lib/rooms';
@@ -366,6 +367,11 @@ function HotelsContent() {
         </div>
       </div>
 
+      {/* D130: price alert for the city search that is shown (dates, party, rooms) */}
+      {searchActive && activeQuery && (areaCity || formCity) && (
+        <HotelPriceAlert stay={{ city: areaCity || formCity, checkIn: activeQuery.checkIn, checkOut: activeQuery.checkOut,
+          adults: activeQuery.adults, rooms: activeQuery.rooms, childrenAges: activeQuery.childrenAges }} />
+      )}
       {/* Phones with a search in the address: one summary line instead of the open form */}
       <SearchSummaryButton summary={urlSummary} folded={searchFold.folded} onExpand={searchFold.expand} controls={`${uid}-form`} />
 

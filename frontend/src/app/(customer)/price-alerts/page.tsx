@@ -63,7 +63,7 @@ export default function PriceAlertsPage() {
             return (
               <li key={a.id} data-testid="price-alert-row" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
                 <div className="space-y-1">
-                  <p className="text-base font-semibold text-on-surface">{alertRoute(a)}</p>
+                  <p className="text-base font-semibold text-on-surface">{alertRoute(a, t)}</p>
                   <p className="text-xs text-on-surface-variant">{alertDateText(a.travelDate, locale)}{passengers ? ` · ${passengers}` : ''}</p>
                   <p className="text-sm text-on-surface">{first ? `${first} · ` : ''}{alertNowPriceText(a, t, locale)}</p>
                   <p className="text-xs font-medium text-on-surface-variant">{alertStatusText(a.status, t)}</p>

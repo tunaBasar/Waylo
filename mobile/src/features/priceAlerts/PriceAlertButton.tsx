@@ -22,14 +22,15 @@ export function PriceAlertButton({ request, returnPath }: { request: PriceAlertR
   const { t } = useT();
   const [busy, setBusy] = useState(false);
   // The result belongs to one exact search: a new search shows no stale text.
-  const sig = `${request.vertical}|${request.origin}|${request.destination}|${request.travelDate}|${request.adults ?? 1}`;
+  const sig = `${request.vertical}|${request.origin}|${request.destination}|${request.travelDate}|${request.adults ?? 1}|${request.vertical === 'HOTEL' ? `${request.checkOut}|${request.rooms}|${request.childrenAges.join(',')}|${request.wishedPrice ?? ''}` : ''}`;
   const [result, setResult] = useState<{ sig: string; text: string; ok: boolean } | null>(null);
 
   async function create() {
     if (!user) { setReturnTo(returnPath); router.navigate('/(auth)/login'); return; }
     setBusy(true); setResult(null);
     try {
-      const existing = findExistingAlert(await priceAlertsApi.list(), request);
+      // D130: a hotel alert's key has more than route and date; the server answers the existing one itself
+      const existing = request.vertical === 'HOTEL' ? null : findExistingAlert(await priceAlertsApi.list(), request);
       if (existing) { setResult({ sig, text: t(ALERT_EXISTS_TEXT), ok: true }); return; }
       await priceAlertsApi.create(request);
       setResult({ sig, text: t(ALERT_CREATED_TEXT), ok: true });

@@ -1,5 +1,6 @@
 'use client';
 
+import { HotelPriceAlert } from '@/components/hotel/HotelPriceAlert';
 import { SourceLanguageNote } from '@/components/i18n/SourceLanguageNote';
 import { usePageTitle } from '@/lib/use-page-title';
 import { usePageShown } from '@/lib/use-page-shown';
@@ -611,6 +612,11 @@ function HotelsDetailContent() {
       )}
 
       {/* Offers */}
+      {/* D130: price alert for this hotel and the stay that is shown */}
+      {!offerLoading && searchQuery && loadedKey === stayQueryString(searchQuery) && hotel.city && (
+        <HotelPriceAlert stay={{ city: hotel.city, hotelId: hotel.id, hotelName: hotel.name, checkIn: searchQuery.checkIn, checkOut: searchQuery.checkOut,
+          adults: searchQuery.adults, rooms: searchQuery.rooms, childrenAges: searchQuery.childrenAges }} />
+      )}
       {!offerLoading && searchQuery && loadedKey === stayQueryString(searchQuery) && offers.length > 0 && (
         <div className="space-y-3">
           <AmenityRooms groups={groupRooms(offers)} amenities={amenities} data={amenityData} roomTypeIdOf={g => g.roomTypeId}

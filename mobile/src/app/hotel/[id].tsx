@@ -1,4 +1,5 @@
 import { useAuth } from '@/features/auth/AuthContext';
+import { HotelPriceAlert } from '@/components/hotel/HotelPriceAlert';
 import { SourceLanguageNote } from '@/components/SourceLanguageNote';
 import { RoomGroupCard } from '@/components/RoomGroupCard';
 import { groupRooms } from '@/features/hotels/rooms';
@@ -197,6 +198,10 @@ export default function HotelDetail() {
           <DateChangeBar />
           <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Oda teklifleri')}</Text>
           <AmenityHint amenities={amenities} onClear={() => router.setParams({ amenities: undefined })} />
+          {/* D130: price alert for this hotel and the stay that is shown */}
+          {p.checkIn && p.checkOut && hotel.data?.kind === 'ok' && hotel.data.hotel.city ? (
+            <HotelPriceAlert stay={{ city: hotel.data.hotel.city, hotelId: p.id, hotelName: hotel.data.hotel.name, ...stay }} returnPath={`/hotel/${p.id}`} />
+          ) : null}
           <AsyncView<Availability> state={avail} isEmpty={() => false} emptyText={t('Bu tarihlerde uygun oda yok.')}>
             {(a) => a.offers.length === 0 ? (
               <View style={[s.card, { alignItems: 'center' }]}>

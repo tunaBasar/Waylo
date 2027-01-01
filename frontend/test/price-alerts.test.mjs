@@ -3,7 +3,12 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
 
-const source = (await readFile(new URL('../src/lib/price-alerts.ts', import.meta.url), 'utf8')).replace(/^import .*$/m, "const api = {};");
+// D130: the hotel helper is its own import-free file, loaded as a data URL
+const hotel = ts.transpileModule(await readFile(new URL('../src/lib/hotel-price-alert.ts', import.meta.url), 'utf8'),
+  { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
+const hotelUrl = `data:text/javascript;base64,${Buffer.from(hotel).toString('base64')}`;
+const source = (await readFile(new URL('../src/lib/price-alerts.ts', import.meta.url), 'utf8'))
+  .replace(/^import \{ api \} from .*$/m, "const api = {};").replace("from './hotel-price-alert'", `from '${hotelUrl}'`);
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
 const m = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 

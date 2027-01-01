@@ -3626,5 +3626,9 @@
   "Tur günü rehber ve acente bu numarayla size ulaşır. Yalnız bu tur için kullanılır.": "On the tour day the guide and the agency reach you on this number. It is used for this tour only.",
   "Veli telefonu: {name} için yazdığınız numara.": "Guardian phone: the number you entered for {name}.",
   "Yemekler: acente belirtmedi.": "Meals: not stated by the agency.",
-  "{age} yaş ve altı çocuk (kalkış günündeki yaş) {price}": "Child aged {age} or under (age on the departure day) {price}"
+  "{age} yaş ve altı çocuk (kalkış günündeki yaş) {price}": "Child aged {age} or under (age on the departure day) {price}",
+  "Henüz fiyat alarmınız yok. Uçuş, otobüs veya otel aramasının altından kurabilirsiniz.": "You have no price alerts yet. You can set one below a flight, bus or hotel search.",
+  "Konaklamanın en düşük toplamı şimdiki fiyatın ya da istediğiniz fiyatın altına inerse haber veririz, günde en çok bir kez.": "We let you know when the lowest total for the stay falls below today's price or your wished price, at most once a day.",
+  "{city}, tüm oteller": "{city}, all hotels",
+  "İstediğim toplam fiyat (isteğe bağlı)": "My wished total price (optional)"
 }

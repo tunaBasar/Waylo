@@ -20,7 +20,7 @@ function AlertRow({ alert, onOpen, onRemove, error, busy }: {
 }) {
   const s = useStyles(makeStyles);
   const { t, locale } = useT();
-  const route = alertRoute(alert);
+  const route = alertRoute(alert, t);
   return (
     <View style={s.card}>
       <View accessible accessibilityLabel={alertRowLabel(alert, t, locale)} style={s.info}>

@@ -1,4 +1,5 @@
 import { countryLabel } from '@/features/places/country';
+import { HotelPriceAlert } from '@/components/hotel/HotelPriceAlert';
 import { useState } from 'react';
 import { partyText, resizeParty, splitAges } from '@/features/partyText';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -299,6 +300,10 @@ export default function Hotels() {
           </>
         ) : null}
         {query && !showForm ? <AmenityFilterButton value={amenities} onChange={setAmenities} /> : null}
+        {/* D130: price alert for the city search that is shown */}
+        {query && !showForm && searchCity ? (
+          <HotelPriceAlert stay={{ city: searchCity, checkIn: query.checkIn, checkOut: query.checkOut, adults: query.adults, rooms: query.rooms, childrenAges: query.childrenAges }} returnPath="/hotels" />
+        ) : null}
         {query && !showForm && (
           <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText={amenities.length > 0 ? ' ' : moreRooms ? hotelsNoRoomsText(query.rooms, t) : t('Bu tarihlerde uygun otel bulunamadı.')}
             loadingView={(

@@ -1,11 +1,12 @@
 import { api } from './api';
+import { hotelAlertParty, hotelAlertQuery, hotelAlertTitle, type HotelAlertRequest } from './hotel-price-alert';
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 /** One price alert as crm-service returns it (SEARCH-DISCOVERY-CONTRACT.md section 18.1). */
 export interface PriceAlert {
   id: string;
-  vertical: 'FLIGHT' | 'BUS';
+  vertical: 'FLIGHT' | 'BUS' | 'HOTEL';
   origin: string;
   destination: string;
   travelDate: string;
@@ -17,19 +18,21 @@ export interface PriceAlert {
   status: 'ACTIVE' | 'EXPIRED';
   lastCheckedAt: string | null;
   createdAt: string;
+  /** D130 HOTEL only */
+  hotelId?: string | null; checkOut?: string | null; rooms?: number | null; childrenAges?: number[] | null; wishedPrice?: number | null;
 }
 
-export interface PriceAlertRequest {
+export type PriceAlertRequest = {
   vertical: 'FLIGHT' | 'BUS';
   origin: string;
   destination: string;
   travelDate: string;
   adults?: number;
-}
+} | HotelAlertRequest;
 
 export const priceAlertButtonLabel = (t: TFn = trT) => t('Fiyat alarmı kur');
 export const PRICE_ALERT_BUTTON_LABEL = priceAlertButtonLabel();
-export const priceAlertsEmptyText = (t: TFn = trT) => t('Henüz fiyat alarmınız yok. Uçuş veya otobüs aramasının altından kurabilirsiniz.');
+export const priceAlertsEmptyText = (t: TFn = trT) => t('Henüz fiyat alarmınız yok. Uçuş, otobüs veya otel aramasının altından kurabilirsiniz.');
 export const PRICE_ALERTS_EMPTY_TEXT = priceAlertsEmptyText();
 export const priceAlertFailedText = (t: TFn = trT) => t('Fiyat alarmı kurulamadı. Tekrar deneyin.');
 export const PRICE_ALERT_FAILED_TEXT = priceAlertFailedText();
@@ -62,7 +65,8 @@ export function createResultText(result: number | string | null | undefined, t: 
 }
 
 /** "IST -> AYT" (buses: the city names). */
-export function alertRoute(a: Pick<PriceAlert, 'origin' | 'destination'>): string {
+export function alertRoute(a: Pick<PriceAlert, 'origin' | 'destination'> & Partial<PriceAlert>, t: TFn = trT): string {
+  if (a.vertical === 'HOTEL') return hotelAlertTitle({ ...a, travelDate: a.travelDate ?? '', adults: a.adults ?? 1 }, t);
   return `${a.origin} -> ${a.destination}`;
 }
 
@@ -75,6 +79,7 @@ export function alertDateText(iso: string, locale = 'tr-TR'): string {
 
 /** "2 yolcu" for flights, null for buses. */
 export function alertPassengersText(a: Pick<PriceAlert, 'vertical' | 'adults'>, t: TFn = trT): string | null {
+  if (a.vertical === 'HOTEL') return hotelAlertParty(a as PriceAlert, t);
   return a.vertical === 'FLIGHT' ? t('{count} yolcu', { count: a.adults }) : null;
 }
 
@@ -95,7 +100,8 @@ export function alertStatusText(status: PriceAlert['status'], t: TFn = trT): str
 }
 
 /** The search page of this alert, in the keys those pages read (flights: from/to/date/adults>1, bus: from/to/date). */
-export function alertSearchUrl(a: Pick<PriceAlert, 'vertical' | 'origin' | 'destination' | 'travelDate' | 'adults'>): string {
+export function alertSearchUrl(a: Pick<PriceAlert, 'vertical' | 'origin' | 'destination' | 'travelDate' | 'adults'> & Partial<PriceAlert>): string {
+  if (a.vertical === 'HOTEL') return a.hotelId ? `/hotels/${encodeURIComponent(a.hotelId)}?${hotelAlertQuery(a)}` : `/hotels?${hotelAlertQuery(a)}`;
   const q = new URLSearchParams({ from: a.origin, to: a.destination, date: a.travelDate });
   if (a.vertical === 'FLIGHT') {
     if (a.adults > 1) q.set('adults', String(a.adults));
