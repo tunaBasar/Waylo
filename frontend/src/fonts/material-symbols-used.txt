@@ -106,6 +106,7 @@ domain
 domain_add
 done
 done_all
+door_front
 download
 draft
 draw
