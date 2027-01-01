@@ -610,7 +610,7 @@ export default function PartnerOrganizationsPage() {
                 <button key={h.id} type="button" onClick={() => selectHotel(h.id)} aria-pressed={h.id === hotelId}
                   className={`group rounded-xl text-left transition-transform active:scale-[0.99] ${focusRing}`}>
                   <Card className={`overflow-hidden transition-colors ${h.id === hotelId ? 'ring-2 ring-primary' : 'group-hover:border-primary/60 group-hover:bg-surface-container-low'}`}>
-                    <HotelCardCover hotel={h} />
+                    {membership && canManageHotel(membership.roles, h.id) && <HotelCardCover hotel={h} />}
                     <div className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold text-on-surface truncate">{h.name}</p>
@@ -625,13 +625,13 @@ export default function PartnerOrganizationsPage() {
               ))}
             </div>
           )}
-          {hotel && (
+          {hotel && membership && canManageHotel(membership.roles, hotel.id) && (
             <PublicationPanel key={hotel.id} hotel={hotel} organizationStatus={membership?.organizationStatus} photosVersion={photosVersion}
-              canManage={membership ? canManageHotel(membership.roles, hotel.id) : false} />
+              canManage />
           )}
-          {hotel && (
+          {hotel && membership && canManageHotel(membership.roles, hotel.id) && (
             <HotelPhotosPanel key={`photos-${hotel.id}`} hotel={hotel} onChanged={() => setPhotosVersion(v => v + 1)}
-              canManage={membership ? canManageHotel(membership.roles, hotel.id) : false} />
+              canManage />
           )}
         </section>
       )}

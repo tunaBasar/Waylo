@@ -9,16 +9,17 @@ import Link from 'next/link';
 import { Button, Card, EmptyState, LoadingRows, PageHeader, StatusChip, inputClass } from '@/components/partner/ui';
 import { DateField } from '@/components/calendar/DateField';
 import { usePartner } from '@/lib/partner-context';
+import { canViewFinance } from '@/lib/partner-permissions';
 import { partnerApi, partnerErrorMessage, type RoomType } from '@/lib/partner';
 import { ownSalesApi } from '@/lib/own-sales-api';
 import { OWN_SALE_ANCHOR, OWN_SALE_BUTTON, type OwnSale } from '@/lib/own-sales';
 import { OwnSaleQuickForm } from './OwnSaleQuickForm';
 import { OwnSaleGuestEdit } from './OwnSaleGuestEdit';
-import { api } from '@/lib/api';
 import { PartnerOpenRequests, PartnerSpecialRequest } from './PartnerSpecialRequest';
 import { OPEN_REQUESTS_ANCHOR, OpenRequestsLine } from './OpenGuestRequests';
 import { openHotelRequests, openRequestsElsewhere } from '@/lib/open-guest-requests';
 import type { SpecialRequestView } from '@/lib/special-requests';
+import { api } from '@/lib/api';
 import {
   ARRIVAL_KIND_LABEL, NO_SHOW_TEXT, mergeArrivals, ownRow, ownSaleOnList, scannedText, wayloRow,
   type ArrivalKind, type ArrivalRow, type WayloArrival,
@@ -41,7 +42,7 @@ const PRESETS: { key: string; label: string; kind: ArrivalKind; offset: number }
 type Loaded = { key: string; rows: ArrivalRow[]; total: number; error: string | null; own: OwnSale[]; types: RoomType[]; special: SpecialRequestView[] };
 
 export function HotelArrivals({ compact = false }: { compact?: boolean }) {
-  const { organizationId, hotelId, hotel } = usePartner();
+  const { organizationId, hotelId, hotel, membership } = usePartner();
   const today = todayIstanbul();
   const [kind, setKind] = useState<ArrivalKind>('ARRIVING');
   const [day, setDay] = useState(today);
@@ -105,8 +106,8 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
                 onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); setReload(n => n + 1); }} />}
         </Card></div>
       )}
-      <div className="flex flex-wrap gap-2 print:hidden" role="group" aria-label="Liste">
       <OpenRequestsLine organizationId={organizationId} />
+      <div className="flex flex-wrap gap-2 print:hidden" role="group" aria-label="Liste">
         {PRESETS.map(p => {
           const on = kind === p.kind && day === plus(today, p.offset);
           return (
@@ -189,7 +190,7 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
           </div>
         );
       })()}
-      <p className="text-xs text-on-surface-variant" data-testid="no-show-text">{NO_SHOW_TEXT}</p>
+      {canViewFinance(membership) && <p className="text-xs text-on-surface-variant" data-testid="no-show-text">{NO_SHOW_TEXT}</p>}
     </section>
   );
 }

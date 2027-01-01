@@ -15,7 +15,7 @@ import { AGENCY_DOC_LABEL, partnerTourApi, type AgencyDocType } from '@/lib/tour
 import { HOTEL_DOC_LABEL, hotelDocumentsApi, type HotelDocumentType } from '@/lib/hotel-documents';
 import { onDocumentsChanged } from '@/lib/documents-changed';
 import { usePartner } from '@/lib/partner-context';
-import { canViewFinance } from '@/lib/partner-permissions';
+import { canManageHotel, canViewFinance } from '@/lib/partner-permissions';
 import { ApplicationNotice } from './ApplicationNotice';
 import { profileApi } from '@/lib/payout-profile';
 import { bankReviewNote, rejectedBankAccount, rejectedDocuments, rejectedPublication, rejectedTours, type WaitingItem } from '@/lib/waiting-on-you';
@@ -37,9 +37,12 @@ async function loadWaiting(m: Membership, hotels: { id: string; name: string }[]
     items.push(...rejectedDocuments(d?.data ?? [], x => AGENCY_DOC_LABEL[x as AgencyDocType] ?? 'Belge', '/partner/tour/documents'));
     items.push(...rejectedTours(t?.data ?? []));
   } else {
-    const d = await quiet(hotelDocumentsApi.list(org));
-    items.push(...rejectedDocuments(d?.data ?? [], x => HOTEL_DOC_LABEL[x as HotelDocumentType] ?? 'Belge', '/partner/documents'));
-    for (const h of hotels) {
+    // y6: ask only what the role may read (documents: organisation owner; publication requests: HOTEL_MANAGE of that hotel)
+    if (m.roles.some(r => r.role === 'ORGANIZATION_OWNER')) {
+      const d = await quiet(hotelDocumentsApi.list(org));
+      items.push(...rejectedDocuments(d?.data ?? [], x => HOTEL_DOC_LABEL[x as HotelDocumentType] ?? 'Belge', '/partner/documents'));
+    }
+    for (const h of hotels.filter(x => canManageHotel(m, x.id))) {
       const r = await quiet(partnerApi.publicationRequests(h.id));
       const item = rejectedPublication(h, r?.data ?? []);
       if (item) items.push(item);
