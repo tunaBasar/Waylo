@@ -3687,5 +3687,9 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Bugünün işlerini aç": "Open today's work",
+  "Buluşma yerine nasıl giderim? {city} otobüslerine bakın": "How do I get to the meeting point? See buses to {city}",
+  "Ödemeye geçmek için siparişin sözleşme onay kutusunu işaretleyin.": "To continue to payment, tick the contract box of the order.",
+  "İşletme hesabınız var. Bugünün işleri, katılımcı listesi ve QR okutma web panelinde.": "You have a business account. Today's work, the participant list and QR scanning are in the web panel."
 }

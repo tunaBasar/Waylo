@@ -10,7 +10,12 @@ export async function panelLanding(apiBase: string, token: string, role: string,
     const res = await fetch(`${apiBase}/api/me/memberships`, { headers: { Authorization: `Bearer ${token}` } });
     if (!res.ok) return landing;
     const body = await res.json() as { data?: { status?: string }[] | null };
-    return hasActiveMembership(body.data) ? '/partner' : landing;
+    if (!hasActiveMembership(body.data)) return landing;
+    // z3 #7 (hog): a person who also buys as a customer keeps the customer home; only a pure work account goes to work
+    const orders = await fetch(`${apiBase}/api/orders`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!orders.ok) return '/partner';
+    const list = (await orders.json() as { data?: unknown[] | null }).data;
+    return Array.isArray(list) && list.length > 0 ? landing : '/partner';
   } catch {
     return landing;
   }

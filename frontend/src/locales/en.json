@@ -4041,5 +4041,9 @@
   "Otel giriş saatini belirtmedi, özel istekle sorun.": "The hotel has not stated a check-in time. Ask in a special request.",
   "geliş {from} sonrası": "arrival after {from}",
   "{hh}.{mm}||saat": "{hh}:{mm}",
-  "Çıkış: en geç {until}": "Check-out: by {until} at the latest"
+  "Çıkış: en geç {until}": "Check-out: by {until} at the latest",
+  "Bugünün işlerini aç": "Open today's work",
+  "Buluşma yerine nasıl giderim? {city} otobüslerine bakın": "How do I get to the meeting point? See buses to {city}",
+  "Ödemeye geçmek için siparişin sözleşme onay kutusunu işaretleyin.": "To continue to payment, tick the contract box of the order.",
+  "İşletme hesabınız var. Bugünün işleri, katılımcı listesi ve QR okutma web panelinde.": "You have a business account. Today's work, the participant list and QR scanning are in the web panel."
 }

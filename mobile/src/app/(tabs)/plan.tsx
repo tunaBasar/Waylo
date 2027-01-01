@@ -44,6 +44,7 @@ import { usePlanRooms } from '@/features/plan/usePlanRooms';
 import { MAX_PLAN_ROOMS, nextRooms, plannerNoRoomsText, roomsSubtitle, searchWithRoomsText } from '@/features/hotels/roomsParty';
 import { TripHint } from '@/features/trip/TripHint';
 import { TripIdeasPanel } from '@/components/home/TripIdeasPanel';
+import { WorkPageBanner } from '@/components/home/WorkPageBanner';
 import { trT } from '@/i18n/i18n';
 import { istanbulTodayIso } from '@/features/dates';
 import { useT } from '@/i18n/LanguageContext';
@@ -168,6 +169,7 @@ export default function Plan() {
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={!showResults || !search ? s.homeContent : s.content} keyboardShouldPersistTaps="handled">
         {!showResults || !search ? (
           <>
+            <WorkPageBanner signedIn={!!user} />
             <HomeHero greeting={homeGreeting(user as { firstName?: string } | null, t)} cartCount={cartItems.length} onCart={openCart}
               onLogin={user ? undefined : login}
               photo={hero?.cover ? { uri: hero.cover, credit: hero.credit } : null} />

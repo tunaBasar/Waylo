@@ -7,7 +7,9 @@ import ts from 'typescript';
 const src = await readFile(new URL('../src/lib/post-login-panel.ts', import.meta.url), 'utf8');
 const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
 const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
-const answer = (data, ok = true) => { globalThis.fetch = async () => ({ ok, json: async () => ({ data }) }); };
+const answer = (data, ok = true, orders = []) => {
+  globalThis.fetch = async url => (String(url).endsWith('/api/orders') ? { ok: true, json: async () => ({ data: orders }) } : { ok, json: async () => ({ data }) });
+};
 
 test('active membership without next lands on the panel', async () => {
   answer([{ status: 'ACTIVE' }]);
@@ -23,4 +25,11 @@ test('next, admin, revoked only and a failed call keep the normal landing', asyn
   assert.equal(await m.panelLanding('', 't', 'USER', null, '/'), '/');
   globalThis.fetch = async () => { throw new Error('down'); };
   assert.equal(await m.panelLanding('', 't', 'USER', null, '/'), '/');
+});
+
+test('z3 #7: a work account that also has customer orders keeps the customer home', async () => {
+  answer([{ status: 'ACTIVE' }], true, [{ id: 'o1' }]);
+  assert.equal(await m.panelLanding('', 't', 'USER', null, '/'), '/');
+  answer([{ status: 'ACTIVE' }], true, []);
+  assert.equal(await m.panelLanding('', 't', 'USER', null, '/'), '/partner');
 });
