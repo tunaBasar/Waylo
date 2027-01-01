@@ -112,7 +112,7 @@ const FLIGHT_CANCEL_TEXT = 'Uçuşlar iki türdür. Waylo\'nun kendi uçuşları
 const CAR_TERMS_MISSING = 'Depozito, kilometre sınırı ve ek kilometre ücreti: sipariş sayfasında ve teslimde firma tarafından gösterilir.';
 const TOUR_INSURANCE_TEXT = 'Sigorta: [Sigorta bilgisini acente ekleyecek]';
 /** Tours (DECISIONS-3112 section 8): only what the software does. */
-const TOUR_MIN_TEXT = 'Bir kalkışın en az katılımcı sayısı olabilir. Ödenmiş yer sayısı bu sayıya ulaşınca kalkış kendiliğinden "Kesin hareket" olur ve turun sayfasında böyle gösterilir. Sayıya ulaşılmazsa acente kalkışı iptal edebilir, o zaman ödediğiniz tutarın tamamı ödemeyi yaptığınız karta iade edilir.';
+const TOUR_MIN_TEXT = 'Bir kalkışın en az katılımcı sayısı olabilir. Bu sayı turun sayfasında ve sepette, karar günü (hareketten 20 gün önce) turun sayfasında yazar. Ödenmiş yer sayısı bu sayıya ulaşınca kalkış kendiliğinden kesinleşir. Karar gününe kadar ulaşılmazsa ertesi günden itibaren kalkışa yeni satış yapılmaz ve acente turu yine de yapmaya ya da iptal etmeye karar verir. Acente iptal ederse ödediğiniz tutarın tamamı, kullandığınız indirim ve puanlar dahil, ödemeyi yaptığınız karta iade edilir ve iptal size e-postayla bildirilir (Paket Tur Sözleşmeleri Yönetmeliği m.5/1-f, m.14/1-d).';
 const TOUR_DATA_TEXT = 'Katılımcıların adı ve soyadı, kimlik türü ve numarası, uyruğu, doğum tarihi, 18 yaşından küçüklerde veli veya vasinin adı ve telefonu ve siparişin iletişim e-postası, yalnız o kalkışın katılımcı listesinde acenteye gösterilir.';
 const TOUR_VOUCHER_TEXT = 'Siparişteki QR kodu hareket günü acente okutur. Tutar, QR kod okutulduğunda ya da hareket zamanı geçtiğinde acenteye aktarılır.';
 const CAR_RETURN_TEXT = 'Araç dönüşünde firma dönüş kaydını yapar: dönüş zamanı, kilometre, yakıt, hasar durumu, not, fotoğraflar ve varsa ek bedeller. Kaydı sipariş sayfanızda görürsünüz ve itiraz edebilirsiniz. İtirazınız firmaya ve Waylo operasyon ekibine iletilir, destek sayfanızda bir talep olarak izlenir.';
@@ -478,6 +478,8 @@ export interface ContractItemFacts {
   supplier?: string | null;
   /** CAR: deposit, km limit and extra km fee lines */
   carTerms?: string[] | null;
+  /** TOUR: the departure's minimum and decision day as written for the customer (tour-minimum departureMinimumLines) */
+  tourMinimum?: string[] | null;
 }
 
 export interface ContractOrderFacts {
@@ -517,7 +519,7 @@ export function orderContractSections(o: ContractOrderFacts): LegalSection[] {
       ...(i.taxText ? [`Vergiler dahil: ${i.taxText}`] : []),
       ...(i.feeText ? [i.feeText] : []),
       ...(i.vertical === 'CAR' ? (i.carTerms && i.carTerms.length ? i.carTerms : [CAR_TERMS_MISSING]) : []),
-      ...(i.vertical === 'TOUR' ? [TOUR_INSURANCE_TEXT] : []),
+      ...(i.vertical === 'TOUR' ? [...(i.tourMinimum ?? []), TOUR_INSURANCE_TEXT] : []),
       `İptal koşulu: ${i.cancelText && i.cancelText.trim() ? i.cancelText : 'Ödemeden önce sipariş sayfasında gösterilir.'}`,
       noWithdrawalText(i.vertical),
     ],

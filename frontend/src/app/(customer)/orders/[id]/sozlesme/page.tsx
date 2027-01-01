@@ -7,6 +7,8 @@ import { api, ApiError } from '@/lib/api';
 import { docDateTime, docItemText, docMoney } from '@/lib/booking-document';
 import { orderItemPolicyText } from '@/lib/cancellation';
 import { taxLinesText } from '@/lib/tax-rates';
+import { departureMinimumLines, type MinimumDeparture } from '@/lib/tour-minimum';
+import { trT } from '@/lib/i18n';
 import { legalAcceptTexts, orderContractSections, type ContractItemFacts, type LegalSection } from '@/lib/legal-texts';
 import { sellerFacts } from '@/lib/seller-facts';
 import { splitApi } from '@/lib/split';
@@ -18,6 +20,8 @@ interface ContractOrderItem {
   serviceFeeAmount?: number | null; taxLines?: Array<{ type: string; amount: number }> | null;
   cancellationPolicy?: string | null; cancelFreeHoursBefore?: number | null; freeCancellationUntil?: string | null;
   hotelId?: string | null; fulfillmentRef?: string | null; flight?: { airline?: string | null; supplier?: string | null } | null;
+  /** TOUR items: the departure read live (minimum, confirmed places, state, decision day) */
+  tourDeparture?: MinimumDeparture | null;
 }
 interface ContractOrder { id: string; currency: string; totalAmount: number; createdAt: string; items?: ContractOrderItem[] | null }
 
@@ -53,6 +57,8 @@ export default function OrderContractPage() {
           taxText: taxLinesText(i.taxLines, i.currency) || null,
           feeText: i.serviceFeeAmount && i.serviceFeeAmount > 0 ? `Waylo hizmet bedeli: ${docMoney(i.serviceFeeAmount, i.currency)}` : null,
           cancelText: orderItemPolicyText(i),
+          // the contract text is Turkish (9.4): the minimum and decision day of this departure in Turkish
+          tourMinimum: i.tourDeparture ? departureMinimumLines(i.tourDeparture, trT, (d) => d.slice(0, 10).split('-').reverse().join('.')) : null,
         }));
         const sections = orderContractSections({
           orderId: o.id, createdText: docDateTime(o.createdAt), totalText: docMoney(o.totalAmount, o.currency), items: facts,

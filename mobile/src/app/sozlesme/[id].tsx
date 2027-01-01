@@ -8,6 +8,11 @@ import { useAsync } from '@/features/useAsync';
 import { displayItemText, fmtLocal, money, orderItemPolicyText, taxLinesText } from '@/features/format';
 import { DraftNote, LegalSections } from '@/features/legal/LegalUi';
 import { orderContractSections } from '@/features/legal/legalTexts';
+import { departureMinimumLines, type MinimumDeparture } from '@/features/tours/tourMinimum';
+import { trT } from '@/i18n/i18n';
+
+/** TOUR items of the order answer carry the live departure (minimum, confirmed places, state, decision day). */
+const tourDepartureOf = (i: object): MinimumDeparture | null => (i as { tourDeparture?: MinimumDeparture | null }).tourDeparture ?? null;
 
 const KIND: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', BUS: 'Otobüs', CAR: 'Araç kiralama', TOUR: 'Paket tur' };
 
@@ -37,6 +42,8 @@ export default function OrderContract() {
               taxText: taxLinesText(i.taxLines, i.currency) || null,
               feeText: i.serviceFeeAmount && i.serviceFeeAmount > 0 ? `Waylo hizmet bedeli: ${money(i.serviceFeeAmount, i.currency)}` : null,
               cancelText: orderItemPolicyText(i),
+              // the contract text is Turkish (9.4): the minimum and decision day of this departure in Turkish
+              tourMinimum: tourDepartureOf(i) ? departureMinimumLines(tourDepartureOf(i)!, trT, (d) => d.slice(0, 10).split('-').reverse().join('.')) : null,
             })),
           })} />
         )}
