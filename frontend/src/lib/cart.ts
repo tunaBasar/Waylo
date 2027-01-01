@@ -44,6 +44,8 @@ export interface CartItem {
   carPrice?: { dailyRate: number; priceLines: { days: number; dailyRate: number }[] };
   /** tour items (DECISIONS-3112 8.3): display only, never sent */
   tour?: { tourId: string; departureAt: string; travellers: number; freeCancelUntil?: string | null; freeCancelDays: number; tursabNumber?: string | null; minPeople?: number | null };
+  /** D146 hotel items of 2 rooms and more: the customer ticked "Odaları ayrı ayrı iptal edebileyim" (client only, never sent) */
+  splitRooms?: boolean;
   /** fields of the single-order endpoint of the vertical, flat */
   request: Record<string, unknown>;
 }

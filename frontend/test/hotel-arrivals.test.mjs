@@ -75,3 +75,13 @@ test('reception: Gelenler in the hotel menu and as the start page of hotel staff
   const start = await readFile(new URL('../src/app/partner/page.tsx', import.meta.url), 'utf8');
   assert.match(start, /isHotelStaffOnly\(membership\) && <HotelArrivals compact \/>/);
 });
+
+test('D146 rooms of one order: next to each other, "Aynı siparişte 3 oda (2/3)"', () => {
+  const rows = [{ key: 'a', orderCode: '#1', names: ['Ali'] }, { key: 'x', orderCode: '#2', names: ['Bora'] },
+    { key: 'b', orderCode: '#1', names: ['Ali'] }, { key: 'o', orderCode: null, names: [] }, { key: 'c', orderCode: '#1', names: ['Ali'] }];
+  const g = m.groupByOrder(rows);
+  assert.deepEqual(g.map(r => r.key), ['a', 'b', 'c', 'x', 'o']);
+  assert.equal(m.sameOrderText(g, g[1]), 'Aynı siparişte 3 oda (2/3)');
+  assert.equal(m.sameOrderText(g, g[3]), null);
+  assert.equal(m.sameOrderText(g, g[4]), null);
+});

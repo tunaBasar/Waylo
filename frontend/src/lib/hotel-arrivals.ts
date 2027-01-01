@@ -66,7 +66,31 @@ export function ownRow(s: OwnSale, roomTypeName: string): ArrivalRow {
 export function mergeArrivals(waylo: ArrivalRow[], own: ArrivalRow[], q: string): ArrivalRow[] {
   const needle = q.trim().toLocaleLowerCase('tr');
   const ownHit = needle ? own.filter(r => r.names.some(n => n.toLocaleLowerCase('tr').includes(needle)) || (r.phone ?? '').includes(needle)) : own;
-  return [...waylo, ...ownHit].sort((a, b) => (a.names[0] ?? '\uffff').localeCompare(b.names[0] ?? '\uffff', 'tr'));
+  return groupByOrder([...waylo, ...ownHit].sort((a, b) => (a.names[0] ?? '\uffff').localeCompare(b.names[0] ?? '\uffff', 'tr')));
+}
+
+/**
+ * D146: rooms booked one by one in the same order ("Odaları ayrı ayrı iptal edebileyim") come as several rows with the
+ * same order code. "Aynı siparişte 3 oda (1/3)" on each, null for an order with one row.
+ */
+export function sameOrderText(rows: Pick<ArrivalRow, 'key' | 'orderCode'>[], r: Pick<ArrivalRow, 'key' | 'orderCode'>): string | null {
+  if (!r.orderCode) return null;
+  const same = rows.filter(x => x.orderCode === r.orderCode);
+  if (same.length < 2) return null;
+  return `Aynı siparişte ${same.length} oda (${same.findIndex(x => x.key === r.key) + 1}/${same.length})`;
+}
+
+/** One list, rooms of one order next to each other (the first room's place). */
+export function groupByOrder<R extends Pick<ArrivalRow, 'orderCode'>>(rows: R[]): R[] {
+  const out: R[] = [];
+  const done = new Set<string>();
+  for (const r of rows) {
+    if (!r.orderCode) { out.push(r); continue; }
+    if (done.has(r.orderCode)) continue;
+    done.add(r.orderCode);
+    out.push(...rows.filter(x => x.orderCode === r.orderCode));
+  }
+  return out;
 }
 
 /** The heading of a row: the names, else the order or "Telefon rezervasyonu", never empty. */

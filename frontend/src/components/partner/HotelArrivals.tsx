@@ -21,7 +21,7 @@ import { openHotelRequests, openRequestsElsewhere } from '@/lib/open-guest-reque
 import type { SpecialRequestView } from '@/lib/special-requests';
 import { api } from '@/lib/api';
 import {
-  ARRIVAL_KIND_LABEL, NO_SHOW_TEXT, mergeArrivals, ownRow, ownSaleOnList, rowHintText, rowTitle, scannedText, wayloRow,
+  ARRIVAL_KIND_LABEL, NO_SHOW_TEXT, mergeArrivals, ownRow, sameOrderText, ownSaleOnList, rowHintText, rowTitle, scannedText, wayloRow,
   type ArrivalKind, type ArrivalRow, type WayloArrival,
 } from '@/lib/hotel-arrivals';
 import { cn } from '@/lib/utils';
@@ -149,6 +149,7 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
                     {r.roomType} · {r.rooms} oda{r.persons ? ` · ${r.persons} kişi` : ''} · {r.nights} gece ({trDay(r.checkIn)} - {trDay(r.checkOut)})
                     {r.orderCode ? ` · Sipariş ${r.orderCode}` : ''}
                   </p>
+                  {sameOrderText(current.rows, r) && <p className="text-on-surface-variant" data-testid="arrival-same-order">{sameOrderText(current.rows, r)}</p>}
                   {r.phone && <p className="text-on-surface-variant">Tel. {r.phone}</p>}
                   {r.source === 'WAYLO' && organizationId && current.special.some(s => `w:${s.orderItemId}` === r.key)
                     ? <PartnerSpecialRequest organizationId={organizationId} row={current.special.find(s => `w:${s.orderItemId}` === r.key)} onAnswered={() => setReload(n => n + 1)} />

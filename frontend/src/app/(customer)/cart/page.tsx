@@ -46,6 +46,8 @@ import { SellerBox } from '@/components/legal/SellerBox';
 import { TourCartLines } from '@/components/tours/TourCartLines';
 import { TOUR_ERROR_TEXT, tourErrorText } from '@/lib/tours';
 import { useT } from '@/lib/i18n-context';
+import { expandSplitRooms } from '@/lib/room-split';
+import { hotelStayApi } from '@/lib/hotel-stay';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { CarPriceLines } from '@/components/CarPriceLines';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
@@ -322,14 +324,21 @@ export default function CartPage() {
     setError('');
     setLicenceErr(false);
     setLicencePending(false);
+    let sent: CartItem[] = items;
     try {
+      // D146: a ticked hotel line of 2+ rooms goes as one item per room when the room prices add up, else as one item
+      const split = await expandSplitRooms(items, id => hotelStayApi.getQuote(id).then(r => r.data),
+        body => hotelStayApi.createQuote(body).then(r => r.data), money, t);
+      const lines = split.lines;
+      sent = lines;
       const res = await api.post<{ id: string; items?: { id: string; vertical: string }[] }>('/api/orders/package', {
-        ...toPackageRequest(items, promo.trim() ? normalizePromoCode(promo) : undefined, { firstName: user.firstName, lastName: user.lastName }),
+        ...toPackageRequest(lines, promo.trim() ? normalizePromoCode(promo) : undefined, { firstName: user.firstName, lastName: user.lastName }),
         ...(pointsUse.points > 0 ? { loyaltyPoints: pointsUse.points } : {}),
         ...checkoutPackageField(tag),
       });
       // D129: special requests follow the order (contract 2); a failure leaves the order intact, the order page asks again
-      await sendSpecialRequests(res.data.id, specialTargets(items, res.data.items));
+      await sendSpecialRequests(res.data.id, specialTargets(lines, res.data.items));
+      for (const r of split.reasons) toast.info(r);
       dropPackage();
       saveCart([]);
       // D114: save / update / mark the saved travellers of the bought passengers; never blocks the order.
@@ -340,7 +349,7 @@ export default function CartPage() {
       if (err instanceof ApiError) {
         let which: string | null = null;
         const m = /^Item (\d+):/.exec(err.message);
-        if (m) which = itemIndexMessage(Number(m[1]), items, t);
+        if (m) which = itemIndexMessage(Number(m[1]), sent, t);
         setLicenceErr(isLicenceCode(err.code));
         setLicencePending(err.code === 'DRIVER_LICENCE_PENDING');
         const openText = openOrdersText(err.code, (err.body as { details?: unknown } | null)?.details, t);

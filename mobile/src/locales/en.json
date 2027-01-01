@@ -3568,5 +3568,11 @@
   "uçakla {price}": "by plane {price}",
   "varış {when}: ilk gece otelde kalmazsınız.": "arrival {when}: you miss the first night at the hotel.",
   "{city}: {stay}, yol gerekmez.": "{city}: {stay}, no travel needed.",
-  "{city}: {stay}, yol hariç. Uçuşlara bakın.": "{city}: {stay}, travel not included. See flights."
+  "{city}: {stay}, yol hariç. Uçuşlara bakın.": "{city}: {stay}, travel not included. See flights.",
+  "Bir siparişte en fazla 10 kalem olabilir, odalar tek rezervasyon olarak alındı.": "An order can have at most 10 items, so the rooms were booked as one booking.",
+  "Her oda ayrı bir rezervasyon olur: ayrı belge, ayrı iptal. Fiyat aynı kalır.": "Each room becomes its own booking: its own document, its own cancellation. The price stays the same.",
+  "Odalar ayrı ayrı fiyatlanamadı, odalar tek rezervasyon olarak alındı.": "The rooms could not be priced one by one, so they were booked as one booking.",
+  "Odaları ayrı ayrı iptal edebileyim": "Let me cancel the rooms one by one",
+  "Odaların kişi dağılımı bilinmiyor, odalar tek rezervasyon olarak alındı.": "How the guests are spread over the rooms is not known, so the rooms were booked as one booking.",
+  "Tek tek odaların toplamı ({sum}) birlikte fiyattan ({total}) farklı, odalar tek rezervasyon olarak alındı.": "The single rooms add up to {sum}, not the joint price of {total}, so the rooms were booked as one booking."
 }

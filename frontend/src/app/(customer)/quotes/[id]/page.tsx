@@ -33,6 +33,7 @@ import { stepAfterHotel } from '@/lib/package-plan';
 import { currentLoginUrl } from '@/lib/surface';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
+import { expandSplitRooms, SPLIT_ROOMS_HINT, SPLIT_ROOMS_LABEL } from '@/lib/room-split';
 import { errorText } from '@/lib/error-text';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
 import { cleanDraft, draftProblem, roomSlots, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
@@ -152,6 +153,8 @@ function QuoteContent() {
   const [promoCode, setPromoCode] = useState('');
   const [guestFirstEdit, setGuestFirstEdit] = useState<string | null>(null);
   const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
+  // D146: opt-in, 2 rooms and more: one booking per room, each cancellable alone
+  const [splitRooms, setSplitRooms] = useState(false);
   const [guestLastEdit, setGuestLastEdit] = useState<string | null>(null);
   // Prefill only names the backend accepts (account names may contain digits, e.g. "Musteri E2E")
   const guestFirst = guestFirstEdit ?? (isValidGuestName(user?.firstName) ? user!.firstName : '');
@@ -204,14 +207,24 @@ function QuoteContent() {
     setBooking(true);
     setBookingError(null);
     try {
-      const response = await api.post<{ id: string; items?: { id: string; vertical: string }[] }>('/api/orders/hotel', {
-        quoteId: quote.quoteId,
-        notes: null,
+      const guest = {
         ...(guestNameOrUndefined(guestFirst) ? { guestFirstName: guestNameOrUndefined(guestFirst) } : {}),
         ...(guestNameOrUndefined(guestLast) ? { guestLastName: guestNameOrUndefined(guestLast) } : {}),
-        ...(promoCode.trim() ? { promoCode: normalizePromoCode(promoCode) } : {}),
-      });
-      await sendSpecialRequests(response.data.id, specialTargets([{ vertical: 'HOTEL', special }], response.data.items));
+      };
+      const promo = promoCode.trim() ? { promoCode: normalizePromoCode(promoCode) } : {};
+      // D146: ticked and the room prices add up: one package order with one HOTEL item per room, else as today
+      const split = splitRooms && quote.rooms >= 2
+        ? await expandSplitRooms([{ vertical: 'HOTEL', request: { quoteId: quote.quoteId, ...guest }, special, splitRooms: true }],
+          () => Promise.resolve(quote), body => hotelStayApi.createQuote(body).then(r => r.data), (a: number, c: string) => formatCurrency(a, c, locale), t)
+        : null;
+      const lines = split && split.lines.length > 1 ? split.lines : [{ vertical: 'HOTEL', special }];
+      const response = split && split.lines.length > 1
+        ? await api.post<{ id: string; items?: { id: string; vertical: string }[] }>('/api/orders/package', {
+          items: split.lines.map(l => ({ vertical: 'HOTEL', ...l.request })), ...promo })
+        : await api.post<{ id: string; items?: { id: string; vertical: string }[] }>('/api/orders/hotel', {
+          quoteId: quote.quoteId, notes: null, ...guest, ...promo });
+      await sendSpecialRequests(response.data.id, specialTargets(lines, response.data.items));
+      for (const r of split?.reasons ?? []) toast.info(r);
       router.push(`/orders?created=${response.data.id}`);
     } catch (error) {
       if (error instanceof ApiError) {
@@ -246,7 +259,7 @@ function QuoteContent() {
     vertical: 'HOTEL' as const, label: `${hotelName || t('Otel')} - ${quote.roomTypeName}`, amount: quote.totalAmount,
     stay: { checkIn: quote.checkIn, checkOut: quote.checkOut },
     hotelPolicy: { policy: quote.cancellationPolicy, daysBefore: quote.freeCancellationDaysBefore ?? null },
-    currency: quote.currency, expiresAt: quote.expiresAt, special: { ...(cleanDraft(special) ?? { text: '' }), slots: roomSlots(quote.roomGuests, quote.adults, quote.childrenAges.length) }, request: {
+    currency: quote.currency, expiresAt: quote.expiresAt, ...(splitRooms && quote.rooms >= 2 ? { splitRooms: true } : {}), special: { ...(cleanDraft(special) ?? { text: '' }), slots: roomSlots(quote.roomGuests, quote.adults, quote.childrenAges.length) }, request: {
       quoteId: quote.quoteId,
       ...(isValidGuestName(guestFirst) ? { guestFirstName: guestNameOrUndefined(guestFirst) } : {}),
       ...(isValidGuestName(guestLast) ? { guestLastName: guestNameOrUndefined(guestLast) } : {}),
@@ -381,6 +394,14 @@ function QuoteContent() {
             <div className="space-y-3">
               <SpecialRequestField vertical="HOTEL" value={special} onChange={setSpecial} compact
                 roomSlots={roomSlots(quote.roomGuests, quote.adults, quote.childrenAges.length)} />
+              {quote.rooms >= 2 && (
+                <label className="flex items-start gap-2 text-sm text-on-surface" data-testid="quote-split-rooms">
+                  <input type="checkbox" className="mt-1 h-4 w-4" checked={splitRooms} onChange={e => setSplitRooms(e.target.checked)}
+                    aria-describedby="quote-split-rooms-hint" />
+                  <span>{t(SPLIT_ROOMS_LABEL)}
+                    <span id="quote-split-rooms-hint" className="block text-xs text-on-surface-variant">{t(SPLIT_ROOMS_HINT)}</span></span>
+                </label>
+              )}
               {/* c) two equal ways: the hotel alone or with transport (persona walk 01.01.2027: four people missed the small link) */}
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setDirectOpen(o => !o)} aria-expanded={directOpen} aria-controls="direct-booking-panel"
