@@ -82,14 +82,14 @@ test('labels and texts', () => {
 
 test('cart item of a tour: flat request, display fields, cancel line by date or by days (DECISIONS-3112 8.3)', () => {
   const tour = { id: 'tour1', title: 'Kapadokya', agencyName: 'Ege Tur', tursabNumber: '12345', freeCancelDays: 7, currency: 'TRY' };
-  const dep = { id: 'd1', date: DEP, time: '08:30:00', freeCancelUntil: '2027-06-03' };
+  const dep = { id: 'd1', date: DEP, time: '08:30:00', freeCancelUntil: '2027-06-03', minPeople: 20 };
   const c = m.tourCartItem(tour, dep, [t({ identityNumber: '10000000146 ' })], 1, { phone: ' +905320000000 ', email: 'a@b.test' }, 4500);
   assert.equal(c.vertical, 'TOUR');
   assert.equal(c.place, 'Ege Tur');
   assert.equal(c.request.departureId, 'd1');
   assert.equal(c.request.contactPhone, '+905320000000');
   assert.equal(c.request.travellers[0].identityNumber, '10000000146');
-  assert.deepEqual(c.tour, { tourId: 'tour1', departureAt: '2027-06-10T08:30', travellers: 1, freeCancelUntil: '2027-06-03', freeCancelDays: 7, tursabNumber: '12345' });
+  assert.deepEqual(c.tour, { tourId: 'tour1', departureAt: '2027-06-10T08:30', travellers: 1, freeCancelUntil: '2027-06-03', freeCancelDays: 7, tursabNumber: '12345', minPeople: 20 });
   const tr = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]));
   assert.equal(m.freeCancelLabel(tr, '2027-06-03', 7), '03.06.2027 gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.');
   assert.equal(m.freeCancelLabel(tr, null, 7), 'Kalkıştan 7 gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.');

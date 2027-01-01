@@ -392,7 +392,7 @@ export interface CartItem {
   /** Car items: pickup branch, tour items: agency (display only, never sent). */
   place?: string;
   /** Tour items (DECISIONS-3112 8.3): display only, never sent. */
-  tour?: { tourId: string; departureAt: string; travellers: number; freeCancelUntil?: string | null; freeCancelDays: number; tursabNumber?: string | null };
+  tour?: { tourId: string; departureAt: string; travellers: number; freeCancelUntil?: string | null; freeCancelDays: number; tursabNumber?: string | null; minPeople?: number | null };
 }
 
 export interface MoneyAmount { amount: number; currency: string }

@@ -35,7 +35,7 @@ export interface CartItem {
   /** car items: pickup branch name, bus items: company name (display only, never sent) */
   place?: string;
   /** tour items (DECISIONS-3112 8.3): display only, never sent */
-  tour?: { tourId: string; departureAt: string; travellers: number; freeCancelUntil?: string | null; freeCancelDays: number; tursabNumber?: string | null };
+  tour?: { tourId: string; departureAt: string; travellers: number; freeCancelUntil?: string | null; freeCancelDays: number; tursabNumber?: string | null; minPeople?: number | null };
   /** fields of the single-order endpoint of the vertical, flat */
   request: Record<string, unknown>;
 }

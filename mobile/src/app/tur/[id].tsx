@@ -31,6 +31,8 @@ import {
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+import { departureMinimumLines } from '@/features/tours/tourMinimum';
+import { dayMonthYearText } from '@/features/shortDate';
 
 /** Chip and "Yolcularıma kaydet" state of one traveller card (features/travellers, D114). */
 interface SaveState { chip: SavedTraveller | null; ticked: boolean }
@@ -295,6 +297,7 @@ function Body({ tour }: { tour: PublicTour }) {
       ))}
       {departure ? (
         <>
+          {departureMinimumLines(departure, t, (d) => dayMonthYearText(d, locale)).map((line) => <Muted key={line}>{line}</Muted>)}
           {travellers.map((x, i) => (
             <TravellerFields key={i} i={i} tr={x} all={travellers} departureDate={departure.date} errors={errors[i] ?? {}}
               onChange={(nt) => setTravellers((l) => l.map((y, k) => (k === i ? nt : y)))}

@@ -3136,5 +3136,15 @@
   "Kalkış: {when}": "Departure: {when}",
   "Kodun okutulabildiği süre: {from} - {until}": "The code can be scanned from {from} to {until}",
   "Kullanım süresi doldu": "Expired",
-  "{when} tarihinden itibaren geçerli": "Valid from {when}"
+  "{when} tarihinden itibaren geçerli": "Valid from {when}",
+  "Alışı {time} olan araca 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.": "Less than 24 hours are left before the pick-up at {time}. This car cannot be booked until your licence is approved.",
+  "En az {min} kişiyle kesinleşir, şu an {count} kişi.": {
+    "one": "Confirmed with at least {min} people, {count} person booked so far.",
+    "other": "Confirmed with at least {min} people, {count} people booked so far."
+  },
+  "En az {min} kişiyle kesinleşir.": "Confirmed with at least {min} people.",
+  "En az {min} kişiyle kesinleşir. Olmazsa ödediğiniz tutarın tamamı iade edilir.": "Confirmed with at least {min} people. Otherwise you get the full amount back.",
+  "Kalkışın kesinleşip kesinleşmediği {date} tarihinde belli olur.": "Whether the departure goes ahead is decided on {date}.",
+  "Kesin kalkış": "Confirmed departure",
+  "Yeterli katılım olmazsa tur iptal edilir ve ödediğiniz tutarın tamamı iade edilir.": "If too few people book, the tour is cancelled and you get the full amount back."
 }

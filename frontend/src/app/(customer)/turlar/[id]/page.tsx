@@ -27,6 +27,8 @@ import { usePageTitle } from '@/lib/use-page-title';
 import { creditText } from '@/lib/hotel-media';
 import { currentLoginUrl } from '@/lib/surface';
 import { usePageShown } from '@/lib/use-page-shown';
+import { departureMinimumLines } from '@/lib/tour-minimum';
+import { dayMonthYearText } from '@/lib/short-date';
 import {
   AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, TOUR_KVKK_NOTE, departurePrice, departureText, durationLabel,
   formatTry, freeCancelLabel, istanbulToday, needsGuardian, partyTotal, tourApi, tourCartItem, tourErrorText, tourOrderRequest, tourPhotoSrc,
@@ -390,6 +392,9 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
               </fieldset>
               {departure && (
                 <>
+                  {departureMinimumLines(departure, t, d => dayMonthYearText(d, locale)).map(line => (
+                    <p key={line} className="text-sm text-on-surface-variant" data-testid="departure-minimum">{line}</p>
+                  ))}
                   <p className="text-sm text-on-surface-variant">
                     {t('Yetişkin {price}', { price: formatTry(departure.priceAdult ?? tour.priceAdult, locale) })}
                     {(departure.priceChild ?? tour.priceChild) != null && tour.childMaxAge != null

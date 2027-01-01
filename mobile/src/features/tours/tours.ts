@@ -241,7 +241,7 @@ export function tourOrderRequest(departureId: string, travellers: Traveller[], s
  * the identity numbers before it stores anything, like bus passengers); `tour` is display only.
  */
 export function tourCartItem(tour: Pick<PublicTour, 'id' | 'title' | 'agencyName' | 'tursabNumber' | 'freeCancelDays' | 'currency'>,
-                             departure: Pick<TourDeparture, 'id' | 'date' | 'time' | 'freeCancelUntil'>, travellers: Traveller[],
+                             departure: Pick<TourDeparture, 'id' | 'date' | 'time' | 'freeCancelUntil'> & { minPeople?: number | null }, travellers: Traveller[],
                              singleRooms: number, contact: { phone: string; email: string }, total: number | null) {
   return {
     vertical: 'TOUR' as const,
@@ -252,6 +252,7 @@ export function tourCartItem(tour: Pick<PublicTour, 'id' | 'title' | 'agencyName
     tour: {
       tourId: tour.id, departureAt: `${departure.date}T${departure.time.slice(0, 5)}`, travellers: travellers.length,
       freeCancelUntil: departure.freeCancelUntil ?? null, freeCancelDays: tour.freeCancelDays ?? 30, tursabNumber: tour.tursabNumber,
+      minPeople: departure.minPeople ?? null,
     },
     request: {
       contactPhone: contact.phone.trim(), contactEmail: contact.email.trim(), departureId: departure.id, singleRooms,
