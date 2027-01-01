@@ -301,6 +301,8 @@ export interface OrderItem {
   tourDeparture?: { minPeople?: number | null; sold?: number | null; state: string; decisionDate?: string | null } | null;
   guestFirstName?: string | null;
   guestLastName?: string | null;
+  /** D121: who sleeps in which room of a HOTEL item; `names` once the hotel form asks for them. */
+  roomGuests?: { adults: number; childrenAges?: number[] | null; names?: string[] | null }[] | null;
   /** Id of the booking in the vertical service (bus: bus booking id, used for GET /api/bus-bookings/{id}/e-ticket) */
   fulfillmentRef?: string | null;
   /** DUFFEL-ADAPTER-CONTRACT 6: international items carry taxNote instead of tax lines */

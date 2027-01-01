@@ -14,3 +14,121 @@ export const ORDER_SUMMARY_TEXTS = {
 } as const;
 
 export const ORDER_SUMMARY_KIND: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', BUS: 'Otobüs', CAR: 'Araç kiralama', TOUR: 'Paket tur' };
+
+// ---- one short line per fact of an item (customer feedback 01.01: car, several items, hotel, bus/flight, tour) ----
+
+type SummaryT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+
+/** The order item fields the summary reads; all optional, old orders lack most of them. */
+export interface SummaryLineItem {
+  vertical: string;
+  checkIn?: string | null; checkOut?: string | null;
+  adults?: number | null; childrenCount?: number | null;
+  guestFirstName?: string | null; guestLastName?: string | null;
+  /** who sleeps in which room; `names` once the hotel form asks for a name per room */
+  roomGuests?: { adults: number; childrenAges?: number[] | null; names?: string[] | null }[] | null;
+  pickupAt?: string | null; returnAt?: string | null;
+  tourTravellers?: { name: string; type?: string | null }[] | null;
+  tourDeparture?: { state: string; minPeople?: number | null; sold?: number | null; decisionDate?: string | null } | null;
+  flight?: {
+    departureAt?: string | null; passengerFirstName?: string | null; passengerLastName?: string | null;
+    segments?: { departureAirport: string; arrivalAirport: string; departureTime: string }[] | null;
+    passengers?: { index: number; firstName: string; lastName: string; bags?: { kind: string; maxWeightKg?: number | null; quantity: number }[] | null }[] | null;
+  } | null;
+}
+
+/** What the caller read elsewhere (branches, rental, bus ticket); null when unknown. */
+export interface SummaryLineFacts {
+  pickupBranch?: string | null; returnBranch?: string | null;
+  /** rental: deposit as shown money text, km per day (null = no limit known), licence sentence of the rental */
+  deposit?: string | null; kmLimitPerDay?: number | null; kmUnlimited?: boolean; licence?: string | null;
+  bus?: { from?: string | null; to?: string | null; at?: string | null; passengers?: string[] | null } | null;
+}
+
+export interface SummaryFormat {
+  /** yyyy-MM-dd to the page's date */
+  day: (iso: string) => string;
+  /** local "yyyy-MM-ddTHH:mm" or an instant to the page's date and hour */
+  dateTime: (value: string) => string;
+  money?: (amount: number, currency: string) => string;
+}
+
+const nightsBetween = (a: string, b: string): number | null => {
+  const from = Date.parse(`${a.slice(0, 10)}T00:00:00Z`);
+  const to = Date.parse(`${b.slice(0, 10)}T00:00:00Z`);
+  return Number.isFinite(from) && Number.isFinite(to) && to > from ? Math.round((to - from) / 86400000) : null;
+};
+
+const fullName = (a?: string | null, b?: string | null) => [a, b].map(x => (x ?? '').trim()).filter(Boolean).join(' ');
+
+/** The lines under an item's title: dates and hours, places, the people, and what the customer must know. Nothing invented. */
+export function summaryItemLines(i: SummaryLineItem, f: SummaryLineFacts, t: SummaryT, fmt: SummaryFormat): string[] {
+  const out: string[] = [];
+  if (i.vertical === 'HOTEL') {
+    if (i.checkIn && i.checkOut) {
+      const nights = nightsBetween(i.checkIn, i.checkOut);
+      out.push(t('Giriş {from}, çıkış {to}', { from: fmt.day(i.checkIn), to: fmt.day(i.checkOut) })
+        + (nights ? `, ${t('{count} gece', { count: nights })}` : ''));
+    }
+    const rooms = Array.isArray(i.roomGuests) ? i.roomGuests : [];
+    rooms.forEach((r, k) => {
+      const ages = (r.childrenAges ?? []).filter(n => Number.isFinite(n));
+      const who = [t('{count} yetişkin', { count: r.adults }), ages.length ? t('{count} çocuk', { count: ages.length }) : ''].filter(Boolean).join(', ');
+      const names = (r.names ?? []).map(n => n.trim()).filter(Boolean);
+      out.push(`${t('{number}. oda', { number: k + 1 })}: ${who}${names.length ? ` (${names.join(', ')})` : ''}`);
+    });
+    const guest = fullName(i.guestFirstName, i.guestLastName);
+    if (guest && !rooms.some(r => (r.names ?? []).length > 0)) out.push(t('Misafir: {name}', { name: guest }));
+  } else if (i.vertical === 'CAR') {
+    if (i.pickupAt) out.push(t('Alış: {when}', { when: fmt.dateTime(i.pickupAt) }) + (f.pickupBranch ? `, ${f.pickupBranch}` : ''));
+    if (i.returnAt) out.push(t('Dönüş: {when}', { when: fmt.dateTime(i.returnAt) }) + (f.returnBranch ? `, ${f.returnBranch}` : ''));
+    if (f.deposit) out.push(t('{amount} depozitoyu kiralama firması teslimde alır.', { amount: f.deposit }));
+    if (f.kmLimitPerDay) out.push(t('Günde {km} km sınırı', { km: f.kmLimitPerDay }));
+    else if (f.kmUnlimited) out.push(t('Kilometre sınırı yok'));
+    if (f.licence) out.push(f.licence);
+  } else if (i.vertical === 'FLIGHT') {
+    const segs = i.flight?.segments ?? [];
+    if (segs.length > 0) {
+      for (const s of segs) out.push(`${fmt.dateTime(s.departureTime)}, ${s.departureAirport} → ${s.arrivalAirport}`);
+    } else if (i.flight?.departureAt) {
+      out.push(fmt.dateTime(i.flight.departureAt));
+    }
+    const ps = [...(i.flight?.passengers ?? [])].sort((a, b) => a.index - b.index);
+    const names = ps.length ? ps.map(p => fullName(p.firstName, p.lastName)) : [fullName(i.flight?.passengerFirstName, i.flight?.passengerLastName)];
+    if (names.filter(Boolean).length) out.push(t('Yolcular: {names}', { names: names.filter(Boolean).join(', ') }));
+    const bags = ps.flatMap(p => p.bags ?? []).filter(b => b.quantity > 0);
+    if (ps.length > 0 && ps.some(p => p.bags != null)) {
+      out.push(bags.length ? t('Bagaj: var') : t('Bagaj: yok'));
+    }
+  } else if (i.vertical === 'BUS') {
+    const b = f.bus;
+    if (b?.at || b?.from || b?.to) {
+      out.push([b.at ? fmt.dateTime(b.at) : '', b.from && b.to ? `${b.from} → ${b.to}` : ''].filter(Boolean).join(', '));
+    } else if (i.pickupAt) {
+      out.push(fmt.dateTime(i.pickupAt));
+    }
+    const names = (b?.passengers ?? []).map(n => n.trim()).filter(Boolean);
+    if (names.length) out.push(t('Yolcular: {names}', { names: names.join(', ') }));
+  } else if (i.vertical === 'TOUR') {
+    if (i.pickupAt) out.push(t('Kalkış: {when}', { when: fmt.dateTime(i.pickupAt) }));
+    const d = i.tourDeparture;
+    if (d?.state === 'GUARANTEED') out.push(t('Kesin hareket'));
+    else if (d && d.minPeople && d.minPeople >= 2) {
+      out.push(t('En az {min} kişiyle kesinleşir.', { min: d.minPeople }));
+      if (d.decisionDate && /^\d{4}-\d{2}-\d{2}/.test(d.decisionDate)) {
+        out.push(t('Karar günü: {date}', { date: fmt.day(d.decisionDate) }));
+      }
+    }
+    const names = (i.tourTravellers ?? []).map(x => x.name.trim()).filter(Boolean);
+    if (names.length) out.push(t('Katılımcılar: {names}', { names: names.join(', ') }));
+  }
+  return out.filter(Boolean);
+}
+
+/** Order level lines: company invoice title and the payment deadline of an unpaid order. */
+export function summaryOrderLines(o: { invoiceTitle?: string | null; payUntil?: string | null }, t: SummaryT, fmt: SummaryFormat): string[] {
+  const out: string[] = [];
+  if (o.invoiceTitle && o.invoiceTitle.trim()) out.push(t('Fatura: {title}', { title: o.invoiceTitle.trim() }));
+  if (o.payUntil) out.push(t('Ödeme son: {when}', { when: fmt.dateTime(o.payUntil) }));
+  return out;
+}

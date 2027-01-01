@@ -163,7 +163,12 @@ export function displayItemText(text: string | null | undefined, t?: (text: stri
   // English page: the dates the line carries ("07.01.2027 21:00") get slashes, like the rest of the page
   const english = t('biniş {stop}', { stop: 'x' }) !== 'biniş x';
   const dates = english ? counted.replace(/(\d{2})\.(\d{2})\.(\d{4})(?!\d)/g, '$1/$2/$3') : counted;
-  return dates
+  // Car line "Renault Clio veya benzeri (Ekonomi, Manuel)": "or similar", the class and the gearbox follow the language,
+  // the model stays as stored
+  const car = dates.replace(/^(.+?) veya benzeri \(([^,()]+)(?:, ([^,()]+))?\)/u, (_m, model: string, cls: string, gear?: string) =>
+    gear ? t('{model} veya benzeri ({carClass}, {gearbox})', { model, carClass: t(cls), gearbox: t(gear) })
+      : t('{model} veya benzeri ({carClass})', { model, carClass: t(cls) }));
+  return car
     .replace(/, biniş (.+?)(?=, koltuk |$)/u, (_m, stop: string) => `, ${t('biniş {stop}', { stop })}`)
     .replace(/, koltuk ([0-9A-Z]+(?:, [0-9A-Z]+)*)$/u, (_m, seats: string) => `, ${t('koltuk {seats}', { seats, count: seats.split(', ').length })}`);
 }

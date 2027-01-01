@@ -50,6 +50,15 @@ export const faqGroups = (t: TFn = trT): FaqGroup[] => [
     ],
   },
   {
+    id: 'arac-depozito', title: t('Araç depozitosu, hasar ve itiraz'),
+    items: [
+      { q: t('Araç depozitosunu kim alır?'), a: t('Depozitoyu kiralama firması aracı teslim ederken alır. Waylo depozitoyu tutmaz. Tutar siparişte ve sipariş özetinde yazar.') },
+      { q: t('Dönüşte hasar ya da ek ücret çıkarsa ne olur?'), a: t('Firma dönüş kaydını fotoğraflarla girer, kaydı siparişinizde görürsünüz. Ek tutarları Waylo tahsil etmez, firma depozitodan düşer.') },
+      { q: t('Dönüş kaydına nasıl itiraz ederim?'), a: t('Siparişinizde araç satırındaki "İtiraz et" düğmesi bir destek talebi açar. Waylo kaydı ve fotoğrafları inceler, gerekirse firmaya sorar, sonucu talebe yazar. Waylo para hareketi yapmaz.') },
+      { q: t('Depozitom ne zaman geri gelir?'), a: t('Depozitoyu firma aldığı için firma iade eder. Sürede bir sorun olursa destek talebi açın.') },
+    ],
+  },
+  {
     id: 'hesap', title: t('Hesap'),
     items: [
       { q: t('Doğrulama kodu nedir?'), a: t('Kayıt olduğunuzda e-posta adresinize 6 haneli bir kod gönderilir. Kodu girerek hesabınızı doğrular ve giriş yaparsınız.') },

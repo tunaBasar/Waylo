@@ -46,3 +46,11 @@ test('displayItemText: slashes in English, dots in Turkish', () => {
   assert.equal(displayItemText(line, en), 'İstanbul - İzmir, 07/01/2027 21:00, boarding at Esenler Otogarı, seats 1, 2');
   assert.equal(displayItemText(line, tr), line);
 });
+
+test('order text: the car line follows the page language, the model stays', () => {
+  const en = { 'biniş {stop}': 'boarding {stop}', '{model} veya benzeri ({carClass}, {gearbox})': '{model} or similar ({carClass}, {gearbox})', Ekonomi: 'Economy', Manuel: 'Manual' };
+  const t = (s, v) => (en[s] ?? s).replace(/\{(\w+)\}/g, (all, k) => (v && k in v ? String(v[k]) : all));
+  assert.equal(displayItemText('Renault Clio veya benzeri (Ekonomi, Manuel)', t), 'Renault Clio or similar (Economy, Manual)');
+  const tr = (s, v) => s.replace(/\{(\w+)\}/g, (all, k) => (v && k in v ? String(v[k]) : all));
+  assert.equal(displayItemText('Renault Clio veya benzeri (Ekonomi, Manuel)', tr), 'Renault Clio veya benzeri (Ekonomi, Manuel)');
+});

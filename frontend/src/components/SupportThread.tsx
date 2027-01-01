@@ -16,6 +16,8 @@ export function SupportStatusPill({ status }: { status: SupportCase['status'] })
   return <StatusPill tone={STATUS_TONE[status]}>{statusLabel(status, t)}</StatusPill>;
 }
 
+class KeptError extends Error {}
+
 /** D134: photos of a message, loaded as blobs (the endpoints need the session). */
 function MessagePhotos({ ids, load }: { ids: string[]; load: (id: string) => Promise<Blob> }) {
   const { t } = useT();
@@ -65,7 +67,7 @@ export function SupportOutcome({ outcome }: { outcome: NonNullable<SupportCase['
 }
 
 /** Thread view with reply box and optional close. Case must carry messages (detail response). */
-export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNote, attach }: {
+export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNote, attach, beforeSend }: {
   detail: SupportCase;
   role: SupportRole;
   onReply: (body: string, photoIds?: string[]) => Promise<void>;
@@ -76,6 +78,8 @@ export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNot
   onNote?: (body: string) => Promise<void>;
   /** D134 company: uploads a photo for the next answer. */
   attach?: (file: File) => Promise<string>;
+  /** Asked right before a reply is sent; false stops the send (D139: the order changed while the answer was written). */
+  beforeSend?: () => Promise<boolean>;
 }) {
   const { t, lang, locale } = useT();
   const fmt = (iso: string) => new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
@@ -92,6 +96,8 @@ export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNot
       await fn();
       after?.();
     } catch (e) {
+      // beforeSend said no: the text stays, the caller shows why
+      if (e instanceof KeptError) return;
       setError(errorText(e, t, lang, 'İşlem başarısız'));
     } finally {
       setBusy(false);
@@ -103,7 +109,10 @@ export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNot
     if (invalid) { setError(invalid); return; }
     const text = body.trim();
     if (internal && onNote) { void run(() => onNote(text), () => { setBody(''); setInternal(false); }); return; }
-    void run(() => onReply(text, photos.map(p => p.id)), () => { setBody(''); setPhotos([]); });
+    void run(async () => {
+      if (beforeSend && !(await beforeSend())) throw new KeptError();
+      await onReply(text, photos.map(p => p.id));
+    }, () => { setBody(''); setPhotos([]); });
   };
 
   return (
