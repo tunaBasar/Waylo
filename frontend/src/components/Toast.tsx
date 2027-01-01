@@ -60,7 +60,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
 
       {/* Toast container */}
-      <div className="fixed bottom-4 right-4 z-[100] space-y-2 max-w-sm">
+      {/* y8: on a phone the toasts sit at the top, so they never cover a form's "Devam et" at the bottom */}
+      <div className="pointer-events-none fixed inset-x-4 top-4 z-[100] space-y-2 sm:inset-x-auto sm:top-auto sm:bottom-4 sm:right-4 sm:max-w-sm [&>*]:pointer-events-auto">
         {toasts.map(t => {
           const cfg = toastConfig[t.type];
           return (

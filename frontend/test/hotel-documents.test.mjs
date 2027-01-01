@@ -15,7 +15,7 @@ test('labels use the contract wording with Turkish letters', () => {
   assert.match(H.TOURISM_CERTIFICATE_HINT, /^Basit konaklama turizm işletmesi belgesi de kabul edilir\./);
   assert.match(H.TOURISM_CERTIFICATE_HINT, /yasa bunu zorunlu tutar\.$/);
   assert.match(H.ADMIN_CHECK_HINT, /Turizm İşletme Belgeli Tesis Sorgulama/);
-  assert.equal(H.DOCUMENTS_MISSING_MESSAGE, 'Yayın talebi için belgelerinizin onaylanması gerekiyor.');
+  assert.equal(H.DOCUMENTS_MISSING_MESSAGE, 'Siteye koymak için belgelerinizin onaylanması gerekiyor.');
 });
 
 test('every requirement state has a label and a tone', () => {
@@ -59,7 +59,7 @@ test('validateHotelDocumentUpload mirrors the backend rules', () => {
   assert.ok(H.validateHotelDocumentUpload({ ...ok, documentNumber: '   ' }));
   assert.ok(H.validateHotelDocumentUpload({ ...ok, documentNumber: 'x'.repeat(101) }));
   assert.ok(H.validateHotelDocumentUpload({ ...ok, type: 'TOURISM_CERTIFICATE' }));
-  assert.equal(H.validateHotelDocumentUpload({ ...ok, type: 'TOURISM_CERTIFICATE', hotelId: 'h1' }), null);
+  assert.equal(H.validateHotelDocumentUpload({ ...ok, type: 'TOURISM_CERTIFICATE', hotelId: 'h1', documentNumber: '2019/48-1234, Sınıf: Pansiyon' }), null);
 });
 
 test('isDocumentsMissing matches only 409 DOCUMENTS_MISSING', () => {

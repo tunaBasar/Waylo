@@ -40,6 +40,7 @@ import { isOrgStaff } from '@/lib/business-staff';
 import { StaffHome } from '@/components/partner/StaffHome';
 import { HotelArrivals } from '@/components/partner/HotelArrivals';
 import { OpenRequestsLine } from '@/components/partner/OpenGuestRequests';
+import { STAR_OPTIONS } from '@/lib/org-application';
 
 /** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
 const COVER_LIMIT = 2;
@@ -83,7 +84,7 @@ const STATUS_TONE: Record<OrganizationStatus, 'success' | 'warning' | 'error' | 
   ARCHIVED: 'neutral',
 };
 
-const EMPTY_HOTEL = { name: '', city: '', country: '', address: '', starRating: 3, description: '' };
+const EMPTY_HOTEL = { name: '', city: '', country: '', address: '', starRating: 0, description: '' };
 
 function NewHotelForm({ organizationId, onDone }: { organizationId: string; onDone: () => void }) {
   const toast = useToast();
@@ -111,7 +112,7 @@ function NewHotelForm({ organizationId, onDone }: { organizationId: string; onDo
     };
     try {
       const res = await partnerApi.createHotel(body);
-      toast.success('Otel taslak olarak kaydedildi. Yayın için gönderip platform onayı alana kadar müşterilere görünmez.');
+      toast.success('Otel taslak olarak kaydedildi. "Siteye koy" ile gönderip Waylo onaylayana kadar müşterilere görünmez.');
       await reload({ organizationId, hotelId: res.data.id });
       onDone();
     } catch (err) {
@@ -126,9 +127,9 @@ function NewHotelForm({ organizationId, onDone }: { organizationId: string; onDo
     <Card className="p-4">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Otel adı"><input className={inputClass} value={form.name} onChange={set('name')} autoFocus /></Field>
-        <Field label="Yıldız">
+        <Field label="Yıldız (isteğe bağlı)">
           <select className={inputClass} value={form.starRating} onChange={set('starRating')}>
-            {[1, 2, 3, 4, 5].map(s => <option key={s} value={s}>{s} yıldız</option>)}
+            {STAR_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
         </Field>
         <Field label="Şehir"><input className={inputClass} value={form.city} onChange={set('city')} /></Field>
@@ -222,9 +223,9 @@ function ContentForm({ hotel, view, onSaved, onCancel }: {
         <p className="sm:col-span-2 text-xs text-on-surface-variant">Değişiklikler incelemeden sonra yayınlanır. Şu an yayındaki içerik değişmez.</p>
       )}
       <Field label="Otel adı"><input className={inputClass} value={form.name} onChange={set('name')} /></Field>
-      <Field label="Yıldız (beyan edilen)">
+      <Field label="Yıldız (beyan edilen, isteğe bağlı)">
         <select className={inputClass} value={form.starRating} onChange={set('starRating')}>
-          {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} yıldız</option>)}
+          {STAR_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
       </Field>
       <Field label="Şehir"><input className={inputClass} value={form.city} onChange={set('city')} /></Field>
@@ -402,7 +403,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
           <div className="flex flex-wrap items-center gap-2">
             <Button icon="send" disabled={busy || !!blocked || (canManage && requirements.some(r => !r.ok))}
               onClick={() => void run(() => partnerApi.submitPublication(hotel.id, withMedia(note.trim() ? { note: note.trim() } : {})), 'Otel incelemeye gönderildi')}>
-              {canManage ? submitLabel(requirements) : 'Yayın için gönder'}
+              {canManage ? submitLabel(requirements) : 'Siteye koy'}
             </Button>
             {canManage && !editing && <Button variant="ghost" icon="edit" onClick={() => setEditing(true)}>Düzenle</Button>}
           </div>
@@ -474,7 +475,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
           </ul>
         </div>
       )}
-      {latest === undefined && !loadError && <p className="text-xs text-outline">Henüz yayın talebi yok.</p>}
+      {latest === undefined && !loadError && <p className="text-xs text-outline">Henüz siteye koyma isteği gönderilmedi.</p>}
     </Card>
   );
 }
@@ -618,7 +619,7 @@ export default function PartnerOrganizationsPage() {
                     </div>
                     {!h.active && <div className="mt-1"><StatusPill tone="neutral">Satış duraklatıldı</StatusPill></div>}
                     <p className="text-sm text-on-surface-variant mt-1">{h.city}, {h.country}</p>
-                    <p className="text-xs text-on-surface-variant mt-2">{h.starRating} yıldız &middot; {h.address}</p>
+                    <p className="text-xs text-on-surface-variant mt-2">{h.starRating > 0 ? `${h.starRating} yıldız · ` : ''}{h.address}</p>
                     </div>
                   </Card>
                 </button>

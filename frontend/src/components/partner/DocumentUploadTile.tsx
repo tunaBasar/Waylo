@@ -1,6 +1,7 @@
 'use client';
 
 import { taxNumberHint } from '@/lib/tax-number-hint';
+import { TOURISM_NUMBER_HELP, tourismNumberProblem } from '@/lib/hotel-documents';
 import { notifyDocumentsChanged } from '@/lib/documents-changed';
 import { useRef, useState } from 'react';
 import { DateField } from '@/components/calendar/DateField';
@@ -37,7 +38,8 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
   const [forceOpen, setForceOpen] = useState(false);
   const inFlight = useRef(false);
   const open = canUploadFor(state) || forceOpen;
-  const ready = !!file && documentNumber.trim().length > 0 && (!needsDate || validUntil.length > 0);
+  const ready = !!file && documentNumber.trim().length > 0 && (!needsDate || validUntil.length > 0)
+    && !(docType === 'TOURISM_CERTIFICATE' && tourismNumberProblem(documentNumber));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -77,7 +79,9 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
         <form onSubmit={submit} className="mt-3 space-y-3">
           <FileDrop label={title} value={file} onChange={setFile} disabled={saving} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Belge numarası" hint={taxNumberHint(docType ?? '', documentNumber) ?? undefined}>
+            <Field label={docType === 'TAX_CERTIFICATE' ? 'Vergi numarası (şahıs firmasında T.C. kimlik numarası)' : docType === 'TOURISM_CERTIFICATE' ? 'Belge numarası (yıl, numara, sınıf)' : 'Belge numarası'}
+              error={docType === 'TOURISM_CERTIFICATE' ? tourismNumberProblem(documentNumber) ?? undefined : undefined}
+              hint={taxNumberHint(docType ?? '', documentNumber) ?? (docType === 'TOURISM_CERTIFICATE' ? TOURISM_NUMBER_HELP : docType === 'TAX_CERTIFICATE' ? 'Bu numara bir kez sorulur, ödeme bilgilerinde yeniden yazmanız gerekmez.' : undefined)}>
               <input className={inputClass} value={documentNumber} maxLength={100} disabled={saving} aria-label={`Belge numarası: ${title}`}
                 onChange={e => setDocumentNumber(e.target.value)} />
             </Field>

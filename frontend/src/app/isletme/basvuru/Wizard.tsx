@@ -20,7 +20,7 @@ import {
 import {
   APPROVAL_SEQUENCE, BUSINESS_TYPE_INFO, BUSINESS_TYPE_LABEL, EMPTY_COMPANY, EMPTY_FACILITY, LEGAL_TYPE_LABEL, STEP_HINT, STEP_LABEL,
   applicationBody, applicationView, docStateOf, documentsUploaded, formatSubmittedDate, nextStep, organizationApplicationApi, previousStep,
-  resumeStep, stepsFor, validateCompany, validateFacility, wizardDocDefs, WRITE_TO_WAYLO_ACTION, WRITE_TO_WAYLO_PATH,
+  resumeStep, STAR_OPTIONS, stepCounterText, stepsFor, validateCompany, validateFacility, wizardDocDefs, WRITE_TO_WAYLO_ACTION, WRITE_TO_WAYLO_PATH,
   type CompanyErrors, type CompanyForm, type FacilityErrors, type FacilityForm, type WizardStep,
 } from '@/lib/org-application';
 
@@ -113,7 +113,7 @@ function StepRail({ type, current, doneUpTo }: { type: BusinessType | null; curr
       </ol>
       <div className="lg:hidden">
         <p className="text-sm font-semibold text-on-surface">
-          Adım <span className="num">{index + 1} / {steps.length}</span>, {STEP_LABEL[current]}
+          <span className="num">{stepCounterText(type, current)}</span>, {STEP_LABEL[current]}
         </p>
         <div className="mt-2 flex gap-1" aria-hidden="true">
           {steps.map((s, i) => <i key={s} className={cn('h-1 flex-1 rounded-full', i <= index ? 'bg-primary' : 'bg-outline-variant')} />)}
@@ -431,7 +431,7 @@ export function Wizard() {
           <section>
             <PageHeader title="İlk tesisinizi ekleyin" />
             <p className="mt-3 max-w-prose text-on-surface-variant">
-              Tesis önce taslak olarak kaydedilir. Oda tipi, fiyat ve yayın talebini işletmeniz onaylandıktan sonra eklersiniz.
+              Tesis önce taslak olarak kaydedilir. Oda tipi, fiyat ve siteye koyma isteğini işletmeniz onaylandıktan sonra eklersiniz.
             </p>
             {hotels.length > 0 && (
               <ul className="mt-5 space-y-2">
@@ -453,9 +453,9 @@ export function Wizard() {
               <Field label="İl" error={facilityErrors.city}>
                 <input className={inputClass} value={facility.city} onChange={e => setFacility({ ...facility, city: e.target.value })} />
               </Field>
-              <Field label="Yıldız" error={facilityErrors.starRating}>
+              <Field label="Yıldız (isteğe bağlı)" error={facilityErrors.starRating}>
                 <select className={inputClass} value={facility.starRating} onChange={e => setFacility({ ...facility, starRating: Number(e.target.value) })}>
-                  {[1, 2, 3, 4, 5].map(s => <option key={s} value={s}>{s} yıldız</option>)}
+                  {STAR_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </Field>
               <div className="sm:col-span-2">

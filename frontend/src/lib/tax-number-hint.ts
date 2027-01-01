@@ -8,3 +8,14 @@ export const TAX_NUMBER_11_HINT =
 export function taxNumberHint(type: string, documentNumber: string): string | null {
   return type === 'TAX_CERTIFICATE' && /^\d{11}$/.test(documentNumber.replace(/\s/g, '')) ? TAX_NUMBER_11_HINT : null;
 }
+
+/**
+ * y8 (D137 item 5): the number of the vergi levhası is asked once, in the application. The payout form takes it from
+ * there: 11 digits are the T.C. kimlik number, 10 digits the vergi number; anything else fills nothing.
+ */
+export function numbersFromTaxDocument(documentNumber: string | null | undefined): { identityNumber?: string; taxNumber?: string } {
+  const n = (documentNumber ?? '').replace(/\s/g, '');
+  if (/^\d{11}$/.test(n)) return { identityNumber: n };
+  if (/^\d{10}$/.test(n)) return { taxNumber: n };
+  return {};
+}

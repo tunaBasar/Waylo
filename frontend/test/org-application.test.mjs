@@ -80,6 +80,9 @@ test('validateCompany mirrors the backend rules', () => {
 
 test('validateFacility requires name, city, address and 1-5 stars', () => {
   assert.deepEqual(A.validateFacility({ name: 'Kaya', city: 'Antalya', address: 'Sk 1', starRating: 4 }), {});
+  assert.deepEqual(A.validateFacility({ name: 'Ramazan Pansiyon', city: 'Muğla', address: 'Datça', starRating: 0 }), {});
+  assert.equal(A.STAR_OPTIONS[0].value, 0);
+  assert.equal(A.EMPTY_FACILITY.starRating, 0);
   const errors = A.validateFacility({ name: '', city: ' ', address: '', starRating: 6 });
   assert.deepEqual(Object.keys(errors).sort(), ['address', 'city', 'name', 'starRating']);
 });

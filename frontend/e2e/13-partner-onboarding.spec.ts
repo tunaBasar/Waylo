@@ -41,7 +41,7 @@ test('a new user applies as a hotel business through the wizard and sees the pen
   for (const title of ['Vergi levhası', 'Turizm işletmesi belgesi']) {
     const tile = page.getByRole('listitem').filter({ hasText: title }).first();
     await tile.locator('input[type=file]').setInputFiles({ name: 'belge.pdf', mimeType: 'application/pdf', buffer: TINY_PDF });
-    await tile.getByLabel('Belge numarası').fill(title === 'Vergi levhası' ? randomVkn() : `TEST-${title.length}-${Date.now().toString(36)}`);
+    await tile.getByLabel('Belge numarası').fill(title === 'Vergi levhası' ? randomVkn() : `2019/48-${Date.now() % 100000}, Sınıf: Pansiyon`);
     await tile.getByRole('button', { name: 'Yükle', exact: true }).click();
     await expect(tile.getByText('İncelemede')).toBeVisible();
   }

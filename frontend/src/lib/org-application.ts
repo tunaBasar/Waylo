@@ -33,6 +33,16 @@ export function stepsFor(type: BusinessType | null): WizardStep[] {
     : ['type', 'company', 'documents', 'summary'];
 }
 
+/**
+ * y8: the counter the user reads. Before a type is chosen the number of steps is not known (a hotel has 5, the others 4):
+ * "Adım 1" without a total, so it never jumps from "1 / 4" to "2 / 5".
+ */
+export function stepCounterText(type: BusinessType | null, current: WizardStep): string {
+  const steps = stepsFor(type);
+  const i = Math.max(steps.indexOf(current), 0) + 1;
+  return type ? `Adım ${i} / ${steps.length}` : `Adım ${i}`;
+}
+
 export function nextStep(type: BusinessType | null, current: WizardStep): WizardStep {
   const steps = stepsFor(type);
   return steps[Math.min(steps.indexOf(current) + 1, steps.length - 1)];
@@ -158,14 +168,20 @@ export interface FacilityForm { name: string; city: string; address: string; sta
 
 export type FacilityErrors = Partial<Record<keyof FacilityForm, string>>;
 
-export const EMPTY_FACILITY: FacilityForm = { name: '', city: '', address: '', starRating: 3 };
+export const EMPTY_FACILITY: FacilityForm = { name: '', city: '', address: '', starRating: 0 };
+
+/** D137 item 6: 0 = no star rating (pension, boutique house); customers then see no stars. */
+export const STAR_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: 'Yıldızı yok (pansiyon, butik ev)' },
+  ...[1, 2, 3, 4, 5].map(s => ({ value: s, label: `${s} yıldız` })),
+];
 
 export function validateFacility(form: FacilityForm): FacilityErrors {
   const errors: FacilityErrors = {};
   if (!form.name.trim()) errors.name = 'Tesis adını yazın.';
   if (!form.city.trim()) errors.city = 'İli yazın.';
   if (!form.address.trim()) errors.address = 'Adresi yazın.';
-  if (!Number.isInteger(form.starRating) || form.starRating < 1 || form.starRating > 5) errors.starRating = 'Yıldız 1 ile 5 arasında olmalı.';
+  if (!Number.isInteger(form.starRating) || form.starRating < 0 || form.starRating > 5) errors.starRating = 'Yıldızı seçin ya da "Yıldızı yok" deyin.';
   return errors;
 }
 
@@ -333,8 +349,8 @@ export interface BusinessTypeInfo {
 export const BUSINESS_TYPE_INFO: BusinessTypeInfo[] = [
   {
     type: 'HOTEL', title: 'Otel',
-    blurb: 'Odalarınızı, fiyat planlarınızı ve müsaitliğinizi siz yönetirsiniz. Oteliniz, Waylo ekibi inceleyip onayladıktan sonra yayına girer.',
-    lists: ['Oda tipi', 'Fiyat planı', 'Müsaitlik ve fiyat', 'Yayın talebi'],
+    blurb: 'Odalarınızı, fiyat seçeneklerinizi ve müsaitliğinizi siz yönetirsiniz. Oteliniz, Waylo ekibi inceleyip onayladıktan sonra yayına girer.',
+    lists: ['Oda tipi', 'Fiyat seçeneği', 'Müsaitlik ve fiyat', 'Siteye koy'],
     documents: [WIZARD_DOC_LABEL.TAX_CERTIFICATE, WIZARD_DOC_LABEL.TOURISM_CERTIFICATE],
   },
   {
@@ -361,5 +377,5 @@ export const APPROVAL_SEQUENCE: { title: string; text: string }[] = [
   { title: 'Başvuru', text: 'İşletme türünü seçin, firma ve yetkili bilgilerini girin. Otel için ilk tesisinizi de eklersiniz.' },
   { title: 'Belgeler', text: 'Türüne göre istenen belgeleri PDF veya fotoğraf olarak yükleyin.' },
   { title: 'Waylo incelemesi', text: 'Waylo ekibi işletmenizi ve belgelerinizi inceler. Sonuç size e-posta ile de bildirilir. Eksik veya reddedilen belgenin sebebini işletme panelinde görürsünüz.' },
-  { title: 'Satışa açılış', text: 'Onaydan sonra ilanlarınızı eklersiniz: otel için oda tipi, fiyat planı, müsaitlik ve yayın talebi, araç için şube, araç ve fiyat, otobüs için otobüs ve sefer, acente için tur ve kalkış tarihi.' },
+  { title: 'Satışa açılış', text: 'Onaydan sonra ilanlarınızı eklersiniz: otel için oda tipi, fiyat seçeneği, müsaitlik ve siteye koyma, araç için şube, araç ve fiyat, otobüs için otobüs ve sefer, acente için tur ve kalkış tarihi.' },
 ];

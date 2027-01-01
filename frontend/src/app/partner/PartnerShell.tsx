@@ -143,7 +143,7 @@ const GROUP_ORDER = [SATIS, FINANS, EKIP, HESAP];
 const hotelNav: NavItem[] = [
   { href: '/partner/room-types', label: 'Oda tipleri', icon: 'bed' },
   { href: '/partner/amenities', label: 'Olanaklar', icon: 'pool' },
-  { href: '/partner/rate-plans', label: 'Fiyat planları', icon: 'sell' },
+  { href: '/partner/rate-plans', label: 'Fiyat seçenekleri', icon: 'sell' },
   { href: '/partner/calendar', label: 'Takvim', icon: 'calendar_month' },
   { href: '/partner/documents', label: 'Belgeler', icon: 'description' },
   { href: '/partner/automation', label: 'Otomatik takvim', icon: 'autorenew' },
@@ -157,6 +157,7 @@ const hotelNav: NavItem[] = [
   { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments', group: FINANS },
   { href: '/partner/team', label: 'Ekip', icon: 'group', group: EKIP },
   { href: '/partner/support', label: 'Destek', icon: 'support_agent', group: EKIP },
+  { href: '/yardim#isletmeler', label: 'Yardım', icon: 'help', group: EKIP },
   { href: '/partner/reviews', label: 'Yorumlar', icon: 'reviews', group: EKIP },
   { href: '/partner', label: 'İşletmeler', icon: 'business', exact: true, group: HESAP },
 ];
@@ -164,6 +165,7 @@ const hotelNav: NavItem[] = [
 const onboardingNav: NavItem[] = [
   { href: '/partner', label: 'İşletmeler', icon: 'storefront', exact: true, group: HESAP },
   { href: '/isletme/basvuru', label: 'İşletme başvurusu', icon: 'add_business', exact: true, group: HESAP },
+  { href: '/yardim#isletmeler', label: 'Yardım', icon: 'help', group: HESAP },
   { href: '/', label: 'Müşteri sayfası', icon: 'home', exact: true, group: HESAP },
 ];
 

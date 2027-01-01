@@ -20,10 +20,29 @@ export const HOTEL_DOC_LABEL: Record<HotelDocumentType, string> = {
 export const TOURISM_CERTIFICATE_HINT =
   'Basit konaklama turizm işletmesi belgesi de kabul edilir. Belge numarası tesis sayfanızda gösterilir; yasa bunu zorunlu tutar.';
 
-export const ADMIN_CHECK_HINT =
-  'Belge numarasını e-Devlet\'teki Turizm İşletme Belgeli Tesis Sorgulama hizmetinde kontrol edin; belge sahibi firma unvanıyla aynı olmalı.';
+/**
+ * y8: how the number is written so the review accepts it at once (the reviewer refused "48-1234" and accepted
+ * "2019/48-1234 Sınıf: Pansiyon"): belge yılı, il kodu ile sıra numarası and the sınıf (kind) of the facility.
+ */
+export const TOURISM_NUMBER_EXAMPLE = '2019/48-1234, Sınıf: Pansiyon';
+export const TOURISM_NUMBER_HELP =
+  `Belgenin üst kısmındaki "Belge Tarihi ve No" satırından yılı ve numarayı, türün yazdığı satırdan sınıfı yazın. Örnek: ${TOURISM_NUMBER_EXAMPLE}`;
 
-export const DOCUMENTS_MISSING_MESSAGE = 'Yayın talebi için belgelerinizin onaylanması gerekiyor.';
+/** Live check while typing; null when the number has year, number and class. */
+export function tourismNumberProblem(raw: string): string | null {
+  const n = raw.trim();
+  if (!n) return null;
+  const missing: string[] = [];
+  if (!/(^|\D)(19|20)\d{2}(\D|$)/.test(n)) missing.push('belge yılı');
+  if (!/\d+\s*[-/]\s*\d+/.test(n.replace(/(^|\D)(19|20)\d{2}\s*\//, '$1'))) missing.push('numara (örneğin 48-1234)');
+  if (!/sınıf|sinif|pansiyon|otel|apart|butik|konaklama|tatil köyü|motel|kamp/i.test(n)) missing.push('sınıfı (örneğin Pansiyon)');
+  return missing.length ? `Eksik: ${missing.join(', ')}. Örnek: ${TOURISM_NUMBER_EXAMPLE}` : null;
+}
+
+export const ADMIN_CHECK_HINT =
+  'Belge numarasını e-Devlet\'teki Turizm İşletme Belgeli Tesis Sorgulama hizmetinde kontrol edin; belge sahibi firma unvanıyla aynı olmalı. Numara yıl, numara ve sınıfı içerir (örnek: 2019/48-1234, Sınıf: Pansiyon); işletme bunu yazarken aynı kuralı görür.';
+
+export const DOCUMENTS_MISSING_MESSAGE = 'Siteye koymak için belgelerinizin onaylanması gerekiyor.';
 
 export const REQUIREMENT_STATE_LABEL: Record<RequirementState, string> = {
   APPROVED: 'Onaylandı',
@@ -164,6 +183,7 @@ export function validateHotelDocumentUpload(input: {
   if (!number) return 'Belge numarasını yazın.';
   if (number.length > 100) return 'Belge numarası en fazla 100 karakter olabilir.';
   if (input.type === 'TOURISM_CERTIFICATE' && !input.hotelId) return 'Turizm belgesi için bir tesis seçin.';
+  if (input.type === 'TOURISM_CERTIFICATE') return tourismNumberProblem(number);
   return null;
 }
 

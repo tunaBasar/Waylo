@@ -10,6 +10,8 @@ import {
   type LegalForm, type PayoutProfile, type ProfileErrors, type ProfileForm,
 } from '@/lib/payout-profile';
 import { Button, Card, Field, inputClass, StatusPill } from './ui';
+import { hotelDocumentsApi } from '@/lib/hotel-documents';
+import { numbersFromTaxDocument } from '@/lib/tax-number-hint';
 
 const FORMS: LegalForm[] = ['PERSONAL', 'PRIVATE_COMPANY', 'LIMITED_OR_JOINT_STOCK_COMPANY'];
 
@@ -42,6 +44,20 @@ export function PayoutProfileSection({ orgId, owner }: { orgId: string; owner: b
     void Promise.resolve().then(() => { if (alive) return load(); });
     return () => { alive = false; };
   }, [load]);
+
+  // y8: the vergi levhası number of the application fills the empty number fields (asked once)
+  const isOrgOwner = !!membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER');
+  const isHotelOrg = membership?.organizationBusinessType === 'HOTEL';
+  useEffect(() => {
+    if (!loaded || profile || !owner || !isOrgOwner || !isHotelOrg) return;
+    let alive = true;
+    hotelDocumentsApi.list(orgId).then(r => {
+      const doc = (r.data ?? []).find(d => d.type === 'TAX_CERTIFICATE' && d.status !== 'REJECTED');
+      const nums = numbersFromTaxDocument(doc?.documentNumber);
+      if (alive) setForm(f => ({ ...f, identityNumber: f.identityNumber || nums.identityNumber || '', taxNumber: f.taxNumber || nums.taxNumber || '' }));
+    }, () => undefined);
+    return () => { alive = false; };
+  }, [loaded, profile, owner, isOrgOwner, isHotelOrg, orgId]);
 
   const startEdit = () => { setForm(initialProfileForm(profile, membership)); setErrors({}); setNotice(null); setEditing(true); };
   const formOpen = editing || (loaded && !profile && !loadError && owner);

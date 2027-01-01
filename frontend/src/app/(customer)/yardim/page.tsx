@@ -7,6 +7,7 @@ import { CAR_DEPOSIT_HELP_PATH, CAR_DEPOSIT_HELP_TITLE } from '@/lib/car-deposit
 import { useT } from '@/lib/i18n-context';
 import { supportHoursText } from '@/lib/support-hours';
 import { inputClass } from '@/components/partner/ui';
+import { BusinessHelp } from '@/components/partner/BusinessHelp';
 
 export default function HelpPage() {
   const { t } = useT();
@@ -48,6 +49,8 @@ export default function HelpPage() {
           </div>
         </section>
       ))}
+
+      {!searching && <BusinessHelp />}
 
       <p className="text-sm text-on-surface-variant">
         {t('Cevabı bulamadınız mı?')} <Link href="/support" className="font-medium text-primary underline">{t('Destek taleplerim')}</Link> {t('sayfasında Yeni talep ile, sipariş vermeden önce de talep açabilirsiniz. Yanıtlar da orada görünür.')}
