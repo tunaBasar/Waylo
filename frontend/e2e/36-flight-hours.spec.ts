@@ -107,6 +107,9 @@ for (const zone of ZONES) {
       const offerMain = page.locator('main').filter({ hasText: fno }).last();
       await expect(offerMain).toContainText(DEP);
       await hoursRight(await offerMain.textContent(), 'offer page');
+      // the arrival hour the offer page shows (arrival airport's own time) is the one the order card must say later
+      const offerArrival = /Varış[^0-9]*(?:\d{1,2} \S+ \d{4} )?(\d{2}:\d{2})/.exec((await offerMain.textContent()) ?? '')?.[1];
+      expect(offerArrival, 'offer page: arrival hour').toBe(ARR);
 
       const card0 = page.locator('form', { has: page.locator('fieldset') }).locator('fieldset').first();
       await card0.getByLabel('Ad (kimlikteki gibi)', { exact: true }).fill('Saat');
@@ -132,7 +135,8 @@ for (const zone of ZONES) {
       // the e-ticket of an own flight is the voucher on the order card (QR, valid window, the flight line)
       await expect(card.getByAltText(/^Karekod: /)).toBeVisible();
       exactLines(await card.textContent(), 'order with e-ticket');
-      await expect(card).toContainText('Varış 07:55');
+      // the order card line 'Varış HH:mm' equals the offer page's arrival hour
+      await expect(card.getByTestId('item-travel-time')).toContainText(`Varış ${offerArrival}`);
       await expect(card).toContainText(`${day.split('-').reverse().join('.')} 03:30 - ${day.split('-').reverse().join('.')} 07:30`); // window in Istanbul
 
       await page.goto(`/orders/${orderId}/belge`);
@@ -142,3 +146,47 @@ for (const zone of ZONES) {
     } finally { await context.close(); }
   });
 }
+
+// A flight with a stop never says "Aktarmasız" on the order card. The sandbox has no stable flight with a stop, so the
+// order answer of a real paid own-flight order is changed in the browser: two segments IST-ESB-AYT (the card reads them).
+test('order card: a flight with a stop does not say Aktarmasız (mocked second segment)', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const token = (await login(customer)).token;
+  const mine = await must<{ id: string; status: string; items: { vertical: string; flight?: { flightNumber?: string } | null }[] }[]>('GET', '/api/orders', undefined, token)
+    .then(l => (Array.isArray(l) ? l : (l as unknown as { content: never[] }).content ?? []));
+  const order = mine.find(o => o.status === 'CONFIRMED' && o.items.some(i => i.vertical === 'FLIGHT' && i.flight?.flightNumber === fno));
+  test.skip(!order, 'no paid order of the fixture flight (the purchase test did not run)');
+  const { context, page } = await inZone(browser, 'Europe/Istanbul');
+  try {
+    await signIn(context, customer);
+    const stop = (f: Record<string, unknown>) => ({
+      ...f,
+      segments: [
+        // the DuffelSegment shape of the order answer (lib/flight-duffel.ts)
+        { flightNumber: fno, carrierName: 'Waylo E2E', departureAirport: 'IST', arrivalAirport: 'ESB', departureTime: `${day}T03:30:00Z`,
+          arrivalTime: `${day}T04:20:00Z`, departureLocal: `${day}T06:30:00`, arrivalLocal: `${day}T07:20:00` },
+        { flightNumber: fno, carrierName: 'Waylo E2E', departureAirport: 'ESB', arrivalAirport: 'AYT', departureTime: `${day}T04:50:00Z`,
+          arrivalTime: `${day}T04:55:00Z`, departureLocal: `${day}T07:50:00`, arrivalLocal: `${day}T07:55:00` },
+      ],
+    });
+    await page.route('**/api/orders**', async route => {
+      if (route.request().method() !== 'GET') return route.continue();
+      const res = await route.fetch();
+      const body = await res.json() as { data?: unknown };
+      const touch = (o: { id?: string; items?: { vertical: string; flight?: Record<string, unknown> | null }[] }) => {
+        if (o?.id !== order!.id) return o;
+        return { ...o, items: (o.items ?? []).map(i => (i.vertical === 'FLIGHT' && i.flight ? { ...i, flight: stop(i.flight) } : i)) };
+      };
+      const d = body.data as unknown;
+      const patched = Array.isArray(d) ? d.map(touch) : d && typeof d === 'object' && 'content' in (d as object)
+        ? { ...(d as object), content: ((d as { content: unknown[] }).content).map(x => touch(x as never)) } : touch(d as never);
+      await route.fulfill({ response: res, json: { ...body, data: patched } });
+    });
+    await page.goto(`/orders#order-${order!.id}`);
+    const card = page.locator(`[data-testid="order-card"][data-order-id="${order!.id}"]`);
+    await expect(card).toContainText(fno);
+    const line = card.getByTestId('item-travel-time');
+    await expect(line).toBeVisible();
+    await expect(line, 'a flight with a stop is not "Aktarmasız"').not.toContainText('Aktarmasız');
+  } finally { await context.close(); }
+});
