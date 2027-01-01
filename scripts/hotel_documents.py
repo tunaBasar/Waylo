@@ -10,8 +10,11 @@ Usage (acceptance/ scripts need the parent directory on sys.path first):
     hotel_documents.ensure_hotel_documents(BASE, hotel_documents.bearer(owner_token),
                                            hotel_documents.bearer(admin_token), org_id, hotel_id)
 """
+import atexit
 import json
+import os
 import secrets
+import sys
 import urllib.error
 import urllib.request
 
@@ -77,9 +80,41 @@ def organization_of_hotel(base, owner_headers, hotel_id):
     return org
 
 
+_ON_SALE = []  # (base, admin headers, hotel id) of every hotel a test script made publishable
+
+
+def take_off_sale(base, admin_headers, hotel_id):
+    """Archive a test hotel through the admin API (nothing is deleted): it leaves search and the city box."""
+    status = None
+    for decision in ('SUSPEND', 'ARCHIVE'):  # a published hotel is suspended first (PublicationStateMachine)
+        status, _ = _request('POST', f'{base}/api/admin/hotels/{hotel_id}/publication-status', admin_headers,
+                             json.dumps({'decision': decision, 'reason': 'Test oteli, test bitti'}).encode(), 'application/json')
+    return status
+
+
+def _off_sale_at_exit():
+    # every test-*.py run: at the normal end, on an exception and on sys.exit, also when it failed half way
+    while _ON_SALE:
+        base, admin_headers, hotel_id = _ON_SALE.pop()
+        try:
+            take_off_sale(base, admin_headers, hotel_id)
+        except Exception as e:  # noqa: BLE001
+            print(f'test hotel {hotel_id} could not be taken off sale: {e}')
+
+
+atexit.register(_off_sale_at_exit)
+
+
+def _is_test_run():
+    # seeds and the UI fixture publish hotels that must stay; WAYLO_KEEP_TEST_HOTELS=1 keeps them for a manual look
+    return os.path.basename(sys.argv[0] or '').startswith('test-') and os.environ.get('WAYLO_KEEP_TEST_HOTELS') != '1'
+
+
 def ensure_hotel_documents(base, owner_headers, admin_headers, org_id, hotel_id):
     """Upload (when not APPROVED yet) and approve the TAX_CERTIFICATE of org_id and the TOURISM_CERTIFICATE of
     hotel_id. org_id may be None: it is then read from the hotel. Returns the ids of the documents it approved."""
+    if _is_test_run() and hotel_id and all(h[2] != hotel_id for h in _ON_SALE):
+        _ON_SALE.append((base, admin_headers, hotel_id))
     if not org_id:
         org_id = organization_of_hotel(base, owner_headers, hotel_id)
     status, parsed = _request('GET', f'{base}/api/partner/organizations/{org_id}/hotel-documents/status', owner_headers)
