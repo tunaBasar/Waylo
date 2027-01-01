@@ -3843,5 +3843,6 @@
   "Sorunum çözüldü": "My problem is solved",
   "Sorununuz çözüldüyse \"Sorunum çözüldü\" ile kapatın. Yeni bir mesaj talebi yeniden açar ve ekibimiz yeniden bakar.": "If your problem is solved, close the request with \"My problem is solved\". A new message reopens the request and our team looks at it again.",
   "Tercih kaydedilemedi": "The preference could not be saved",
-  "Yeni yanıt": "New reply"
+  "Yeni yanıt": "New reply",
+  "Tarih değişti, müsaitliği yenileyin.": "The stay changed, please check availability again."
 }

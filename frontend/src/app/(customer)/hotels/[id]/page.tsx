@@ -24,7 +24,7 @@ import {
 import { groupRooms } from '@/lib/offer-groups';
 import { RoomGroupCard } from '@/components/RoomGroupCard';
 import { roomsForParty, roomsNeededButton } from '@/lib/rooms';
-import { emptyReasonText, shiftStay, type StayQuery, type AvailableOffer, type EmptyReason } from '@/lib/hotel-stay';
+import { emptyReasonText, shiftStay, stayDraftState, type StayQuery, type AvailableOffer, type EmptyReason } from '@/lib/hotel-stay';
 import { useAuth } from '@/lib/auth';
 import { HotelReviews } from '@/components/HotelReviews';
 import { HotelPackages } from '@/components/hotel/HotelPackages';
@@ -72,9 +72,11 @@ function LoadingState() {
 interface StayFormProps {
   initial: StayQuery;
   onValidSubmit: (q: StayQuery) => void;
+  /** Every change of the fields, so that the rooms below never show another stay (y9-supheci-3). */
+  onDraft: (q: StayQuery) => void;
 }
 
-function StayForm({ initial, onValidSubmit }: StayFormProps) {
+function StayForm({ initial, onValidSubmit, onDraft }: StayFormProps) {
   const { t } = useT();
   const uid = useId();
   const [checkIn, setCheckIn] = useState(initial.checkIn);
@@ -121,6 +123,10 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
     }
     onValidSubmit(q);
   }, [checkIn, checkOut, rooms, adults, childrenAges, onValidSubmit, t]);
+
+  useEffect(() => {
+    onDraft({ checkIn, checkOut, rooms: parseInt(rooms, 10), adults: parseInt(adults, 10), childrenAges });
+  }, [checkIn, checkOut, rooms, adults, childrenAges, onDraft]);
 
   const addChild = () => {
     setChildrenAges(prev => [...prev, 0]);
@@ -255,6 +261,9 @@ function HotelsDetailContent() {
     () => parseStayQuery(searchParams),
   );
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  // y9-supheci-3: the fields' stay. A changed valid stay is searched again by itself, else the room list closes.
+  const [draft, setDraft] = useState<StayQuery | null>(null);
+  const draftState = stayDraftState(draft, searchQuery);
   // D123 5.4: the amenities chosen on the results stay in the address and order the rooms.
   const amenityKey = amenityParam(parseAmenityParam(searchParams.getAll('amenities')));
   const amenities = parseAmenityParam(amenityKey);
@@ -317,17 +326,21 @@ function HotelsDetailContent() {
     setOfferLoading(true);
     setOfferError(null);
     const key = stayQueryString(searchQuery);
+    let stale = false; // the newest search wins, an older answer arriving later is dropped
     hotelStayApi.availability(id, searchQuery).then(res => {
+      if (stale) return;
       setLoadedKey(key);
       setOffers(res.data.offers);
       setEmptyReason(res.data.emptyReason ?? null);
       setNextCheckIn(res.data.nextAvailableCheckIn ?? null);
       setOfferLoading(false);
     }).catch(err => {
+      if (stale) return;
       setLoadedKey(key);
       setOfferError(hotelErrorText(err, undefined, t));
       setOfferLoading(false);
     });
+    return () => { stale = true; };
   }, [id, searchQuery, hotel, t]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -336,6 +349,12 @@ function HotelsDetailContent() {
     setSearchQuery(q);
     router.replace(`/hotels/${id}?${stayQueryString(q)}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`);
   }, [id, router, amenityKey]);
+
+  useEffect(() => {
+    if (draftState !== 'search' || !draft) return;
+    const timer = setTimeout(() => handleFormSubmit(draft), 700);
+    return () => clearTimeout(timer);
+  }, [draftState, draft, handleFormSubmit]);
 
   // i4-cift: a link without dates (favourites, "Son baktıklarınız", map) takes the last search or stay of this city
   const tripStayTried = useRef(false);
@@ -398,7 +417,7 @@ function HotelsDetailContent() {
   if (hotelError || !hotel) return <ErrorState message={hotelError ?? t('Otel bulunamadı')} />;
 
   const urlOf = (p: PublicPhoto) => `${API_BASE}/api/hotels/${encodeURIComponent(hotel.id)}/media/${encodeURIComponent(p.id)}`;
-  const queryLoaded = !!searchQuery && loadedKey === stayQueryString(searchQuery) && !offerLoading;
+  const queryLoaded = !!searchQuery && loadedKey === stayQueryString(searchQuery) && !offerLoading && draftState === 'same';
   const shownOffers = queryLoaded ? offers : [];
   // Live run 5.2: with "Engelli odası" chosen the from-price is the price of such a room, not of the hotel's cheapest.
   const nightly = cheapestNightly(offersForAmenities(shownOffers, parseAmenityParam(amenityKey), amenityData));
@@ -511,6 +530,7 @@ function HotelsDetailContent() {
           // PERSONA-FIXES 13.5: a link without rooms uses the party default
           ...(urlParty(searchParams).rooms === undefined ? { rooms: roomsForParty(urlParty(searchParams).adults ?? 1, urlParty(searchParams).childrenAges?.length ?? 0) } : {}),
         }}
+        onDraft={setDraft}
         onValidSubmit={handleFormSubmit}
       />
           </div>
@@ -531,6 +551,13 @@ function HotelsDetailContent() {
         </div>
       )}
 
+      {draftState === 'stale' && (
+        <p role="status" data-testid="stay-changed" className="p-4 rounded-xl bg-warning-container text-on-warning-container text-sm font-medium text-center">
+          {t('Tarih değişti, müsaitliği yenileyin.')}
+        </p>
+      )}
+      {draftState === 'search' && <LoadingState />}
+      {draftState === 'same' && <>
       {/* Loading */}
       {(offerLoading || (searchQuery && !offerError && loadedKey !== stayQueryString(searchQuery))) && <LoadingState />}
 
@@ -569,7 +596,7 @@ function HotelsDetailContent() {
       )}
 
       {/* Offers */}
-      {!offerLoading && offers.length > 0 && (
+      {!offerLoading && searchQuery && loadedKey === stayQueryString(searchQuery) && offers.length > 0 && (
         <div className="space-y-3">
           <AmenityRooms groups={groupRooms(offers)} amenities={amenities} data={amenityData} roomTypeIdOf={g => g.roomTypeId}
             render={g => (
@@ -583,6 +610,7 @@ function HotelsDetailContent() {
           )} />
         </div>
       )}
+      </>}
 
           <HotelAmenities data={amenityData} />
           {point && <div className="pt-4"><HotelLocation point={point} address={hotel.address} city={hotel.city} /></div>}

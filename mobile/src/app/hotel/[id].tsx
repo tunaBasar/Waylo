@@ -10,7 +10,7 @@ import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Availability } from '@/api';
-import { getHotelOrNotPublic, hotelsApi, type HotelResult } from '@/features/hotels/api';
+import { getHotelOrNotPublic, hotelsApi, stayQueryString, type HotelResult } from '@/features/hotels/api';
 import { useAsync } from '@/features/useAsync';
 import { dayMonthYearText } from '@/features/shortDate';
 import { stayFromTrip } from '@/features/hotel/stayFromTrip';
@@ -82,7 +82,7 @@ export default function HotelDetail() {
     // PERSONA-FIXES 9.2: no English server text; offline keeps its own banner
     if (e instanceof ApiError && !e.isNetwork) throw new ApiError(hotelErrorText(e, undefined, t), e.status, e.code, e.details);
     throw e;
-  }), [p.id, p.checkIn, p.checkOut, p.rooms, p.adults], !notPublic && !hotel.loading);
+  }), [p.id, stayQueryString(stay)], !notPublic && !hotel.loading); // y9-supheci-3: children too, every change searches again
   const reviews = useAsync(() => reviewsApi.list(p.id), [p.id], !notPublic && !hotel.loading);
   const photos = useAsync(() => hotelsApi.photos(p.id), [p.id], hotel.data?.kind === 'ok');
   const certificate = useAsync(() => hotelsApi.certificateNumber(p.id), [p.id], hotel.data?.kind === 'ok');

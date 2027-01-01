@@ -205,6 +205,17 @@ export function validateStay(q: StayQuery, today: string = todayIso(), t: TFn = 
   return null;
 }
 
+/**
+ * y9-supheci-3: the rooms below the stay fields always belong to the fields. 'same': the fields show the searched stay,
+ * 'search': the fields changed to a valid stay and the page searches again by itself, 'stale': the fields changed to
+ * an incomplete stay and the room list closes. Without a shown search nothing is closed.
+ */
+export type StayDraftState = 'same' | 'search' | 'stale';
+export function stayDraftState(draft: StayQuery | null, shown: StayQuery | null, today: string = todayIso()): StayDraftState {
+  if (!draft || !shown || stayQueryString(draft) === stayQueryString(shown)) return 'same';
+  return validateStay(draft, today) ? 'stale' : 'search';
+}
+
 /** Encode a StayQuery as URL search parameters (no leading '?'). */
 export function stayQueryString(q: StayQuery): string {
   const params = new URLSearchParams();
