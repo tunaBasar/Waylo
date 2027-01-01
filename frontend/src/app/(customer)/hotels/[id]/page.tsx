@@ -168,7 +168,7 @@ function StayForm({ initial, onValidSubmit, onDraft }: StayFormProps) {
             max={10}
             value={rooms}
             onChange={e => changeRooms(e.target.value)}
-            className="w-full bg-surface-container-lowest text-on-surface text-sm rounded-lg px-3 py-2 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"
+            className="min-h-11 w-full bg-surface-container-lowest text-on-surface text-sm rounded-lg px-3 py-2 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"
           />
         </div>
         <div>
@@ -180,7 +180,7 @@ function StayForm({ initial, onValidSubmit, onDraft }: StayFormProps) {
             max={20}
             value={adults}
             onChange={e => changeAdults(e.target.value)}
-            className="w-full bg-surface-container-lowest text-on-surface text-sm rounded-lg px-3 py-2 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"
+            className="min-h-11 w-full bg-surface-container-lowest text-on-surface text-sm rounded-lg px-3 py-2 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"
           />
         </div>
       </div>
@@ -218,7 +218,7 @@ function StayForm({ initial, onValidSubmit, onDraft }: StayFormProps) {
                   max={age <= 1 ? 1 : 17}
                   value={age}
                   onChange={e => setChildAge(index, parseInt(e.target.value, 10) || 0)}
-                  className="w-16 bg-surface-container-lowest text-on-surface text-sm rounded-lg px-2 py-1 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"
+                  className="min-h-11 w-16 bg-surface-container-lowest text-on-surface text-sm rounded-lg px-2 py-1 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"
                 />
                 <button
                   onClick={() => removeChild(index)}
