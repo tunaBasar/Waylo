@@ -46,6 +46,18 @@ public class InternalOrganizationController {
     }
 
     /**
+     * Public projections of up to 500 organizations in one call (hog 01.01.2027: the admin document lists asked one
+     * organization per request). Unknown ids are left out.
+     */
+    @GetMapping(params = "ids")
+    public List<InternalOrganizationDetail> getOrganizations(@RequestParam("ids") List<UUID> ids) {
+        if (ids.size() > 500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At most 500 ids");
+        return organizationRepository.findAllById(ids).stream()
+                .map(org -> new InternalOrganizationDetail(org.getId(), org.getName(), org.getStatus(), org.getBusinessType(), org.getLegalType()))
+                .toList();
+    }
+
+    /**
      * Return a public-facing projection of one organization by ID.
      * Protected by service-auth-common ServiceAuthFilter (X-Service-Token).
      */
