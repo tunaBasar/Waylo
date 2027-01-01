@@ -201,7 +201,7 @@ export default function Plan() {
               ))}
               {showChildFareHint(childAges.length, infantAges.length) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="child-fare-hint">{t(CHILD_FARE_HINT)}</Text> : null}
               <Stepper label={t('Oda')} value={rooms} min={1} max={Math.min(MAX_PLAN_ROOMS, adults)} onChange={(n) => { edit(); setRooms(n); }} />
-              <FieldRow icon="cash" label={t('Gecelik bütçe')} value={t(PLAN_BUDGETS.find((o) => o.key === budgetChoice)?.label ?? '')} onPress={() => setSheet('budget')} />
+              <FieldRow icon="cash" label={t('Bütçe (bir gece, bütün odalar ve kişiler için)')} value={t(PLAN_BUDGETS.find((o) => o.key === budgetChoice)?.label ?? '')} onPress={() => setSheet('budget')} />
               <TripHint visible={prefill.filled} onClear={clearPrefill} />
               <Button title={t('Tatil planla')} onPress={() => show()} />
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{t('Otel, ulaşım ve araç tek sepette')}</Text>
@@ -209,7 +209,7 @@ export default function Plan() {
               <PopularCities cards={cities} onPick={pickCity} />
             </View>
             {sheet === 'when' ? <OptionSheet title={t('Ne zaman')} options={PLAN_WINDOWS.map((o) => ({ ...o, label: t(o.label) }))} value={windowChoice} onPick={setWindowChoice} onClose={() => setSheet(null)} /> : null}
-            {sheet === 'budget' ? <OptionSheet title={t('Gecelik bütçe')} options={PLAN_BUDGETS.map((o) => ({ ...o, label: t(o.label) }))} value={budgetChoice} onPick={setBudgetChoice} onClose={() => setSheet(null)} /> : null}
+            {sheet === 'budget' ? <OptionSheet title={t('Bütçe (bir gece, bütün odalar ve kişiler için)')} options={PLAN_BUDGETS.map((o) => ({ ...o, label: t(o.label) }))} value={budgetChoice} onPick={setBudgetChoice} onClose={() => setSheet(null)} /> : null}
           </>
         ) : (
           <>

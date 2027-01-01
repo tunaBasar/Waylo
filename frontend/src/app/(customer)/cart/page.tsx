@@ -1,5 +1,6 @@
 'use client';
 
+import { cartItemPeople, perPersonText } from '@/lib/per-person';
 import { promoStateText, usePromoCheck } from '@/lib/promo-check';
 import { checkoutErrorSentence } from '@/lib/checkout-errors';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -397,6 +398,9 @@ export default function CartPage() {
                   {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 && <p className="text-xs text-on-surface-variant" data-testid="cart-seats">{seatNumbersText(i.seats, t)} · {seatsLineText(i.seats, v => money(v, i.currency ?? 'TRY'), t)}</p>}
                   {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY'), t) && <p className="text-xs text-on-surface-variant" data-testid="cart-bags">{bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY'), t)}</p>}
                   {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(cartItemShownAmount(i, feePerPax) ?? i.amount, i.currency)}{i.vertical === 'FLIGHT' && i.currency === 'TRY' && feePerPax > 0 ? <>{' '}<span className="text-xs font-normal text-on-surface-variant">{t('(hizmet bedeli dahil)')}</span></> : null}</p>}
+                  {i.amount != null && perPersonText(cartItemShownAmount(i, feePerPax) ?? i.amount, cartItemPeople(i), i.currency, t, locale) && (
+                    <p className="text-xs text-on-surface-variant" data-testid="cart-per-person">{perPersonText(cartItemShownAmount(i, feePerPax) ?? i.amount, cartItemPeople(i), i.currency, t, locale)}</p>
+                  )}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
                     <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null, new Date(), t), i.vertical === 'FLIGHT' && feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</p>
                   )}

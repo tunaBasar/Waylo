@@ -3446,5 +3446,7 @@
   "Panel ana sayfası": "Panel home",
   "Sayfayı yeniden deneyin. Sorun sürerse hata kodunu destek ekibine iletin.": "Try the page again. If it keeps failing, give the error code to the support team.",
   "Siparişleriniz ve ödemeleriniz etkilenmedi.": "Your orders and payments are not affected.",
-  "Konaklama vergisi ödediğiniz fiyatın içindedir, ayrıca alınmaz. Vergiyi otel öder.": "The accommodation tax is included in the price you paid and is not charged again. The hotel pays it."
+  "Konaklama vergisi ödediğiniz fiyatın içindedir, ayrıca alınmaz. Vergiyi otel öder.": "The accommodation tax is included in the price you paid and is not charged again. The hotel pays it.",
+  "Bütçe (bir gece, bütün odalar ve kişiler için)": "Budget (one night, all rooms and guests)",
+  "kişi başı yaklaşık {amount}": "about {amount} per person"
 }

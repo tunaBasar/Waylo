@@ -1,5 +1,6 @@
 'use client';
 
+import { perPersonText } from '@/lib/per-person';
 import { checkoutErrorSentence } from '@/lib/checkout-errors';
 import { quotePartyAges, quotePartyLine } from '@/lib/plan-party';
 import { roomSplitText } from '@/lib/rooms';
@@ -370,6 +371,9 @@ function QuoteContent() {
               <p className="num text-right text-xs text-on-surface-variant">{quote.nights} × {formatCurrency(perNight, quote.currency, locale)}</p>
             )}
             <p className="text-right text-xs text-on-surface-variant" data-testid="quote-party-line">{quotePartyLine(quote.adults, quote.childrenAges, t)}</p>
+            {perPersonText(quote.totalAmount, quote.adults + quote.childrenAges.length, quote.currency, t, locale) && (
+              <p className="num text-right text-xs text-on-surface-variant" data-testid="quote-per-person">{perPersonText(quote.totalAmount, quote.adults + quote.childrenAges.length, quote.currency, t, locale)}</p>
+            )}
           </div>
 
           {expired ? <QuoteExpired quote={quote} /> : (

@@ -326,7 +326,7 @@ export default function CustomerHome() {
               </div>
             </div>
             <div className="sm:col-span-2">
-              <span className={label} id="planner-budget">{t('Bütçe (gecelik)')}</span>
+              <span className={label} id="planner-budget">{t('Bütçe (bir gece, bütün odalar ve kişiler için)')}</span>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="planner-budget">
                 {PLAN_BUDGETS.map(b => (
                   <button key={b.label} type="button" role="radio" aria-checked={planBudget === b.value} onClick={() => setPlanBudget(b.value)} className={chip(planBudget === b.value)}>

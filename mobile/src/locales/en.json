@@ -3111,5 +3111,7 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Bütçe (bir gece, bütün odalar ve kişiler için)": "Budget (one night, all rooms and guests)",
+  "kişi başı yaklaşık {amount}": "about {amount} per person"
 }

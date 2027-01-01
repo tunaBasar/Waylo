@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cartItemPeople, perPersonText } from '@/features/perPerson';
 import { promoStateText, usePromoCheck } from '@/features/orders/promoCheck';
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -212,6 +213,7 @@ export default function CartScreen() {
                 {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${seatNumbersText(i.seats, t)} · ${seatsLineText(i.seats, (v) => fmt(v, i.currency ?? 'TRY'), t)}`}</Text> : null}
                 {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, (v) => fmt(v, i.currency ?? 'TRY'), t) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{bagsLineText(i.bags, (v) => fmt(v, i.currency ?? 'TRY'), t)}</Text> : null}
                 {i.amount != null && i.currency ? <Price amount={cartItemShownAmount(i, feePerPax) ?? i.amount} currency={i.currency} style={{ color: color.primary }} /> : null}
+                {i.amount != null && perPersonText(cartItemShownAmount(i, feePerPax) ?? i.amount, cartItemPeople(i), i.currency, t, locale) ? <Muted>{perPersonText(cartItemShownAmount(i, feePerPax) ?? i.amount, cartItemPeople(i), i.currency, t, locale)}</Muted> : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
                   <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null, new Date(), t), i.vertical === 'FLIGHT' && feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</Text>
                 ) : null}

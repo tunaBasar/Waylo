@@ -1,5 +1,6 @@
 'use client';
 
+import { perPersonText } from '@/lib/per-person';
 import { DateField } from '@/components/calendar/DateField';
 
 import { currentLoginUrl } from '@/lib/surface';
@@ -615,7 +616,8 @@ function BusContent() {
               </p>
             )}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <span className="num-strong text-on-surface">{formatMoney(total, selected.currency, lang)} <ApproxForeign amount={selected.currency === 'TRY' ? total : null} /></span>
+              <span className="num-strong text-on-surface">{formatMoney(total, selected.currency, lang)} <ApproxForeign amount={selected.currency === 'TRY' ? total : null} />
+                {picked.length >= 2 && <span className="ml-1 text-xs font-normal text-on-surface-variant" data-testid="bus-per-person">({perPersonText(total, picked.length, selected.currency, t)})</span>}</span>
               <div className="flex flex-wrap items-center gap-2">
               <AddToCartButton disabled={!ready || buying} onGuest={keepDraft} onAdded={() => {
                 dropFormDraft(busDraftKey(selected));

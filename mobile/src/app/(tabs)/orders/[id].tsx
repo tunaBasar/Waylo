@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { orderPeople, perPersonText } from '@/features/perPerson';
 import { announce, focusScreenTitle } from '@/a11y/focus';
 import { BackHandler, Linking, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
@@ -364,6 +365,7 @@ export default function OrderDetail() {
               {orderStatusInfo(o.status, t).note ? <Muted>{orderStatusInfo(o.status, t).note}</Muted> : null}
               <Price amount={o.totalAmount} currency={o.currency} />
               {o.currency === 'TRY' ? <ApproxForeign amount={o.totalAmount} /> : null}
+              {perPersonText(o.totalAmount, orderPeople(o.items ?? []), o.currency, t, locale) ? <Muted>{perPersonText(o.totalAmount, orderPeople(o.items ?? []), o.currency, t, locale)}</Muted> : null}
               {orderBalance(o) ? <Muted>{orderBalanceText(orderBalance(o)!, (v) => money(v, o.currency, locale), t)}</Muted> : null}
               {o.currency === 'TRY' && o.status !== 'PENDING' ? <OrderLoyaltyLines orderId={o.id} /> : null}
               {(o.items ?? []).map((i) => (

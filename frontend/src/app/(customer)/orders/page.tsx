@@ -1,5 +1,6 @@
 'use client';
 
+import { orderPeople, perPersonText } from '@/lib/per-person';
 import { orderBalance, orderBalanceText } from '@/lib/order-balance';
 import { announce, focusHeading } from '@/lib/a11y';
 import { tourOrderLines } from '@/lib/tours';
@@ -742,6 +743,9 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
         <span id={`order-status-${order.id}`} className="text-xs text-on-surface-variant outline-none">{t(orderStatusText(order.status))}</span>
       </div>
       <p className="mt-2 text-lg font-bold text-primary">{money(order.totalAmount, order.currency)}{order.currency === 'TRY' && <> <ApproxForeign amount={order.totalAmount} /></>}</p>
+      {perPersonText(order.totalAmount, orderPeople(order.items ?? []), order.currency, t, locale) && (
+        <p className="text-xs text-on-surface-variant" data-testid="order-per-person">{perPersonText(order.totalAmount, orderPeople(order.items ?? []), order.currency, t, locale)}</p>
+      )}
       {orderBalance(order) && <p className="num text-xs text-on-surface-variant" data-testid="order-balance">{orderBalanceText(orderBalance(order)!, v => money(v, order.currency), t)}</p>}
       {(order.status === 'CONFIRMED' || order.status === 'CANCELLED' || order.items?.some(i => (i.loyaltyPoints ?? 0) > 0)) && order.currency === 'TRY' && (
         <OrderLoyaltyLines orderId={order.id} />
