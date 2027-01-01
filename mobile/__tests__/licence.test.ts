@@ -64,7 +64,8 @@ describe('licence status and texts', () => {
 describe('order error mapping', () => {
   it('maps each code to the contract text', () => {
     expect(licenceErrorText({ code: 'DRIVER_LICENCE_REQUIRED' })).toMatch(/onaylı ehliyet gerekir/);
-    expect(licenceErrorText({ code: 'DRIVER_LICENCE_PENDING' })).toMatch(/24 saatten az/);
+    expect(licenceErrorText({ code: 'DRIVER_LICENCE_PENDING', message: 'Araç alışına 24 saatten az kaldı.' })).toMatch(/24 saatten az/);
+    expect(licenceErrorText({ code: 'DRIVER_LICENCE_PENDING', message: 'The driving licence is waiting for approval' })).toMatch(/onay bekliyor/);
     expect(licenceErrorText({ code: 'DRIVER_LICENCE_EXPIRED' })).toBe('Ehliyetinizin geçerlilik tarihi dönüş tarihinden önce bitiyor.');
     expect(licenceErrorText({ code: 'DRIVER_LICENCE_CLASS' })).toBe('Bu araç için B sınıfı ehliyet gerekir.');
   });

@@ -35,7 +35,9 @@ test('validateLicenceFiles needs both JPEG/PNG images', () => {
 
 test('licenceErrorMessage maps every code to the contract text', () => {
   assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REQUIRED'), 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.');
-  assert.match(L.licenceErrorMessage('DRIVER_LICENCE_PENDING'), /24 saatten az/);
+  assert.match(L.licenceErrorMessage('DRIVER_LICENCE_PENDING', 'Araç alışına 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.'), /24 saatten az/);
+  // persona i6: pickup 30 days ahead, licence in review: never the 24 h sentence
+  assert.match(L.licenceErrorMessage('DRIVER_LICENCE_PENDING', 'The driving licence is waiting for approval'), /onay bekliyor/);
   assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REJECTED', 'Ehliyetiniz onaylanmadı: Bulanık. Yeniden yükleyin.'), 'Ehliyetiniz onaylanmadı: Bulanık. Yeniden yükleyin.');
   assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REJECTED', 'x'), 'Ehliyetiniz onaylanmadı. Yeniden yükleyin.');
   assert.match(L.licenceErrorMessage('DRIVER_LICENCE_EXPIRED'), /dönüş tarihinden önce/);
