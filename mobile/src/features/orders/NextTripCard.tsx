@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { displayItemText } from '@/features/format';
 import { StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -41,7 +42,8 @@ export function NextTripCard() {
   }, [customer]));
 
   if (!customer || !trip) return null;
-  const title = tripTitle(trip.item);
+  // the stored Turkish line follows the page language like on the order page (class, gearbox, counted words)
+  const title = displayItemText(tripTitle(trip.item), t);
   const dateLine = tripDateLine(trip, t);
   const countdown = tripCountdown(trip, new Date(), t);
 

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { displayItemText } from '@/lib/order-text';
 import { cn } from '@/lib/utils';
 import { NEXT_TRIP_TITLE, tripCountdown, tripDateLine, tripTitle, type NextTrip, type TripVertical } from '@/lib/next-trip';
 import { useT } from '@/lib/i18n-context';
@@ -13,7 +14,8 @@ const action = cn('flex min-h-11 items-center justify-center gap-1.5 rounded-xl 
 /** NEXT-TRIP-CONTRACT 3 (D117): "Yaklaşan yolculuğunuz" on the customer home, above the search. */
 export function NextTripCard({ trip, now, className }: { trip: NextTrip; now: Date; className?: string }) {
   const { t } = useT();
-  const title = tripTitle(trip.item);
+  // the stored Turkish line follows the page language like on the order page (class, gearbox, counted words)
+  const title = displayItemText(tripTitle(trip.item), t);
   const dateLine = tripDateLine(trip, t);
   const countdown = tripCountdown(trip, now, t);
   const id = encodeURIComponent(trip.order.id);
