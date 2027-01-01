@@ -65,12 +65,26 @@ export const SETTLEMENT_LABEL: Record<string, string> = {
   CANCEL_REFUND: 'İptal, iade',
   CANCEL_OPEN_TICKET: 'İptal, açık bilet',
   TICKETING: 'Bilet kesildi (ücretli tedarikçi)',
+  CANCEL_NO_REFUND: 'İptal, iade yok: firmanın payı kalır',
+  NO_SHOW: 'Gelmedi (no-show)',
+  REDEMPTION: 'Kullanıldı',
 };
 
 /** Without an admin read of customer names: the short customer code. */
-export function payerLabel(payerId: string, names?: Record<string, string>): string {
-  return names?.[payerId] ?? `Müşteri #${payerId.slice(0, 8)}`;
+export function payerLabel(payerId: string, names?: Record<string, string>, loaded = false): string {
+  return names?.[payerId] ?? (loaded ? `Silinmiş müşteri (#${payerId.slice(0, 8)})` : `Müşteri #${payerId.slice(0, 8)}`);
 }
+
+/** w2: the open split of an order for the money view: who paid, who not, until when (package-booking admin split). */
+export interface AdminSplit {
+  status: string; ownerDisplayName: string | null; deadlineAt: string | null; currency: string;
+  shares: { shareId: string; displayName: string | null; amount: Money; currency: string | null; status: string; paidByDisplayName: string | null; paidAt: string | null }[];
+}
+const SHARE_STATUS: Record<string, string> = { INVITED: 'davet edildi, ödemedi', ACCEPTED: 'kabul etti, ödemedi', DECLINED: 'reddetti',
+  PAID: 'ödedi', REFUNDED: 'iade edildi', CANCELLED: 'iptal' };
+export const shareStatusText = (s: string) => SHARE_STATUS[s] ?? s;
+const SPLIT_STATUS: Record<string, string> = { OPEN: 'açık', COMPLETED: 'tamamlandı', CANCELLED: 'iptal edildi', EXPIRED: 'süresi doldu' };
+export const splitStatusText = (s: string) => SPLIT_STATUS[s] ?? s;
 
 /** "Tutarlar birbirini tutuyor" or the difference in kuruş ("Tutarlar tutmuyor: fark 1 kuruş."). */
 export function balanceText(m: Pick<OrderMoney, 'balanced' | 'difference'>): string {

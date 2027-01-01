@@ -134,8 +134,13 @@ export function partnerMismatchText(r: Pick<MonthEndRow, 'balanced' | 'closing' 
  * D136 (Okan 01.01.2027): why a row's numbers differ from a plain sale, one sentence each, so "released = deducted, closing 0"
  * or a sale that is not income never needs a guess.
  */
-export function rowNotes(r: Pick<MonthEndRow, 'currency' | 'cancelledSales' | 'airlineSettled' | 'wayloDiscount' | 'providerTransferred' | 'ledgerDebits'>): string[] {
+export function rowNotes(r: Pick<MonthEndRow, 'currency' | 'cancelledSales' | 'airlineSettled' | 'wayloDiscount' | 'providerTransferred' | 'ledgerDebits'>
+  & Partial<Pick<MonthEndRow, 'sales' | 'reservedForPayout' | 'closing' | 'opening' | 'released'>>): string[] {
   const out: string[] = [];
+  // w2 (Okan): why a closing is below zero, instead of a bare "Borç"
+  if ((r.closing ?? 0) < 0 && (r.reservedForPayout ?? 0) > 0) {
+    out.push(`Eksi kapanış: ödeme talebine ayrılan ${tl(r.reservedForPayout ?? 0, r.currency)}, bu dökümdeki hakedişten (açılış ${tl(r.opening ?? 0, r.currency)} + serbest kalan ${tl(r.released ?? 0, r.currency)}) fazla. Satışı görünmeyen bir talep, satış kayıtları silinmiş bir firmayı (örneğin test verisi) gösterir.`);
+  }
   if (r.cancelledSales > 0) out.push(`İptal edilip açık bilete çevrilen satış ${tl(r.cancelledSales, r.currency)}: firmaya ödenmez, satışa dahil değil.`);
   if (r.airlineSettled > 0) out.push(`Biletlenen uçuşlar ${tl(r.airlineSettled, r.currency)}: havayoluna ödenir, firmanın geliri değil, satışa dahil değil.`);
   if (r.wayloDiscount > 0) out.push(`Waylo indirimi ${tl(r.wayloDiscount, r.currency)}: indirimi Waylo karşıladı, firmanın satışına dahil.`);
@@ -154,7 +159,11 @@ export function salesAddUp(r: Pick<MonthEndRow, 'sales' | 'commission' | 'withho
 const REASON: Record<string, string> = {
   CANCEL_OPEN_TICKET: 'iptal, açık bilete çevrildi: firmaya ödenmez', CANCEL_REFUND: 'iptal, iade edildi: firmaya ödenmez',
   TICKETING: 'biletlendi: havayoluna ödenir', NO_SHOW: 'gelmedi (no-show)', REDEMPTION: 'kullanıldı',
+  CANCEL_NO_REFUND: 'iptal, iade yok: firmanın payı kalır',
 };
+const VERTICAL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs', TOUR: 'Tur' };
+/** w2: HOTEL, CAR, ... in Turkish (the code itself when unknown). */
+export const verticalText = (v: string | null | undefined) => (v ? VERTICAL[v] ?? v : '');
 /** A detail line's reason in Turkish ("" when none). */
 export const reasonText = (reason: string | null | undefined) => (reason ? REASON[reason] ?? reason : '');
 

@@ -6,11 +6,11 @@ import { Button, EmptyState, Field, PageHeader, Section, StatCard, Toolbar, inpu
 import { ApiError, api } from '@/lib/api';
 import { adminApi } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
-import { orgLabel } from '@/lib/org-names';
+import { deletedOrgText, orgLabel } from '@/lib/org-names';
 import { currentReportMonth, defaultReportMonth, isValidMonth } from '@/lib/withholding';
 import {
   amountCell, bankText, byLongestWait, dayText, daysText, istanbulDateTime, monthChoices, monthEndCsvName, monthEndCsvPath, monthEndDetailPath, monthEndPath, monthName, payoutTypeText,
-  partnerMismatchText, profileText, reasonText, splitPendingText, requestText, rowAddsUp, rowNotes, salesAddUp, tl, waitingBlockers, CSV_BUTTON_TEXT, LEDGER_MISMATCH_TEXT, LEDGER_OK_TEXT, MONTH_OPEN_TEXT, NOTHING_AUTOMATIC_TEXT,
+  partnerMismatchText, profileText, reasonText, splitPendingText, requestText, rowAddsUp, rowNotes, verticalText, salesAddUp, tl, waitingBlockers, CSV_BUTTON_TEXT, LEDGER_MISMATCH_TEXT, LEDGER_OK_TEXT, MONTH_OPEN_TEXT, NOTHING_AUTOMATIC_TEXT,
   STATEMENT_RULE_TEXT, TAX_MISSING_TEXT, WAITING_ORDER_TEXT, WAITING_PATH,
   type MonthEndDetail, type MonthEndRow, type MonthEndStatement, type WaitingCompany,
 } from '@/lib/month-end';
@@ -29,6 +29,7 @@ export default function MonthEndPage() {
   const [waiting, setWaiting] = useState<WaitingCompany[] | null>(null);
   const [detail, setDetail] = useState<MonthEndDetail | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [namesLoaded, setNamesLoaded] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -40,6 +41,7 @@ export default function MonthEndPage() {
       const map: Record<string, string> = {};
       for (const r of rs) if (r.status === 'fulfilled') for (const o of r.value.data ?? []) map[o.id] = o.name;
       setNames(map);
+      setNamesLoaded(rs.every(r => r.status === 'fulfilled'));
     });
     api.get<WaitingCompany[]>(WAITING_PATH).then(r => { if (alive) setWaiting(r.data ?? []); }).catch(() => { if (alive) setWaiting([]); });
     return () => { alive = false; };
@@ -91,7 +93,7 @@ export default function MonthEndPage() {
     }
   }
 
-  const name = (id: string, title: string | null) => names[id] ?? title ?? orgLabel(names, id);
+  const name = (id: string, title: string | null) => names[id] ?? title ?? (namesLoaded ? deletedOrgText(id) : orgLabel(names, id));
 
   if (!isAdmin) {
     return <div className="py-12 text-center"><p className="text-sm text-on-surface-variant">Bu sayfa yalnızca yöneticiler içindir</p></div>;
@@ -170,7 +172,7 @@ export default function MonthEndPage() {
               <ul className="space-y-1">
                 {detail.items.map(i => (
                   <li key={i.orderItemId} className="num">
-                    {istanbulDateTime(i.releasedAt)} · #{i.orderId.slice(0, 8)} · {i.vertical}{reasonText(i.settlementReason) ? ` · ${reasonText(i.settlementReason)}` : ''} · satış {tl(i.sales, i.currency)} − komisyon {tl(i.commission, i.currency)} − stopaj {tl(i.withholding, i.currency)} = hakediş {tl(i.net, i.currency)}
+                    {istanbulDateTime(i.releasedAt)} · #{i.orderId.slice(0, 8)} · {verticalText(i.vertical)}{reasonText(i.settlementReason) ? ` · ${reasonText(i.settlementReason)}` : ''} · satış {tl(i.sales, i.currency)} − komisyon {tl(i.commission, i.currency)} − stopaj {tl(i.withholding, i.currency)} = hakediş {tl(i.net, i.currency)}
                   </li>
                 ))}
               </ul>

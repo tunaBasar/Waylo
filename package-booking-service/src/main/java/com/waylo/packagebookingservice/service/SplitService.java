@@ -333,6 +333,17 @@ public class SplitService {
         return view(split, findOrder(orderId), shares, userId, null);
     }
 
+    /**
+     * w2 (Okan 01.01.2027): the admin money view of an order shows who has paid his share, who has not, until when. The
+     * caller is checked by the controller (ADMIN); null when the order has no split.
+     */
+    @Transactional(readOnly = true)
+    public SplitResponse getForAdmin(UUID orderId) {
+        OrderSplit split = splitRepository.findById(orderId).orElse(null);
+        if (split == null) return null;
+        return view(split, findOrder(orderId), shareRepository.findByOrderIdOrderByCreatedAtAsc(orderId), null, null);
+    }
+
     /** The caller's shares in OPEN splits of other people's orders. */
     @Transactional(readOnly = true)
     public List<InvitationResponse> invitations(UUID userId) {

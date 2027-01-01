@@ -235,6 +235,8 @@ export const adminApi = {
   /** Names and e-mails of up to 100 users (reviewers, customers). Unknown ids are left out. */
   /** Prefix search on e-mail, first, last or full name, at most 100 rows. */
   searchUsers: (q: string, size = 100) => api.get<AdminUser[]>(`/api/admin/users?q=${enc(q)}&size=${size}`),
+  /** w2: the split of an order (who paid, who not, deadline), package-booking, admin only; data null without a split. */
+  orderSplit: (orderId: string) => api.get<import('./order-money').AdminSplit | null>(`/api/admin/orders/${enc(orderId)}/split`),
   usersByIds: (ids: string[]) => api.get<AdminUser[]>(`/api/admin/users/by-ids?ids=${ids.map(enc).join(',')}`),
   changeRole: (id: string, role: 'USER' | 'ADMIN') => api.post<AdminUser>(`/api/admin/users/${enc(id)}/role`, { role }),
 

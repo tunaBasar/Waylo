@@ -10,10 +10,12 @@ import { ReconciliationNoteBox } from '@/components/admin/ReconciliationNoteBox'
 import { orderStatusText } from '@/lib/order-status';
 import { ReconciliationQueueSection } from '@/components/admin/ReconciliationQueueSection';
 import { adminApi } from '@/lib/admin';
-import { orgLabel, orgLabelLoaded } from '@/lib/org-names';
+import { orgLabelLoaded } from '@/lib/org-names';
+import { istanbulDateTime } from '@/lib/month-end';
+import Link from 'next/link';
 import { formatMoney } from '@/lib/partner-car';
 import {
-  ESCROW_LABEL, SETTLEMENT_LABEL, MONEY_FORMULA_TEXT, accountLabel, balanceText, heldReason, itemTaxLine, ledgerDescription, orderMoneyPath, orderParam, payerLabel, totalLines, type OrderMoney,
+  ESCROW_LABEL, SETTLEMENT_LABEL, MONEY_FORMULA_TEXT, accountLabel, balanceText, heldReason, itemTaxLine, ledgerDescription, orderMoneyPath, orderParam, payerLabel, shareStatusText, splitStatusText, totalLines, type AdminSplit, type OrderMoney,
   type OrderMoneyLedgerEntry,
 } from '@/lib/order-money';
 
@@ -199,6 +201,9 @@ export default function PaymentsPage() {
   const [ledgerError, setLedgerError] = useState('');
   const [orgNames, setOrgNames] = useState<Record<string, string>>({});
   const [payerNames, setPayerNames] = useState<Record<string, string>>({});
+  const [payerEmails, setPayerEmails] = useState<Record<string, string>>({});
+  const [payersLoaded, setPayersLoaded] = useState(false);
+  const [split, setSplit] = useState<AdminSplit | null>(null);
   const [orgNamesLoaded, setOrgNamesLoaded] = useState(false);
   const [itemTexts, setItemTexts] = useState<Record<string, string>>({});
 
@@ -277,7 +282,16 @@ export default function PaymentsPage() {
       setLedgerData(resp.data);
       // D136 3 and 6: payer names and the item lines (with their dates) of the order, best effort
       const payers = [...new Set(resp.data.payments.map(p => p.payerId))];
-      void adminApi.usersByIds(payers).then(r => setPayerNames(Object.fromEntries((r.data ?? []).map(u => [u.id, u.fullName || u.email])))).catch(() => setPayerNames({}));
+      setPayersLoaded(false);
+      setSplit(null);
+      void adminApi.usersByIds(payers).then(r => {
+        setPayerNames(Object.fromEntries((r.data ?? []).map(u => [u.id, u.fullName || u.email])));
+        setPayerEmails(Object.fromEntries((r.data ?? []).map(u => [u.id, u.email])));
+        setPayersLoaded(true);
+      }).catch(() => { setPayerNames({}); setPayerEmails({}); });
+      if (resp.data.payments.some(p => p.split)) {
+        void adminApi.orderSplit(resp.data.orderId).then(r => setSplit(r.data ?? null)).catch(() => setSplit(null));
+      }
       void adminApi.orders({ code: resp.data.orderId.slice(0, 8), size: 1 }).then(r => {
         const o = (r.data?.items ?? []).find(x => x.id === resp.data.orderId);
         setItemTexts(Object.fromEntries((o?.items ?? []).map(i => [i.id, i.description])));
@@ -439,18 +453,33 @@ export default function PaymentsPage() {
               <ul className="space-y-1 text-sm" aria-label="Ödemeler">
                 {ledgerData.payments.map(p => (
                   <li key={p.intentId} data-testid="order-money-payment">
-                    {payerLabel(p.payerId, payerNames)}{p.split ? ' (bölünmüş ödemenin payı)' : ''}: <span className="tabular-nums">{money(p.amount, p.currency ?? ledgerData.currency)}</span>
+                    {payerEmails[p.payerId]
+                      ? <Link className="text-primary underline" href={`/admin/customers?q=${encodeURIComponent(payerEmails[p.payerId])}`}>{payerLabel(p.payerId, payerNames, payersLoaded)}</Link>
+                      : payerLabel(p.payerId, payerNames, payersLoaded)}{p.split ? ' (bölünmüş ödemenin payı)' : ''}: <span className="tabular-nums">{money(p.amount, p.currency ?? ledgerData.currency)}</span>
                     {' '}· {intentStatusText(p.status) || p.status}
                     {Number(p.serviceFeeAmount) > 0 && <> · hizmet bedeli <span className="tabular-nums">{money(p.serviceFeeAmount, p.currency ?? ledgerData.currency)}</span></>}
                     {Number(p.refundedAmount) > 0 && <> · iade <span className="tabular-nums">{money(p.refundedAmount, p.currency ?? ledgerData.currency)}</span></>}
                   </li>
                 ))}
               </ul>
+              {split && (
+                <div className="space-y-1 text-sm" data-testid="order-money-split">
+                  <p className="text-on-surface">Bölüşülen hesap ({splitStatusText(split.status)}){split.deadlineAt ? `, son ödeme ${istanbulDateTime(split.deadlineAt)}` : ''}{split.ownerDisplayName ? `, düzenleyen ${split.ownerDisplayName}` : ''}</p>
+                  <ul className="space-y-0.5">
+                    {split.shares.map(sh => (
+                      <li key={sh.shareId}>
+                        {sh.displayName ?? 'Katılımcı'}: <span className="tabular-nums">{money(sh.amount, sh.currency ?? split.currency)}</span> · {shareStatusText(sh.status)}
+                        {sh.paidAt ? ` (${istanbulDateTime(sh.paidAt)}${sh.paidByDisplayName && sh.paidByDisplayName !== sh.displayName ? `, ödeyen ${sh.paidByDisplayName}` : ''})` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <ul className="space-y-1 text-sm" aria-label="Kalemler">
                 {ledgerData.items.map(it => (
                   <li key={it.orderItemId} data-testid="order-money-item">
                     {VERTICAL_LABELS[it.vertical] || it.vertical}
-                    {it.supplierOrganizationId ? ` · ${orgLabel(orgNames, it.supplierOrganizationId)}` : ''}: <span className="tabular-nums">{money(it.charged, ledgerData.currency)}</span>
+                    {it.supplierOrganizationId ? ` · ${orgLabelLoaded(orgNames, it.supplierOrganizationId, orgNamesLoaded)}` : ''}: <span className="tabular-nums">{money(it.charged, ledgerData.currency)}</span>
                     {' '}· {ESCROW_LABEL[it.escrowStatus] ?? it.escrowStatus}{it.settlementReason && SETTLEMENT_LABEL[it.settlementReason] ? ` (${SETTLEMENT_LABEL[it.settlementReason]})` : ''}
                     {it.escrowStatus !== 'REFUNDED' && Number(it.commissionAmount) > 0 && <> · komisyon <span className="tabular-nums">{money(it.commissionAmount, ledgerData.currency)}</span>{it.commissionRate != null ? ` (%${Math.round(Number(it.commissionRate) * 10000) / 100})` : ''}</>}
                     {it.escrowStatus !== 'REFUNDED' && Number(it.withholdingTaxAmount) > 0 && <> · stopaj <span className="tabular-nums">{money(it.withholdingTaxAmount, ledgerData.currency)}</span></>}

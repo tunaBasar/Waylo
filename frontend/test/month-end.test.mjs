@@ -115,8 +115,21 @@ test('D136 5: the employee is named, not e-mailed; D136 6: a missing company is 
   assert.deepEqual(r.noteAuthorIds([...notes, ...notes]), ['u1']);
   const o = await readFile(new URL('../src/lib/org-names.ts', import.meta.url), 'utf8');
   const og = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(o, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText).toString('base64')}`);
-  assert.equal(og.orgLabelLoaded({}, '6315e4de-839f', true), 'Kaydı bulunmayan işletme (silinmiş)');
+  assert.equal(og.orgLabelLoaded({}, '6315e4de-839f', true), 'Silinmiş işletme (#6315e4de)');
   assert.equal(og.orgLabelLoaded({ x: 'Otobüs A.Ş.' }, 'x', true), 'Otobüs A.Ş.');
   const page = await readFile(new URL('../src/app/admin/payments/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /<summary[^>]*>Teknik ayrıntı<\/summary>/);
+});
+
+test('w2: verticals and CANCEL_NO_REFUND in Turkish, reason of a closing below zero', async () => {
+  const m = await load();
+  assert.equal(m.verticalText('CAR'), 'Araç');
+  assert.equal(m.verticalText('BUS'), 'Otobüs');
+  assert.match(m.reasonText('CANCEL_NO_REFUND'), /iade yok/);
+  const notes = m.rowNotes({ currency: 'TRY', cancelledSales: 0, airlineSettled: 0, wayloDiscount: 0, providerTransferred: 0, ledgerDebits: 0,
+    sales: 0, opening: 0, released: 0, reservedForPayout: 1099.98, closing: -1099.98 });
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /Eksi kapanış/);
+  assert.equal(m.rowNotes({ currency: 'TRY', cancelledSales: 0, airlineSettled: 0, wayloDiscount: 0, providerTransferred: 0, ledgerDebits: 0,
+    opening: 100, released: 0, reservedForPayout: 50, closing: 50 }).length, 0);
 });

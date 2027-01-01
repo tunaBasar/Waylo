@@ -60,3 +60,13 @@ test('D145 follow-up: paid shares of an open split are their own line "Bölüşm
     openTicket: 0, supplierSettlement: 0, platformDiscount: 0, splitPending: '6660.00' });
   assert.deepEqual(lines.map(l => l.label), ['Tahsil edilen', 'Bölüşmede bekleyen']);
 });
+
+test('w2: deleted payer, Turkish settlement and split texts', () => {
+  assert.equal(m.payerLabel('66e0dd8e-1111', {}, true), 'Silinmiş müşteri (#66e0dd8e)');
+  assert.equal(m.payerLabel('66e0dd8e-1111', {}), 'Müşteri #66e0dd8e');
+  assert.equal(m.payerLabel('66e0dd8e-1111', { '66e0dd8e-1111': 'Ayşe Kaya' }, true), 'Ayşe Kaya');
+  assert.match(m.SETTLEMENT_LABEL.CANCEL_NO_REFUND, /iade yok/);
+  assert.equal(m.shareStatusText('INVITED'), 'davet edildi, ödemedi');
+  assert.equal(m.shareStatusText('PAID'), 'ödedi');
+  assert.equal(m.splitStatusText('OPEN'), 'açık');
+});

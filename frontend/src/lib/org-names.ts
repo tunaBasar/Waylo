@@ -10,7 +10,9 @@ export function orgLabel(map: Record<string, string>, id: string): string {
 }
 
 /** D136 6 (Okan): once every list has loaded, an id with no name is a company that no longer exists; say so, not the id. */
-export const MISSING_ORG_TEXT = 'Kaydı bulunmayan işletme (silinmiş)';
+export const MISSING_ORG_TEXT = 'Silinmiş işletme';
+/** w2 (Okan): "Silinmiş işletme (#8f6ac119)", the short id so the rows of one deleted company can be told apart. */
+export const deletedOrgText = (id: string) => `${MISSING_ORG_TEXT} (#${id.slice(0, 8)})`;
 export function orgLabelLoaded(map: Record<string, string>, id: string, loaded: boolean): string {
-  return map[id] ?? (loaded ? MISSING_ORG_TEXT : 'Yükleniyor...');
+  return map[id] ?? (loaded ? deletedOrgText(id) : 'Yükleniyor...');
 }

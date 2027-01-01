@@ -190,8 +190,12 @@ def cleanup():
     """Remove all fixture data created during this run."""
     # KVKK delete of the throw-away customers' licences (before their users are removed); failures ignored.
     cleanup_licences()
-    org_ids = ','.join("'" + o + "'" for o in created_orgs) if created_orgs else ''
-    if created_orgs:
+    # w2 01.01.2027: a company with a payout stays (its payout ledger is append only and needs its name in the month end)
+    with_payout = set(psql('payment_db', 'SELECT DISTINCT organization_id FROM payout_ledger WHERE organization_id IN ('
+                           + ','.join("'" + o + "'" for o in created_orgs) + ')').split()) if created_orgs else set()
+    gone_orgs = [o for o in created_orgs if o not in with_payout]
+    org_ids = ','.join("'" + o + "'" for o in gone_orgs) if gone_orgs else ''
+    if gone_orgs:
         # Clean up car-rental document files
         keys = psql('car_rental_db',
                     f"SELECT storage_key FROM documents WHERE organization_id IN ({org_ids})").split()
@@ -206,8 +210,18 @@ def cleanup():
         psql('auth_db', f'DELETE FROM role_assignments WHERE organization_id IN ({org_ids})')
         psql('auth_db', f'DELETE FROM organization_memberships WHERE organization_id IN ({org_ids})')
         psql('auth_db', f'DELETE FROM organizations WHERE id IN ({org_ids})')
+    # w2 01.01.2027: an order whose company already reserved or got a payout keeps its money rows (escrow, ledger), else the
+    # payout ledger (append only) is left with a reservation and no sale: month end 'Ödeme talebine ayrıldı' below zero
+    kept = set()
     if order_ids:
         ids = ','.join("'" + oid + "'" for oid in order_ids)
+        kept = set(psql('payment_db', f'SELECT DISTINCT e.order_id FROM escrow_items e WHERE e.order_id IN ({ids}) AND EXISTS '
+                                      f'(SELECT 1 FROM payout_ledger p WHERE p.organization_id = e.supplier_organization_id)').split())
+        if kept:
+            print(f'cleanup: {len(kept)} order(s) of a company with a payout keep their money rows')
+    live_orders = [o for o in order_ids if o not in kept]
+    if live_orders:
+        ids = ','.join("'" + oid + "'" for oid in live_orders)
         psql('payment_db',
              'ALTER TABLE ledger_entries DISABLE TRIGGER trg_ledger_entries_no_update_delete')
         try:
