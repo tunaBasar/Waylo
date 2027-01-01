@@ -59,6 +59,7 @@ export function PartnerSpecialRequest({ organizationId, row, onAnswered, answer 
 
   return (
     <div className="mt-1 space-y-1 text-sm font-normal" data-testid="partner-special-request">
+      {row.assistance && <p className="text-on-surface">{row.assistance}</p>}
       {names && <p className="text-on-surface-variant">Diğer misafirler: {names}</p>}
       {row.namesChangedAt && <StatusChip tone="info" icon="badge">{`Misafir adı değişti (${new Date(row.namesChangedAt).toLocaleDateString('tr-TR')})`}</StatusChip>}
       {row.text && <p className="whitespace-pre-line break-words text-on-surface"><span className="font-semibold">Özel istek:</span> {row.text}</p>}

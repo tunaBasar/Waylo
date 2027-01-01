@@ -10,7 +10,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { subHeading } from '@/components/a11y';
 import { Tap } from '@/components/Tap';
 import {
-  amenityHintText, roomCodesOf, splitRoomsByAmenities, type HotelAmenitiesData,
+  accessibleRoomFacts, amenityHintText, roomCodesOf, splitRoomsByAmenities, type HotelAmenitiesData,
 } from '@/features/hotels/amenities';
 import { useT } from '@/i18n/LanguageContext';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -43,8 +43,23 @@ export function AmenityRooms<T>({ groups, amenities, data, roomTypeIdOf, render 
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const { t } = useT();
+  // 1c (persona y2): a room type the hotel marked as "Engelli odası" says so on its row, with its facts, filter or not
+  const codes = data ? roomCodesOf(data) : {};
+  const withFacts = (g: T): ReactNode => {
+    const facts = accessibleRoomFacts(codes[roomTypeIdOf(g)], t);
+    if (!facts) return render(g);
+    return (
+      <View key={roomTypeIdOf(g)} style={s.matching} testID="accessible-room">
+        <View style={[s.label, { backgroundColor: color.secondaryContainer }]}>
+          <MaterialCommunityIcons name="wheelchair-accessibility" size={14} color={color.onSecondaryContainer} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text style={[type.labelSm, { color: color.onSecondaryContainer }]}>{facts.join(' · ')}</Text>
+        </View>
+        {render(g)}
+      </View>
+    );
+  };
   // Until the room types' amenities are known nothing is split (no room is called matching by guess).
-  if (amenities.length === 0 || !data) return <>{groups.map(render)}</>;
+  if (amenities.length === 0 || !data) return <>{groups.map(withFacts)}</>;
   const split = splitRoomsByAmenities(groups, amenities, roomCodesOf(data), roomTypeIdOf, t);
   return (
     <>
@@ -67,7 +82,7 @@ export function AmenityRooms<T>({ groups, amenities, data, roomTypeIdOf, render 
       {split.roomLevel.length > 0 && split.others.length > 0 ? (
         <>
           <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Seçtiğiniz olanakları sunmayan odalar')}</Text>
-          {split.others.map(render)}
+          {split.others.map(withFacts)}
         </>
       ) : null}
     </>

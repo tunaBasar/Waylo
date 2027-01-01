@@ -68,7 +68,7 @@ public class SpecialRequestService {
     /** Customer and company view of one row; description/startsAt/fulfillmentRef only in the company list. */
     public record View(UUID orderItemId, UUID orderId, UUID fulfillmentRef, String vertical, String description, String startsAt,
                        String text, List<List<String>> guestNames, String status, String answerNote, Instant answeredAt,
-                       Instant namesChangedAt) {}
+                       Instant namesChangedAt, String assistance) {}
 
     static final int MAX_NAME_CHANGES = 5;
     private static final java.time.ZoneId ISTANBUL = java.time.ZoneId.of("Europe/Istanbul");
@@ -196,7 +196,35 @@ public class SpecialRequestService {
     @Transactional(readOnly = true)
     public List<View> forCustomer(UUID userId, UUID orderId) {
         ownOrder(userId, orderId);
-        return requests.findByOrderId(orderId).stream().filter(r -> r.erasedAt == null).map(r -> view(r, null, false)).toList();
+        List<OrderItem> orderItems = items.findByOrderId(orderId);
+        Map<UUID, OrderItem> byId = orderItems.stream().collect(Collectors.toMap(OrderItem::getId, Function.identity(), (a, b) -> a));
+        List<View> out = new java.util.ArrayList<>(requests.findByOrderId(orderId).stream().filter(r -> r.erasedAt == null)
+                .map(r -> view(r, byId.get(r.orderItemId), false)).toList());
+        // 1c: a bus item with "Engelli yolcu" seats but no written request still shows the line
+        for (OrderItem i : orderItems) {
+            String a = assistance(i);
+            if (a != null && out.stream().noneMatch(v -> v.orderItemId().equals(i.getId()))) {
+                out.add(new View(i.getId(), orderId, null, i.getVertical().name(), null, null, null, null, null, null, null, null, a));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * 1c (y2 persona, 01.01.2027): "Engelli yolcu: koltuk 5, 7" from the bus passengers of the item (the tick of the
+     * passenger form, BUS-COMPLIANCE 3), null when no seat has it or for other verticals.
+     */
+    static String assistance(OrderItem i) {
+        if (i == null || i.getVertical() != OrderItemVertical.BUS || i.getBusPassengersJson() == null) return null;
+        try {
+            List<String> seats = new java.util.ArrayList<>();
+            for (tools.jackson.databind.JsonNode p : JSON.readTree(i.getBusPassengersJson())) {
+                if (p.path("disabled").asBoolean(false)) seats.add(p.path("seat").asString(""));
+            }
+            return seats.isEmpty() ? null : "Engelli yolcu: koltuk " + String.join(", ", seats);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     @Transactional(readOnly = true)
@@ -253,14 +281,16 @@ public class SpecialRequestService {
     public List<com.waylo.packagebookingservice.event.OrderPaidEvent.Item> decorate(
             List<OrderItem> confirmed, List<com.waylo.packagebookingservice.event.OrderPaidEvent.Item> list) {
         Map<UUID, View> rows = byItems(confirmed.stream().map(OrderItem::getId).toList());
-        if (rows.isEmpty()) return list;
         List<com.waylo.packagebookingservice.event.OrderPaidEvent.Item> out = new java.util.ArrayList<>(list);
         for (int i = 0; i < confirmed.size() && i < out.size(); i++) {
             View v = rows.get(confirmed.get(i).getId());
-            if (v == null) continue;
+            String assist = assistance(confirmed.get(i));
+            if (v == null && assist == null) continue;
             ConfirmedLead lead = new ConfirmedLead(confirmed.get(i));
-            String guests = v.guestNames() == null ? null : SpecialRequestRules.namesLine(lead.name, v.guestNames());
-            out.set(i, out.get(i).withSpecialRequest(v.text(), guests));
+            String guests = v == null || v.guestNames() == null ? null : SpecialRequestRules.namesLine(lead.name, v.guestNames());
+            String text = v == null ? null : v.text();
+            String joined = assist == null ? text : text == null ? assist + "." : assist + ". " + text;
+            out.set(i, out.get(i).withSpecialRequest(joined, guests));
         }
         return out;
     }
@@ -335,6 +365,6 @@ public class SpecialRequestService {
         }
         return new View(r.orderItemId, r.orderId, company && item != null ? item.getFulfillmentRef() : null, r.vertical,
                 company && item != null ? item.getDescription() : null, startsAt, r.text, names,
-                r.status == null ? null : r.status.name(), r.answerNote, r.answeredAt, r.namesChangedAt);
+                r.status == null ? null : r.status.name(), r.answerNote, r.answeredAt, r.namesChangedAt, assistance(item));
     }
 }

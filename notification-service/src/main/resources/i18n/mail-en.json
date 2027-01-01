@@ -213,5 +213,6 @@
   "Şimdi ne yapabilirsiniz?": "What can you do now?",
   "Kişisel verilerim (KVKK)": "My personal data (KVKK)",
   "Tarih değişikliği": "Change of dates",
-  "{until} tarihine kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.": "You can cancel free of charge until {until}. Refund: {amount}, to your card."
+  "{until} tarihine kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.": "You can cancel free of charge until {until}. Refund: {amount}, to your card.",
+  "Özel bir ihtiyacınız varsa (yardım, tekerlekli sandalye, rehber köpek) rezervasyon kodunuzla havayoluna doğrudan bildirin, mümkün olduğunca erken ve en geç uçuştan 48 saat önce.": "If you have a special need (assistance, wheelchair, guide dog), tell the airline directly with your booking code, as early as possible and at least 48 hours before the flight."
 }

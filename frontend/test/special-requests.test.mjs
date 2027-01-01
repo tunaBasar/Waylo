@@ -68,6 +68,8 @@ test('per-room slots, names line and the name-change window', () => {
 });
 
 test('document section escapes the customer text and adds the airline note for flights', () => {
+  assert.equal(m.busAssistanceLine([{ seatNo: 5, disabled: true }, { seatNo: 6 }, { seatNo: 7, disabled: true }]), 'Engelli yolcu: koltuk 5, 7');
+  assert.equal(m.busAssistanceLine([{ seatNo: 5 }]), null);
   const html = m.specialRequestsDocHtml([{ orderItemId: 'h', orderId: 'o', vertical: 'HOTEL', text: 'a & b', guestNames: [['Ayşe Yılmaz']],
     status: 'ACCEPTED', answerNote: 'Tamam', answeredAt: null }], [{ id: 'h', vertical: 'HOTEL', description: 'Otel' }, { id: 'f', vertical: 'FLIGHT', description: 'Uçuş' }]);
   assert.match(html, /a &amp; b/);

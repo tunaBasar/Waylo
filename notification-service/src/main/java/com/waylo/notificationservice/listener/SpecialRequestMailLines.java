@@ -25,4 +25,10 @@ final class SpecialRequestMailLines {
     private static String oneLine(String s) {
         return s.strip().replaceAll("\\s+", " ");
     }
+
+    /** 1c: the customer's confirmation mail tells a flight passenger with a need what to do (no field, no invented phone). */
+    static String flight(OrderEvent.Item i, MailText t) {
+        if (!"FLIGHT".equals(i.vertical())) return "";
+        return "  " + t.t("Özel bir ihtiyacınız varsa (yardım, tekerlekli sandalye, rehber köpek) rezervasyon kodunuzla havayoluna doğrudan bildirin, mümkün olduğunca erken ve en geç uçuştan 48 saat önce.") + "\n";
+    }
 }

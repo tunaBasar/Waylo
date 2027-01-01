@@ -13,8 +13,13 @@ public final class AmenityDtos {
 
     public record RoomTypeAmenities(UUID roomTypeId, String name, List<String> codes) {}
 
-    /** The three numbers of the accessibility block; null means the hotel has not entered that number. */
-    public record Access(Integer accessibleRooms, Integer narrowestDoorCm, Integer entranceSteps) {}
+    /** The three numbers of the accessibility block; null means the hotel has not entered that number. updatedAt: the hotel's
+     *  last amenity or accessibility save (V27), null before that. */
+    public record Access(Integer accessibleRooms, Integer narrowestDoorCm, Integer entranceSteps, java.time.Instant updatedAt) {
+        public Access(Integer accessibleRooms, Integer narrowestDoorCm, Integer entranceSteps) {
+            this(accessibleRooms, narrowestDoorCm, entranceSteps, null);
+        }
+    }
 
     /**
      * What the hotel entered. accessibilityEntered is true only when the hotel chose at least one accessibility code

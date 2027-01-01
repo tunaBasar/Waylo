@@ -88,7 +88,7 @@ public class AmenityService {
                 || hasAccessibility(hotelCodes, known)
                 || roomTypes.stream().anyMatch(r -> hasAccessibility(r.codes(), known));
         return new HotelAmenities(hotelId, hotelCodes, roomTypes,
-                new Access(row.accessibleRooms(), row.narrowestDoorCm(), row.entranceSteps()), entered);
+                new Access(row.accessibleRooms(), row.narrowestDoorCm(), row.entranceSteps(), row.updatedAt()), entered);
     }
 
     /** Replaces the hotel's amenities. Codes must exist and have the right level; numbers must be in range. */

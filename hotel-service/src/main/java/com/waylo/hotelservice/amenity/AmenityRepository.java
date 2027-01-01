@@ -30,7 +30,12 @@ public class AmenityRepository {
 
     public record Row(String code, String group, String level, String nameTr, String nameEn) {}
 
-    public record HotelRow(List<String> codes, Integer accessibleRooms, Integer narrowestDoorCm, Integer entranceSteps) {}
+    public record HotelRow(List<String> codes, Integer accessibleRooms, Integer narrowestDoorCm, Integer entranceSteps,
+                           java.time.Instant updatedAt) {
+        public HotelRow(List<String> codes, Integer accessibleRooms, Integer narrowestDoorCm, Integer entranceSteps) {
+            this(codes, accessibleRooms, narrowestDoorCm, entranceSteps, null);
+        }
+    }
 
     public record RoomTypeRow(UUID id, String name, List<String> codes) {}
 
@@ -78,14 +83,22 @@ public class AmenityRepository {
     @Transactional(readOnly = true)
     public HotelRow hotel(UUID hotelId) {
         List<?> rows = em.createNativeQuery(
-                        "SELECT array_to_string(amenity_codes, ','), accessible_rooms, narrowest_door_cm, entrance_steps "
+                        "SELECT array_to_string(amenity_codes, ','), accessible_rooms, narrowest_door_cm, entrance_steps, amenities_updated_at "
                                 + "FROM hotels WHERE id = :id")
                 .setParameter("id", hotelId).getResultList();
         if (rows.isEmpty()) {
             return null;
         }
         Object[] r = (Object[]) rows.get(0);
-        return new HotelRow(split(r[0]), integer(r[1]), integer(r[2]), integer(r[3]));
+        return new HotelRow(split(r[0]), integer(r[1]), integer(r[2]), integer(r[3]), instant(r.length > 4 ? r[4] : null));
+    }
+
+    private static java.time.Instant instant(Object v) {
+        if (v == null) return null;
+        if (v instanceof java.time.Instant i) return i;
+        if (v instanceof java.time.OffsetDateTime o) return o.toInstant();
+        if (v instanceof java.sql.Timestamp ts) return ts.toInstant();
+        return null;
     }
 
     /** Room types of a hotel, only the active ones unless includeInactive. */
@@ -108,7 +121,7 @@ public class AmenityRepository {
                           Integer entranceSteps) {
         em.createNativeQuery("UPDATE hotels SET amenity_codes = string_to_array(CAST(:csv AS text), ','), "
                         + "accessible_rooms = CAST(:rooms AS int), narrowest_door_cm = CAST(:door AS int), "
-                        + "entrance_steps = CAST(:steps AS int) WHERE id = :id")
+                        + "entrance_steps = CAST(:steps AS int), amenities_updated_at = now() WHERE id = :id")
                 .setParameter("csv", String.join(",", codes))
                 .setParameter("rooms", accessibleRooms == null ? null : accessibleRooms.toString())
                 .setParameter("door", narrowestDoorCm == null ? null : narrowestDoorCm.toString())

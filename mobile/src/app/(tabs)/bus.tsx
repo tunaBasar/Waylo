@@ -68,6 +68,7 @@ import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/featur
 import { afterOrderAction, cardChanged, fillCard, usedElsewhere, type CardFields, type Traveller } from '@/features/travellers/helpers';
 import { busPassengerKey, setPending } from '@/features/travellers/pending';
 import { GroupLimitLink } from '@/features/group/GroupLimitLink';
+import { DISABLED_TICK_HINT } from '@/features/specialRequests/specialRequests';
 
 /** Bus seat gender is locked to the seat: a saved traveller never changes it. */
 const BUS_SKIP: (keyof CardFields)[] = ['gender'];
@@ -322,6 +323,7 @@ function SeatPicker({ offer, search, onBar, register }: {
                 <Switch value={p.disabled} accessibilityLabel={tx('Koltuk {seat} engelli yolcu', { seat: p.seatNo })} accessibilityRole="switch"
                   trackColor={{ true: color.primary }} onValueChange={(on) => patch(p.seatNo, { disabled: on })} />
               </View>
+              {p.disabled ? <Text style={s.body}>{tx(DISABLED_TICK_HINT)}</Text> : null}
               {checkMode(p) ? (
                 <SaveTravellerCheck mode={checkMode(p) ?? 'save'} checked={stateOf(p.seatNo).ticked} a11yPrefix={tx('Koltuk {seat}', { seat: p.seatNo })}
                   onChange={(on) => setSaveState({ ...saveState, [p.seatNo]: { ...stateOf(p.seatNo), ticked: on } })} />

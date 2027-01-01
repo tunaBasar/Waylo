@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useT } from '@/lib/i18n-context';
 import {
-  accessibilityBlock, amenityBlock,
+  accessibilityBlock, accessibilityDeclaration, amenityBlock,
   type HotelAmenitiesData,
 } from '@/lib/hotel-amenities';
 
@@ -90,6 +90,10 @@ export function HotelAmenities({ data }: { data: HotelAmenitiesData | null }) {
                 </Link>
               </div>
             )}
+            <p className="text-xs text-on-surface-variant" data-testid="accessibility-declaration">
+              {accessibilityDeclaration(data, t)}{' '}
+              <Link href="/support?topic=ACCESSIBILITY" className="inline-flex min-h-11 items-center font-semibold text-primary underline">{t('Bize yazın')}</Link>
+            </p>
           </div>
         ) : (
           <div className="mt-3 space-y-2" data-testid="accessibility-missing">

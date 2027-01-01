@@ -277,6 +277,7 @@ public class OrderServiceImpl implements OrderService {
                         .filter(g -> g != null && p.guardianSeatNo().equals(g.seatNo()) && g.name() != null)
                         .map(g -> g.name().trim()).findFirst().orElse(null);
             if (guardian != null) o.put("guardian", guardian);
+            if (Boolean.TRUE.equals(p.disabled())) o.put("disabled", true); // D129: "Engelli yolcu" is shown with the special request
         }
         return out.isEmpty() ? null : PASSENGERS_MAPPER.writeValueAsString(out);
     }

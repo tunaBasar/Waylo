@@ -34,7 +34,7 @@ import { alertRequestFromBusSearch } from '@/lib/price-alerts';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
-import { cleanDraft, draftProblem, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
+import { DISABLED_TICK_HINT, cleanDraft, draftProblem, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { NoBusCityNote } from '@/components/NoBusCityNote';
 import { noBusLinks, noBusText } from '@/lib/no-bus';
@@ -583,9 +583,10 @@ function BusContent() {
                     {t('T.C. vatandaşı değilim')}
                   </label>
                   <label className="flex items-center gap-1 text-xs text-on-surface-variant">
-                    <input type="checkbox" checked={p.disabled} aria-label={t('Koltuk {seat}: Engelli yolcu', { seat: p.seatNo })} onChange={e => setPassenger(p.seatNo, { disabled: e.target.checked })} />
+                    <input type="checkbox" checked={p.disabled} aria-label={t('Koltuk {seat}: Engelli yolcu', { seat: p.seatNo })} aria-describedby={`bus-disabled-hint-${p.seatNo}`} onChange={e => setPassenger(p.seatNo, { disabled: e.target.checked })} />
                     {t('Engelli yolcu')}
                   </label>
+                  {p.disabled && <p id={`bus-disabled-hint-${p.seatNo}`} className="w-full text-xs text-on-surface-variant">{t(DISABLED_TICK_HINT)}</p>}
                 </div>
                 {idErr && <p id={`bus-id-err-${p.seatNo}`} role="alert" className="w-full pl-16 text-xs text-error">{t(idErr)}</p>}
                 <BusGuardianFields p={p} all={picked} day={tripDay} showErrors={false} onChange={patch => setPassenger(p.seatNo, patch)} />

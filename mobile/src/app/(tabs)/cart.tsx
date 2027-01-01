@@ -53,7 +53,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { CarPriceLines } from '@/features/cars/CarPriceLines';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
-import { draftProblem, specialTargets } from '@/features/specialRequests/specialRequests';
+import { busAssistanceLine, draftProblem, specialTargets } from '@/features/specialRequests/specialRequests';
 import { sendSpecialRequests } from '@/features/specialRequests/api';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -234,8 +234,12 @@ export default function CartScreen() {
             {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'IDENTITY' ? <CartIdentity item={i} onChange={(inputs) => cart.setIdentities(i.id, inputs)} /> : null}
             {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' ? <CartPassport item={i} onChange={(numbers) => cart.setPassports(i.id, numbers)} /> : null}
             {i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
+              <>
+              {i.vertical === 'BUS' && busAssistanceLine(i.request.passengers as { seatNo?: number; disabled?: boolean }[] | undefined, t)
+                ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{busAssistanceLine(i.request.passengers as { seatNo?: number; disabled?: boolean }[] | undefined, t)}</Text> : null}
               <SpecialRequestField vertical={i.vertical} value={i.special ?? { text: '' }} roomSlots={Array.isArray(i.special?.slots) ? i.special!.slots! : []} compact
                 onChange={(d) => cart.replace(i.id, { ...i, special: { ...d, slots: i.special?.slots } })} />
+              </>
             ) : null}
           </Card>
         ))}

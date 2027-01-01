@@ -5,7 +5,7 @@
 // others under their own heading and still bookable. The label comes from each offer's own room type.
 import type { ReactNode } from 'react';
 import {
-  amenityHintText, roomCodesOf, splitRoomsByAmenities, type HotelAmenitiesData,
+  accessibleRoomFacts, amenityHintText, roomCodesOf, splitRoomsByAmenities, type HotelAmenitiesData,
 } from '@/lib/hotel-amenities';
 import { useT } from '@/lib/i18n-context';
 
@@ -34,12 +34,26 @@ export function AmenityRooms<T>({ groups, amenities, data, roomTypeIdOf, render 
   render: (g: T) => ReactNode;
 }) {
   const { t } = useT();
-  if (amenities.length === 0) return <>{groups.map(render)}</>;
+  // 1c (persona y2): a room type the hotel marked as "Engelli odası" says so on its row, with its facts, filter or not
+  const codes = data ? roomCodesOf(data) : {};
+  const withFacts = (g: T): ReactNode => {
+    const facts = accessibleRoomFacts(codes[roomTypeIdOf(g)], t);
+    if (!facts) return render(g);
+    return (
+      <div key={roomTypeIdOf(g)} className="space-y-1" data-testid="accessible-room">
+        <p className="inline-flex flex-wrap items-center gap-1 rounded-full bg-secondary-container px-3 py-1 text-xs font-semibold text-on-secondary-container">
+          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">accessible</span>{facts.join(' · ')}
+        </p>
+        {render(g)}
+      </div>
+    );
+  };
+  if (amenities.length === 0) return <>{groups.map(withFacts)}</>;
   // Until the room types' amenities are known nothing is split (no room is called matching by guess).
   const split = data ? splitRoomsByAmenities(groups, amenities, roomCodesOf(data), roomTypeIdOf, t) : null;
   return (
     <div className="space-y-3">
-      {!split ? groups.map(render) : (
+      {!split ? groups.map(withFacts) : (
         <>
           {split.roomLevel.length > 0 && split.matching.length === 0 && split.others.length > 0 && (
             <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="amenity-no-matching-room">
@@ -59,7 +73,7 @@ export function AmenityRooms<T>({ groups, amenities, data, roomTypeIdOf, render 
           {split.others.length > 0 && split.roomLevel.length > 0 && (
             <section aria-labelledby="amenity-other-rooms" className="space-y-3 pt-2">
               <h3 id="amenity-other-rooms" className="text-base font-semibold text-on-surface">{t('Seçtiğiniz olanakları sunmayan odalar')}</h3>
-              {split.others.map(render)}
+              {split.others.map(withFacts)}
             </section>
           )}
         </>

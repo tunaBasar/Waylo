@@ -193,6 +193,16 @@ class SpecialRequestServiceTest {
     }
 
     @Test
+    void disabledBusSeatsJoinTheRequestInTheMail() {
+        item.setVertical(OrderItemVertical.BUS);
+        item.setBusPassengersJson("[{\"name\":\"Ali\",\"seat\":\"5\",\"disabled\":true},{\"name\":\"Ece\",\"seat\":\"6\"}]");
+        when(repo.findByOrderItemIdIn(List.of(item.getId()))).thenReturn(List.of());
+        var base = new OrderPaidEvent.Item("BUS", "Ankara - İzmir", null, null, BigDecimal.TEN, org, null);
+        assertThat(service.decorate(List.of(item), List.of(base)).get(0).specialRequest()).isEqualTo("Engelli yolcu: koltuk 5.");
+        assertThat(SpecialRequestService.assistance(item)).isEqualTo("Engelli yolcu: koltuk 5");
+    }
+
+    @Test
     void paidMailItemsGetTextAndNames() {
         SpecialRequest row = row(SpecialRequest.Status.OPEN);
         row.guestNamesJson = "[[\"Ayşe Yılmaz\"],[\"Can Yılmaz\"]]";

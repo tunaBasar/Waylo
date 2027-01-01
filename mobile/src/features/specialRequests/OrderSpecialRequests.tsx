@@ -79,6 +79,7 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
         return (
           <View key={item.id} style={s.box}>
             {items.length > 1 ? <Text style={[type.labelLg, { color: color.onSurface }]}>{item.description}</Text> : null}
+            {row?.assistance ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{row.assistance}</Text> : null}
             {names && (row?.guestNames || slots.length > 1) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${t('Misafirler')}: ${names}`}</Text> : null}
             {row?.namesChangedAt ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Misafir adları değiştirildi, otele bildirildi.')}</Text> : null}
             {row?.text ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{`${t('Özel istek')}: ${row.text}`}</Text> : null}

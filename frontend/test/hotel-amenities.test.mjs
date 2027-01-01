@@ -7,16 +7,17 @@ import ts from 'typescript';
 const source = await readFile(new URL('../src/lib/hotel-amenities.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
 const m = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
-const sql = await readFile(new URL('../../hotel-service/src/main/resources/db/migration/V24__amenities.sql', import.meta.url), 'utf8');
+const sql = await readFile(new URL('../../hotel-service/src/main/resources/db/migration/V24__amenities.sql', import.meta.url), 'utf8')
+  + await readFile(new URL('../../hotel-service/src/main/resources/db/migration/V27__accessible_room_facts.sql', import.meta.url), 'utf8');
 const mobile = await readFile(new URL('../../mobile/src/features/hotels/amenities.ts', import.meta.url), 'utf8');
 
 const body = s => s.split('\n').filter(l => !l.startsWith('//')).join('\n');
 
-test('the catalogue is the one of V24 (code, group, level, Turkish name, order)', () => {
+test('the catalogue is the one of V24 and V27 (code, group, level, Turkish name, order)', () => {
   const rows = [...sql.matchAll(/\('([a-z0-9_]+)',\s*'([A-Z_]+)',\s*'(HOTEL|ROOM)',\s*'((?:[^']|'')+)',\s*'(?:[^']|'')+',\s*(\d+)\)/g)]
     .sort((x, y) => Number(x[5]) - Number(y[5]))
     .map(r => ({ code: r[1], group: r[2], level: r[3], label: r[4].replace(/''/g, "'") }));
-  assert.equal(rows.length, 44);
+  assert.equal(rows.length, 47);
   assert.deepEqual(m.AMENITIES, rows);
   // English names come from the catalogue (V24 name_en), never a second translation.
   const en = JSON.parse(readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8'));

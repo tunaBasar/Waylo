@@ -3453,5 +3453,13 @@
   "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
   "Bu tarihler arasında başlayıp biten turlar gösterilir.": "Shows tours that start and end between these dates.",
   "Kalkış: {city}. Oraya yolculuk fiyata dahil değil.": "Departure: {city}. Travel to it is not included in the price.",
-  "Kişi başı en çok (TL, kalkış şehrine yol hariç)": "Maximum per person (TL, travel to the departure city not included)"
+  "Kişi başı en çok (TL, kalkış şehrine yol hariç)": "Maximum per person (TL, travel to the departure city not included)",
+  "Banyo kapısı en az 80 cm": "Bathroom door at least 80 cm",
+  "Bilgiler otelin beyanıdır, son güncelleme {date}. Yanlışsa bize yazın.": "The hotel states this information, last updated {date}. If it is wrong, write to us.",
+  "Bilgiler otelin beyanıdır. Yanlışsa bize yazın.": "The hotel states this information. If it is wrong, write to us.",
+  "Bize yazın": "Write to us",
+  "Duşta oturak": "Shower seat",
+  "Engelli yolcu: koltuk {seats}": "Passenger with a disability: seat {seats}",
+  "Eşiksiz duş": "Roll-in shower",
+  "Otobüs firmasına iletilir ve yolcu listesinde görünür. Binişte yardım veya tekerlekli sandalye için aşağıdaki özel isteğe yazabilirsiniz.": "The bus company gets this and sees it on its passenger list. For help when boarding or a wheelchair you can write it in the special request below."
 }

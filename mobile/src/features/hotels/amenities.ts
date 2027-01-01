@@ -59,6 +59,9 @@ export const AMENITIES: Amenity[] = [
   a('elevator', 'ACCESSIBILITY', 'HOTEL', 'Asansör'),
   a('accessible_room', 'ACCESSIBILITY', 'ROOM', 'Engelli odası'),
   a('grab_bar_bathroom', 'ACCESSIBILITY', 'ROOM', 'Tutunma barlı banyo'),
+  a('roll_in_shower', 'ACCESSIBILITY', 'ROOM', 'Eşiksiz duş'),
+  a('shower_seat', 'ACCESSIBILITY', 'ROOM', 'Duşta oturak'),
+  a('wide_bathroom_door', 'ACCESSIBILITY', 'ROOM', 'Banyo kapısı en az 80 cm'),
   a('accessible_parking', 'ACCESSIBILITY', 'HOTEL', 'Engelli otoparkı'),
   a('braille_signage', 'ACCESSIBILITY', 'HOTEL', 'Kabartma yazı'),
   a('hearing_loop', 'ACCESSIBILITY', 'HOTEL', 'İşitme döngüsü'),
@@ -155,7 +158,7 @@ export function offersForAmenities<T extends { roomTypeId: string }>(offers: rea
 export interface HotelAmenitiesData {
   hotelCodes: string[];
   roomTypes: { roomTypeId: string; name: string; codes: string[] }[];
-  access: { accessibleRooms: number | null; narrowestDoorCm: number | null; entranceSteps: number | null };
+  access: { accessibleRooms: number | null; narrowestDoorCm: number | null; entranceSteps: number | null; /** V27: last save by the hotel */ updatedAt?: string | null };
   accessibilityEntered: boolean;
 }
 
@@ -202,6 +205,26 @@ export function accessibilityBlock(d: HotelAmenitiesData, t: AmenityT = trT): { 
     .map(r => ({ name: r.name, items: parseAmenityParam(r.codes).filter(c => BY_CODE.get(c)?.group === 'ACCESSIBILITY').map(c => amenityLabel(c, t)) }))
     .filter(r => r.items.length > 0);
   return { lines, rooms, missing };
+}
+
+/**
+ * 1c (persona y2): the line under the accessibility block. "Bilgiler otelin beyanıdır, son güncelleme 31.12.2026. Yanlışsa
+ * bize yazın."; without a known date the date part is left out (never guessed).
+ */
+export function accessibilityDeclaration(d: HotelAmenitiesData, t: AmenityT = trT): string {
+  const at = d.access.updatedAt ? new Date(d.access.updatedAt) : null;
+  const date = at && !Number.isNaN(at.getTime())
+    ? at.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Istanbul' }) : null;
+  return date ? t('Bilgiler otelin beyanıdır, son güncelleme {date}. Yanlışsa bize yazın.', { date })
+    : t('Bilgiler otelin beyanıdır. Yanlışsa bize yazın.');
+}
+
+/** 1c: the room row's chip and facts of a room type the hotel marked as accessible; null for any other room. */
+export function accessibleRoomFacts(codes: readonly string[] | null | undefined, t: AmenityT = trT): string[] | null {
+  const have = new Set(codes ?? []);
+  if (!have.has('accessible_room')) return null;
+  return ['accessible_room', 'grab_bar_bathroom', 'roll_in_shower', 'shower_seat', 'wide_bathroom_door']
+    .filter(c => have.has(c)).map(c => amenityLabel(c, t));
 }
 
 // --- Partner form ---

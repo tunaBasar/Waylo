@@ -76,6 +76,7 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
         return (
           <div key={item.id} className="rounded-lg bg-surface-container-low p-3">
             {items.length > 1 && <p className="text-xs font-bold text-on-surface">{item.description}</p>}
+            {row?.assistance && <p className="text-xs text-on-surface" data-testid="order-bus-assistance">{row.assistance}</p>}
             {names && (row?.guestNames || slots.length > 1) && <p className="text-xs text-on-surface-variant">{t('Misafirler')}: {names}</p>}
             {row?.namesChangedAt && <p className="text-xs text-on-surface-variant">{t('Misafir adları değiştirildi, otele bildirildi.')}</p>}
             {row?.text && <p className="whitespace-pre-line break-words text-xs text-on-surface"><span className="font-bold">{t('Özel istek')}:</span> {row.text}</p>}

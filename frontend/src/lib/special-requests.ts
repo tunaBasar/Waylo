@@ -34,6 +34,8 @@ export interface SpecialRequestView {
   answeredAt: string | null;
   /** contract 4.1: last change of the guest names after payment */
   namesChangedAt?: string | null;
+  /** 1c: "Engelli yolcu: koltuk 5" of a bus item (server text, Turkish) */
+  assistance?: string | null;
 }
 
 export interface QuickChoice { key: string; label: string; sentence: string }
@@ -183,6 +185,16 @@ export function guestNamesLine(names: string[][] | null | undefined): string | n
   return all.length ? all.join(', ') : null;
 }
 
+/** 1c: the "Engelli yolcu" tick of the bus form as a line ("Engelli yolcu: koltuk 5, 7"), null when no seat has it. */
+export function busAssistanceLine(passengers: readonly { seatNo?: number; disabled?: boolean }[] | null | undefined,
+  t: TFn = trT): string | null {
+  const seats = (passengers ?? []).filter(p => p.disabled).map(p => p.seatNo).filter((s): s is number => s != null);
+  return seats.length ? t('Engelli yolcu: koltuk {seats}', { seats: seats.join(', ') }) : null;
+}
+
+/** 1c: what the tick means and who gets it. */
+export const DISABLED_TICK_HINT = 'Otobüs firmasına iletilir ve yolcu listesinde görünür. Binişte yardım veya tekerlekli sandalye için aşağıdaki özel isteğe yazabilirsiniz.';
+
 /** HTML escape for the booking document (customer text is never markup and never a link). */
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -199,6 +211,7 @@ export function specialRequestsDocHtml(rows: SpecialRequestView[], items: { id: 
     const r = rows.find(x => x.orderItemId === it.id);
     if (!r) continue;
     const lines: string[] = [];
+    if (r.assistance) lines.push(esc(r.assistance));
     const names = roomNamesLine(null, r.guestNames, t);
     if (names) lines.push(`${esc(t('Diğer misafirler'))}: ${esc(names)}`);
     if (r.text) lines.push(`${esc(t('Özel istek'))}: ${esc(r.text)}`);

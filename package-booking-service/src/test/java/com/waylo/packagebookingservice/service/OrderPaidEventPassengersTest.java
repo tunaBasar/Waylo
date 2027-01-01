@@ -32,11 +32,11 @@ class OrderPaidEventPassengersTest {
     }
 
     @Test
-    void busPassengersJsonKeepsNameAndSeatOnly() {
+    void busPassengersJsonKeepsNameSeatAndDisabledOnly() {
         String json = OrderServiceImpl.busPassengersJson(List.of(
                 new BusHoldClient.Passenger(12, " Ada Yılmaz ", "F", "TCKN", "10000000146", "TR", false),
                 new BusHoldClient.Passenger(14, "Can Demir", "M", "PASSPORT", "U1234567", "DE", true)));
-        assertThat(json).isEqualTo("[{\"name\":\"Ada Yılmaz\",\"seat\":\"12\"},{\"name\":\"Can Demir\",\"seat\":\"14\"}]");
+        assertThat(json).isEqualTo("[{\"name\":\"Ada Yılmaz\",\"seat\":\"12\"},{\"name\":\"Can Demir\",\"seat\":\"14\",\"disabled\":true}]");
         assertThat(json).doesNotContain("10000000146").doesNotContain("U1234567").doesNotContain("TCKN");
     }
 

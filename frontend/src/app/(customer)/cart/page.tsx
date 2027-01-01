@@ -48,7 +48,7 @@ import { useT } from '@/lib/i18n-context';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { CarPriceLines } from '@/components/CarPriceLines';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
-import { draftProblem, sendSpecialRequests, specialTargets } from '@/lib/special-requests';
+import { busAssistanceLine, draftProblem, sendSpecialRequests, specialTargets } from '@/lib/special-requests';
 
 type TFn = ReturnType<typeof useT>['t'];
 
@@ -433,6 +433,9 @@ export default function CartPage() {
                 </div>
                 {(i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
                   <div className="mt-2 w-full">
+                    {i.vertical === 'BUS' && busAssistanceLine(i.request.passengers as { seatNo?: number; disabled?: boolean }[] | undefined, t) && (
+                      <p className="mb-1 text-xs text-on-surface-variant" data-testid="cart-bus-assistance">{busAssistanceLine(i.request.passengers as { seatNo?: number; disabled?: boolean }[] | undefined, t)}</p>
+                    )}
                     <SpecialRequestField vertical={i.vertical} value={i.special ?? { text: '' }} roomSlots={Array.isArray(i.special?.slots) ? i.special!.slots! : []} compact
                       onChange={d => saveCart(items.map(x => (x.id === i.id ? { ...x, special: { ...d, slots: i.special?.slots } } : x)))} />
                   </div>

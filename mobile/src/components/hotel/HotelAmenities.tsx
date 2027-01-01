@@ -10,7 +10,7 @@ import { subHeading } from '@/components/a11y';
 import { Tap } from '@/components/Tap';
 import { api } from '@/api';
 import {
-  accessibilityBlock, amenityBlock,
+  accessibilityBlock, accessibilityDeclaration, amenityBlock,
   type HotelAmenitiesData,
 } from '@/features/hotels/amenities';
 import { useT } from '@/i18n/LanguageContext';
@@ -90,6 +90,10 @@ export function HotelAmenities({ data: d }: { data: HotelAmenitiesData | null })
                 </Tap>
               </>
             ) : null}
+            <Text style={muted} testID="accessibility-declaration">{accessibilityDeclaration(data.d, t)}</Text>
+            <Tap accessibilityRole="link" onPress={() => router.push('/support/new?topic=ACCESSIBILITY' as Href)} style={s.link}>
+              <Text style={[type.titleMd, { color: color.primary }]}>{t('Bize yazın')}</Text>
+            </Tap>
           </>
         ) : (
           <>
