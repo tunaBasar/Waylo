@@ -17,10 +17,11 @@ export function usePromoCheck(code: string, verticals: string[], grossAmount: nu
   const [state, setState] = useState<PromoState>({ status: 'idle' });
   const key = `${code}|${verticals.join(',')}|${grossAmount}|${signedIn}`;
   useEffect(() => {
-    if (!code || !signedIn || verticals.length === 0) { setState({ status: 'idle' }); return; }
+    const active = !!code && signedIn && verticals.length > 0;
     let alive = true;
-    setState({ status: 'checking' });
-    const timer = setTimeout(() => {
+    // not inside the effect body itself: a state set there renders the page twice (react-hooks/set-state-in-effect)
+    const start = setTimeout(() => { if (alive) setState({ status: active ? 'checking' : 'idle' }); }, 0);
+    const timer = !active ? undefined : setTimeout(() => {
       api.post<PromoCheck>('/api/pricing/promo-check', { promoCode: code, verticals, grossAmount })
         .then(r => { const c = unwrapBody<PromoCheck>(r); if (alive && c) setState({ status: 'ok', check: c }); })
         .catch((e: unknown) => {
@@ -29,7 +30,7 @@ export function usePromoCheck(code: string, verticals: string[], grossAmount: nu
           else setState({ status: 'idle' });
         });
     }, 600);
-    return () => { alive = false; clearTimeout(timer); };
+    return () => { alive = false; clearTimeout(start); clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return state;

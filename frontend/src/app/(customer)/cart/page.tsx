@@ -340,12 +340,13 @@ export default function CartPage() {
     }
   }
 
+  // i1: the code is checked when it is entered, not only when the order is created. Above the early return: a hook behind
+  // "if (!ready) return" ran only on the second render and React stopped the page (05:02 to 05:15 on the stack, 01.01.2027).
+  const promoState = usePromoCheck(promoCode, [...new Set(items.map(i => pricingVertical(i.vertical)).filter((v): v is string => !!v))], tryFare, !!user);
+  const promoLine = promoStateText(promoState);
   if (!ready) return <p className="text-sm text-on-surface-variant">{t('Yükleniyor...')}</p>;
   const totals = Object.entries(totalsByCurrency(items));
   const mixed = hasMixedCurrency(items);
-  // i1: the code is checked when it is entered, not only when the order is created
-  const promoState = usePromoCheck(promoCode, [...new Set(items.map(i => pricingVertical(i.vertical)).filter((v): v is string => !!v))], tryFare, !!user);
-  const promoLine = promoStateText(promoState);
   const identitiesOk = items.every(itemIdentitiesOk);
   const feeLegs = cartFlightLegs(items);
   const fee = serviceFeeTotal(feePerPax, feeLegs);
