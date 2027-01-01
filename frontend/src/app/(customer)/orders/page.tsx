@@ -51,6 +51,8 @@ import { OrderLoyaltyLines } from '@/components/OrderLoyaltyLines';
 import { HostedPay } from '@/components/HostedPay';
 import { OrderSummary, type SummaryOrder } from '@/components/legal/OrderSummary';
 import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
+import { focusLegalBox, legalGate } from '@/lib/legal-pay-gate';
+import { legalAcceptTexts } from '@/lib/legal-texts';
 import { OrderItemSeller } from '@/components/legal/OrderItemSeller';
 import { OrderInvoiceBlock } from '@/components/OrderInvoiceBlock';
 import { InvoicePayLabel } from '@/components/InvoicePayLabel';
@@ -272,6 +274,8 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
   const payInFlight = useRef(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false); // DECISIONS-3112 6.3, stored by LegalAcceptBox
+  const [legalMsg, setLegalMsg] = useState<string | null>(null);
+  const legalOk = () => legalGate(accepted, () => { setLegalMsg(t(legalAcceptTexts((order.items ?? []).map(i => i.vertical)).required)); focusLegalBox(order.id); });
   // IYZICO-CONTRACT 3.1: GET /api/payments/checkout-mode (no side effect) tells whether to show the TEST buttons or the hosted payment page.
   const mode = useCheckoutMode();
   const intentCreate = useCallback(
@@ -281,6 +285,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
 
   const pay = async (token: 'TEST_OK' | 'TEST_DECLINE') => {
     if (payInFlight.current) return;
+    if (!legalOk()) return;
     payInFlight.current = true;
     setBusy(true);
     setMsg(null);
@@ -304,8 +309,9 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
 
   if (mode === null) return <p className="mt-3 text-xs text-on-surface-variant">{t('Ödeme seçenekleri hazırlanıyor…')}</p>;
   // i7: a short summary of this order in the reader's language above the box (the Turkish documents stay binding)
-  const legalBox = <><OrderSummary order={order as SummaryOrder} /><LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map(i => i.vertical)} onChange={setAccepted} /></>;
-  if (mode === 'HOSTED_PAGE') return <div className="mt-3 space-y-2">{legalBox}<HostedPay disabled={!accepted} invoiceOrderId={order.id} createIntent={async () => (await intentCreate()).id} /></div>;
+  const legalBox = <><OrderSummary order={order as SummaryOrder} /><LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map(i => i.vertical)} onChange={a => { setAccepted(a); if (a) setLegalMsg(null); }} />
+    {legalMsg && !accepted && <p role="alert" className="text-xs font-semibold text-error" data-testid="legal-missing">{legalMsg}</p>}</>;
+  if (mode === 'HOSTED_PAGE') return <div className="mt-3 space-y-2">{legalBox}<HostedPay guard={legalOk} invoiceOrderId={order.id} createIntent={async () => (await intentCreate()).id} /></div>;
 
   return (
     <div className="mt-3 space-y-2">
@@ -313,9 +319,9 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
       <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">{t('TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.')}</p>
       <LiraPaymentNote />
       <div className="flex flex-wrap gap-2">
-        <button disabled={busy || !accepted} onClick={() => void pay('TEST_OK')}
+        <button disabled={busy} onClick={() => void pay('TEST_OK')}
           className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50"><InvoicePayLabel orderId={order.id} suffix={` ${t('(TEST ÖDEME)')}`}>{t('Ödeme yap (TEST ÖDEME)')}</InvoicePayLabel></button>
-        <button disabled={busy || !accepted} onClick={() => void pay('TEST_DECLINE')}
+        <button disabled={busy} onClick={() => void pay('TEST_DECLINE')}
           className="min-h-11 rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">{t('Reddedilen test ödemesi')}</button>
       </div>
       {msg && <p className="text-xs text-error">{msg}</p>}

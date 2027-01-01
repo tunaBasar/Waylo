@@ -18,9 +18,11 @@ import { LiraPaymentNote } from '@/components/i18n/ForeignPrice';
  * the browser to the payment page. A 422 BILLING_INFO_REQUIRED asks for the billing info once, saves it and retries.
  * `createIntent` returns the intent id; it is called once and the same intent is reused for the retry.
  */
-export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2', onBusy, invoiceOrderId }: {
+export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2', onBusy, invoiceOrderId, guard }: {
   createIntent: () => Promise<string>;
   disabled?: boolean;
+  /** Checked on every press: false stops the payment (the caller says what is missing, e.g. the documents box). */
+  guard?: () => boolean;
   className?: string;
   onBusy?: (busy: boolean) => void;
   /** DECISIONS-3112 7.1: the order whose unsaved Kurumsal invoice is saved before the payment starts. */
@@ -41,6 +43,7 @@ export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2'
 
   const checkout = async (beforeCheckout?: () => Promise<void>) => {
     if (inFlight.current) return;
+    if (guard && !guard()) return;
     inFlight.current = true;
     setBusy(true);
     setMsg(null);

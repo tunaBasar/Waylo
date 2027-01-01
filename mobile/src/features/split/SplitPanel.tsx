@@ -19,6 +19,8 @@ import { HostedPay } from '@/features/orders/HostedPay';
 import { useInvoicePayTitle } from '@/features/orders/OrderInvoiceBlock';
 import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { LegalAcceptBox } from '@/features/legal/LegalAcceptBox';
+import { announceLegalMissing, legalGate } from '@/features/legal/payGate';
+import { legalAcceptTexts } from '@/features/legal/legalTexts';
 import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitBlockedText, splitErrorMessage, splitStatusText, splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD } from './rules';
 
 type TFn = ReturnType<typeof useT>['t'];
@@ -93,6 +95,10 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
   const [reassign, setReassign] = useState(false);
   const [hostedIntent, setHostedIntent] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false); // DECISIONS-3112 6.3: this payer's box for this share
+  const [legalMsg, setLegalMsg] = useState<string | null>(null);
+  const legalOk = () => legalGate(accepted, () => { const m = t(legalAcceptTexts((order.items ?? []).map((i) => i.vertical)).required); setLegalMsg(m); announceLegalMissing(m); });
+  const onAccepted = (a: boolean) => { setAccepted(a); if (a) setLegalMsg(null); };
+  const legalLine = legalMsg && !accepted ? <ErrorBanner message={legalMsg} /> : null;
   const payMineTitle = useInvoicePayTitle(order.id, t('Payımı öde')); // DECISIONS-3112 7.1
   const friends = useAsync(() => friendsApi.list(), [], reassign);
   const open = split.status === 'OPEN';
@@ -126,9 +132,10 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
             <RowButton tone="neutral" title={t('Reddet')} label={t('Payı reddet')} disabled={busy} onPress={() => run(() => splitApi.decline(order.id, share.shareId), 'Reddedilemedi')} />
           </>
         ) : null}
-        {mine && open && share.status === 'ACCEPTED' ? <LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map((i) => i.vertical)} shareId={share.shareId} onChange={setAccepted} /> : null}
+        {mine && open && share.status === 'ACCEPTED' ? <LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map((i) => i.vertical)} shareId={share.shareId} onChange={onAccepted} /> : null}
+        {mine && open && share.status === 'ACCEPTED' ? legalLine : null}
         {mine && open && share.status === 'ACCEPTED' ? (
-          <RowButton title={payMineTitle} disabled={busy || !online || !accepted} onPress={() => run(async () => { if (!(await ensureInvoiceSaved(order.id))) return; setHostedIntent(await payShareSandbox(order.id, share.shareId)); }, 'Ödeme başarısız')} />
+          <RowButton title={payMineTitle} disabled={busy || !online} onPress={() => legalOk() && run(async () => { if (!(await ensureInvoiceSaved(order.id))) return; setHostedIntent(await payShareSandbox(order.id, share.shareId)); }, 'Ödeme başarısız')} />
         ) : null}
         {!mine && payable && !codeSent ? (
           <View style={s.code}>
@@ -143,10 +150,11 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
         <View style={s.code}>
           <Muted>{t('Kod {name} kişisine gönderildi (10 dakika geçerli). Kodu ondan öğrenin.', { name: share.displayName })}</Muted>
           <Field label={t('6 haneli kod')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
-          <LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map((i) => i.vertical)} shareId={share.shareId} onChange={setAccepted} />
+          <LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map((i) => i.vertical)} shareId={share.shareId} onChange={onAccepted} />
+          {legalLine}
           <View style={s.wrap}>
-            <RowButton title={t('Öde')} label={t('Kodla payı öde')} disabled={busy || !online || !isConsentCode(code) || !accepted}
-              onPress={() => run(async () => { if (!(await ensureInvoiceSaved(order.id))) return; setHostedIntent(await payShareSandbox(order.id, share.shareId, code)); setCodeSent(false); setCode(''); }, 'Ödeme başarısız')} />
+            <RowButton title={t('Öde')} label={t('Kodla payı öde')} disabled={busy || !online || !isConsentCode(code)}
+              onPress={() => legalOk() && run(async () => { if (!(await ensureInvoiceSaved(order.id))) return; setHostedIntent(await payShareSandbox(order.id, share.shareId, code)); setCodeSent(false); setCode(''); }, 'Ödeme başarısız')} />
             <RowButton tone="neutral" title={t('Vazgeç')} onPress={() => { setCodeSent(false); setCode(''); }} />
           </View>
         </View>

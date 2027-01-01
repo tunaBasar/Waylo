@@ -53,8 +53,10 @@ export function usePaymentResult(orderId: string, enabled: boolean, onFinal?: ()
  * HOSTED_PAGE payment (IYZICO-CONTRACT 3.6): "Güvenli ödemeye geç" opens iyzico's page in the system browser session and
  * returns on Linking.createURL('odeme/sonuc'); the screen then re-reads the order and shows the payment result.
  */
-export function HostedPay({ orderId, createIntent, onDone, disabled }: {
+export function HostedPay({ orderId, createIntent, onDone, disabled, guard }: {
   orderId: string; createIntent: () => Promise<string>; onDone: () => void; disabled?: boolean;
+  /** Checked on every press: false stops the payment (the caller says what is missing, e.g. the documents box). */
+  guard?: () => boolean;
 }) {
   const s = useStyles(makeStyles);
   const { color, type } = useTheme();
@@ -72,6 +74,7 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
 
   async function checkout(before?: () => Promise<void>) {
     if (busy) return;
+    if (guard && !guard()) return;
     if (!before && !(await ensureInvoiceSaved(orderId))) return; // DECISIONS-3112 7.1
     setBusy(true); setMsg(null);
     try {
@@ -128,7 +131,7 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
  * Asks the backend which checkout mode the order's intent has. HOSTED_PAGE shows the hosted payment; anything else (and an
  * error: the TEST buttons then show the same error on press) renders `children`, the existing TEST buttons.
  */
-export function OrderPayMode({ orderId, onDone, disabled, children }: { orderId: string; onDone: () => void; disabled?: boolean; children: ReactNode }) {
+export function OrderPayMode({ orderId, onDone, disabled, guard, children }: { orderId: string; onDone: () => void; disabled?: boolean; guard?: () => boolean; children: ReactNode }) {
   const { t } = useT();
   const [mode, setMode] = useState<'loading' | 'hosted' | 'test'>('loading');
   useEffect(() => {
@@ -139,7 +142,7 @@ export function OrderPayMode({ orderId, onDone, disabled, children }: { orderId:
     return () => { alive = false; };
   }, [orderId]);
   if (mode === 'loading') return <Muted>{t('Ödeme seçenekleri hazırlanıyor…')}</Muted>;
-  if (mode === 'hosted') return <HostedPay orderId={orderId} onDone={onDone} disabled={disabled} createIntent={async () => (await ordersApi.createIntent(orderId)).id} />;
+  if (mode === 'hosted') return <HostedPay orderId={orderId} onDone={onDone} disabled={disabled} guard={guard} createIntent={async () => (await ordersApi.createIntent(orderId)).id} />;
   return <>{children}</>;
 }
 

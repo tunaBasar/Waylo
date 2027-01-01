@@ -11,6 +11,8 @@ import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/a
 import { OrderPayMode } from '@/features/orders/HostedPay';
 import { OrderSummary } from '@/features/legal/OrderSummary';
 import { LegalAcceptBox, OrderItemSellerBox } from '@/features/legal/LegalAcceptBox';
+import { announceLegalMissing, legalGate } from '@/features/legal/payGate';
+import { legalAcceptTexts } from '@/features/legal/legalTexts';
 import { OrderInvoiceBlock, useInvoicePayTitle } from '@/features/orders/OrderInvoiceBlock';
 import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
@@ -286,11 +288,14 @@ export default function OrderDetail() {
   const splitMode = useAsync(() => hostedApi.mode(), [id], isSplit);
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false); // DECISIONS-3112 6.3, stored by LegalAcceptBox
+  const [legalMsg, setLegalMsg] = useState<string | null>(null);
+  const legalOk = () => legalGate(accepted, () => { const m = t(legalAcceptTexts((state.data?.items ?? []).map((i) => i.vertical)).required); setLegalMsg(m); announceLegalMissing(m); });
   const payTitle = useInvoicePayTitle(id, t('Öde (TEST ÖDEME)'), ` ${t('(TEST ÖDEME)')}`); // DECISIONS-3112 7.1
   const [msg, setMsg] = useState<string | null>(null);
   const [preview, setPreview] = useState<CancellationPreview | null>(null);
 
   async function pay(token: 'TEST_OK' | 'TEST_DECLINE') {
+    if (!legalOk()) return;
     if (!(await ensureInvoiceSaved(id))) return; // DECISIONS-3112 7.1: unsaved Kurumsal data is saved first
     setBusy(true); setMsg(null);
     try {
@@ -388,14 +393,15 @@ export default function OrderDetail() {
             {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} testMode={splitMode.data?.testMode === true} onChanged={() => { state.reload(); split.reload(); }} /> : null}
             {o.status === 'PENDING' && !o.shared && !o.split && !split.data && !split.loading && !split.error ? <SplitGate order={o}><StartSplit order={o} onStarted={() => { state.reload(); split.reload(); }} /></SplitGate> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && <OrderSummary order={o} />}
-            {o.status === 'PENDING' && !split.data && !o.shared && <LegalAcceptBox orderId={o.id} verticals={(o.items ?? []).map((i) => i.vertical)} onChange={setAccepted} />}
+            {o.status === 'PENDING' && !split.data && !o.shared && <LegalAcceptBox orderId={o.id} verticals={(o.items ?? []).map((i) => i.vertical)} onChange={(a) => { setAccepted(a); if (a) setLegalMsg(null); }} />}
+            {o.status === 'PENDING' && !split.data && !o.shared && legalMsg && !accepted ? <ErrorBanner message={legalMsg} /> : null}
             {(o.status === 'PENDING' || o.status === 'CONFIRMED') ? <OrderInvoiceBlock orderId={o.id} owner={!o.shared} status={o.status} /> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && (
-              <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online || !accepted}>
+              <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online} guard={legalOk}>
                 <TestBanner />
                 <LiraPaymentNote />
-                <Button title={busy ? 'İşleniyor...' : payTitle} disabled={busy || !online || !accepted} onPress={() => pay('TEST_OK')} />
-                <Button kind="secondary" title={t('Reddedilen test ödemesi')} disabled={busy || !online || !accepted} onPress={() => pay('TEST_DECLINE')} />
+                <Button title={busy ? 'İşleniyor...' : payTitle} disabled={busy || !online} onPress={() => pay('TEST_OK')} />
+                <Button kind="secondary" title={t('Reddedilen test ödemesi')} disabled={busy || !online} onPress={() => pay('TEST_DECLINE')} />
               </OrderPayMode>
             )}
             <OrderPackageTag order={o} />

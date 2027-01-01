@@ -13,6 +13,8 @@ import { HostedPay } from '@/components/HostedPay';
 import { ensureInvoiceSaved } from '@/lib/invoice-gate';
 import { InvoicePayLabel } from '@/components/InvoicePayLabel';
 import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
+import { focusLegalBox, legalGate } from '@/lib/legal-pay-gate';
+import { legalAcceptTexts } from '@/lib/legal-texts';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { useT } from '@/lib/i18n-context';
 import { ApproxForeign, LiraPaymentNote } from '@/components/i18n/ForeignPrice';
@@ -106,7 +108,11 @@ export function SplitPanel({ orderId, verticals = [], split, isOwner, onChanged 
   const [hostedFor, setHostedFor] = useState<{ shareId: string; intentId: string } | null>(null);
   /** DECISIONS-3112 6.3: shares whose payer ticked the legal box (each payer for his own share). */
   const [accepted, setAccepted] = useState<Record<string, boolean>>({});
-  const acceptFor = (shareId: string) => (v: boolean) => setAccepted(a => ({ ...a, [shareId]: v }));
+  const acceptFor = (shareId: string) => (v: boolean) => { setAccepted(a => ({ ...a, [shareId]: v })); if (v) setLegalFor(null); };
+  /** Share whose pay button was pressed with the box unticked: the reason stays under the box until it is ticked. */
+  const [legalFor, setLegalFor] = useState<string | null>(null);
+  const legalMissing = (shareId: string) => legalFor === shareId && !accepted[shareId]
+    ? <p role="alert" className="basis-full text-xs font-semibold text-error" data-testid="legal-missing">{t(legalAcceptTexts(verticals).required)}</p> : null;
   // the "(TEST ÖDEME)" label belongs to the TEST buttons only
   const testLabel = useCheckoutMode() === 'HOSTED_PAGE' ? '' : ` ${t('(TEST ÖDEME)')}`;
 
@@ -126,7 +132,8 @@ export function SplitPanel({ orderId, verticals = [], split, isOwner, onChanged 
     } finally { setBusy(false); inFlight.current = false; }
   };
 
-  const payShare = async (share: SplitShare, consentCode?: string) => (await ensureInvoiceSaved(orderId)) && run(async () => {
+  const payShare = async (share: SplitShare, consentCode?: string) => legalGate(!!accepted[share.shareId], () => { setLegalFor(share.shareId); focusLegalBox(orderId, share.shareId); })
+    && (await ensureInvoiceSaved(orderId)) && run(async () => {
     const intent = (await splitApi.shareIntent(orderId, share.shareId, consentCode)).data;
     if (intent.checkoutMode === 'HOSTED_PAGE') {
       setHostedFor({ shareId: share.shareId, intentId: intent.intentId });
@@ -163,8 +170,9 @@ export function SplitPanel({ orderId, verticals = [], split, isOwner, onChanged 
               <div className="flex flex-wrap gap-2">
                 {mine && s.status === 'ACCEPTED' && testLabel && <div className="basis-full"><LiraPaymentNote /></div>}
                 {mine && s.status === 'ACCEPTED' && <div className="basis-full"><LegalAcceptBox orderId={orderId} verticals={verticals} shareId={s.shareId} onChange={acceptFor(s.shareId)} /></div>}
+                {mine && s.status === 'ACCEPTED' && legalMissing(s.shareId)}
                 {mine && s.status === 'ACCEPTED' && (
-                  <button type="button" disabled={busy || !accepted[s.shareId]} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}><InvoicePayLabel orderId={orderId} suffix={testLabel}>{`${t('Payımı öde')}${testLabel}`}</InvoicePayLabel></button>
+                  <button type="button" disabled={busy} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}><InvoicePayLabel orderId={orderId} suffix={testLabel}>{`${t('Payımı öde')}${testLabel}`}</InvoicePayLabel></button>
                 )}
                 {!mine && (s.status === 'ACCEPTED' || s.status === 'INVITED') && (
                   <button type="button" disabled={busy} onClick={() => { setConsentFor(s.shareId); setCodeSent(false); setCode(''); setMsg(null); }}
@@ -187,10 +195,11 @@ export function SplitPanel({ orderId, verticals = [], split, isOwner, onChanged 
                   <>
                   <p className="text-xs text-on-surface-variant" data-testid="split-code-sent">{t('Kod arkadaşının bildirimlerine ve e-postasına gönderildi. Kodu ondan iste.')}</p>
                   <LegalAcceptBox orderId={orderId} verticals={verticals} shareId={s.shareId} onChange={acceptFor(s.shareId)} />
+                  {legalMissing(s.shareId)}
                   <div className="flex flex-wrap items-center gap-2">
                     <input inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
                       placeholder={t('6 haneli kod')} aria-label={t('Onay kodu')} data-testid="split-code" className={`w-32 ${input}`} />
-                    <button type="button" disabled={busy || !isValidConsentCode(code) || !accepted[s.shareId]} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>{`${t('Öde')}${testLabel}`}</button>
+                    <button type="button" disabled={busy || !isValidConsentCode(code)} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>{`${t('Öde')}${testLabel}`}</button>
                   </div>
                   </>
                 )}
