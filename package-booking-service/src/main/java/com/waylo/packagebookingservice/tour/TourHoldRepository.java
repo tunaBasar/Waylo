@@ -86,4 +86,9 @@ public interface TourHoldRepository extends JpaRepository<TourHold, UUID> {
     @Query("select coalesce(sum(h.places), 0) from TourHold h where h.departureId = :departureId"
             + " and h.status = com.waylo.packagebookingservice.tour.TourHold.Status.CONFIRMED")
     long soldPlaces(@Param("departureId") UUID departureId);
+
+    /** D127: confirmed places of many departures in one query, rows of (departureId, places). */
+    @Query("select h.departureId, coalesce(sum(h.places), 0) from TourHold h where h.departureId in :ids"
+            + " and h.status = com.waylo.packagebookingservice.tour.TourHold.Status.CONFIRMED group by h.departureId")
+    List<Object[]> soldPlacesIn(@Param("ids") java.util.Collection<UUID> ids);
 }

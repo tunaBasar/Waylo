@@ -71,7 +71,10 @@ public final class TourDtos {
 
     public record PublicCard(UUID id, String title, String summary, String departureCity, List<String> places, int days,
                              int nights, BigDecimal priceFrom, String currency, String coverUrl, LocalDate nextDeparture,
-                             String agencyName) { }
+                             String agencyName, boolean guaranteed, Integer minPeople, Integer sold) { }
+
+    /** D127: a place or departure city of the tours on sale, with the number of tours. */
+    public record PublicPlace(String name, int tours) { }
 
     public record PublicPage(List<PublicCard> items, int page, int size, long total) { }
 

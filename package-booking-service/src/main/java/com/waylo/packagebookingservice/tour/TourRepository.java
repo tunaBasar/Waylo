@@ -24,6 +24,9 @@ public interface TourRepository extends JpaRepository<Tour, UUID> {
             nativeQuery = true)
     Page<Tour> findPublic(@Param("city") String foldedCity, Pageable pageable);
 
+    /** D127: every published tour; the public list filters, sorts and pages them after the sale rules. */
+    List<Tour> findByStatus(Tour.Status status);
+
     List<Tour> findByOrganizationIdAndStatusNotOrderByUpdatedAtDesc(UUID organizationId, Tour.Status status);
 
     @Query("select t from Tour t where (:status is null or t.status = :status) order by t.updatedAt desc, t.id")

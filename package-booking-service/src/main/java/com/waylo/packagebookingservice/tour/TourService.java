@@ -85,25 +85,67 @@ public class TourService {
 
     @Transactional(readOnly = true)
     public PublicPage publicList(String city, int page, int size) {
+        return publicList(TourSearch.Query.of(city, null, null, null, null, null, null, null), page, size);
+    }
+
+    /**
+     * D127: the public list with its filters. Every published tour of an agency with a valid TÜRSAB certificate is read
+     * with its departures on sale now (same rule as the tour page), in a fixed number of queries; filters, order and paging
+     * follow, so total and pages fit the cards.
+     */
+    @Transactional(readOnly = true)
+    public PublicPage publicList(TourSearch.Query q, int page, int size) {
         int p = Math.max(page, 0);
         int s = Math.min(Math.max(size, 1), 50);
-        String folded = city == null || city.isBlank() ? null : fold(city);
-        Page<Tour> result = tours.findPublic(folded, PageRequest.of(p, s));
-        List<UUID> ids = result.getContent().stream().map(t -> t.id).toList();
+        List<TourSearch.Hit> hits = TourSearch.search(candidates(), q);
+        List<TourSearch.Hit> slice = hits.stream().skip((long) p * s).limit(s).toList();
+        List<UUID> ids = slice.stream().map(h -> h.tour().id).toList();
         Map<UUID, UUID> covers = ids.isEmpty() ? Map.of() : photos.findByTourIdInAndReviewStatusOrderByPositionAsc(ids, TourPhoto.Review.APPROVED)
                 .stream().collect(Collectors.toMap(ph -> ph.tourId, ph -> ph.id, (a, b) -> a));
+        List<UUID> shownIds = slice.stream().filter(h -> h.shown() != null).map(h -> h.shown().id).toList();
+        Map<UUID, Long> sold = soldOf(shownIds);
         List<PublicCard> cards = new ArrayList<>();
-        for (Tour t : result.getContent()) {
-            if (tursabNumber(t.organizationId) == null) continue; // the TÜRSAB certificate was rejected or ran out
-            List<TourDeparture> open = onSale(t.id);
-            BigDecimal from = open.stream().map(d -> d.priceAdult == null ? t.priceAdult : d.priceAdult)
-                    .min(Comparator.naturalOrder()).orElse(t.priceAdult);
+        for (TourSearch.Hit h : slice) {
+            Tour t = h.tour();
+            TourDeparture d = h.shown();
             UUID cover = covers.get(t.id);
-            cards.add(new PublicCard(t.id, t.title, t.summary, t.departureCity, list(t.placesJson), t.days, t.nights, from,
-                    t.currency, cover == null ? null : publicPhotoUrl(t.id, cover),
-                    open.isEmpty() ? null : open.get(0).startDate, t.agencyName));
+            cards.add(new PublicCard(t.id, t.title, t.summary, t.departureCity, list(t.placesJson), t.days, t.nights, h.priceFrom(),
+                    t.currency, cover == null ? null : publicPhotoUrl(t.id, cover), d == null ? null : d.startDate, t.agencyName,
+                    d != null && d.state == TourDeparture.State.GUARANTEED, d == null ? null : d.minPeople,
+                    d == null ? null : sold.getOrDefault(d.id, 0L).intValue()));
         }
-        return new PublicPage(cards, p, s, result.getTotalElements());
+        return new PublicPage(cards, p, s, hits.size());
+    }
+
+    /** D127: places and departure cities that are really on sale, for the "Nereye" and "Nereden" suggestions. */
+    @Transactional(readOnly = true)
+    public List<TourDtos.PublicPlace> publicPlaces() {
+        return TourSearch.places(candidates()).stream().map(x -> new TourDtos.PublicPlace(x.name(), x.tours())).toList();
+    }
+
+    /** Published tours of agencies with a valid TÜRSAB certificate, each with its departures on sale now. */
+    private List<TourSearch.Candidate> candidates() {
+        List<Tour> published = tours.findByStatus(Tour.Status.PUBLISHED);
+        if (published.isEmpty()) return List.of();
+        LocalDate today = today();
+        List<UUID> orgs = published.stream().map(t -> t.organizationId).distinct().toList();
+        Map<UUID, List<AgencyDocument>> docs = documents.findByOrganizationIdInOrderByCreatedAtDesc(orgs).stream()
+                .collect(Collectors.groupingBy(d -> d.organizationId));
+        Instant now = Instant.now(clock);
+        Map<UUID, List<TourDeparture>> sale = departures.findSellableIn(published.stream().map(t -> t.id).toList(), today).stream()
+                .filter(d -> onSale(d, now, salesClose)).collect(Collectors.groupingBy(d -> d.tourId));
+        List<TourSearch.Candidate> out = new ArrayList<>();
+        for (Tour t : published) {
+            if (validTursab(docs.getOrDefault(t.organizationId, List.of()), today) == null) continue; // rejected or ran out
+            out.add(new TourSearch.Candidate(t, sale.getOrDefault(t.id, List.of())));
+        }
+        return out;
+    }
+
+    private Map<UUID, Long> soldOf(List<UUID> departureIds) {
+        if (departureIds.isEmpty()) return Map.of();
+        return holds.soldPlacesIn(departureIds).stream()
+                .collect(Collectors.toMap(r -> (UUID) r[0], r -> ((Number) r[1]).longValue()));
     }
 
     @Transactional(readOnly = true)
@@ -115,7 +157,10 @@ public class TourService {
                 .filter(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED).toList();
         List<String> urls = approved.stream().map(ph -> publicPhotoUrl(id, ph.id)).toList();
         List<String> credits = approved.stream().map(ph -> ph.credit).collect(java.util.stream.Collectors.toList());
-        List<Departure> deps = onSale(id).stream().map(d -> departure(d, 0, t.freeCancelDays, 0, today())).toList();
+        List<TourDeparture> open = onSale(id);
+        // confirmed places per departure, so "şu an 12 kişi" is the real count (one query)
+        Map<UUID, Long> sold = soldOf(open.stream().map(d -> d.id).toList());
+        List<Departure> deps = open.stream().map(d -> departure(d, sold.getOrDefault(d.id, 0L).intValue(), t.freeCancelDays, 0, today())).toList();
         return new PublicTour(t.id, t.title, t.summary, t.description, t.departureCity, list(t.placesJson), t.days, t.nights,
                 plan(t.planJson), list(t.includedJson), list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge),
                 toInt(t.maxAge), t.accessibilityNote, toInt(t.freeCancelDays), t.priceAdult, t.priceChild,
@@ -144,7 +189,12 @@ public class TourService {
     }
 
     static String validTursab(AgencyDocumentRepository documents, UUID orgId, LocalDate today) {
-        return documents.findByOrganizationIdOrderByCreatedAtDesc(orgId).stream()
+        return validTursab(documents.findByOrganizationIdOrderByCreatedAtDesc(orgId), today);
+    }
+
+    /** The same rule over already loaded documents (newest first). */
+    static String validTursab(List<AgencyDocument> newestFirst, LocalDate today) {
+        return newestFirst.stream()
                 .filter(d -> d.type == AgencyDocument.Type.TURSAB_CERTIFICATE && d.status == AgencyDocument.Status.APPROVED)
                 .filter(d -> d.validUntil == null || !d.validUntil.isBefore(today))
                 .map(d -> d.documentNumber).findFirst().orElse(null);

@@ -57,6 +57,13 @@ public interface TourDepartureRepository extends JpaRepository<TourDeparture, UU
             + " order by d.startDate, d.startTime")
     List<TourDeparture> findSellable(@Param("tourId") UUID tourId, @Param("from") LocalDate from);
 
+    /** D127: the sellable departures of many tours in one query (the public list), by tour and start. */
+    @Query("select d from TourDeparture d where d.tourId in :tourIds and d.startDate >= :from"
+            + " and d.state in (com.waylo.packagebookingservice.tour.TourDeparture.State.OPEN,"
+            + " com.waylo.packagebookingservice.tour.TourDeparture.State.GUARANTEED)"
+            + " order by d.tourId, d.startDate, d.startTime")
+    List<TourDeparture> findSellableIn(@Param("tourIds") java.util.Collection<UUID> tourIds, @Param("from") LocalDate from);
+
     /** OPEN departures with a minimum that start on or after :from and whose decision day is on or before :until. */
     @Query("select d from TourDeparture d where d.state = com.waylo.packagebookingservice.tour.TourDeparture.State.OPEN"
             + " and d.minPeople is not null and d.startDate >= :from and d.startDate <= :until order by d.startDate, d.startTime")

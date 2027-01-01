@@ -46,9 +46,24 @@ public class TourController {
 
     @GetMapping(PUBLIC)
     public ResponseEntity<ApiResponse<TourDtos.PublicPage>> publicList(@RequestParam(required = false) String city,
+                                                                       @RequestParam(required = false) String to,
+                                                                       @RequestParam(required = false) String dateFrom,
+                                                                       @RequestParam(required = false) String dateTo,
+                                                                       @RequestParam(required = false) Integer minDays,
+                                                                       @RequestParam(required = false) Integer maxDays,
+                                                                       @RequestParam(required = false) java.math.BigDecimal maxPrice,
+                                                                       @RequestParam(required = false) String sort,
                                                                        @RequestParam(defaultValue = "0") int page,
                                                                        @RequestParam(defaultValue = "12") int size) {
-        return ResponseEntity.ok(ApiResponse.of(tours.publicList(city, page, size)));
+        // D127: every filter optional; an impossible one is 400 TOUR_QUERY_INVALID with the field name
+        TourSearch.Query q = TourSearch.Query.of(city, to, dateFrom, dateTo, minDays, maxDays, maxPrice, sort);
+        return ResponseEntity.ok(ApiResponse.of(tours.publicList(q, page, size)));
+    }
+
+    /** D127: places and departure cities on sale now with their tour count, for the search suggestions (at most 50). */
+    @GetMapping(PUBLIC + "/places")
+    public ResponseEntity<ApiResponse<List<TourDtos.PublicPlace>>> publicPlaces() {
+        return ResponseEntity.ok(ApiResponse.of(tours.publicPlaces()));
     }
 
     @GetMapping(PUBLIC + "/{id}")

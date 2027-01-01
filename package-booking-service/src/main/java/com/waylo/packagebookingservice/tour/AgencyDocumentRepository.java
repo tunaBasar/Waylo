@@ -9,6 +9,9 @@ public interface AgencyDocumentRepository extends JpaRepository<AgencyDocument, 
 
     List<AgencyDocument> findByOrganizationIdOrderByCreatedAtDesc(UUID organizationId);
 
+    /** D127: the documents of many agencies in one query (the public list). */
+    List<AgencyDocument> findByOrganizationIdInOrderByCreatedAtDesc(java.util.Collection<UUID> organizationIds);
+
     List<AgencyDocument> findByStatusOrderByCreatedAtAsc(AgencyDocument.Status status);
 
     List<AgencyDocument> findAllByOrderByCreatedAtDesc();
