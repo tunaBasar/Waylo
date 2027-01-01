@@ -61,10 +61,11 @@ public class StatementService {
         this.shares = shares;
     }
 
-    /** share: true when the row is the customer's paid share of a split order. */
+    /** share: true when the row is the customer's paid share of a split order. kindCodes: the verticals, the client translates them. */
     public record Row(UUID orderId, String orderCode, LocalDate purchaseDate, String kinds, String description, String travellers,
                       LocalDate serviceStart, LocalDate serviceEnd, BigDecimal gross, BigDecimal vat, BigDecimal serviceFee,
-                      BigDecimal refunded, BigDecimal remaining, String invoiceTitle, String costCode, boolean share) {}
+                      BigDecimal refunded, BigDecimal remaining, String invoiceTitle, String costCode, boolean share,
+                      List<String> kindCodes) {}
 
     public record Totals(int count, BigDecimal gross, BigDecimal vat, BigDecimal serviceFee, BigDecimal refunded, BigDecimal remaining) {}
 
@@ -109,11 +110,12 @@ public class StatementService {
     Row row(Order o, List<OrderItem> its, OrderSplitShare share) {
         BigDecimal vat = BigDecimal.ZERO, fee = BigDecimal.ZERO, refunded = BigDecimal.ZERO;
         Set<String> kinds = new LinkedHashSet<>();
+        Set<String> codes = new LinkedHashSet<>();
         Set<String> names = new LinkedHashSet<>();
         List<String> desc = new ArrayList<>();
         LocalDate start = null, end = null;
         for (OrderItem i : its) {
-            if (i.getVertical() != null) kinds.add(kindLabel(i.getVertical().name()));
+            if (i.getVertical() != null) { kinds.add(kindLabel(i.getVertical().name())); codes.add(i.getVertical().name()); }
             desc.add(i.getDescription());
             vat = vat.add(nz(i.getTaxAmount()));
             fee = fee.add(nz(i.getServiceFeeAmount()));
@@ -143,7 +145,8 @@ public class StatementService {
         return new Row(o.getId(), o.getId().toString().substring(0, 8), paid == null ? null : paid.atZone(ISTANBUL).toLocalDate(),
                 String.join(", ", kinds), String.join("; ", desc), String.join(", ", names), start, end,
                 gross.setScale(2, RoundingMode.HALF_UP), vat.setScale(2, RoundingMode.HALF_UP), fee.setScale(2, RoundingMode.HALF_UP),
-                refunded.setScale(2, RoundingMode.HALF_UP), remaining.setScale(2, RoundingMode.HALF_UP), title, o.getCostCode(), share != null);
+                refunded.setScale(2, RoundingMode.HALF_UP), remaining.setScale(2, RoundingMode.HALF_UP), title, o.getCostCode(), share != null,
+                List.copyOf(codes));
     }
 
     /** UTF-8 with BOM and semicolons so Excel opens it with the Turkish letters; formula cells are escaped. */

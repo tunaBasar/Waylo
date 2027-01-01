@@ -8,7 +8,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { Field, inputClass } from '@/components/partner/ui';
 import { formatDay, formatTry, istanbulToday } from '@/lib/group-request';
 import {
-  STATEMENT_BY_LABEL, STATEMENT_INTRO, STATEMENT_TITLE, monthRange, statementPaths, statementRangeError,
+  STATEMENT_BY_LABEL, STATEMENT_INTRO, STATEMENT_TITLE, monthRange, statementKinds, statementPaths, statementRangeError,
   type Statement, type StatementBy,
 } from '@/lib/statement';
 
@@ -101,7 +101,7 @@ export default function StatementPage() {
                       <tr key={`${r.orderId}-${r.share}`} className="border-b border-neutral-200 align-top">
                         <td className="py-1 pr-2 num">{r.orderCode}{r.share ? <span className="block text-neutral-600">{t('sizin payınız')}</span> : null}</td>
                         <td className="py-1 pr-2 num">{formatDay(r.purchaseDate, lang)}</td>
-                        <td className="py-1 pr-2">{r.kinds}</td>
+                        <td className="py-1 pr-2">{statementKinds(r, t)}</td>
                         <td className="py-1 pr-2">{r.description}</td>
                         <td className="py-1 pr-2">{r.travellers}</td>
                         <td className="py-1 pr-2 num">{formatDay(r.serviceStart, lang)}{r.serviceEnd && r.serviceEnd !== r.serviceStart ? ` - ${formatDay(r.serviceEnd, lang)}` : ''}</td>

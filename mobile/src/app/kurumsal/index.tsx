@@ -15,7 +15,7 @@ import { MIN_TOUCH, space, type Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import {
   EMPTY_GROUP_FORM, FLEX_LABEL, FLEXIBILITIES, GROUP_PAGE_INTRO, GROUP_PAYMENT_NOTE, GROUP_GUEST_TEXT, GROUP_SIGN_IN_AND_SEND, NEED_LABEL, NEEDS,
-  ORG_KIND_LABEL, ORG_KINDS, STATUS_LABEL, shownStatus, formatDay, groupPaths, istanbulToday, validateGroupForm,
+  ORG_KIND_LABEL, ORG_KINDS, PASSENGER_DATA_WHO, STATUS_LABEL, shownStatus, formatDay, groupPaths, istanbulToday, validateGroupForm,
   type GroupField, type GroupForm, type GroupRequest,
 } from '@/features/group/groupRequest';
 import {
@@ -104,6 +104,7 @@ export default function CorporateScreen() {
   return (
     <StackScreen title={t('Kurumsal ve grup')} subtitle={t(GROUP_PAGE_INTRO)}>
       <Muted>{t(GROUP_PAYMENT_NOTE)}</Muted>
+      <Muted>{t(PASSENGER_DATA_WHO)}</Muted>
       {!user ? (
         <Section>
           <Muted>{t(GROUP_GUEST_TEXT)}</Muted>

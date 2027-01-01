@@ -99,6 +99,7 @@ class StatementServiceTest {
         assertThat(own.remaining()).isEqualByComparingTo("11240.00");
         assertThat(own.costCode()).isEqualTo("PRJ-42");
         assertThat(own.travellers()).isEqualTo("Cem Arslan");
+        assertThat(own.kindCodes()).containsExactly("HOTEL");
         var share = st.rows().get(1);
         assertThat(share.share()).isTrue();
         assertThat(share.gross()).isEqualByComparingTo("250.00");

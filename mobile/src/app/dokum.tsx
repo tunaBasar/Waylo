@@ -10,7 +10,7 @@ import { Section, StackScreen } from '@/features/account/AccountUi';
 import { space } from '@/theme/theme';
 import { formatDay, formatTry, istanbulToday } from '@/features/group/groupRequest';
 import {
-  STATEMENT_BY_LABEL, STATEMENT_INTRO, STATEMENT_TITLE, monthRange, statementPaths, statementRangeError,
+  STATEMENT_BY_LABEL, STATEMENT_INTRO, STATEMENT_TITLE, monthRange, statementKinds, statementPaths, statementRangeError,
   type Statement, type StatementBy,
 } from '@/features/orders/statement';
 
@@ -41,7 +41,7 @@ export default function StatementScreen() {
 
   async function share(s: Statement) {
     const head = ['Sipariş no', 'Satın alma', 'Tür', 'Açıklama', 'Yolcular', 'Hizmet tarihleri', 'Brüt', 'KDV', 'Hizmet bedeli', 'İade', 'Kalan', 'Fatura unvanı', 'Masraf ya da proje kodu'];
-    const rows = s.rows.map((r) => [r.orderCode + (r.share ? ` (${t('sizin payınız')})` : ''), formatDay(r.purchaseDate, lang), r.kinds, r.description, r.travellers,
+    const rows = s.rows.map((r) => [r.orderCode + (r.share ? ` (${t('sizin payınız')})` : ''), formatDay(r.purchaseDate, lang), statementKinds(r, t), r.description, r.travellers,
       `${formatDay(r.serviceStart, lang)}${r.serviceEnd && r.serviceEnd !== r.serviceStart ? ` - ${formatDay(r.serviceEnd, lang)}` : ''}`,
       m(r.gross), m(r.vat), m(r.serviceFee), m(r.refunded), m(r.remaining), r.invoiceTitle ?? '', r.costCode ?? '']);
     const html = `<html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:12mm}body{font-family:sans-serif;font-size:9pt}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccc;padding:3px;text-align:left;vertical-align:top}tr{break-inside:avoid}</style></head><body>
@@ -74,7 +74,7 @@ export default function StatementScreen() {
           <Muted>{`${t('Brüt')}: ${m(data.totals.gross)}, ${t('KDV')}: ${m(data.totals.vat)}, ${t('Hizmet bedeli')}: ${m(data.totals.serviceFee)}`}</Muted>
           <Muted>{`${t('İade')}: ${m(data.totals.refunded)}, ${t('Kalan')}: ${m(data.totals.remaining)}`}</Muted>
           {data.rows.length === 0 ? <Muted>{t('Bu aralıkta ödenmiş sipariş yok.')}</Muted> : data.rows.map((r) => (
-            <Muted key={`${r.orderId}-${r.share}`}>{`#${r.orderCode}${r.share ? ` (${t('sizin payınız')})` : ''}, ${formatDay(r.purchaseDate, lang)}, ${r.kinds}: ${r.description}. ${m(r.gross)}${r.refunded ? `, ${t('İade')} ${m(r.refunded)}` : ''}${r.costCode ? `, ${r.costCode}` : ''}`}</Muted>
+            <Muted key={`${r.orderId}-${r.share}`}>{`#${r.orderCode}${r.share ? ` (${t('sizin payınız')})` : ''}, ${formatDay(r.purchaseDate, lang)}, ${statementKinds(r, t)}: ${r.description}. ${m(r.gross)}${r.refunded ? `, ${t('İade')} ${m(r.refunded)}` : ''}${r.costCode ? `, ${r.costCode}` : ''}`}</Muted>
           ))}
           <Button kind="secondary" title={t('PDF olarak paylaş')} onPress={() => { void share(data); }} />
         </Section>

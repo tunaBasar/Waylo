@@ -15,7 +15,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import {
   EMPTY_GROUP_FORM, FLEX_LABEL, FLEXIBILITIES, GROUP_PAGE_INTRO, GROUP_PAGE_TITLE, GROUP_PAYMENT_NOTE, GROUP_GUEST_TEXT, GROUP_SIGN_IN_AND_SEND,
-  NEED_LABEL, NEEDS, ORG_KIND_LABEL, ORG_KINDS, groupPaths, istanbulToday, validateGroupForm,
+  NEED_LABEL, NEEDS, ORG_KIND_LABEL, ORG_KINDS, PASSENGER_DATA_WHO, groupPaths, istanbulToday, validateGroupForm,
   type GroupField, type GroupForm, type GroupNeed, type GroupRequest,
 } from '@/lib/group-request';
 import {
@@ -109,6 +109,7 @@ export default function CorporatePage() {
           <li>{t('Kurumsal fatura: sepette ya da satın alırken Fatura bölümünden Kurumsal seçin.')}</li>
           <li>{t('Kalabalık gruplar: arama formlarının sınırını aşan gruplar için aşağıdaki formla teklif isteyin.')}</li>
           <li>{t(GROUP_PAYMENT_NOTE)}</li>
+          <li data-testid="passenger-data-who">{t(PASSENGER_DATA_WHO)}</li>
         </ul>
         {user && (
           <Link href="/kurumsal/talepler" data-testid="my-group-requests"

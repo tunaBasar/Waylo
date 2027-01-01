@@ -7,7 +7,13 @@ export type StatementBy = 'PURCHASE' | 'TRAVEL';
 export interface StatementRow {
   orderId: string; orderCode: string; purchaseDate: string | null; kinds: string; description: string; travellers: string;
   serviceStart: string | null; serviceEnd: string | null; gross: number; vat: number; serviceFee: number; refunded: number;
-  remaining: number; invoiceTitle: string | null; costCode: string | null; share: boolean;
+  remaining: number; invoiceTitle: string | null; costCode: string | null; share: boolean; kindCodes?: string[];
+}
+
+/** The kinds of a row in the page language: from the codes (the server's Turkish "kinds" stays for old answers). */
+export const STATEMENT_KIND_LABEL: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', BUS: 'Otobüs', CAR: 'Araç', TOUR: 'Tur' };
+export function statementKinds(r: Pick<StatementRow, 'kinds' | 'kindCodes'>, t: (s: string) => string = s => s): string {
+  return r.kindCodes && r.kindCodes.length ? r.kindCodes.map(c => t(STATEMENT_KIND_LABEL[c] ?? c)).join(', ') : r.kinds;
 }
 export interface StatementTotals { count: number; gross: number; vat: number; serviceFee: number; refunded: number; remaining: number }
 export interface Statement { from: string; to: string; by: StatementBy; rows: StatementRow[]; totals: StatementTotals }
