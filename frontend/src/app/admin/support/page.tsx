@@ -16,6 +16,7 @@ import { AskCompany, DisputeCaseFile } from '@/components/support/DisputeCaseFil
 import { disputeApi, isDispute } from '@/lib/support-dispute';
 import Link from 'next/link';
 import { orderQuery, useInitialQuery } from '@/components/admin/useInitialQuery';
+import { useSupportOrderNow } from '@/components/admin/SupportOrderNow';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -79,6 +80,8 @@ export default function AdminSupportPage() {
   }, [selected]);
 
   const shown = detail && detail.id === selected ? detail : null;
+  // w1-operasyon-3: the order as it is now, and a warning when it changed while the reply was written
+  const o = useSupportOrderNow(shown?.orderId);
 
   return (
     <div className="space-y-space-md">
@@ -139,8 +142,9 @@ export default function AdminSupportPage() {
       {shown && !isDispute(shown) && shown.supplierOrganizationId && shown.status !== 'CLOSED' && (
         <div className="rounded-xl border border-outline-variant bg-surface p-4"><AskCompany detail={shown} onChange={setDetail} /></div>
       )}
+      {shown && o.box}
       {shown && (
-        <SupportThread detail={shown} role="ADMIN"
+        <SupportThread detail={shown} role="ADMIN" beforeSend={o.beforeSend}
           loadPhoto={photoId => disputeApi.adminPhoto(shown.id, photoId)}
           onNote={async body => { await flight(`support-note:${shown.id}`, async () => { setDetail((await disputeApi.adminNote(shown.id, body)).data); }); }}
           onReply={async body => { await flight(`support-reply:${shown.id}`, async () => { setDetail((await supportApi.adminReply(shown.id, body)).data); loadList(); }); }}
