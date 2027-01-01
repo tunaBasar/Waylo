@@ -118,6 +118,12 @@ public class FlightSupplierRouter {
         return requireDuffel().refind(offerId);
     }
 
+    /** i2-4 (hog): the detail page's own offer request (DUFFEL only; INTERNAL keeps its offer: SHARED). */
+    public DuffelFlightSupplier.Refind ownOffer(String offerId) {
+        if (!DuffelOfferCodec.isDuffel(offerId) || duffel.isEmpty()) return new DuffelFlightSupplier.Refind(DuffelFlightSupplier.RefindKind.SHARED, null, null, null);
+        return duffel.get().ownOffer(offerId);
+    }
+
     public FlightOffer getOffer(String offerId, int adults) {
         return getOffer(offerId, adults, List.of(), List.of());
     }

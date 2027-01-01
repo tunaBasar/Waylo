@@ -183,7 +183,12 @@ export function getFlightOffer(offerId: string, adults = 1, ages?: PartyAges): P
 }
 
 /** i2-4: the same flight searched again for a dead, used or expired offer (GET /api/flight-offers/{id}/again). */
-export interface FlightAgain { kind: 'SAME' | 'CHANGED' | 'GONE'; offer: FlightOffer | null; oldTotal: number | null; newTotal: number | null }
+export interface FlightAgain { kind: 'SAME' | 'CHANGED' | 'GONE' | 'SHARED'; offer: FlightOffer | null; oldTotal: number | null; newTotal: number | null }
+
+/** i2-4 (hog): the detail page's own offer request for the flight (SHARED = keep the offer you have). */
+export function ownFlightOffer(offerId: string): Promise<{ data: FlightAgain }> {
+  return api.get<FlightAgain>(`/api/flight-offers/${enc(offerId)}/own`);
+}
 
 export function findFlightAgain(offerId: string): Promise<{ data: FlightAgain }> {
   return api.get<FlightAgain>(`/api/flight-offers/${enc(offerId)}/again`);

@@ -59,7 +59,9 @@ export const flightsApi = {
     api.get<FareDay[]>(`/api/flight-offers/calendar?${searchQs({ from: p.from, to: p.to, start: p.start, days: String(p.days ?? 7) }, p.adults, p.cabin, p)}`).catch(mapFlightError),
   /** Extra bags of a Duffel offer (DUFFEL-PASSENGERS-BAGS-CONTRACT 2); `bags: []` = none. */
   /** i2-4: the same flight searched again for a dead, used or expired offer (SAME / CHANGED / GONE). */
-  again: (offerId: string) => api.get<{ kind: 'SAME' | 'CHANGED' | 'GONE'; offer: FlightOffer | null; oldTotal: number | null; newTotal: number | null }>(`/api/flight-offers/${enc(offerId)}/again`),
+  again: (offerId: string) => api.get<{ kind: 'SAME' | 'CHANGED' | 'GONE' | 'SHARED'; offer: FlightOffer | null; oldTotal: number | null; newTotal: number | null }>(`/api/flight-offers/${enc(offerId)}/again`),
+  /** i2-4 (hog): the flight screen's own offer request (SHARED = keep the offer you have). */
+  own: (offerId: string) => api.get<{ kind: 'SAME' | 'CHANGED' | 'GONE' | 'SHARED'; offer: FlightOffer | null; oldTotal: number | null; newTotal: number | null }>(`/api/flight-offers/${enc(offerId)}/own`),
   offerExtras: (offerId: string) => api.get<OfferExtras>(`/api/flight-offers/${enc(offerId)}/extras`),
   offer: (id: string, adults?: number, ages?: PartyAges) =>
     api.get<FlightOffer>(`/api/flight-offers/${encodeURIComponent(id)}?${new URLSearchParams({ adults: String(clampAdults(adults)), ...agesQs(ages) }).toString()}`).catch(mapFlightError),

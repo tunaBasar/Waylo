@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BirthDateField } from '@/components/BirthDateField';
 import { firstPassengerProblem } from '@/features/flights/passengerGate';
 import { announceLegalMissing } from '@/features/legal/payGate';
@@ -197,6 +197,19 @@ export default function FlightOfferScreen() {
     }).catch(() => undefined);
     return () => { live = false; };
   }, [state.error, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // i2-4 (hog): our own offer request for this flight once the screen has it, so nobody else's booking can kill it
+  const owned = useRef(new Set<string>());
+  useEffect(() => {
+    if (!state.data || !id.startsWith('DFL.') || owned.current.has(id)) return;
+    owned.current.add(id);
+    let live = true;
+    flightsApi.own(id).then((r) => {
+      if (!live) return;
+      if (r.kind === 'SAME' && r.offer) { owned.current.add(r.offer.offerId); router.setParams({ id: r.offer.offerId }); }
+      else if (r.kind === 'CHANGED' || r.kind === 'GONE') setAgain(r);
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [state.data, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const feePerPax = effectiveFee(feeState.data);
   const offerFlight = state.data && !isDuffelOffer(state.data) ? state.data.flightNumber : '';
   // Seats load once after the offer; a failure just means no seat choice (no error banner).

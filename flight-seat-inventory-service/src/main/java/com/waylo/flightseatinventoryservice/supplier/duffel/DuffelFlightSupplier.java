@@ -97,7 +97,44 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
     }
 
     /** SAME: the same flight and conditions at the same price; CHANGED: the same flight at another price; GONE: not found. */
-    public enum RefindKind { SAME, CHANGED, GONE }
+    public enum RefindKind { SAME, CHANGED, GONE, SHARED }
+
+    /** i2-4 (hog): own offer requests of detail pages, at most this many at once; Duffel gets this long to answer. */
+    static final int OWN_SEARCHES_AT_ONCE = 8;
+    static final Duration OWN_SEARCH_WAIT = Duration.ofSeconds(6);
+    private final java.util.concurrent.Semaphore ownSearches = new java.util.concurrent.Semaphore(OWN_SEARCHES_AT_ONCE);
+    private final java.util.concurrent.atomic.AtomicLong ownSearchCount = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.ExecutorService ownExecutor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
+
+    /** Own searches made since the start (one per opened detail page), for the log and the ops page. */
+    public long ownSearchCount() { return ownSearchCount.get(); }
+
+    /**
+     * i2-4 (hog): the detail page fetches its OWN offer request for the flight, so from here on nobody shares a request
+     * with another customer. SAME/CHANGED/GONE as refind; SHARED = keep the shared offer as today (unknown origin, too
+     * many own searches at once, or Duffel did not answer within 6 s).
+     */
+    public Refind ownOffer(String wayloOfferId) {
+        DuffelOfferCodec.Token t = codec.decodeIgnoringExpiry(wayloOfferId);
+        if (lineage.originOf(t.duffelOfferId()).isEmpty()) return new Refind(RefindKind.SHARED, null, t.tryTotal(), null);
+        if (!ownSearches.tryAcquire()) return new Refind(RefindKind.SHARED, null, t.tryTotal(), null);
+        try {
+            long n = ownSearchCount.incrementAndGet();
+            if (n % 100 == 0) log.info("Own Duffel offer requests of detail pages so far: {}", n);
+            java.util.concurrent.Future<Refind> f = ownExecutor.submit(() -> refind(wayloOfferId));
+            try {
+                return f.get(OWN_SEARCH_WAIT.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.TimeoutException e) {
+                f.cancel(true);
+                return new Refind(RefindKind.SHARED, null, t.tryTotal(), null);
+            } catch (java.util.concurrent.ExecutionException | InterruptedException e) {
+                if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+                return new Refind(RefindKind.SHARED, null, t.tryTotal(), null);
+            }
+        } finally {
+            ownSearches.release();
+        }
+    }
 
     public record Refind(RefindKind kind, FlightOffer offer, BigDecimal oldTotal, BigDecimal newTotal) {}
 

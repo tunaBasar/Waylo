@@ -5,7 +5,7 @@ import { nextAfterAdd } from '@/lib/cart-add';
 import { currentLoginUrl } from '@/lib/surface';
 import { usePageShown } from '@/lib/use-page-shown';
 import { dropFormDraft, formDraftKey, formDraftUserChanged, saveFormDraft, takeFormDraft } from '@/lib/form-draft';
-import { FormEvent, Suspense, useId, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { FormEvent, Suspense, useId, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
@@ -13,7 +13,7 @@ import { passengerPrefill, planGuestNames, shownValue } from '@/lib/passenger-pr
 import { ApiError } from '@/lib/api';
 import {
   DUPLICATE_IDENTITY_MESSAGE, flightCartLabel, flightErrorMessage, formatCountdown, getAllSeats, getFlightOffer, getOfferExtras, getOfferSeatMap,
-  findFlightAgain, groupTotalText, isValidPassengerName, mustSearchAgain, type FlightAgain, parseAdults, postDuffelGroupOrder, postFlightGroupOrder, postFlightOrder, secondsLeft,
+  findFlightAgain, ownFlightOffer, groupTotalText, isValidPassengerName, mustSearchAgain, type FlightAgain, parseAdults, postDuffelGroupOrder, postFlightGroupOrder, postFlightOrder, secondsLeft,
   seatsForCabin, seatsUpToPrice, orderFailText, priceNoteText, withServiceFee,
 } from '@/lib/flight';
 import type { AvailableSeat, FlightOffer, FlightPassengerInput } from '@/lib/flight';
@@ -324,6 +324,7 @@ function OfferContent() {
   const offerId = params.get('id') ?? '';
   // i2-4 (3): a dead, used or expired offer is searched again by us: same price goes on, another price asks, gone says so
   const [again, setAgain] = useState<FlightAgain | null>(null);
+  const ownedOffers = useRef(new Set<string>());
   const switchOffer = (id: string) => {
     const next = new URLSearchParams(params.toString());
     next.set('id', id);
@@ -495,7 +496,18 @@ function OfferContent() {
       .then(async res => {
         if (!alive) return;
         setOffer(res.data);
-        if (isDuffelOffer(res.data)) return; // Duffel: no Waylo seat map
+        if (isDuffelOffer(res.data)) {
+          // i2-4 (hog): our own offer request for this flight, so nobody else's booking can kill it; once per page
+          if (!ownedOffers.current.has(offerId)) {
+            ownedOffers.current.add(offerId);
+            void ownFlightOffer(offerId).then(r => {
+              if (!alive) return;
+              if (r.data.kind === 'SAME' && r.data.offer) { ownedOffers.current.add(r.data.offer.offerId); switchOffer(r.data.offer.offerId); }
+              else if (r.data.kind === 'CHANGED' || r.data.kind === 'GONE') setAgain(r.data);
+            }).catch(() => { /* the shared offer stays, as before */ });
+          }
+          return; // Duffel: no Waylo seat map
+        }
         try {
           // D107: the full list (occupied too) draws the cabin map; the offered cabin up to the per-passenger price stays selectable.
           const s = await getAllSeats(res.data.flightNumber);

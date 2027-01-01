@@ -127,4 +127,27 @@ class DuffelSharedSearchTest {
         assertEquals("OFFER_EXPIRED", e.getCode());
         assertTrue(e.getMessage().contains("artık satışta değil"));
     }
+
+    @Test
+    void theDetailPageGetsItsOwnOfferRequest() {
+        transport.on("POST /air/offer_requests", 201, "offer_request.json");
+        transport.on("POST /air/offer_requests", 201, "offer_request_again_same.json");
+        FlightOffer shared = dear(supplier.searchOffers(SEARCH));
+        DuffelFlightSupplier.Refind own = supplier.ownOffer(shared.offerId());
+        assertEquals(DuffelFlightSupplier.RefindKind.SAME, own.kind());
+        assertNotEquals(shared.offerId(), own.offer().offerId());
+        assertEquals(1, supplier.ownSearchCount());
+        // a stranger books the cheap offer of the shared search: the own offer lives on
+        supplier.lineage.markUsed("off_cheap");
+        assertTrue(supplier.isDead(shared.offerId()));
+        assertFalse(supplier.isDead(own.offer().offerId()));
+    }
+
+    @Test
+    void anOfferOfUnknownOriginKeepsTheSharedOne() {
+        String unknown = new DuffelOfferCodec("test-secret").encode(new DuffelOfferCodec.Token("off_unknown", new BigDecimal("100.00"), "USD",
+                new BigDecimal("2.00"), USD.rate(), USD.date(), NOW.plusSeconds(300)));
+        assertEquals(DuffelFlightSupplier.RefindKind.SHARED, supplier.ownOffer(unknown).kind());
+        assertEquals(0, transport.count("POST /air/offer_requests"));
+    }
 }

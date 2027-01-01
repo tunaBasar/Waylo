@@ -80,6 +80,12 @@ public class FlightOfferController {
         return ApiResponse.of(supplier.refind(offerId));
     }
 
+    /** i2-4 (hog): the detail page's own offer for this flight (SAME/CHANGED/GONE, or SHARED = keep the one you have). */
+    @GetMapping("/{offerId}/own")
+    public ApiResponse<com.waylo.flightseatinventoryservice.supplier.duffel.DuffelFlightSupplier.Refind> own(@PathVariable String offerId) {
+        return ApiResponse.of(supplier.ownOffer(offerId));
+    }
+
     /** Duffel seat map in TRY (SEAT-MAP-CONTRACT.md 6.2); INTERNAL offers 404 SEAT_MAP_NOT_AVAILABLE. */
     @GetMapping("/{offerId}/seat-map")
     public ApiResponse<SeatMap> seatMap(@PathVariable String offerId) {
