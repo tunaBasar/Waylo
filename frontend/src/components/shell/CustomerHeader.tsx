@@ -183,7 +183,7 @@ export function CustomerHeader({ hasMembership }: { hasMembership: boolean }) {
   const { t } = useT();
   return (
     <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface-container-lowest">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-2 px-4 lg:px-5 min-[1440px]:max-w-[1360px] min-[1440px]:gap-4 min-[1440px]:px-6">
+      <div className="mx-auto flex min-h-16 max-w-[1200px] flex-wrap items-center gap-2 px-4 lg:px-5 min-[1440px]:max-w-[1360px] min-[1440px]:gap-4 min-[1440px]:px-6">
         <Wordmark />
         <nav aria-label={t('Ürünler')} className="hidden min-w-0 flex-1 items-center gap-0.5 whitespace-nowrap lg:flex min-[1440px]:gap-1">
           {PRODUCT_LINKS.map(l => {
@@ -196,7 +196,7 @@ export function CustomerHeader({ hasMembership }: { hasMembership: boolean }) {
             );
           })}
         </nav>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
           <nav aria-label={t('Seyahatleriniz')} className="hidden items-center gap-1 lg:flex">
             {[{ href: '/orders', label: 'Seyahatlerim', icon: 'luggage' }, { href: '/favourites', label: 'Favoriler', icon: 'favorite' }].map(l => {
               const active = isActivePath(pathname, l.href);

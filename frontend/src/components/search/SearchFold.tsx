@@ -71,7 +71,7 @@ export function FilterFold({ activeCount, children, className }: { activeCount: 
   return (
     <div className={className}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={id}
-        className="flex min-h-11 items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 text-sm font-semibold text-on-surface shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden">
+        className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 text-sm font-semibold text-on-surface shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden">
         <span aria-hidden="true" className="material-symbols-outlined text-[20px]">tune</span>
         {t('Sırala ve filtrele')}
         {activeCount > 0 && (

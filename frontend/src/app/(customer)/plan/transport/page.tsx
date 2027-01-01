@@ -122,7 +122,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
   const inCart = cur ? offersInCart(cart, cur.offers) : [];
   const entries = cur ? legCartEntries(cart, cur.offers) : [];
   return (
-    <section className="space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
+    <section className="min-w-0 space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date, locale)} <span className="num text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
@@ -163,7 +163,7 @@ function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlight
   }, [from, to, date, key, tx]);
   const cur = res && res.key === key ? res : null;
   return (
-    <section className="space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
+    <section className="min-w-0 space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date, locale)} <span className="text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
@@ -418,14 +418,14 @@ export default function PlanTransportPage() {
       )}
 
       {mode === 'FLIGHT' && origin && dest && origin !== dest && (
-        <div className="grid gap-space-sm lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-space-sm lg:grid-cols-2">
           <FlightLeg key={`go-${origin}-${dest}`} title={tx('Gidiş')} from={origin} to={dest} initialDate={checkIn} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} plan={plan} />
           <FlightLeg key={`back-${origin}-${dest}`} title={tx('Dönüş')} from={dest} to={origin} initialDate={checkOut} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} plan={plan} />
         </div>
       )}
       {mode === 'FLIGHT' && plan.adults > 9 && <p className="text-xs text-on-surface-variant">{tx(FLIGHT_LEG_LIMIT_NOTE)}</p>}
       {mode === 'BUS' && origin && busDest?.value && (
-        <div className="grid gap-space-sm lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-space-sm lg:grid-cols-2">
           <BusLeg key={`go-${origin}`} title={tx('Gidiş')} from={origin} to={busDest.value} initialDate={checkIn} today={today} plan={plan} cart={cart} onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} />
           <BusLeg key={`back-${origin}`} title={tx('Dönüş')} from={busDest.value} to={origin} initialDate={checkOut} today={today} plan={plan} ret cart={cart} onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} />
         </div>

@@ -25,7 +25,7 @@ export function CustomerBottomBar() {
         {TABS.map(t => {
           const active = isActivePath(pathname, t.href, t.exact);
           return (
-            <li key={t.href} className="flex-1">
+            <li key={t.href} className="min-w-0 flex-1">
               <Link href={t.href} aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors',
@@ -33,11 +33,11 @@ export function CustomerBottomBar() {
                   active ? 'font-bold text-primary' : 'text-on-surface-variant',
                 )}>
                 <span aria-hidden="true"
-                  className={cn('material-symbols-outlined flex h-7 w-14 items-center justify-center rounded-full text-[22px]', active && 'bg-primary-container text-on-primary-container')}
+                  className={cn('material-symbols-outlined flex h-7 w-14 max-w-full items-center justify-center rounded-full text-[22px]', active && 'bg-primary-container text-on-primary-container')}
                   style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}>
                   {t.icon}
                 </span>
-                {tr(t.label)}
+                <span className="max-w-full truncate">{tr(t.label)}</span>
               </Link>
             </li>
           );
