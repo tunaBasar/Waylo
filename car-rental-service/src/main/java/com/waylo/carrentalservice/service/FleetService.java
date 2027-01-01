@@ -35,11 +35,13 @@ public class FleetService {
     private final RentalRepository rentals;
     private final DriverLicenceRepository licences;
     private final CrmClient crm;
+    private final RentalReturnRepository returns;
 
     public FleetService(AuthGateway auth, CarSettings settings, Clock clock, BranchRepository branches,
                         VehicleRepository vehicles, CategoryRateRepository rates, OneWayRouteRepository routes,
                         CarDocumentRepository documents, RentalRepository rentals,
-                        DriverLicenceRepository licences, CrmClient crm) {
+                        DriverLicenceRepository licences, CrmClient crm,
+                        RentalReturnRepository returns) {
         this.auth = auth;
         this.settings = settings;
         this.clock = clock;
@@ -51,6 +53,7 @@ public class FleetService {
         this.rentals = rentals;
         this.licences = licences;
         this.crm = crm;
+        this.returns = returns;
     }
 
     private LocalDate today() { return LocalDate.now(clock.withZone(CarSettings.ZONE)); }
@@ -259,29 +262,37 @@ public class FleetService {
     @Transactional(readOnly = true)
     public List<RentalResponse> partnerRentals(UUID userId, UUID orgId) {
         auth.requireFleetManager(userId, orgId);
-        return rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(orgId,
-                List.of(RentalStatus.CONFIRMED, RentalStatus.CANCELLED)).stream().map(this::withLicence).map(withPhone()).toList();
+        return withPhones(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(orgId,
+                List.of(RentalStatus.CONFIRMED, RentalStatus.CANCELLED)).stream().map(this::withLicence).toList());
     }
 
+    /** How long after the recorded return the phone stays visible (lost property, damage talks). */
+    static final java.time.Duration PHONE_AFTER_RETURN = java.time.Duration.ofDays(3);
+
     /**
-     * Feedback 2027-01-01 s2 (item 30): the phone of the customer's profile for a rental still to run, read from crm each
-     * time the list is shown (no copy here). crm down or no phone: null, the list still loads.
+     * Feedback 2027-01-01 s2 (item 30): the phone of the customer's profile, only for a rental still to run or returned at
+     * most 3 days ago, read from crm in one batch call each time the list is shown (no copy here). crm slow or down: no
+     * phones, the list still loads (short Feign timeouts, one call).
      */
-    private java.util.function.Function<RentalResponse, RentalResponse> withPhone() {
-        Map<UUID, String> seen = new HashMap<>();
-        return res -> {
-            if (res.status() != RentalStatus.CONFIRMED) return res;
-            String phone = seen.computeIfAbsent(res.customerId(), id -> {
-                try {
-                    var e = crm.buyer(id);
-                    String p = e == null || e.data() == null ? null : e.data().phone();
-                    return p == null || p.isBlank() ? "" : p;
-                } catch (RuntimeException ex) {
-                    return "";
-                }
-            });
-            return phone.isEmpty() ? res : res.withCustomerPhone(phone);
-        };
+    private List<RentalResponse> withPhones(List<RentalResponse> list) {
+        List<UUID> confirmed = list.stream().filter(r -> r.status() == RentalStatus.CONFIRMED).map(RentalResponse::id).toList();
+        if (confirmed.isEmpty()) return list;
+        Map<UUID, java.time.Instant> returned = new HashMap<>();
+        for (Object[] row : returns.lastReturnedAt(confirmed)) returned.put((UUID) row[0], (java.time.Instant) row[1]);
+        java.time.Instant cutoff = clock.instant().minus(PHONE_AFTER_RETURN);
+        List<RentalResponse> wanted = list.stream().filter(r -> r.status() == RentalStatus.CONFIRMED
+                && (returned.get(r.id()) == null || returned.get(r.id()).isAfter(cutoff))).toList();
+        List<UUID> customers = wanted.stream().map(RentalResponse::customerId).distinct().limit(200).toList();
+        if (customers.isEmpty()) return list;
+        Map<UUID, String> phones = new HashMap<>();
+        try {
+            var e = crm.phones(customers);
+            if (e != null && e.data() != null) for (var p : e.data()) if (p.phone() != null && !p.phone().isBlank()) phones.put(p.userId(), p.phone());
+        } catch (RuntimeException ex) {
+            return list;
+        }
+        java.util.Set<UUID> show = wanted.stream().map(RentalResponse::id).collect(Collectors.toSet());
+        return list.stream().map(r -> show.contains(r.id()) && phones.containsKey(r.customerId()) ? r.withCustomerPhone(phones.get(r.customerId())) : r).toList();
     }
 
     private RentalResponse withLicence(Rental r) {

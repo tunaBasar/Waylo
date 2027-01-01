@@ -9,11 +9,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -69,5 +71,24 @@ public class CustomerBillingController {
         Customer c = customers.findById(userId).orElseThrow(() -> new ResourceNotFoundException("Customer", "id", userId));
         return ResponseEntity.ok(ApiResponse.of(new BuyerResponse(c.getId(), c.getFirstName(), c.getLastName(), c.getEmail(),
                 c.getPhone(), c.getBillingAddress(), c.getBillingCity())));
+    }
+
+    /** Only the phone of each customer (car-rental partner list, feedback 2027-01-01 item 30). Never logged. */
+    public record PhoneResponse(UUID userId, String phone) {
+        @Override
+        public String toString() { return "PhoneResponse[userId=" + userId + "]"; }
+    }
+
+    /** Batch of at most 200 ids; unknown ids and customers without a phone are left out. */
+    @PostMapping("/internal/customers/phones")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<List<PhoneResponse>>> phones(@RequestBody List<UUID> userIds) {
+        if (userIds == null || userIds.size() > 200) {
+            throw new InvalidRequestException("VALIDATION_ERROR", "1 to 200 ids");
+        }
+        List<PhoneResponse> out = customers.findAllById(userIds.stream().distinct().toList()).stream()
+                .filter(c -> c.getPhone() != null && !c.getPhone().isBlank())
+                .map(c -> new PhoneResponse(c.getId(), c.getPhone())).toList();
+        return ResponseEntity.ok(ApiResponse.of(out));
     }
 }

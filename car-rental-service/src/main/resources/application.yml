@@ -46,6 +46,10 @@ spring:
           auth-service:
             connect-timeout: 2000
             read-timeout: 2000
+          # item 30: the rental list must not wait for crm; without an answer it shows no phones
+          carCrmPhoneClient:
+            connect-timeout: 500
+            read-timeout: 800
 
 eureka:
   client:

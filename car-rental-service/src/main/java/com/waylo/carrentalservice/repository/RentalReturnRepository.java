@@ -18,4 +18,8 @@ public interface RentalReturnRepository extends JpaRepository<RentalReturn, UUID
 
     @Query("select distinct r.rentalId from RentalReturn r where r.rentalId in :ids")
     List<UUID> rentalIdsWithReturn(@Param("ids") Collection<UUID> rentalIds);
+
+    /** [rentalId, last returnedAt] of the rentals that have a recorded return. */
+    @Query("select r.rentalId, max(r.returnedAt) from RentalReturn r where r.rentalId in :ids group by r.rentalId")
+    List<Object[]> lastReturnedAt(@Param("ids") Collection<UUID> rentalIds);
 }

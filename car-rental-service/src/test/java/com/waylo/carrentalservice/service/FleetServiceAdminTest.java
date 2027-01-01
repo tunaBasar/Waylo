@@ -35,10 +35,11 @@ class FleetServiceAdminTest {
     private final RentalRepository rentals = mock(RentalRepository.class);
     private final DriverLicenceRepository licences = mock(DriverLicenceRepository.class);
     private final com.waylo.carrentalservice.client.CrmClient crm = mock(com.waylo.carrentalservice.client.CrmClient.class);
+    private final RentalReturnRepository returns = mock(RentalReturnRepository.class);
 
     private FleetService service() {
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        return new FleetService(auth, settings, clock, branches, vehicles, rates, routes, documents, rentals, licences, crm);
+        return new FleetService(auth, settings, clock, branches, vehicles, rates, routes, documents, rentals, licences, crm, returns);
     }
 
     private OrgInfo org(String status, String legal) {
@@ -315,23 +316,36 @@ class FleetServiceAdminTest {
     }
 
     @Test
-    void partnerRentals_showTheProfilePhoneOfAConfirmedRental_readFromCrm_andSurviveCrmDown() {
+    void partnerRentals_phoneOnlyWhileTheRentalRunsOr3DaysAfterReturn_oneBatchCall_andCrmDownShowsNone() {
         FleetService svc = service();
         UUID orgId = UUID.randomUUID();
-        Rental a = rental(RentalStatus.CONFIRMED, orgId);
-        Rental b = rental(RentalStatus.CONFIRMED, orgId);
-        Rental c = rental(RentalStatus.CANCELLED, orgId);
-        when(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(eq(orgId), any())).thenReturn(List.of(a, b, c));
-        when(crm.buyer(a.customerId)).thenReturn(new com.waylo.carrentalservice.client.CrmClient.Envelope<>(true,
-                new com.waylo.carrentalservice.client.CrmClient.Buyer(a.customerId, "A", "D", "a@x", "+905321112233", null, null), null));
-        when(crm.buyer(b.customerId)).thenThrow(new RuntimeException("crm down"));
+        Rental running = rental(RentalStatus.CONFIRMED, orgId);
+        Rental justBack = rental(RentalStatus.CONFIRMED, orgId);
+        Rental longAgo = rental(RentalStatus.CONFIRMED, orgId);
+        Rental cancelled = rental(RentalStatus.CANCELLED, orgId);
+        when(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(eq(orgId), any())).thenReturn(List.of(running, justBack, longAgo, cancelled));
+        // clock: 2027-02-01T00:00Z
+        when(returns.lastReturnedAt(any())).thenReturn(List.of(
+                new Object[] { justBack.id, Instant.parse("2027-01-30T10:00:00Z") },
+                new Object[] { longAgo.id, Instant.parse("2027-01-20T10:00:00Z") }));
+        when(crm.phones(any())).thenAnswer(inv -> {
+            List<UUID> ids = inv.getArgument(0);
+            assertThat(ids).containsExactlyInAnyOrder(running.customerId, justBack.customerId);
+            return new com.waylo.carrentalservice.client.CrmClient.Envelope<>(true, List.of(
+                    new com.waylo.carrentalservice.client.CrmClient.Phone(running.customerId, "+905321112233"),
+                    new com.waylo.carrentalservice.client.CrmClient.Phone(justBack.customerId, "+905551112233")), null);
+        });
 
         var list = svc.partnerRentals(UUID.randomUUID(), orgId);
 
         assertThat(list.get(0).customerPhone()).isEqualTo("+905321112233");
-        assertThat(list.get(1).customerPhone()).isNull();
+        assertThat(list.get(1).customerPhone()).isEqualTo("+905551112233");
         assertThat(list.get(2).customerPhone()).isNull();
-        verify(crm, never()).buyer(c.customerId);
+        assertThat(list.get(3).customerPhone()).isNull();
+        verify(crm, times(1)).phones(any());
+
+        doThrow(new RuntimeException("crm down")).when(crm).phones(any());
+        assertThat(svc.partnerRentals(UUID.randomUUID(), orgId)).extracting(r -> r.customerPhone()).containsOnlyNulls();
     }
 
     @Test
