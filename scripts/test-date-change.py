@@ -4,7 +4,8 @@
 Own fixture: approved org + hotel with a free-cancellation rate plan, customers registered as @walkthrough.dev. Cases:
 A change inside the free time (link, pay, page closed between the steps, step 2, idempotent), B a cost appeared between the
 steps (409 with the new amount, then the confirmed amount), C a split order is refused, D another customer's order is 404,
-E the new order runs out and the old item stays untouched. Cleans up everything it created.
+E the new order runs out and the old item stays untouched, F (D138) the special request and guest names go to the
+new pending order and the cancelled old item waits for no answer. Cleans up everything it created.
 """
 import importlib.util
 import json
@@ -207,12 +208,42 @@ def main():
         ok(psql('payment_db', f"SELECT status FROM escrow_items WHERE order_id = '{e1}'") == 'HELD', 'E: old escrow still held')
         s, d = req('POST', f'/api/orders/date-changes/{change_e}/complete', {}, cust)
         ok(s == 409 and 'DATE_CHANGE_CLOSED' in json.dumps(d), f'E: step 2 on a run-out change refused ({s})')
+
+        # --- F (D138): the special request and a further guest name go to the new order; the cancelled old item waits for nothing ---
+        f1 = order(3, pay=False)
+        i_f = item_of(f1)
+        text = 'Bebek yatağı rica ediyoruz.'
+        s, d = req('PUT', f"/api/orders/{f1}/items/{i_f['id']}/special-request", {'text': text, 'guestNames': [['Ayşe Deneme']]}, cust)
+        ok(s == 200, f'F: request and guest name written while pending ({s})')
+        pay_order(f1)
+        of = options(f1, i_f['id'])
+        f2 = order(10, pay=False)
+        s, d = link(f1, i_f['id'], f2)
+        change_f = d['id'] if s == 200 else None
+        ok(s == 200, f'F: new order linked ({s})')
+        i_f2 = item_of(f2)
+        rows = {r['orderItemId']: r for r in must('GET', f'/api/orders/{f2}/special-requests', None, cust)}
+        new_row = rows.get(i_f2['id']) or {}
+        ok(new_row.get('text') == text, f"F: new pending order carries the request ({new_row.get('text')!r})")
+        ok(new_row.get('guestNames') == [['Ayşe Deneme']], f"F: new pending order carries the guest name ({new_row.get('guestNames')})")
+        s, d = req('PUT', f"/api/orders/{f2}/items/{i_f2['id']}/special-request", {'text': text + ' Sessiz oda.', 'guestNames': [['Ayşe Deneme']]}, cust)
+        ok(s == 200, f'F: the carried request can be changed before paying ({s})')
+        pay_order(f2)
+        s, d = req('POST', f'/api/orders/date-changes/{change_f}/complete', {'seenRefund': of['refund']}, cust)
+        ok(s == 200, f'F: step 2 done, old item cancelled ({s})')
+        old_row = next((r for r in must('GET', f'/api/orders/{f1}/special-requests', None, cust) if r['orderItemId'] == i_f['id']), {})
+        ok(old_row.get('status') is None, f"F: the cancelled old item shows no waiting state ({old_row.get('status')})")
+        open_rows = must('GET', f'/api/partner/organizations/{org_id}/special-requests?status=OPEN', None, owner)
+        ids_open = {r['orderItemId'] for r in open_rows}
+        ok(i_f['id'] not in ids_open, "F: the cancelled old item is gone from the partner's open list")
+        ok(i_f2['id'] in ids_open, "F: the new paid item is in the partner's open list")
     except Exception as exc:  # noqa: BLE001 - a crash is one FAIL, the cleanup below always runs
         ok(False, f'{type(exc).__name__}: {exc}')
     finally:
         ids = ','.join(f"'{i}'" for i in order_ids)
         if ids:
             psql('package_booking_db', f'DELETE FROM date_changes WHERE old_order_id IN ({ids}) OR new_order_id IN ({ids})')
+            psql('package_booking_db', f'DELETE FROM order_item_special_requests WHERE order_id IN ({ids})')
         tp.cleanup(hotel_id, org_id, order_ids, emails)
     print(f'{P}/{P + F} PASS')
     return 1 if F else 0
