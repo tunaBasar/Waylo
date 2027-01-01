@@ -2,7 +2,7 @@
 
 import { displayItemText } from '@/lib/order-text';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { mentionsPet, noAnswerText, petFeeNote } from '@/lib/pet-rules';
+import { noAnswerText } from '@/lib/pet-rules';
 import { useT } from '@/lib/i18n-context';
 import { ApiError } from '@/lib/api';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
@@ -102,7 +102,7 @@ export function OrderSpecialRequests({ order, onChanged }: { order: { id: string
             )}
             {row?.namesChangedAt && <p className="text-xs text-on-surface-variant">{t('Misafir adları değiştirildi, otele bildirildi.')}</p>}
             {row?.text && <p className="whitespace-pre-line break-words text-xs text-on-surface"><span className="font-bold">{t('Özel istek')}:</span> {row.text}</p>}
-            {item.vertical === 'HOTEL' && mentionsPet(row?.text) && <p className="text-xs text-on-surface-variant" data-testid="order-pet-fee">{petFeeNote(null, null, t)}</p>}
+            {/* the pet fee sentence comes from the hotel's own rule in HotelPetRuleBlock under the order (no second, rule-less guess here) */}
             {status && (
               <p className="mt-1 text-xs font-semibold text-on-surface" data-testid="special-request-status">
                 {status}{row?.answerNote ? ` · ${row.answerNote}` : ''}
