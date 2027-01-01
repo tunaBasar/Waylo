@@ -270,6 +270,8 @@ export interface OrderItem {
   freeCancellationUntil?: string | null;
   taxLines?: { type: string; rate: number; amount: number }[] | null;
   cancelOutcome?: string | null;
+  /** COMPANY-CANCEL-HELP-CONTRACT (D139): CUSTOMER | SELLER | WAYLO, the seller's text and the time of the cancel. */
+  cancelledBy?: string | null; cancelReason?: string | null; cancelledAt?: string | null;
   refundAmount?: number | null;
   /** DUFFEL ticketing: PENDING | TICKETED | FAILED, with the airline's Turkish reason on FAILED */
   ticketingStatus?: 'PENDING' | 'TICKETED' | 'FAILED' | null;

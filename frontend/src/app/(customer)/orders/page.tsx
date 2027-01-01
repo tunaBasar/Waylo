@@ -72,6 +72,7 @@ import { CarLicenceWaitNote } from '@/components/CarLicenceWaitNote';
 import { eTicketText } from '@/lib/ticket-numbers';
 import { CarReturnPanel } from '@/components/car/CarReturnPanel';
 import { TermHelp } from '@/components/TermHelp';
+import { CompanyCancelHelp } from '@/components/CompanyCancelHelp';
 
 // ── Local types ───────────────────────────────────────────────────────────────
 
@@ -94,6 +95,7 @@ interface OrderItem {
   freeCancellationUntil?: string | null;
   taxLines?: Array<{ type: string; rate: number; amount: number }> | null;
   cancelOutcome?: string | null;
+  cancelledBy?: string | null; cancelReason?: string | null; cancelledAt?: string | null; // D139
   /** D120: structured hotel and car facts (null on old orders) */
   hotelId?: string | null;
   pickupBranchId?: string | null;
@@ -838,6 +840,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           )}
         </div>
       ))}
+      <CompanyCancelHelp items={order.items} cancelButton={d => canCancelSingleItem(order.status, order.items, d as OrderItem, isOwner, split?.status === 'OPEN') ? <ItemCancelPanel order={order} item={d as OrderItem} onChanged={onChanged} /> : null} />
       {order.status === 'PENDING' && order.holdExpiresAt && (
         <p className="text-xs font-medium text-error" data-testid="order-pay-left">
           {payLeft ?? t('Ödeme süresi doldu')} {payUntilText(fmt(order.holdExpiresAt), t)}

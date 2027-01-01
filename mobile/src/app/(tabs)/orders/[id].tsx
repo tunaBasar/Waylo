@@ -71,6 +71,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign, LiraPaymentNote } from '@/i18n/ForeignPrice';
 import { OrderSpecialRequests } from '@/features/specialRequests/OrderSpecialRequests';
 import { TermHelp } from '@/components/TermHelp';
+import { CompanyCancelHelp } from '@/features/orders/CompanyCancelHelp';
 
 const VOUCHER_TONE: Record<string, Tone> = { ACTIVE: 'success', REDEEMED: 'neutral', VOID: 'error', NO_SHOW: 'warning' };
 const ORDER_TONE: Record<string, Tone> = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'neutral', EXPIRED: 'error' };
@@ -415,6 +416,7 @@ export default function OrderDetail() {
               ))}
               {o.status === 'PENDING' && o.holdExpiresAt ? <Muted>{`${t('Ödeme son zamanı')}: ${fmtLocal(o.holdExpiresAt)}`}</Muted> : null}
             </Card>
+            <CompanyCancelHelp items={o.items} cancelButton={(d) => split.data?.status !== 'OPEN' && canCancelSingleItem(o.status, o.items, d as OrderItem, !o.shared) ? <ItemCancel order={o} item={d as OrderItem} onChanged={state.reload} /> : null} />
             <ErrorBanner message={msg} />
             {o.status === 'CONFIRMED' && split.data && splitMode.data?.testMode === true ? <TestBanner done /> : null}
             {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} testMode={splitMode.data?.testMode === true} onChanged={() => { state.reload(); split.reload(); }} /> : null}

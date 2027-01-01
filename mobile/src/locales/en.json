@@ -3325,5 +3325,28 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Aynı güzergâhta başka sefer bul": "Find another trip on the same route",
+  "Aynı güzergâhta başka uçuş bul": "Find another flight on the same route",
+  "Aynı yerde, aynı tarihlerde araç bul": "Find a car at the same place for the same dates",
+  "Aynı şehirde, aynı tarihlerde otel bul": "Find a hotel in the same city for the same dates",
+  "Bu hizmeti Waylo iptal etti.": "Waylo cancelled this service.",
+  "Bu hizmeti firma iptal etti.": "The company cancelled this service.",
+  "Bu turun başka tarihlerini gör": "See other dates of this tour",
+  "{count} araç": {
+    "one": "{count} car",
+    "other": "{count} cars"
+  },
+  "{count} sefer": {
+    "one": "{count} trip",
+    "other": "{count} trips"
+  },
+  "{count} uçuş": {
+    "one": "{count} flight",
+    "other": "{count} flights"
+  },
+  "{date} {time} kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {date} {time}.",
+  "{name} hâlâ geçerli.": "{name} is still valid.",
+  "{name}, {dates} hâlâ geçerli.": "{name}, {dates} is still valid.",
+  "Şimdi ne yapabilirsiniz?": "What can you do now?"
 }
