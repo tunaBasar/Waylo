@@ -5,6 +5,7 @@ import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusCh
 
 import { useEffect, useState } from 'react';
 import { adminApi, type AdminOrder, type AdminOrderPage } from '@/lib/admin';
+import { ORDER_VERTICAL_LABEL } from '@/lib/admin-labels';
 import { useAuth } from '@/lib/auth';
 import { displayItemText } from '@/lib/order-text';
 import { orderSearchMode } from '@/lib/admin-review';
@@ -21,7 +22,7 @@ const statusConfig: Record<string, { label: string; tone: Tone }> = {
 const paymentLabel: Record<string, string> = {
   UNPAID: 'Ödenmedi', PAID: 'Ödendi', PARTIALLY_REFUNDED: 'Kısmi iade', REFUNDED: 'İade edildi',
 };
-const verticalLabel: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
+const verticalLabel = ORDER_VERTICAL_LABEL;
 const PAGE_SIZE = 20;
 
 function AdminOnly() {

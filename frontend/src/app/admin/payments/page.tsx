@@ -31,6 +31,7 @@ const VERTICAL_LABELS: Record<string, string> = {
   CAR: 'Araçlar',
   FLIGHT: 'Uçuşlar',
   BUS: 'Otobüs',
+  TOUR: 'Turlar',
 };
 
 /** Amount with its currency; the server already did the math. */

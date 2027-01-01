@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { pricingApi } from '@/lib/pricing';
 import { useSingleFlight } from '@/lib/use-single-flight';
+import { useUsers, userLabel } from '@/components/admin/useUsers';
 import { Button, Field, inputClass, LoadingRows, PageHeader, Section } from '@/components/panel';
 import {
   dmy, groupRows, NO_RATE_TEXT, parsePercent, pct, splitInclusive, TAX_TYPE_LABEL, TAX_TYPES, TAX_VERTICAL_LABEL,
@@ -33,6 +34,7 @@ function RateCard({ rows, vertical, type, onChanged, setError }: {
   const g = groupRows(rows, vertical, type);
   const today = todayIstanbul();
   const [editId, setEditId] = useState<string | null>(null);
+  const users = useUsers(rows.map(r => r.createdBy));
   const [editRate, setEditRate] = useState('');
   const [editDate, setEditDate] = useState('');
   const [editNote, setEditNote] = useState('');
@@ -93,7 +95,7 @@ function RateCard({ rows, vertical, type, onChanged, setError }: {
                     <span className="num-strong text-on-surface">{pct(r.rate)}</span>
                     <span className="ml-3 text-on-surface-variant">{dmy(r.validFrom)} tarihinden itibaren</span>
                     {r.note && <p className="text-xs text-on-surface-variant">{r.note}</p>}
-                    <p className="text-xs text-on-surface-variant">{r.createdBy ? `Ekleyen ${r.createdBy.slice(0, 8)}` : 'Ekleyen bilinmiyor'}{r.createdAt ? `, ${new Date(r.createdAt).toLocaleDateString('tr-TR')}` : ''}</p>
+                    <p className="text-xs text-on-surface-variant">{r.createdBy ? `Ekleyen ${userLabel(users, r.createdBy) ?? 'bir yönetici'}` : 'Ekleyen bilinmiyor'}{r.createdAt ? `, ${new Date(r.createdAt).toLocaleDateString('tr-TR')}` : ''}</p>
                   </div>
                   {!started && (
                     <div className="flex gap-2">

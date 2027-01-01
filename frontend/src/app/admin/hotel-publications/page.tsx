@@ -16,6 +16,7 @@ import { RequestPhotos } from './RequestPhotos';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, Toolbar, focusRing, inputClass } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
 import { cn } from '@/lib/utils';
+import { ACTOR_LABEL, PUBLICATION_DECISION_LABEL, labelOf } from '@/lib/admin-labels';
 
 const TABS: Array<{ key: PublicationRequestStatus; label: string }> = [
   { key: 'SUBMITTED', label: 'İncelenecek' },
@@ -148,7 +149,7 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
           <ul className="space-y-1 text-sm">
             {d.decisions.map((x, i) => (
               <li key={i}>
-                <span className="font-medium">{x.decision}</span> <span className="text-outline">({x.actorRole}, {fmtDate(x.createdAt)})</span>
+                <span className="font-medium">{labelOf(PUBLICATION_DECISION_LABEL, x.decision)}</span> <span className="text-outline">({labelOf(ACTOR_LABEL, x.actorRole)}, {fmtDate(x.createdAt)})</span>
                 {x.reason && <span className="text-on-surface-variant">: {x.reason}</span>}
               </li>
             ))}

@@ -15,11 +15,12 @@ import { FilterChips } from '@/components/admin/FilterChips';
 import { ReasonDialog } from '@/components/admin/ReviewDialogs';
 import { useUsers, userLabel } from '@/components/admin/useUsers';
 import { newestTaxNumbers, type TaxDocRow } from '@/lib/admin-review';
+import { BUSINESS_TYPE_TEXT } from '@/lib/admin-labels';
 import { getAdminCarDocuments } from '@/lib/car';
 import { adminBusApi } from '@/lib/bus';
 import { adminHotelDocumentsApi } from '@/lib/hotel-documents';
 
-const BUSINESS_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR_RENTAL: 'Araç kiralama', BUS: 'Otobüs firması' };
+const BUSINESS_LABEL = BUSINESS_TYPE_TEXT;
 const LEGAL_LABEL: Record<string, string> = { COMPANY: 'Şirket', INDIVIDUAL: 'Şahıs' };
 
 function fmtDateTime(iso: string): string {

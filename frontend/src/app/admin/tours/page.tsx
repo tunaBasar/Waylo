@@ -11,6 +11,8 @@ import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
 import { ErrorNotice } from '@/components/packages/panel/Dialogs';
 import { TourReviewFacts } from '@/components/admin/TourReviewFacts';
 import { istanbulDateTime } from '@/lib/istanbul-time';
+import { adminApi } from '@/lib/admin';
+import { orgLabel, orgNameMap } from '@/lib/org-names';
 import { useAuth } from '@/lib/auth';
 import {
   AGENCY_DOC_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, adminTourApi, durationText, formatTry, istanbulToday,
@@ -58,6 +60,7 @@ export default function AdminToursPage() {
   const [rejectTour, setRejectTour] = useState(false);
   const [preview, setPreview] = useState<AgencyDocument | null>(null);
   const [openDocs, setOpenDocs] = useState<AgencyDocument[] | null>(null);
+  const [orgNames, setOrgNames] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
@@ -74,6 +77,10 @@ export default function AdminToursPage() {
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount
   useEffect(() => { if (isAdmin) void load(); }, [isAdmin, load]);
+  // company names for the document lists (w1-operasyon: "a7b2b6ff" instead of the agency)
+  useEffect(() => {
+    if (isAdmin) void adminApi.organizations('ALL').then(r => setOrgNames(orgNameMap([r.data ?? []]))).catch(() => undefined);
+  }, [isAdmin]);
 
   async function openTour(id: string) {
     try {
@@ -95,7 +102,7 @@ export default function AdminToursPage() {
     { key: 'number', header: 'Belge no', cell: d => (
       <>{d.documentNumber}{d.type === 'TAX_CERTIFICATE' && <NumberUsageNote number={d.documentNumber} organizationId={d.organizationId} />}</>
     ) },
-    { key: 'org', header: 'İşletme', cell: d => d.organizationId.slice(0, 8) },
+    { key: 'org', header: 'İşletme', cell: d => orgLabel(orgNames, d.organizationId) },
     { key: 'date', header: 'Yüklendi', cell: d => istanbulDateTime(d.createdAt) },
   ];
   const tourColumns: Column<ManagedTour>[] = [
