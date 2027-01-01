@@ -59,3 +59,11 @@ export function cartItemShownAmount(item: { vertical: string; amount: number | n
   if (item.vertical !== 'FLIGHT' || item.currency !== 'TRY' || perPassenger <= 0) return item.amount;
   return Math.round((item.amount + serviceFeeTotal(perPassenger, cartFlightLegs([item]))) * 100) / 100;
 }
+
+/** Cart summary: the item lines already carry the flight fee, so the first number is their sum and the fee is named as contained. */
+export const FEE_IN_LINES_TEXT = t('Satırlara dahil');
+
+/** "Ürünler (4)" = sum of the lines as shown (fare + fee); `contained` is the fee inside it (0 outside TRY). */
+export function cartSummaryNumbers(fareSum: number, fee: number): { items: number; contained: number } {
+  return { items: Math.round((fareSum + Math.max(0, fee)) * 100) / 100, contained: Math.max(0, fee) };
+}

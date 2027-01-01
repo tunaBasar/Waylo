@@ -56,3 +56,10 @@ test('admin fee input parsing', async () => {
   assert.equal(parseFee('-1'), null);
   assert.equal(parseFee('10001'), null);
 });
+
+test('cart summary: the first number is the sum of the lines, the fee is contained', async () => {
+  const { cartSummaryNumbers } = await load();
+  // persona: fares 34.463,80 + fee 294 = lines 34.757,80
+  assert.deepEqual(cartSummaryNumbers(34463.8, 294), { items: 34757.8, contained: 294 });
+  assert.deepEqual(cartSummaryNumbers(1000, 0), { items: 1000, contained: 0 });
+});

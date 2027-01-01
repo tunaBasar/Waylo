@@ -20,7 +20,7 @@ import {
 import { normalizePromoCode, pricingApi, promoErrorMessage, serviceFeeApi, type PricingVertical } from '@/lib/pricing';
 import { eligibleTotal, findOpenTicket, pointsFromQuote, promoExcluded, pricingVertical, type OpenTicketCoupon, type PointsQuote } from '@/lib/cart-points';
 import { applyPoints, balanceText, loyaltyErrorMessage } from '@/lib/loyalty';
-import { cartFlightLegs, cartItemShownAmount, effectiveFee, joinSentences, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
+import { cartFlightLegs, cartItemShownAmount, effectiveFee, FEE_IN_LINES_TEXT, joinSentences, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { cartItemPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { TEST_MODE_BADGE } from '@/lib/flight-duffel';
@@ -410,7 +410,7 @@ export default function CartPage() {
             </div>
             {mixed && <p className="text-sm text-error">{t('Sepetteki kalemler farklı para birimlerinde, birlikte satın alınamaz.')}</p>}
             {fee > 0 && (
-              <p className="text-sm text-on-surface-variant" data-testid="cart-service-fee">{serviceFeeLabel(feePerPax, t, locale)} × {feeLegs}: <span className="num-strong">{money(fee, 'TRY')}</span></p>
+              <p className="text-sm text-on-surface-variant" data-testid="cart-service-fee">{t(FEE_IN_LINES_TEXT)}: {serviceFeeLabel(feePerPax, t, locale)} × {feeLegs}: <span className="num-strong">{money(fee, 'TRY')}</span></p>
             )}
             {pointsBalance >= 100 && tryFare > 0 && !mixed && (
               <div className="rounded-lg bg-surface-container px-3 py-2 text-sm" data-testid="cart-loyalty">

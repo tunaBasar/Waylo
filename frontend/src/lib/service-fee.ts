@@ -92,3 +92,11 @@ export function parseFee(input: string): number | null {
   const v = Number(s);
   return v >= 0 && v <= 10000 ? v : null;
 }
+
+/** Cart summary: the item lines already carry the flight fee, so the first number is their sum and the fee is named as contained. */
+export const FEE_IN_LINES_TEXT = 'Satırlara dahil';
+
+/** "Ürünler (4)" = sum of the lines as shown (fare + fee); `contained` is the fee inside it (0 outside TRY). */
+export function cartSummaryNumbers(fareSum: number, fee: number): { items: number; contained: number } {
+  return { items: Math.round((fareSum + Math.max(0, fee)) * 100) / 100, contained: Math.max(0, fee) };
+}

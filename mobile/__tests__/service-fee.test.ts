@@ -34,3 +34,9 @@ describe('flight service fee (FLIGHT-AGENT 1)', () => {
     expect(carrierAgentLines(null)[0]).toBe('Bu uçuşu Havayolu gerçekleştirir, Waylo satışa aracılık eder.');
   });
 });
+
+test('cart summary: the first number is the sum of the lines, the fee is contained', () => {
+  const { cartSummaryNumbers } = jest.requireActual('@/features/flights/serviceFee');
+  expect(cartSummaryNumbers(34463.8, 294)).toEqual({ items: 34757.8, contained: 294 });
+  expect(cartSummaryNumbers(1000, 0)).toEqual({ items: 1000, contained: 0 });
+});

@@ -21,7 +21,7 @@ import { verticalText, cartItemPolicyText, money } from '@/features/format';
 import { useAsync } from '@/features/useAsync';
 import { flightsApi } from '@/features/flights/api';
 import { TEST_MODE_BADGE } from '@/features/flights/duffel';
-import { cartFlightLegs, cartItemShownAmount, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeTotal } from '@/features/flights/serviceFee';
+import { cartFlightLegs, cartItemShownAmount, cartSummaryNumbers, effectiveFee, FEE_IN_LINES_TEXT, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeTotal } from '@/features/flights/serviceFee';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { loyaltyApi } from '@/features/loyalty/api';
 import { eligibleTotal, findOpenTicket, pointsFromQuote, pricingVertical, promoExcluded } from '@/features/loyalty/cartPoints';
@@ -232,12 +232,12 @@ export default function CartScreen() {
           <View style={{ gap: space.xs }}>
             <View style={s.sumRow}>
               <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{t('Ürünler ({count})', { count: cart.items.length })}</Text>
-              <Text style={[type.bodyMd, { color: color.onSurface }]}>{fmt(fareSum, currency)}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurface }]}>{fmt(cartSummaryNumbers(fareSum, fee).items, currency)}</Text>
             </View>
             {fee > 0 ? (
               <View style={s.sumRow}>
-                <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{feeLineLabel(feePerPax, feeLegs, t, locale)}</Text>
-                <Text style={[type.bodyMd, { color: color.onSurface }]}>{fmt(fee, 'TRY')}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{`${t(FEE_IN_LINES_TEXT)}: ${feeLineLabel(feePerPax, feeLegs, t, locale)}`}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{fmt(fee, 'TRY')}</Text>
               </View>
             ) : null}
           </View>
