@@ -110,6 +110,24 @@ class DuffelSharedSearchTest {
     }
 
     @Test
+    void aLowerPriceGoesOnWithoutAskingAndIsHeldLower() {
+        // hog 01.01: cheaper or equal goes on, the customer pays the lower price; only dearer asks
+        transport.on("POST /air/offer_requests", 201, "offer_request.json");
+        transport.on("POST /air/offer_requests", 201, "offer_request_again_cheaper.json");
+        FlightOffer old = dear(supplier.searchOffers(SEARCH));
+        supplier.lineage.markUsed("off_cheap");
+        transport.on("GET /air/offers/off_dear4", 200, "offer_dear4.json");
+        FlightHold h = supplier.hold(cmd(old.offerId()));
+        assertNotNull(h);
+        SupplierHold stored = db.values().iterator().next();
+        assertEquals("off_dear4", stored.getDuffelOfferId());
+        assertTrue(stored.getTotalAmount().compareTo(old.groupTotal()) < 0, stored.getTotalAmount() + " < " + old.groupTotal());
+        DuffelFlightSupplier.Refind r = supplier.refind(old.offerId());
+        assertEquals(DuffelFlightSupplier.RefindKind.SAME, r.kind());
+        assertTrue(r.newTotal().compareTo(r.oldTotal()) < 0);
+    }
+
+    @Test
     void anotherPriceAsksAndAVanishedFlightSaysSo() {
         transport.on("POST /air/offer_requests", 201, "offer_request.json");
         transport.on("POST /air/offer_requests", 201, "offer_request_again_dearer.json");

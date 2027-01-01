@@ -166,7 +166,9 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
             if (better) best = f;
         }
         if (best == null) return new Refind(RefindKind.GONE, null, t.tryTotal(), null);
-        boolean same = want.sameConditions(OfferLineage.Signature.of(best)) && best.groupTotal().compareTo(t.tryTotal()) == 0;
+        // hog 01.01: the same flight and conditions at an equal or lower price goes on without asking (SAME, newTotal tells
+        // the quiet line how much it fell); only a dearer price or other conditions ask (CHANGED)
+        boolean same = want.sameConditions(OfferLineage.Signature.of(best)) && best.groupTotal().compareTo(t.tryTotal()) <= 0;
         return new Refind(same ? RefindKind.SAME : RefindKind.CHANGED, best, t.tryTotal(), best.groupTotal());
     }
 
@@ -237,7 +239,8 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
                     "This offer is for " + fresh.adults() + " adult(s), " + fresh.children() + " child(ren), "
                             + fresh.infants() + " infant(s); search again for this party");
         }
-        if (fresh.groupTotal().compareTo(t.tryTotal()) != 0) {
+        // hog 01.01: cheaper goes on (the fresh offer carries the lower price), only dearer is FARE_CHANGED
+        if (fresh.groupTotal().compareTo(t.tryTotal()) > 0) {
             throw new ConflictException("FARE_CHANGED", "Fare changed to " + fresh.groupTotal() + " TRY");
         }
         return fresh;
@@ -706,9 +709,11 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         TcmbFxService.Rate rate = new TcmbFxService.Rate(t.supplierCurrency(), t.fxRate(), t.fxDate());
         BigDecimal supplierTotal = new BigDecimal(offer.path("total_amount").asString());
         BigDecimal tryTotal = TcmbFxService.toTry(supplierTotal, rate.rate(), bufferPercent);
-        if (tryTotal.compareTo(t.tryTotal()) != 0) {
+        // hog 01.01: a lower price is held and paid (the hold stores tryTotal, the order takes it); only dearer asks
+        if (tryTotal.compareTo(t.tryTotal()) > 0) {
             throw new ConflictException("FARE_CHANGED", "Fare changed to " + tryTotal + " TRY");
         }
+        if (tryTotal.compareTo(t.tryTotal()) < 0) log.info("Fare fell from {} to {} TRY before the hold: held at the lower price", t.tryTotal(), tryTotal);
         List<Segment> segments = DuffelOfferMapper.segments(offer);
         if (!segments.get(0).departureTime().isAfter(now.plus(salesCutoff))) {
             throw new BusinessRuleException("FLIGHT_NOT_BOOKABLE", "Flight is not open for booking");

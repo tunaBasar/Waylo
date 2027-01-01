@@ -4296,5 +4296,6 @@
   "{amount} iade edildi": "{amount} refunded",
   "{city} varışında araç kirala": "Rent a car on arrival in {city}",
   "{name}: geçerli": "{name}: valid",
-  "İptal et": "Cancel"
+  "İptal et": "Cancel",
+  "Fiyat {by} düştü, güncel fiyat {total}": "The price fell by {by}, current price {total}"
 }

@@ -62,6 +62,7 @@ import { FLIGHT_NEED_TEXT } from '@/lib/special-requests';
 import { useT } from '@/lib/i18n-context';
 import { fareBreakdownLines, partyCounts } from '@/lib/flight-child-fare';
 import { arrOf, depOf, flightWallClock } from '@/lib/flight-time';
+import { againStep, OwnOffers } from '@/lib/flight-own';
 
 // the local date and time of the airport as the offer writes it (the day is read from the text, UTC noon keeps it)
 const dateTime = (iso: string, locale = 'tr-TR') => {
@@ -325,10 +326,19 @@ function OfferContent() {
   const offerId = params.get('id') ?? '';
   // i2-4 (3): a dead, used or expired offer is searched again by us: same price goes on, another price asks, gone says so
   const [again, setAgain] = useState<FlightAgain | null>(null);
-  const ownedOffers = useRef(new Set<string>());
+  const ownedOffers = useRef(new OwnOffers());
+  // hog 01.01: a lower price goes on with one quiet line instead of a question
+  const [fell, setFell] = useState<{ by: number; total: number } | null>(null);
+  const onAgain = (r: FlightAgain) => {
+    const step = againStep(r);
+    if (step.action === 'switch') {
+      if (step.fellBy && step.newTotal != null) setFell({ by: step.fellBy, total: step.newTotal });
+      switchOffer(step.offerId);
+    } else if (step.action === 'ask' || step.action === 'gone') setAgain(r);
+  };
   const switchOffer = (id: string) => {
     // live 01.01: an offer we switch to is already ours; asking for an own request again asked for a new price forever
-    ownedOffers.current.add(id);
+    ownedOffers.current.mark(id);
     const next = new URLSearchParams(params.toString());
     next.set('id', id);
     setAgain(null); setExpired(false); setError('');
@@ -337,10 +347,7 @@ function OfferContent() {
   const onOfferGone = (code: string | null | undefined) => {
     setExpired(mustSearchAgain(code));
     if (!mustSearchAgain(code) || !offerId.startsWith('DFL.')) return;
-    void findFlightAgain(offerId).then(r => {
-      if (r.data.kind === 'SAME' && r.data.offer) switchOffer(r.data.offer.offerId);
-      else setAgain(r.data);
-    }).catch(() => { /* the plain "search again" stays */ });
+    void findFlightAgain(offerId).then(r => onAgain(r.data)).catch(() => { /* the plain "search again" stays */ });
   };
   const adults = parseAdults(params.get('adults'));
   // FLIGHT-CHILDREN-CONTRACT 5: the party of the search; passengers are adults, then children, then lap infants.
@@ -501,12 +508,10 @@ function OfferContent() {
         setOffer(res.data);
         if (isDuffelOffer(res.data)) {
           // i2-4 (hog): our own offer request for this flight, so nobody else's booking can kill it; once per page
-          if (!ownedOffers.current.has(offerId)) {
-            ownedOffers.current.add(offerId);
+          if (ownedOffers.current.ask(offerId)) {
             void ownFlightOffer(offerId).then(r => {
               if (!alive) return;
-              if (r.data.kind === 'SAME' && r.data.offer) { ownedOffers.current.add(r.data.offer.offerId); switchOffer(r.data.offer.offerId); }
-              else if (r.data.kind === 'CHANGED' || r.data.kind === 'GONE') setAgain(r.data);
+              onAgain(r.data);
             }).catch(() => { /* the shared offer stays, as before */ });
           }
           return; // Duffel: no Waylo seat map
@@ -715,6 +720,7 @@ function OfferContent() {
           <button type="button" onClick={() => switchOffer(again.offer!.offerId)} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">{t('Yeni fiyatla devam et')}</button>
         </div>
       )}
+      {fell && !again && <p className="text-sm text-on-surface-variant" data-testid="flight-price-fell">{t('Fiyat {by} düştü, güncel fiyat {total}', { by: moneyIn(locale)(fell.by, 'TRY'), total: moneyIn(locale)(fell.total, 'TRY') })}</p>}
       {again?.kind === 'GONE' && <p role="alert" className="text-sm text-error" data-testid="flight-again-gone">{t('Bu uçuş artık satışta değil. Yazdığınız bilgiler duruyor, başka bir uçuş seçebilirsiniz.')}</p>}
       {expired && <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">{t('Yeniden ara')}</Link>}
       {offer && (

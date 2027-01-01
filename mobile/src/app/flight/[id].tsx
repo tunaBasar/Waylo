@@ -1,3 +1,4 @@
+import { againStep, OwnOffers, type AgainAnswer } from '@/features/flights/own';
 import { arrOf, depOf } from '@/features/flights/group';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BirthDateField } from '@/components/BirthDateField';
@@ -187,7 +188,17 @@ export default function FlightOfferScreen() {
   const { user } = useAuth();
   const state = useAsync(() => flightsApi.offer(id, adults, { childAges: party.childAges as number[], infantAges: party.infantAges as number[] }), [id, adults, agesKey]);
   const feeState = useAsync(() => flightsApi.serviceFee(), []);
-  const owned = useRef(new Set<string>()); // offers that already are our own request (live 01.01: no endless new-price question)
+  const owned = useRef(new OwnOffers()); // offers that already are our own request (live 01.01: no endless new-price question)
+  // hog 01.01: a lower price goes on with one quiet line instead of a question
+  const [fell, setFell] = useState<{ by: number; total: number } | null>(null);
+  const onAgain = (r: AgainAnswer) => {
+    const step = againStep(r);
+    if (step.action === 'switch') {
+      if (step.fellBy && step.newTotal != null) setFell({ by: step.fellBy, total: step.newTotal });
+      owned.current.mark(step.offerId);
+      router.setParams({ id: step.offerId });
+    } else if (step.action === 'ask' || step.action === 'gone') setAgain(r as Awaited<ReturnType<typeof flightsApi.again>>);
+  };
   // i2-4 (3): a dead, used or expired Duffel offer is searched again by us: same price goes on, another price asks
   const [again, setAgain] = useState<Awaited<ReturnType<typeof flightsApi.again>> | null>(null);
   useEffect(() => {
@@ -195,19 +206,17 @@ export default function FlightOfferScreen() {
     let live = true;
     flightsApi.again(id).then((r) => {
       if (!live) return;
-      if (r.kind === 'SAME' && r.offer) { owned.current.add(r.offer.offerId); router.setParams({ id: r.offer.offerId }); } else setAgain(r);
+      onAgain(r);
     }).catch(() => undefined);
     return () => { live = false; };
   }, [state.error, id]); // eslint-disable-line react-hooks/exhaustive-deps
   // i2-4 (hog): our own offer request for this flight once the screen has it, so nobody else's booking can kill it
   useEffect(() => {
-    if (!state.data || !id.startsWith('DFL.') || owned.current.has(id)) return;
-    owned.current.add(id);
+    if (!state.data || !id.startsWith('DFL.') || !owned.current.ask(id)) return;
     let live = true;
     flightsApi.own(id).then((r) => {
       if (!live) return;
-      if (r.kind === 'SAME' && r.offer) { owned.current.add(r.offer.offerId); router.setParams({ id: r.offer.offerId }); }
-      else if (r.kind === 'CHANGED' || r.kind === 'GONE') setAgain(r);
+      onAgain(r);
     }).catch(() => undefined);
     return () => { live = false; };
   }, [state.data, id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -396,9 +405,10 @@ export default function FlightOfferScreen() {
       {again?.kind === 'CHANGED' && again.offer ? (
         <Card>
           <Text style={{ color: color.onSurface }}>{t('Aynı uçuşu yeniden bulduk, fiyatı değişti: {old} yerine {new}. Yazdığınız bilgiler duruyor.', { old: money(again.oldTotal ?? 0, 'TRY'), new: money(again.newTotal ?? 0, 'TRY') })}</Text>
-          <Button title={t('Yeni fiyatla devam et')} onPress={() => { const next = again.offer!.offerId; owned.current.add(next); setAgain(null); router.setParams({ id: next }); }} />
+          <Button title={t('Yeni fiyatla devam et')} onPress={() => { const next = again.offer!.offerId; owned.current.mark(next); setAgain(null); router.setParams({ id: next }); }} />
         </Card>
       ) : null}
+      {fell && !again ? <Text style={s.muted} testID="flight-price-fell">{t('Fiyat {by} düştü, güncel fiyat {total}', { by: money(fell.by, 'TRY'), total: money(fell.total, 'TRY') })}</Text> : null}
       {again?.kind === 'GONE' ? <Card><Text style={{ color: color.error }}>{t('Bu uçuş artık satışta değil. Yazdığınız bilgiler duruyor, başka bir uçuş seçebilirsiniz.')}</Text></Card> : null}
       <AsyncView<FlightOffer> state={state} emptyText={t('Teklif bulunamadı veya süresi doldu.')}>
         {(o) => (
