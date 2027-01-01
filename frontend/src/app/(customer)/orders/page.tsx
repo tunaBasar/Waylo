@@ -2,6 +2,8 @@
 
 import { tourOrderLines } from '@/lib/tours';
 import { usePageShown } from '@/lib/use-page-shown';
+import { voucherWindow, type WindowItem } from '@/lib/voucher-window';
+import { dayMonthYearText } from '@/lib/short-date';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -209,8 +211,9 @@ function QrImage({ payload }: { payload: string }) {
   return src ? <img src={src} alt={t('Karekod: {payload}', { payload })} width={220} height={220} className="rounded-lg p-2" style={{ background: 'white' }} /> : null;
 }
 
-function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; order: { status: string; items?: { id: string; cancelOutcome?: string | null }[] }; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
-  const { t } = useT();
+function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; order: { status: string; items?: ({ id: string; cancelOutcome?: string | null } & WindowItem)[] }; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
+  const { t, locale } = useT();
+  const [now] = useState(() => Date.now()); // when the list was opened: before, inside or after the scan window
   const [vouchers, setVouchers] = useState<Voucher[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // 12.15: an item cancelled on its own voids its voucher, so the list is read again when the cancelled items change
@@ -228,18 +231,18 @@ function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; 
   return (
     <div className="mt-3 space-y-3">
       {testMode && <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">{t('TEST ÖDEME: gerçek para çekilmedi.')}</p>}
-      {vouchers.map(v => (
+      {vouchers.map(v => {
+        const w = voucherWindow(v, order.items?.find(i => i.id === v.orderItemId), t(VOUCHER_STATUS_TR[v.status]), now, t,
+          { fmt, fmtLocal: formatOffsetDateTime, fmtDay: d => dayMonthYearText(d, locale) });
+        return (
         <div key={v.voucherId} className="rounded-xl bg-surface-container p-3 space-y-2">
           <p className="text-sm font-medium text-on-surface">{displayItemText(v.description, t)}</p>
+          {w.start && <p className="text-sm text-on-surface" data-testid="voucher-start">{w.start}</p>}
           <p className="text-xs text-on-surface-variant">
-            {t(VOUCHER_STATUS_TR[v.status])} · {t('Geçerlilik')}: {fmt(v.validFrom)} - {fmt(v.validUntil)}
+            <span data-testid="voucher-status">{w.status}</span>
             {v.redeemedAt && ` · ${t('Kullanım: {redeemedAt}', { redeemedAt: fmt(v.redeemedAt) })}`}
           </p>
-          {v.pickupAt && v.returnAt && (
-            <p className="text-xs text-on-surface-variant">
-              {t('Gidiş')}: {formatOffsetDateTime(v.pickupAt)} · {t('Dönüş')}: {formatOffsetDateTime(v.returnAt)}
-            </p>
-          )}
+          {v.status === 'ACTIVE' && <p className="text-xs text-on-surface-variant" data-testid="voucher-window">{w.note}</p>}
           {voucherShowsCode(v, order) && v.payload && <QrImage payload={v.payload} />}
           {voucherShowsCode(v, order) && <p className="text-sm text-on-surface-variant">{t('Görevliye bu karekodu gösterin ya da kodu okuyun.')}</p>}
           {voucherShowsCode(v, order) && (
@@ -252,7 +255,8 @@ function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; 
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

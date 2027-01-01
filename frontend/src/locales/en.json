@@ -3130,5 +3130,11 @@
     "one": "You have {count} order waiting for payment. Pay or cancel it to place a new order.",
     "other": "You have {count} orders waiting for payment. Pay or cancel one of them to place a new order."
   },
-  "Bölüşerek ödenmeyi bekleyen siparişleriniz sınıra ulaştı. Yeni bir siparişi bölüşmek için önce birinin ödenmesini bekleyin ya da birini iptal edin.": "You have reached the limit of orders waiting for a split payment. Wait until one is paid or cancel one before splitting a new order."
+  "Bölüşerek ödenmeyi bekleyen siparişleriniz sınıra ulaştı. Yeni bir siparişi bölüşmek için önce birinin ödenmesini bekleyin ya da birini iptal edin.": "You have reached the limit of orders waiting for a split payment. Wait until one is paid or cancel one before splitting a new order.",
+  "Alış: {when}": "Pick-up: {when}",
+  "Giriş: {when}": "Check-in: {when}",
+  "Kalkış: {when}": "Departure: {when}",
+  "Kodun okutulabildiği süre: {from} - {until}": "The code can be scanned from {from} to {until}",
+  "Kullanım süresi doldu": "Expired",
+  "{when} tarihinden itibaren geçerli": "Valid from {when}"
 }

@@ -48,6 +48,8 @@ import {
 import {
   AIRLINE_RULES_NOTICE_PLAIN, CHECKIN_AIRLINE_TEXT, KVKK_LINK_TEXT, PRIVACY_ROUTE, TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE, refundQuoteText, type CancelQuote,
 } from '@/features/flights/duffel';
+import { voucherWindow } from '@/features/orders/voucherWindow';
+import { dayMonthYearText } from '@/features/shortDate';
 import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, orderStatusInfo, orderItemPolicyText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
 import { CarLicenceWaitNote } from '@/features/licence/CarLicenceNotes';
 import { tourOrderLines } from '@/features/tours/tours';
@@ -218,7 +220,7 @@ function FlightCheckin({ item, checkin, onDone }: { item: OrderItem; checkin: Or
 
 function Vouchers({ orderId, items, checkedInItemIds, freeCancel }: { orderId: string; items: OrderItem[]; checkedInItemIds: Set<string>; freeCancel: Record<string, string> }) {
   const { color, type } = useTheme();
-  const { t } = useT();
+  const { t, locale } = useT();
   const s = useStyles(makeStyles);
   const state = useAsync(() => ordersApi.vouchers(orderId), [orderId]);
   return (
@@ -226,14 +228,16 @@ function Vouchers({ orderId, items, checkedInItemIds, freeCancel }: { orderId: s
       {(list) => list.map((v) => {
         const item = items.find((i) => i.id === v.orderItemId);
         const text = displayItemText(v.description, t);
+        const w = voucherWindow(v, item, voucherStatusText(v.status, t), Date.now(), t, { fmt: (x) => fmtLocal(x), fmtLocal: (x) => fmtLocal(x), fmtDay: (d) => dayMonthYearText(d, locale) });
         return (
           <Card key={v.voucherId}>
             <View style={s.top}>
               <View style={{ flex: 1, gap: space.xs }}>
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{item ? `${verticalText(item.vertical, t)} · ${text}` : text}</Text>
-                <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{`${t('Geçerlilik')}: ${fmtLocal(v.validFrom)} - ${fmtLocal(v.validUntil)}`}</Text>
+                {w.start ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{w.start}</Text> : null}
+                {v.status === 'ACTIVE' ? <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{w.note}</Text> : null}
               </View>
-              <StatusPill tone={VOUCHER_TONE[v.status] ?? 'neutral'} text={voucherStatusText(v.status, t)} />
+              <StatusPill tone={VOUCHER_TONE[v.status] ?? 'neutral'} text={w.status} />
             </View>
             {v.payload || (v.orderItemId && freeCancel[v.orderItemId]) ? (
               <View style={s.inset}>

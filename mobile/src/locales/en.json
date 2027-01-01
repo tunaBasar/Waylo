@@ -2807,5 +2807,11 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Alış: {when}": "Pick-up: {when}",
+  "Giriş: {when}": "Check-in: {when}",
+  "Kalkış: {when}": "Departure: {when}",
+  "Kodun okutulabildiği süre: {from} - {until}": "The code can be scanned from {from} to {until}",
+  "Kullanım süresi doldu": "Expired",
+  "{when} tarihinden itibaren geçerli": "Valid from {when}"
 }
