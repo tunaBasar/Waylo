@@ -28,12 +28,13 @@ export function roomText(singleRooms: number | null | undefined): string {
   return singleRooms && singleRooms > 0 ? `${singleRooms} tek kişilik oda` : 'Çift kişilik oda';
 }
 
-export function tourManifestCsv(rows: TourManifestCsvRow[]): string {
-  const head = ['Ad Soyad', 'Yaş', 'Doğum tarihi', 'Kimlik Tipi', 'Kimlik No', 'Uyruk', 'Veli (ad, telefon)', 'Oda', 'Alıcı telefonu', 'E-posta', 'Sipariş'];
+/** withRooms false (z3): a tour without a night has no room column, "Çift kişilik oda" made no sense there. */
+export function tourManifestCsv(rows: TourManifestCsvRow[], withRooms = true): string {
+  const head = ['Ad Soyad', 'Yaş', 'Doğum tarihi', 'Kimlik Tipi', 'Kimlik No', 'Uyruk', 'Veli (ad, telefon)', ...(withRooms ? ['Oda'] : []), 'Alıcı telefonu', 'E-posta', 'Sipariş'];
   const lines = [head.join(',')];
   for (const r of rows) {
     lines.push([r.name, r.age, r.birthDate ? r.birthDate.split('-').reverse().join('.') : '', ID_TYPE_LABEL[r.identityType ?? ''] ?? r.identityType ?? '',
-      r.identityNumber ?? r.identity, r.nationality ?? '', r.guardian ?? '', roomText(r.singleRooms), r.contactPhone ?? '', r.contactEmail ?? '',
+      r.identityNumber ?? r.identity, r.nationality ?? '', r.guardian ?? '', ...(withRooms ? [roomText(r.singleRooms)] : []), r.contactPhone ?? '', r.contactEmail ?? '',
       `#${r.orderId.slice(0, 8)}`].map(cell).join(','));
   }
   return '\uFEFF' + lines.join('\r\n') + '\r\n';

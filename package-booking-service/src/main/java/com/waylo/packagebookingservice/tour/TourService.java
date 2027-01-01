@@ -490,7 +490,7 @@ public class TourService {
 
     // ---- shared ----
 
-    Tour ownedBy(UUID orgId, UUID id) {
+    public Tour ownedBy(UUID orgId, UUID id) {
         Tour t = tours.findById(id).orElseThrow(TourException::notFound);
         if (!orgId.equals(t.organizationId)) throw TourException.notFound();
         return t;
@@ -506,7 +506,7 @@ public class TourService {
                 .orElseThrow(() -> new TourException(404, "DEPARTURE_NOT_FOUND", "Departure not found"));
     }
 
-    TourDeparture departureOf(UUID tourId, UUID departureId) {
+    public TourDeparture departureOf(UUID tourId, UUID departureId) {
         return departures.findById(departureId).filter(d -> d.tourId.equals(tourId))
                 .orElseThrow(() -> new TourException(404, "DEPARTURE_NOT_FOUND", "Departure not found"));
     }
@@ -520,7 +520,7 @@ public class TourService {
     }
 
     /** BUSINESS-STAFF-CONTRACT (D128): owner or ORGANIZATION_STAFF of the agency, for the participant list only. */
-    void requireTourDesk(UUID userId, UUID orgId) {
+    public void requireTourDesk(UUID userId, UUID orgId) {
         require(userId, orgId, "TOUR_DESK");
     }
 

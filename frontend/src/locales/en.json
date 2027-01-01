@@ -3844,5 +3844,6 @@
   "Sorununuz çözüldüyse \"Sorunum çözüldü\" ile kapatın. Yeni bir mesaj talebi yeniden açar ve ekibimiz yeniden bakar.": "If your problem is solved, close the request with \"My problem is solved\". A new message reopens the request and our team looks at it again.",
   "Tercih kaydedilemedi": "The preference could not be saved",
   "Yeni yanıt": "New reply",
-  "Tarih değişti, müsaitliği yenileyin.": "The stay changed, please check availability again."
+  "Tarih değişti, müsaitliği yenileyin.": "The stay changed, please check availability again.",
+  "Tur katılımı: turu düzenleyen acentenin rehberi kalkış günü her katılımcı için \"Geldi\" veya \"Gelmedi\" kaydeder (kim, ne zaman). Amaç turun yürütülmesi ve katılımcıların sayılmasıdır. Kayıt ödemeyi, iadeyi ve hak edişi etkilemez ve yalnız o acente ile Waylo görür.": "Tour attendance: on the day of departure, the guide of the agency that runs the tour records \"Arrived\" or \"Did not come\" for each participant (who, when). The purpose is to run the tour and count the participants. The record does not affect payment, refunds or earnings and only that agency and Waylo see it."
 }
