@@ -98,7 +98,7 @@ export function FieldError({ message }: { message: string | null | undefined }) 
 
 export const ErrorBanner = ({ message }: { message: string | null }) => {
   const s = useStyles(makeStyles);
-  return message ? <Text accessibilityRole="alert" style={s.errorBanner}>{message}</Text> : null;
+  return message ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.errorBanner}>{message}</Text> : null;
 };
 
 /** done: after the payment ("gerçek para çekilmedi", same text as web). */

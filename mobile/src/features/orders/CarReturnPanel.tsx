@@ -102,7 +102,7 @@ export function CarReturnPanel({ orderId, itemId, currency }: { orderId: string;
         <View style={{ gap: space.sm }}>
           <TextInput accessibilityLabel={t('İtirazınız')} value={message} onChangeText={setMessage} multiline maxLength={2000}
             style={{ minHeight: 88, borderWidth: 1, borderColor: error ? color.error : color.outlineVariant, borderRadius: 12, padding: 8, color: color.onSurface }} />
-          {error ? <Muted>{error}</Muted> : null}
+          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: color.error }}>{error}</Text> : null}
           <Muted>{t('İtirazınız firmaya ve Waylo operasyon ekibine iletilir.')}</Muted>
           <Button title={busy ? t('Gönderiliyor...') : t('İtirazı gönder')} disabled={busy} onPress={() => { void send(); }} />
           <Button kind="secondary" title={t('Vazgeç')} onPress={() => setOpen(false)} />
