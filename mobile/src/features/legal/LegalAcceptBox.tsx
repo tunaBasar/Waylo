@@ -100,7 +100,7 @@ export function SellerBox({ vertical, provider, licence, supplier }: { vertical:
       {open ? (
         <View style={s.sellerBody}>
           {lang !== 'tr' ? <Text style={s.muted} testID="legal-binding-note">{t(LEGAL_TURKISH_BINDING_NOTE)}</Text> : null}
-          {sellerBoxLines({ vertical, provider, licence, supplier }).map((l) => ({ ...l, shown: fillCompanyKnown(l.value) })).filter((l) => l.shown).map((l) => (
+          {sellerBoxLines({ vertical, provider, licence, supplier }, t).map((l) => ({ ...l, shown: fillCompanyKnown(l.value) })).filter((l) => l.shown).map((l) => (
             <Text key={l.label} style={s.muted}>{`${l.label}: ${l.shown}`}</Text>
           ))}
           <Text style={s.muted}>{t(WAYLO_ROLE_TEXT)}</Text>

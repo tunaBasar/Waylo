@@ -1,5 +1,6 @@
 import type { CartItem } from '@/api';
 import { duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType } from '@/features/bus/identity';
+import { cartItemView } from '@/features/cart/display';
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
@@ -164,7 +165,7 @@ export function identityReason(items: CartItem[], t: TFn = trT): string | null {
   const text = identityNeed(items[k]) === 'PASSPORT'
     ? '{item}: yolcuların pasaport numarasını ürünün altındaki alanlara girin. {note}'
     : '{item}: yolcuların kimlik bilgilerini ürünün altındaki alanlara girin. {note}';
-  return t(text, { item: t('{number}. kalem ({label})', { number: k + 1, label: items[k].label }), note: t(IDENTITY_NOTE) });
+  return t(text, { item: t('{number}. kalem ({label})', { number: k + 1, label: cartItemView(items[k], t).title || items[k].label }), note: t(IDENTITY_NOTE) });
 }
 
 /** Marks bus items that lack identity numbers (call after loading from storage). */

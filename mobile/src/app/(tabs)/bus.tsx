@@ -606,7 +606,7 @@ export default function Bus() {
                           </View>
                           <Text style={s.mono} accessibilityLabel={`${tx('{from} ile {to}', { from: hhmm(t.departureAt), to: hhmm(t.arrivalAt) })}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ` ${tx('ertesi gün varış')}` : ''}, ${durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)}, ${dmy(t.departureAt)}`}>{`${hhmm(t.departureAt)} → ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' +1' : ''} · ${durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)}`}<Text style={s.muted}>{`  ${dmy(t.departureAt)}`}</Text></Text>
                           {t.companyName ? <Text style={s.body}>{`${t.fromCity} → ${t.toCity}`}</Text> : null}
-                          {terminalLine(t) ? <Text style={s.body}>{terminalLine(t)}</Text> : null}
+                          {terminalLine(t) ? <Text style={s.body}>{terminalLine(t, tx)}</Text> : null}
                           {showRoute(t) ? <RouteToggle trip={t} /> : null}
                           <Text style={s.muted}>{tx('{count} boş koltuk', { count: t.availableSeats })}</Text>
                           {accessLine(t, tx) ? <Text style={s.muted} testID="bus-access">{accessLine(t, tx)}</Text> : null}

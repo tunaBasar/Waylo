@@ -505,17 +505,22 @@ export interface ContractOrderFacts {
 const PROVIDER_LABEL: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Taşıyıcı havayolu', BUS: 'Taşıyıcı otobüs firması', CAR: 'Araç kiralama firması', TOUR: 'Paket tur düzenleyicisi (seyahat acentesi)' };
 const LICENCE_LABEL: Record<string, string> = { HOTEL: 'Turizm işletme belgesi no', FLIGHT: 'Belge no', BUS: 'Yetki belgesi no', CAR: 'Yetki belgesi no', TOUR: 'TÜRSAB belge no' };
 
-/** 6.5: the seller box lines of an item. Unknown values say "eklenecek", never a sample. */
-export function sellerBoxLines(i: { vertical: string; provider?: string | null; licence?: string | null; supplier?: string | null }): { label: string; value: string }[] {
+/**
+ * 6.5: the seller box lines of an item. Unknown values say "eklenecek", never a sample. tr: the screen's t() for the
+ * labels of the box on the order and cart screens; the contract calls it without one and stays Turkish. The values (names,
+ * numbers, the "eklenecek" marker that goat handles) are never translated.
+ */
+export function sellerBoxLines(i: { vertical: string; provider?: string | null; licence?: string | null; supplier?: string | null },
+  tr: (text: string, values?: Readonly<Record<string, string | number>>) => string = (x, v) => (v ? x.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : x)): { label: string; value: string }[] {
   const provider = i.provider && i.provider.trim() ? i.provider.trim() : SELLER_MISSING;
   const licence = i.licence && i.licence.trim() ? i.licence.trim() : SELLER_MISSING;
   const lines = [
-    { label: `Hizmeti sağlayan (${PROVIDER_LABEL[i.vertical] ?? 'Sağlayıcı'})`, value: provider },
-    { label: LICENCE_LABEL[i.vertical] ?? 'Belge no', value: licence },
+    { label: tr('Hizmeti sağlayan ({role})', { role: tr(PROVIDER_LABEL[i.vertical] ?? 'Sağlayıcı') }), value: provider },
+    { label: tr(LICENCE_LABEL[i.vertical] ?? 'Belge no'), value: licence },
   ];
-  if (i.vertical === 'FLIGHT' && i.supplier === 'DUFFEL') lines.push({ label: 'Bilet sağlayıcısı', value: 'Duffel Technology Ltd.' });
-  lines.push({ label: 'Satışa aracılık eden', value: 'Waylo, {unvan}' });
-  lines.push({ label: 'Acente belge no', value: '{acenteBelgeNo}' });
+  if (i.vertical === 'FLIGHT' && i.supplier === 'DUFFEL') lines.push({ label: tr('Bilet sağlayıcısı'), value: 'Duffel Technology Ltd.' });
+  lines.push({ label: tr('Satışa aracılık eden'), value: 'Waylo, {unvan}' });
+  lines.push({ label: tr('Acente belge no'), value: '{acenteBelgeNo}' });
   return lines;
 }
 

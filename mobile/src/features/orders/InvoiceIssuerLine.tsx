@@ -11,7 +11,7 @@ export function InvoiceIssuerLine({ items }: { items: SellerItem[] }) {
   const key = items.map((i) => i.id).join(',');
   useEffect(() => {
     let alive = true;
-    sellerFacts(items).then((f) => {
+    sellerFacts(items, undefined, t).then((f) => {
       if (!alive) return;
       setNames(items.map((i) => f[i.id]?.provider || i.agencyName || i.flight?.airline || '').filter(Boolean));
     }).catch(() => { /* the general sentence stays */ });

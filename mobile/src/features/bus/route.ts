@@ -4,11 +4,15 @@ import type { TripOffer, TripStop } from '@/api';
 /** "yyyy-MM-ddTHH:mm:ss" -> "HH:mm"; '' when unparsable. */
 const hm = (s: string | null | undefined): string => (s ? /T(\d{2}:\d{2})/.exec(s)?.[1] ?? '' : '');
 
-/** "Esenler Otogarı → AŞTİ Otogarı"; null when a name is missing (older responses). */
-export function terminalLine(t: Pick<TripOffer, 'fromTerminalName' | 'toTerminalName'>): string | null {
+/**
+ * "Esenler Otogarı → AŞTİ Otogarı"; null when a name is missing (older responses). tr: the screen's t(); the names stay
+ * as stored, English adds "(bus stations)" once (i7-3).
+ */
+export function terminalLine(t: Pick<TripOffer, 'fromTerminalName' | 'toTerminalName'>, tr?: (text: string, values?: Readonly<Record<string, string | number>>) => string): string | null {
   const a = t.fromTerminalName?.trim();
   const b = t.toTerminalName?.trim();
-  return a && b ? `${a} → ${b}` : null;
+  if (!a || !b) return null;
+  return tr ? tr('{from} → {to}||otogarlar', { from: a, to: b }) : `${a} → ${b}`;
 }
 
 /** The "Güzergah" toggle is offered only for trips with more than two stops. */

@@ -77,13 +77,18 @@ function itemIdentitiesOk(item: CartItem): boolean {
 }
 
 /** Why "Sepeti satın al" is disabled for identities: the first item that misses one, and what to enter below it. */
+/** i7-3: items with the label in the reader's language, for messages that name an item ("Fiat Egea or similar"). */
+function shownLabels(items: CartItem[], t: TFn): CartItem[] {
+  return items.map(i => ({ ...i, label: cartItemDisplay(i, t).title || i.label }));
+}
+
 function identityReason(items: CartItem[], t: TFn): string | null {
   const k = items.findIndex(i => !itemIdentitiesOk(i));
   if (k < 0) return null;
   const text = identityNeed(items[k]) === 'PASSPORT'
     ? '{item}: yolcuların pasaport numarasını ürünün altındaki alanlara girin. {note}'
     : '{item}: yolcuların kimlik bilgilerini ürünün altındaki alanlara girin. {note}';
-  return t(text, { item: itemIndexMessage(k, items, t) ?? '', note: t(IDENTITY_NOTE) });
+  return t(text, { item: itemIndexMessage(k, shownLabels(items, t), t) ?? '', note: t(IDENTITY_NOTE) });
 }
 
 /** Passport number per passenger of a DUFFEL item whose offer asked for the passport (the number is never stored). */
@@ -349,7 +354,7 @@ export default function CartPage() {
       if (err instanceof ApiError) {
         let which: string | null = null;
         const m = /^Item (\d+):/.exec(err.message);
-        if (m) which = itemIndexMessage(Number(m[1]), sent, t);
+        if (m) which = itemIndexMessage(Number(m[1]), shownLabels(sent, t), t);
         setLicenceErr(isLicenceCode(err.code));
         setLicencePending(err.code === 'DRIVER_LICENCE_PENDING');
         const openText = openOrdersText(err.code, (err.body as { details?: unknown } | null)?.details, t);

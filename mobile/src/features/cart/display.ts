@@ -16,7 +16,7 @@ export function itemFailPrefix(err: { message?: string; details?: Record<string,
   const m = /^Item (\d+):/.exec(err.message ?? '');
   const raw = m ? Number(m[1]) : err.details?.itemIndex;
   if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw >= items.length) return '';
-  return `${t('{number}. kalem ({label})', { number: raw + 1, label: items[raw].label })}: `;
+  return `${t('{number}. kalem ({label})', { number: raw + 1, label: cartItemView(items[raw], t).title || items[raw].label })}: `;
 }
 
 /** "2026-12-30" → "30.12.2026" (anything else unchanged). */

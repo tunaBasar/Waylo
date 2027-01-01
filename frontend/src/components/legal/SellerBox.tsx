@@ -11,12 +11,12 @@ export function SellerBox({ vertical, provider, licence, supplier }: { vertical:
   return (
     <details className="rounded-lg bg-surface-container-lowest px-3 text-xs text-on-surface-variant" data-testid="seller-box">
       <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-on-surface">{t('Satıcı ve hizmet sağlayıcı')}</summary>
-      <dl className="space-y-1 pb-3" lang="tr">
+      <dl className="space-y-1 pb-3">
         <LegalBindingLine />
-        {sellerBoxLines({ vertical, provider, licence, supplier }).map((l) => ({ ...l, shown: fillCompanyKnown(l.value) })).filter((l) => l.shown).map((l) => (
+        {sellerBoxLines({ vertical, provider, licence, supplier }, t).map((l) => ({ ...l, shown: fillCompanyKnown(l.value) })).filter((l) => l.shown).map((l) => (
           <div key={l.label} className="flex flex-wrap gap-x-1"><dt>{l.label}:</dt><dd className="font-medium text-on-surface">{l.shown}</dd></div>
         ))}
-        <p className="pt-1">{WAYLO_ROLE_TEXT}</p>
+        <p className="pt-1">{t(WAYLO_ROLE_TEXT)}</p>
       </dl>
     </details>
   );

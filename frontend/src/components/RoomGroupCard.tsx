@@ -26,7 +26,7 @@ export function RoomGroupCard({ group, checkIn, pending, onSelect }: {
   };
   return (
     <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm" data-testid="room-group">
-      <h4 className="text-sm font-semibold text-on-surface">{first.roomTypeName}</h4>
+      <h4 className="text-sm font-semibold text-on-surface">{t(first.roomTypeName)}</h4>
       <p className="text-xs text-on-surface-variant">
         {first.rooms >= 2 ? t('Oda başına en fazla {guests}', { guests }) : t('En fazla {guests}', { guests })}
       </p>

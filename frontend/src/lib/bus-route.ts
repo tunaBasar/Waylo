@@ -24,9 +24,13 @@ export interface RouteRow {
   muted: boolean;
 }
 
-/** "Esenler Otogarı → AŞTİ Otogarı"; empty when a name is missing (old responses). */
-export function terminalsLine(o: { fromTerminalName?: string | null; toTerminalName?: string | null }): string {
-  return o.fromTerminalName && o.toTerminalName ? `${o.fromTerminalName} → ${o.toTerminalName}` : '';
+/**
+ * "Esenler Otogarı → AŞTİ Otogarı"; empty when a name is missing (old responses). tr: the screen's t(); the names stay
+ * as stored, English adds "(bus stations)" once (i7-3).
+ */
+export function terminalsLine(o: { fromTerminalName?: string | null; toTerminalName?: string | null }, tr?: (text: string, values?: Readonly<Record<string, string | number>>) => string): string {
+  if (!o.fromTerminalName || !o.toTerminalName) return '';
+  return tr ? tr('{from} → {to}||otogarlar', { from: o.fromTerminalName, to: o.toTerminalName }) : `${o.fromTerminalName} → ${o.toTerminalName}`;
 }
 
 /** The "Güzergah" toggle is shown only when the trip has more than two stops. */

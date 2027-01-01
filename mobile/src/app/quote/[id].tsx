@@ -123,8 +123,8 @@ export default function QuoteScreen() {
             <>
               {qq.expired ? null : <CountdownBanner until={qq.expiresAt} label={t('Fiyat kilitlendi')} />}
               <View style={s.card}>
-                <Text style={[type.titleMd, { color: color.onSurface }]}>{qq.roomTypeName}</Text>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{qq.ratePlanName}</Text>
+                <Text style={[type.titleMd, { color: color.onSurface }]}>{t(qq.roomTypeName)}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(qq.ratePlanName)}</Text>
                 <Text style={[type.monoMd, { color: color.onSurface }]}>{`${day(qq.checkIn)} - ${day(qq.checkOut)} · ${t('{count} gece', { count: qq.nights })}`}</Text>
                 {qq.rooms >= 2 ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{t('{count} oda', { count: qq.rooms })}</Text> : null}
                 {roomSplitText(qq.roomGuests) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{roomSplitText(qq.roomGuests)}</Text> : null}
@@ -181,7 +181,7 @@ export default function QuoteScreen() {
             <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Yalnız otel rezervasyonu')}</Text>
             {q ? (
               <View style={s.barRow}>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{`${q.roomTypeName} · ${t('{count} gece', { count: q.nights })}`}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{`${t(q.roomTypeName)} · ${t('{count} gece', { count: q.nights })}`}</Text>
                 <Price amount={q.totalAmount} currency={q.currency} size="sm" />
               </View>
             ) : null}

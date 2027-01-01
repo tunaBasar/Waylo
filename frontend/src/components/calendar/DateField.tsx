@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { MonthGrid } from './MonthGrid';
 import { bottomBarInset, placePopover } from './popover-place';
 import { useT } from '@/lib/i18n-context';
-import { BIRTH_OPEN_YEARS_BACK, birthTextToIso, birthTypedError, dotBirthText, isoToBirthText } from '@/lib/birth-typing';
+import { BIRTH_OPEN_YEARS_BACK, birthSeparator, birthTextToIso, birthTypedError, dotBirthText, isoToBirthText } from '@/lib/birth-typing';
 import {
   addMonths, clampIso, compareYm, dateFieldName, formatDmy, kindBounds, MONTH_NAMES_TR, openMonth, yearWindow, ymOf, type DateKind, type YearMonth,
   shiftYears,
@@ -45,15 +45,17 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
   const fieldId = id ?? auto;
   // i3: a birth date is typed ("gg.aa.yyyy"); the calendar stays as a second way and opens about 40 years back
   const birth = kind === 'birth';
+  // i7-3: the typed birth date follows the page's pattern ("12.03.1985", English "12/03/1985")
+  const sep = birthSeparator(t);
   const anchor = birth && !value ? shiftYears(today, -BIRTH_OPEN_YEARS_BACK) : value;
-  const [typed, setTyped] = useState(() => isoToBirthText(value));
+  const [typed, setTyped] = useState(() => isoToBirthText(value, sep));
   // hog 01.01: a wrong typed date says so under the field as soon as the field is left
   const [typedLeft, setTypedLeft] = useState(false);
   // a new value from outside (reset, saved traveller) replaces the text; what is being typed stays (adjusting state in render)
   const [seenValue, setSeenValue] = useState(value);
   if (seenValue !== value) {
     setSeenValue(value);
-    if (birth && (birthTextToIso(typed) ?? '') !== (value ?? '')) setTyped(isoToBirthText(value));
+    if (birth && (birthTextToIso(typed) ?? '') !== (value ?? '')) setTyped(isoToBirthText(value, sep));
   }
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState<YearMonth>(() => openMonth(anchor, today, min, max) ?? { year: 2026, month: 1 });
@@ -165,7 +167,7 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
             aria-required={required || undefined} aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined} data-invalid={invalid ? 'true' : undefined}
             maxLength={10} data-testid="birth-typed" onBlur={() => setTypedLeft(true)}
             onChange={e => {
-              const next = dotBirthText(e.target.value);
+              const next = dotBirthText(e.target.value, sep);
               setTyped(next);
               const iso = birthTextToIso(next);
               if (iso && (!min || iso >= min) && (!max || iso <= max)) onChange(iso);

@@ -22,7 +22,7 @@ export function RoomGroupCard({ group, checkIn, busy, onPick, rooms = 1 }: { roo
   const { t, locale } = useT();
   return (
     <View style={s.card}>
-      <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{group[0].roomTypeName}</Text>
+      <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t(group[0].roomTypeName)}</Text>
       {capacityText(group[0], t) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{capacityText(group[0], t)}</Text> : null}
       {roomSplitText(group[0].roomGuests, t) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{roomSplitText(group[0].roomGuests, t)}</Text> : null}
       {group.map((o) => {

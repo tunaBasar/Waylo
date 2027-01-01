@@ -7,7 +7,7 @@ import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
 import { isoToTrDate } from '@/features/travellers/helpers';
-import { birthTextToIso, birthTypedError, dotBirthText } from '@/features/birthTyping';
+import { birthSeparator, birthTextToIso, birthTypedError, dotBirthText } from '@/features/birthTyping';
 import { guardianCandidates, guardianErrors, needsGuardian, GUARDIAN_NOTE, type GuardianFields as Fields } from '@/features/bus/guardian';
 
 /**
@@ -34,10 +34,10 @@ export function GuardianFields<T extends Fields & { firstName: string; lastName:
   const tm = (m: string | undefined) => (m ? tx(m) : null);
   return (
     <View style={s.wrap}>
-      <Field label={tx('Doğum tarihi (GG.AA.YYYY)')} accessibilityLabel={tx('Koltuk {seat} doğum tarihi', { seat: p.seatNo })} value={text} placeholder="01.05.1990"
+      <Field label={tx('Doğum tarihi (GG.AA.YYYY)')} accessibilityLabel={tx('Koltuk {seat} doğum tarihi', { seat: p.seatNo })} value={text} placeholder={`01${birthSeparator(tx)}05${birthSeparator(tx)}1990`}
         keyboardType="numbers-and-punctuation" maxLength={10}
         onBlur={() => setLeft(true)}
-        onChangeText={(raw) => { const t = dotBirthText(raw); setText(t); onChange({ birthDate: t.trim() ? (birthTextToIso(t) ?? 'invalid') : '' }); }} />
+        onChangeText={(raw) => { const t = dotBirthText(raw, birthSeparator(tx)); setText(t); onChange({ birthDate: t.trim() ? (birthTextToIso(t) ?? 'invalid') : '' }); }} />
       <FieldError message={left && birthTypedError(text) ? tx(birthTypedError(text) as string) : text.trim().length >= 10 || p.birthDate || left ? tm(errs.birthDate) : null} />
       {minor ? (
         <View style={s.box} accessibilityLabel={tx('Koltuk {seat} veli bilgisi', { seat: p.seatNo })}>

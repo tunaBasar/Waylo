@@ -256,7 +256,7 @@ function QuoteContent() {
   const showHero = !expired && !!hotelName && !!city;
 
   const cartItem = () => ({
-    vertical: 'HOTEL' as const, label: `${hotelName || t('Otel')} - ${quote.roomTypeName}`, amount: quote.totalAmount,
+    vertical: 'HOTEL' as const, label: `${hotelName || t('Otel')} - ${t(quote.roomTypeName)}`, amount: quote.totalAmount,
     stay: { checkIn: quote.checkIn, checkOut: quote.checkOut },
     hotelPolicy: { policy: quote.cancellationPolicy, daysBefore: quote.freeCancellationDaysBefore ?? null },
     currency: quote.currency, expiresAt: quote.expiresAt, ...(splitRooms && quote.rooms >= 2 ? { splitRooms: true } : {}), special: { ...(cleanDraft(special) ?? { text: '' }), slots: roomSlots(quote.roomGuests, quote.adults, quote.childrenAges.length) }, request: {
@@ -333,7 +333,7 @@ function QuoteContent() {
               {hotelLoading ? t('Yükleniyor...') : (hotelName || t('Otel #{id}', { id: quote.hotelId }))}
             </h1>
             {/* PERSONA-FIXES 9.8: the partner's rate plan name may carry its own cancellation words; the card shows only the computed rule below */}
-            <p className="mt-1 text-sm text-on-surface-variant">{quote.roomTypeName}</p>
+            <p className="mt-1 text-sm text-on-surface-variant">{t(quote.roomTypeName)}</p>
           </div>
 
           <dl className="space-y-2 border-t border-outline-variant pt-3 text-sm">

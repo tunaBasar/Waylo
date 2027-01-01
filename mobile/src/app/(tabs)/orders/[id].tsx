@@ -11,6 +11,7 @@ import { Pressable } from '@/components/Tap';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { formatShortCode } from '@/features/orders/shortCode';
+import { HOTEL_DESK_TITLE, hotelDeskLines } from '@/features/orders/hotelDesk';
 import { busSeatCount, partyQrNote } from '@/features/orders/partyQr';
 import { ApiError, lostAnswer, RELOADED_AFTER_DROP_TEXT, type CancellationPreview, type Order, type OrderItem, type Voucher } from '@/api';
 import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/api';
@@ -270,6 +271,12 @@ function Vouchers({ orderId, items, checkedInItemIds, freeCancel }: { orderId: s
                     </View>
                   ) : null}
                 </CarQrGate> : null}
+                {v.payload && item?.vertical === 'HOTEL' ? (
+                  <View testID="hotel-desk" style={{ gap: space.xs }}>
+                    <Text style={[type.labelLg, { color: color.onSurface }]}>{t(HOTEL_DESK_TITLE)}</Text>
+                    {hotelDeskLines(!!formatShortCode(v.shortCode), t).map((l) => <Muted key={l}>{`• ${l}`}</Muted>)}
+                  </View>
+                ) : null}
                 {v.payload && partyQrNote(busSeatCount(v.description), t) ? <Text style={[type.labelLg, { color: color.onSurface }]}>{partyQrNote(busSeatCount(v.description), t)}</Text> : null}
                 {v.orderItemId && freeCancel[v.orderItemId] ? <Muted>{freeCancel[v.orderItemId]}</Muted> : null}
               </View>
