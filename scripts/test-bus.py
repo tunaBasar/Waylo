@@ -371,6 +371,8 @@ def main():
     c = call('POST', f'/internal/bus-holds/{hid}/confirm', base=BUS, headers=service_token.headers('package-booking-service', 'bus-service'))
     check('confirm HELD -> CONFIRMED', c[0] == 200 and data(c)['status'] == 'CONFIRMED', c)
     bk = data(call('GET', P + '/bookings', token=partner)) or []
+    if isinstance(bk, dict):  # the partner list is a page since 01.01.2027 ({items, page, size, total})
+        bk = bk.get('items') or []
     check('partner sees confirmed booking with passenger', len(bk) == 1 and bk[0]['tickets'][0]['seatNo'] == 7, bk)
     check('section 3.3: partner booking list masks the identity', bk and (bk[0]['tickets'][0].get('identityNumber') or '').startswith('*')
           and bk[0]['tickets'][0]['identityNumber'].endswith(tckn(7)[-4:]), bk and bk[0]['tickets'][0].get('identityNumber'))
@@ -380,6 +382,8 @@ def main():
     check('seat 7 free again after release', hold(trip, 0, 2, [pax(7)])[0] == 200)
     r = hold(trip, 0, 2, [pax(33)], user=partner_id, key=f'mine-{tag}')
     mine = data(call('GET', '/api/bus-bookings/me', token=partner)) or []
+    if isinstance(mine, dict):
+        mine = mine.get('items') or []
     check('customer lists own booking', r[0] == 200 and any(m['id'] == data(r)['holdId'] for m in mine), mine)
 
 
@@ -440,6 +444,8 @@ def main():
     check('payment confirmed', s == 200 and data((s, r)).get('status') == 'AUTHORIZED', (s, r))
     check('order CONFIRMED', data(call('GET', f'/api/orders/{oid_order}', token=cust)).get('status') == 'CONFIRMED')
     mine_b = data(call('GET', '/api/bus-bookings/me', token=cust)) or []
+    if isinstance(mine_b, dict):
+        mine_b = mine_b.get('items') or []
     check('booking CONFIRMED with 2 tickets', len(mine_b) == 1 and mine_b[0]['status'] == 'CONFIRMED' and len(mine_b[0]['tickets']) == 2, mine_b)
     check('seats 21/22 taken after payment', hold(trip, 0, 2, [pax(21)])[0] == 409)
 
