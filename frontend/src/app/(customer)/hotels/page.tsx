@@ -1,5 +1,6 @@
 'use client';
 
+import { FormError } from '@/lib/form-errors';
 import { listRoomsEmptyText, moreRoomsOf, nightlyForText, planRoomsEmptyButton, roomsForParty } from '@/lib/rooms';
 import { DateField } from '@/components/calendar/DateField';
 
@@ -94,6 +95,9 @@ function HotelsContent() {
   const [formChildren, setFormChildren] = useState(0);
   const [formChildrenAges, setFormChildrenAges] = useState<number[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+  // i5: every refused search counts, so the same message twice is announced and focused twice (FormError)
+  const [failedSearches, setFailedSearches] = useState(0);
+  const searchFormRef = useRef<HTMLDivElement>(null);
   const [searchResults, setSearchResults] = useState<CardHotel[]>([]);
   const [searchActive, setSearchActive] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -205,7 +209,7 @@ function HotelsContent() {
       setFormError(null);
       setSearchError(null);
       const err = validateStay(query, undefined, t);
-      if (err) { setFormError(err); return; }
+      if (err) { setFormError(err); setFailedSearches(n => n + 1); return; }
       runRequest(city, query, parseAmenityParam(p.getAll('amenities')));
     });
   }, [paramsText, runRequest, t]);
@@ -240,6 +244,7 @@ function HotelsContent() {
     const cityPick = fromRecent ? cityOption(fromRecent.city) : await resolvePlace(formCity, citySel, fetchCityOptions);
     if (!cityPick) {
       setCityError(t('Şehir seçin'));
+      setFailedSearches(n => n + 1);
       return;
     }
     const cityName = cityPick.value;
@@ -255,6 +260,7 @@ function HotelsContent() {
     const err = validateStay(query, undefined, t);
     if (err) {
       setFormError(err);
+      setFailedSearches(n => n + 1);
       return;
     }
     recent.save({ city: cityName, ...query, childrenAges: [...query.childrenAges] });
@@ -356,11 +362,11 @@ function HotelsContent() {
       <SearchSummaryButton summary={urlSummary} folded={searchFold.folded} onExpand={searchFold.expand} controls={`${uid}-form`} />
 
       {/* Search Form */}
-      <div id={`${uid}-form`} className={`bg-surface-container-low p-4 rounded-xl ${searchFold.folded ? 'hidden lg:block' : ''}`}>
+      <div id={`${uid}-form`} ref={searchFormRef} className={`bg-surface-container-low p-4 rounded-xl ${searchFold.folded ? 'hidden lg:block' : ''}`}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
           onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }}>
           <div className="sm:col-span-2">
-          <PlaceTypeahead label={t('Şehir')} text={formCity} onTextChange={v => { touch(); setFormCity(v); }} onSelect={setCitySel} fetchOptions={fetchCityOptions}
+          <PlaceTypeahead label={t('Şehir')} text={formCity} onTextChange={v => { touch(); setFormCity(v); setCityError(null); }} onSelect={setCitySel} fetchOptions={fetchCityOptions}
             suggestions={citySuggestions(recent.items.map(r => r.city))}
             placeholder={t('Şehir girin')} error={cityError}
             labelClassName={SEARCH_LABEL}
@@ -419,11 +425,8 @@ function HotelsContent() {
         )}
 
         {/* Form error */}
-        {formError && (
-          <div className="mt-3 p-3 rounded-lg bg-error-container/20 text-error text-sm">
-            {formError}
-          </div>
-        )}
+        <FormError message={formError ?? cityError} attempt={failedSearches} scope={searchFormRef}
+          className="mt-3 block p-3 rounded-lg bg-error-container/20 text-error text-sm" />
 
         {/* Search error */}
         {searchError && (

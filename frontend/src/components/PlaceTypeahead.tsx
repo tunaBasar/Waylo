@@ -122,6 +122,7 @@ export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptio
         aria-controls={listId}
         aria-activedescendant={showList && active >= 0 ? `${uid}-opt-${active}` : undefined}
         aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${uid}-err` : undefined}
         value={text}
         placeholder={placeholder}
         onChange={e => change(e.target.value)}
@@ -144,7 +145,7 @@ export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptio
         {status === 'error' && <li role="presentation" className="px-3 py-2 text-error">{t('Liste yüklenemedi')}</li>}
         {status === 'done' && options.length === 0 && <li role="presentation" className="px-3 py-2 text-on-surface-variant">{t('Sonuç yok')}</li>}
       </ul>
-      {error && <p className="mt-1 text-xs text-error">{error}</p>}
+      {error && <p id={`${uid}-err`} className="mt-1 text-xs text-error">{error}</p>}
     </div>
   );
 }

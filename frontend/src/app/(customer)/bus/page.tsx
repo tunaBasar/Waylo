@@ -108,6 +108,9 @@ function BusContent() {
   const [offers, setOffers] = useState<TripOffer[] | null>(null);
   const [searching, setSearching] = useState(false);
   const { error, attempt, setError } = useFormError();
+  // i5: missing search fields are marked invalid, FormError focuses the first one
+  const [missing, setMissing] = useState<{ from?: boolean; to?: boolean; date?: boolean }>({});
+  const searchFormRef = useRef<HTMLFormElement>(null);
   const [promoCode, setPromoCode] = useState('');
   const [selected, setSelected] = useState<TripOffer | null>(null);
   const [seatMap, setSeatMap] = useState<SeatMap | null>(null);
@@ -187,10 +190,11 @@ function BusContent() {
   }
 
   const runSearch = useCallback(async (fText: string, tText: string, day: string, fSel: PlaceOption | null, tSel: PlaceOption | null, fromUrl = false, keepFilters = false) => {
-    setError(''); setSelected(null); setSeatMap(null); setPicked([]); setSaveState({});
+    setError(''); setMissing({}); setSelected(null); setSeatMap(null); setPicked([]); setSaveState({});
     const [fromPick, toPick] = await Promise.all([resolvePlace(fText, fSel, fetchBusCityOptions), resolvePlace(tText, tSel, fetchBusCityOptions)]);
     const fromCity = fromPick?.value ?? '', toCity = toPick?.value ?? '';
     if (!fromCity || !toCity || fromCity === toCity || !day) {
+      setMissing({ from: !fromCity, to: !toCity || fromCity === toCity, date: !day });
       setError('Kalkış, varış ve tarih seçin.');
       return false;
     }
@@ -396,12 +400,12 @@ function BusContent() {
       <SearchSummaryButton summary={urlSummary} folded={searchFold.folded} onExpand={searchFold.expand} controls="bus-search-form" />
       <div id="bus-search-form" className={`space-y-space-md ${searchFold.folded ? 'hidden lg:block' : ''}`}>
       {/* the same grid as the flight form: one field per row on a phone, swap button between the two places */}
-      <form onSubmit={search} className="grid min-w-0 grid-cols-1 gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto_1fr_1fr_auto]">
-        <PlaceTypeahead label={t('Nereden')} text={fromText} onTextChange={v => { touch(); setFromText(v); }} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')} />
+      <form ref={searchFormRef} onSubmit={search} noValidate className="grid min-w-0 grid-cols-1 gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto_1fr_1fr_auto]">
+        <PlaceTypeahead label={t('Nereden')} error={missing.from ? t('Kalkış yerini seçin.') : null} text={fromText} onTextChange={v => { touch(); setFromText(v); setMissing(m => ({ ...m, from: false })); }} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')} />
         <SwapPlacesButton onClick={swap} />
-        <PlaceTypeahead label={t('Nereye')} text={toText} onTextChange={v => { touch(); setToText(v); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')} />
+        <PlaceTypeahead label={t('Nereye')} error={missing.to ? t('Varış yerini seçin.') : null} text={toText} onTextChange={v => { touch(); setToText(v); setMissing(m => ({ ...m, to: false })); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')} />
         <div>
-          <DateField kind="travel" label={busDateLabel(k => params.get(k), t)} min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
+          <DateField kind="travel" label={busDateLabel(k => params.get(k), t)} min={minDate} value={date} invalid={missing.date} onChange={d => { touch(); setDate(d); setMissing(m => ({ ...m, date: false })); }} />
         </div>
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="md:col-span-full" />}
         <div className="flex items-end">
@@ -411,7 +415,7 @@ function BusContent() {
       </form>
       <RecentSearches kind="bus" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
       </div>
-      <FormError message={error ? t(error) : error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
+      <FormError message={error ? t(error) : error} attempt={attempt} scope={searchFormRef} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
       {picked.length >= 5 && <GroupLimitLink />}
 
       {searched && (faresLoading || fares) && (

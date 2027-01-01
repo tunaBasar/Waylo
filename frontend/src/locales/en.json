@@ -3222,5 +3222,7 @@
   "Kalan: {amount}": "Remaining: {amount}",
   "Ödenen: {amount}": "Paid: {amount}",
   "İade edilen: {amount}": "Refunded: {amount}",
-  "Ödeme tamamlandı. Siparişiniz onaylandı.": "Payment complete. Your order is confirmed."
+  "Ödeme tamamlandı. Siparişiniz onaylandı.": "Payment complete. Your order is confirmed.",
+  "Kalkış yerini seçin.": "Choose where you leave from.",
+  "Varış yerini seçin.": "Choose where you are going."
 }

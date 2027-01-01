@@ -73,3 +73,4 @@ export function useRouteFocus(): void {
     return focusHeadingSoon();
   }, [pathname]);
 }
+

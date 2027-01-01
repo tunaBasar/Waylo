@@ -3,7 +3,8 @@
 import { DateField } from '@/components/calendar/DateField';
 
 import { addDaysIso, todayIso } from '@/lib/hotel-stay';
-import { FormEvent, Suspense, useEffect, useId, useMemo, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { FormError, useFormError } from '@/lib/form-errors';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
@@ -157,7 +158,11 @@ function FlightsContent() {
   const [offers, setOffers] = useState<FlightOffer[] | null>(null);
   const [partial, setPartial] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const { error, attempt, setError } = useFormError();
+  // i5: which search fields are missing, marked invalid and focused on submit
+  const [missing, setMissing] = useState<{ from?: boolean; to?: boolean; date?: boolean }>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const errorId = useId();
   const [fares, setFares] = useState<FareDay[] | null>(null);
   const [faresLoading, setFaresLoading] = useState(false);
   const recent = useRecentSearches('flight');
@@ -255,7 +260,12 @@ function FlightsContent() {
     event.preventDefault();
     const [fromPick, toPick] = await Promise.all([resolvePlace(fromText, fromSel, fetchFlightPlaceOptions), resolvePlace(toText, toSel, fetchFlightPlaceOptions)]);
     const from = fromPick?.value ?? '', to = toPick?.value ?? '';
-    if (!from || !to || !date) { setError(t('Kalkış, varış ve tarih seçin.')); return; }
+    if (!from || !to || !date) {
+      setMissing({ from: !from, to: !to, date: !date });
+      setError(t('Kalkış, varış ve tarih seçin.'));
+      return;
+    }
+    setMissing({});
     if (from === to) { setError(t('Kalkış ve varış aynı olamaz.')); return; }
     const partyErr = partyError(party, t);
     if (partyErr) { setError(partyErr); return; }
@@ -332,12 +342,12 @@ function FlightsContent() {
           );
         })}
       </div>
-      <form onSubmit={submit} className={`grid min-w-0 grid-cols-1 gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm ${round ? 'md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto_auto_auto]' : 'md:grid-cols-[1fr_auto_1fr_1fr_auto_auto_auto]'}`}>
-        <PlaceTypeahead label={t('Nereden')} text={fromText} onTextChange={v => { touch(); setFromText(v); }} onSelect={setFromSel} fetchOptions={fetchFlightPlaceOptions} placeholder={t('Havalimanı veya şehir')} />
+      <form ref={formRef} onSubmit={submit} noValidate aria-describedby={error ? errorId : undefined} className={`grid min-w-0 grid-cols-1 gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm ${round ? 'md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto_auto_auto]' : 'md:grid-cols-[1fr_auto_1fr_1fr_auto_auto_auto]'}`}>
+        <PlaceTypeahead label={t('Nereden')} error={missing.from ? t('Kalkış yerini seçin.') : null} text={fromText} onTextChange={v => { touch(); setFromText(v); setMissing(m => ({ ...m, from: false })); }} onSelect={setFromSel} fetchOptions={fetchFlightPlaceOptions} placeholder={t('Havalimanı veya şehir')} />
         <SwapPlacesButton onClick={swap} />
-        <PlaceTypeahead label={t('Nereye')} text={toText} onTextChange={v => { touch(); setToText(v); }} onSelect={setToSel} fetchOptions={fetchFlightPlaceOptions} placeholder={t('Havalimanı veya şehir')} />
+        <PlaceTypeahead label={t('Nereye')} error={missing.to ? t('Varış yerini seçin.') : null} text={toText} onTextChange={v => { touch(); setToText(v); setMissing(m => ({ ...m, to: false })); }} onSelect={setToSel} fetchOptions={fetchFlightPlaceOptions} placeholder={t('Havalimanı veya şehir')} />
         <div>
-          <DateField kind="travel" label={round ? t('Gidiş') : t('Tarih')} id={dateId} value={date} onChange={d => { touch(); setDate(d); if (round && returnDate && returnDate < d) setReturnDate(clampReturn(d, returnDate)); }} min={todayIso()} />
+          <DateField kind="travel" label={round ? t('Gidiş') : t('Tarih')} id={dateId} invalid={missing.date} errorId={errorId} value={date} onChange={d => { touch(); setDate(d); setMissing(m => ({ ...m, date: false })); if (round && returnDate && returnDate < d) setReturnDate(clampReturn(d, returnDate)); }} min={todayIso()} />
         </div>
         {round && (
           <div>
@@ -369,7 +379,7 @@ function FlightsContent() {
       </form>
       <RecentSearches kind="flight" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
       </div>
-      {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      <FormError message={error} attempt={attempt} id={errorId} scope={formRef} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
       {!roundView && !loading && partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{t(PARTIAL_TEXT)}</p>}
       {roundView && urlReturn && (
         <div className="space-y-space-md" data-testid="round-results">

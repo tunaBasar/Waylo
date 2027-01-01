@@ -1,5 +1,6 @@
 'use client';
 
+import { FormError, useFormError } from '@/lib/form-errors';
 import { DateField } from '@/components/calendar/DateField';
 
 import { AddToCartButton, OUTLINE_BUTTON } from '@/components/AddToCartButton';
@@ -96,7 +97,10 @@ function VehiclesContent() {
   const [searched, setSearched] = useState(false);
   const [minPickupDate] = useState(() => new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10));
   const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const { error, attempt, setError } = useFormError();
+  // i5: which search field is wrong, marked invalid; FormError focuses it and announces the message
+  const [bad, setBad] = useState<'branch' | 'pickupDate' | 'returnDate' | 'age' | null>(null);
+  const searchFormRef = useRef<HTMLFormElement>(null);
   const [licenceErr, setLicenceErr] = useState(false);
   // PERSONA-FIXES 9.5: the signed-in person's licence (undefined = not known yet or not signed in), the card whose
   // "Kirala" opened the licence explanation, and an order error shown in the card that caused it.
@@ -233,30 +237,36 @@ function VehiclesContent() {
     const q_returnTime = fromRecent ? fromRecent.returnAt.slice(11, 16) : returnTime;
     const q_city = !fromRecent && q_pickupBranchId === ALL_BRANCHES ? city : '';
     if (!q_city && (!q_pickupBranchId || q_pickupBranchId === ALL_BRANCHES || !q_returnBranchId)) {
+      setBad('branch');
       setError(t('Alış ve teslim şubelerini seçin.'));
       return;
     }
     if (!q_pickupDate || !q_returnDate) {
+      setBad(!q_pickupDate ? 'pickupDate' : 'returnDate');
       setError(t('Tarihleri seçin.'));
       return;
     }
     const pickupAt = toLocalDateTime(q_pickupDate, q_pickupTime);
     const returnAt = toLocalDateTime(q_returnDate, q_returnTime);
     if (new Date(returnAt) <= new Date(pickupAt)) {
+      setBad('returnDate');
       setError(t('Teslim zamanı alış zamanından sonra olmalı.'));
       return;
     }
     const leadError = pickupLeadError(pickupAt, clockNow(), t);
     if (leadError) {
+      setBad('pickupDate');
       setError(leadError);
       return;
     }
     const age = Number(driverAge);
     if (age < 18) {
+      setBad('age');
       setError(t('Sürücü yaşı en az 18 olmalıdır.'));
       return;
     }
 
+    setBad(null);
     setLoadingOffers(true);
     setError('');
     setMessage('');
@@ -388,7 +398,7 @@ function VehiclesContent() {
       <div id="car-search-form" className={`space-y-space-md ${searchFold.folded ? 'hidden lg:block' : ''}`}>
 
       {/* Search form */}
-      <form noValidate onSubmit={searchOffers} onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-3 lg:grid-cols-4">
+      <form ref={searchFormRef} noValidate onSubmit={searchOffers} onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-3 lg:grid-cols-4">
         {/* City select */}
         <div>
           <label className={SEARCH_LABEL} htmlFor={`${fid}-city`}>{t('Şehir')}</label>
@@ -402,7 +412,7 @@ function VehiclesContent() {
         {/* Pickup branch */}
         <div>
           <label className={SEARCH_LABEL} htmlFor={`${fid}-pickup`}>{t('Alış şubesi')}</label>
-          <select id={`${fid}-pickup`} value={pickupBranchId} aria-describedby={cityMode ? 'car-city-note' : undefined}
+          <select id={`${fid}-pickup`} value={pickupBranchId} aria-describedby={cityMode ? 'car-city-note' : undefined} aria-invalid={bad === 'branch' ? true : undefined}
             onChange={e => { setPickupBranchId(e.target.value); setReturnBranchId(e.target.value === ALL_BRANCHES ? '' : e.target.value); fitTimes(e.target.value, e.target.value === ALL_BRANCHES ? '' : e.target.value, city); }}
             className={SEARCH_FIELD}>
             {city ? <option value={ALL_BRANCHES}>{t('Tüm şubeler')}</option> : <option value="">{t('Şube seçin')}</option>}
@@ -425,7 +435,7 @@ function VehiclesContent() {
 
         {/* Pickup date */}
         <div>
-          <DateField kind="travel" label={t('Alış tarihi')} value={pickupDate} onChange={d => { touch(); setPickupDate(d); }} min={minPickupDate} />
+          <DateField kind="travel" label={t('Alış tarihi')} invalid={bad === 'pickupDate'} value={pickupDate} onChange={d => { touch(); setPickupDate(d); setBad(null); }} min={minPickupDate} />
         </div>
 
         {/* Pickup time */}
@@ -440,7 +450,7 @@ function VehiclesContent() {
 
         {/* Return date */}
         <div>
-          <DateField kind="travel" label={t('Teslim tarihi')} value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={pickupDate || minPickupDate} />
+          <DateField kind="travel" label={t('Teslim tarihi')} invalid={bad === 'returnDate'} value={returnDate} onChange={d => { touch(); setReturnDate(d); setBad(null); }} min={pickupDate || minPickupDate} />
         </div>
 
         {/* Return time */}
@@ -456,7 +466,7 @@ function VehiclesContent() {
         {/* Driver age */}
         <div>
           <label className={SEARCH_LABEL} htmlFor={`${fid}-age`}>{t('Sürücü yaşı')}</label>
-          <input id={`${fid}-age`} type="number" min={18} max={99} value={driverAge} onChange={e => setDriverAge(e.target.value)}
+          <input id={`${fid}-age`} type="number" min={18} max={99} value={driverAge} onChange={e => { setDriverAge(e.target.value); setBad(null); }} aria-invalid={bad === 'age' ? true : undefined}
             className={SEARCH_FIELD} />
         </div>
 
@@ -480,12 +490,10 @@ function VehiclesContent() {
       </div>
 
       {/* Status messages */}
-      {(error || message) && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${error ? 'bg-error-container text-on-error-container' : 'bg-success-container text-on-success-container'}`}>
-          {error || message}
-          {error && licenceErr && <> <Link href={licenceHref} className="font-medium underline">{t('Ehliyetime git')}</Link></>}
-        </p>
-      )}
+      <FormError message={error} attempt={attempt} scope={searchFormRef} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
+        {licenceErr && <> <Link href={licenceHref} className="font-medium underline">{t('Ehliyetime git')}</Link></>}
+      </FormError>
+      {!error && message && <p role="status" className="rounded-lg bg-success-container px-3 py-2 text-sm text-on-success-container">{message}</p>}
 
       {/* Loading */}
       {loadingBranches ? (
