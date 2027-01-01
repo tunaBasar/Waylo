@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { UNDER_18_DRIVER_TEXT } from '@/features/cars/party';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
@@ -182,7 +183,7 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
     const ageN = parseInt(age, 10) || 0;
     setPAt(pd); setRAt(rd); setMsg(null);
     const err = pickupLeadError(pd, nowMs(), t) ?? validateRentalTimes(pd, rd);
-    setFormError(err ? t(err) : ageN < 18 ? t('Sürücü yaşı en az 18 olmalı.') : null);
+    setFormError(err ? t(err) : ageN < 18 ? t(UNDER_18_DRIVER_TEXT) : null);
     if (err || ageN < 18) return;
     run({ pickupBranchId: q?.pickupBranchId ?? branchId, pickupAt: isoLocalDateTime(pd), returnAt: isoLocalDateTime(rd), driverAge: ageN });
   }
@@ -190,7 +191,7 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
   function search() {
     const err = pickupLeadError(pAt, nowMs(), t) ?? validateRentalTimes(pAt, rAt);
     const ageN = parseInt(age, 10) || 0;
-    setFormError(err ? t(err) : ageN < 18 ? t('Sürücü yaşı en az 18 olmalı.') : null);
+    setFormError(err ? t(err) : ageN < 18 ? t(UNDER_18_DRIVER_TEXT) : null);
     if (err || ageN < 18) return;
     setMsg(null);
     run({ pickupBranchId: branchId, pickupAt: isoLocalDateTime(pAt), returnAt: isoLocalDateTime(rAt), driverAge: ageN });

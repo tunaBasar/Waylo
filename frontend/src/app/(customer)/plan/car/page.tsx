@@ -1,5 +1,6 @@
 'use client';
 
+import { UNDER_18_DRIVER_TEXT } from '@/lib/car-party';
 import { DateField } from '@/components/calendar/DateField';
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -96,7 +97,7 @@ export default function PlanCarPage() {
     const lead = pickupLeadError(pickupAt, Date.now());
     if (lead) { setError(lead); return; }
     const age = Number(ageText);
-    if (!Number.isInteger(age) || age < 18) { setError('Sürücü yaşı en az 18 olmalıdır.'); return; }
+    if (!Number.isInteger(age) || age < 18) { setError(UNDER_18_DRIVER_TEXT); return; }
     setLoading(true);
     setFilters(DEFAULT_FILTERS);
     try {

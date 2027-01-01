@@ -5,7 +5,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { space } from '@/theme/theme';
 import { arrivalLines, type ArrivalFacts } from '@/features/orders/hotelArrival';
-import { HOTEL_DESK_TITLE, hotelDeskLines } from '@/features/orders/hotelDesk';
+import { HOTEL_DESK_TITLE, hotelDeskLines, HOTEL_MINOR_GUEST_TEXT } from '@/features/orders/hotelDesk';
 
 const cache = new Map<string, Promise<ArrivalFacts | null>>();
 
@@ -63,6 +63,7 @@ export function HotelDeskBlock({ hotelId, hasShortCode }: { hotelId: string | nu
 export function ArrivalSummaryLines({ hotelId, style }: { hotelId: string | null | undefined; style?: import('react-native').StyleProp<import('react-native').TextStyle> }) {
   const { t } = useT();
   const facts = useArrivalFacts(hotelId);
-  if (!facts) return null;
-  return <>{arrivalLines(facts, t).map((l) => <Text key={l} style={style} testID="order-summary-arrival">{l}</Text>)}</>;
+  // z8: the minor-guest line shows also when the hotel stated no arrival facts
+  const lines = [...(facts ? arrivalLines(facts, t) : []), t(HOTEL_MINOR_GUEST_TEXT)];
+  return <>{lines.map((l) => <Text key={l} style={style} testID="order-summary-arrival">{l}</Text>)}</>;
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useT } from '@/lib/i18n-context';
 import { arrivalLines, type ArrivalFacts } from '@/lib/hotel-arrival';
-import { HOTEL_DESK_TITLE, hotelDeskLines } from '@/lib/hotel-desk';
+import { HOTEL_DESK_TITLE, HOTEL_MINOR_GUEST_TEXT, hotelDeskLines } from '@/lib/hotel-desk';
 
 const cache = new Map<string, Promise<ArrivalFacts | null>>();
 
@@ -65,6 +65,7 @@ export function HotelDeskBlock({ hotelId, hasShortCode }: { hotelId: string | nu
 export function ArrivalSummaryLines({ hotelId }: { hotelId: string | null | undefined }) {
   const { t } = useT();
   const facts = useArrivalFacts(hotelId);
-  if (!facts) return null;
-  return <>{arrivalLines(facts, t).map(l => <p key={l} className="text-on-surface-variant" data-testid="order-summary-arrival">{l}</p>)}</>;
+  // z8: the minor-guest line shows also when the hotel stated no arrival facts
+  const lines = [...(facts ? arrivalLines(facts, t) : []), t(HOTEL_MINOR_GUEST_TEXT)];
+  return <>{lines.map(l => <p key={l} className="text-on-surface-variant" data-testid="order-summary-arrival">{l}</p>)}</>;
 }

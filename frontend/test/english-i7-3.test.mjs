@@ -35,7 +35,7 @@ test('i7-3 bus stations: names stay, English says "bus stations" once, Turkish u
 
 test('i7-3 hotel desk: QR or short code, identity document, check-in time set by the hotel; English', async () => {
   const d = await load('hotel-desk.ts');
-  assert.equal(d.hotelDeskLines(true).length, 3);
+  assert.equal(d.hotelDeskLines(true).length, 4); assert.match(d.hotelDeskLines(true)[2], /isteyebilir/);
   assert.match(d.hotelDeskLines(true)[0], /kısa kodu/);
   assert.doesNotMatch(d.hotelDeskLines(false)[0], /kısa kod/);
   assert.equal(tEn(d.HOTEL_DESK_TITLE), 'At the hotel desk');

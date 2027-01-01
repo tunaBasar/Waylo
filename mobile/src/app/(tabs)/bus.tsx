@@ -3,7 +3,7 @@ import { SpecialRequestField } from '@/components/SpecialRequestField';
 import type { SpecialDraft } from '@/features/specialRequests/specialRequests';
 import { ACCESS_ASK_TEXT, ACCESS_FILTER_LABEL, ACCESS_NOT_STATED_TEXT, ACCESS_SOURCE_TEXT, accessLine, hasWheelchairSpace } from '@/features/bus/access';
 import { CompanyPetRule } from '@/features/pets/PetRule';
-import { AccessibilityInfo, findNodeHandle, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { TermHelp } from '@/components/TermHelp';
 import { Pressable } from '@/components/Tap';
@@ -133,8 +133,10 @@ function Legend() {
   );
 }
 
-function SeatPicker({ offer, search, onBar, register }: {
+function SeatPicker({ offer, search, onBar, register, scrollToView }: {
   offer: TripOffer; search: TripQ; onBar: (b: Bar | null) => void; register: (fn: (() => void) | null) => void;
+  /** z8 #6: scrolls the screen to a field view (the first passenger card that misses something). */
+  scrollToView?: (v: ComponentRef<typeof View> | null) => void;
 }) {
   const router = useRouter();
   const { color } = useTheme();
@@ -150,6 +152,8 @@ function SeatPicker({ offer, search, onBar, register }: {
   // i5-3: a seat pressed before the gender moves the screen reader to the gender choice itself
   const genderRef = useRef<ComponentRef<typeof Pressable> | null>(null);
   const toast = useToast();
+  const cardRefs = useRef<Record<number, ComponentRef<typeof View> | null>>({});
+  const [badSeat, setBadSeat] = useState<number | null>(null);
   const { t: tx } = useT();
   const { plan, setLeg } = usePlan();
   const inPlan = !!activeStay(plan) && plan?.transport === 'BUS';
@@ -220,7 +224,15 @@ function SeatPicker({ offer, search, onBar, register }: {
         duplicateSeatNo: dup >= 0 ? picked[dup]?.seatNo ?? null : null, guardian: guardianMissing(picked, tripDay),
         phoneError: contactErrors(contact.phone, contact.email).phone ?? null, emailError: contactErrors(contact.phone, contact.email).email ?? null, consent: contact.kvkkConsent, ready,
       }, tx);
-      if (miss) { setMsg(miss.text); announceLegalMissing(miss.text); }
+      if (miss) {
+        setMsg(miss.text); announceLegalMissing(miss.text);
+        // z8 #6: say it where it is seen (toast), mark the card and scroll to it
+        toast.show(miss.text);
+        const bad = picked.find((p) => !nameComplete(p) || conflicts.has(p.seatNo) || !!guardianErrors(p, picked, tripDay).birthDate || !!identityError(p)
+          || guardianMissing(picked, tripDay)?.seatNo === p.seatNo);
+        setBadSeat(bad ? bad.seatNo : null);
+        if (bad) scrollToView?.(cardRefs.current[bad.seatNo] ?? null);
+      }
       return;
     }
     if (!user) { saveBusDraft(busTripKey(offer), picked); setReturnTo(buildBusReturn({ ...search, tripKey: busTripKey(offer) })); router.navigate('/(auth)/login'); return; }
@@ -330,7 +342,8 @@ function SeatPicker({ offer, search, onBar, register }: {
           <CompanyPetRule kind="bus" organizationId={offer.organizationId} />
           {picked.length === 0 ? <Muted>{tx('Haritadan koltuk seçin.')}</Muted> : null}
           {picked.map((p, idx) => (
-            <View key={p.seatNo} style={s.card}>
+            <View key={p.seatNo} ref={(v) => { cardRefs.current[p.seatNo] = v; }} style={[s.card, badSeat === p.seatNo && msg ? { borderColor: color.error, borderWidth: 2 } : null]}>
+              {badSeat === p.seatNo && msg ? <Text accessibilityRole="alert" style={s.conflict}>{msg}</Text> : null}
               <View style={s.passHead}>
                 <Text style={s.seatTitle}>{tx('Koltuk {seat}', { seat: p.seatNo })}</Text>
                 <Text style={s.monoMd}>{money(offer.price, offer.currency)}</Text>
@@ -428,6 +441,16 @@ function GenderToggle({ value, onChange, firstRef }: { value: Gender | null; onC
 }
 
 export default function Bus() {
+  const screenRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  /** z8 #6: bring a view of the seat step into sight (measured against the scroll content; no-op when it cannot measure). */
+  const scrollToView = useCallback((v: ComponentRef<typeof View> | null) => {
+    const sv = screenRef.current as unknown as { getInnerViewNode?: () => unknown; scrollTo: (o: { y: number; animated: boolean }) => void } | null;
+    if (!v || !sv) return;
+    try {
+      const inner = (sv.getInnerViewNode?.() ?? sv) as never;
+      v.measureLayout(inner, (_x: number, y: number) => sv.scrollTo({ y: Math.max(0, y - 16), animated: true }), () => { /* cannot measure */ });
+    } catch { /* cannot measure: the toast and the red card still show it */ }
+  }, []);
   const router = useRouter();
   const s = useStyles(makeStyles);
   const { t: tx } = useT();
@@ -554,10 +577,10 @@ export default function Bus() {
         </>
       )}
       <View style={{ flex: 1 }}>
-        <Screen>
+        <Screen scrollRef={screenRef}>
           <DateChangeBar />
           {open && q ? (
-            <SeatPicker offer={open} search={{ from: q.from, to: q.to, date: q.date }} onBar={onBar} register={register} />
+            <SeatPicker offer={open} search={{ from: q.from, to: q.to, date: q.date }} onBar={onBar} register={register} scrollToView={scrollToView} />
           ) : (
           <AsyncView<{ enabled: boolean }> state={status} emptyText={tx('Durum alınamadı.')}>
             {(st) => !st.enabled ? <Muted>{tx('Otobüs satışı şu an kapalı.')}</Muted> : (

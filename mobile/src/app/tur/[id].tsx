@@ -234,7 +234,13 @@ function Body({ tour }: { tour: PublicTour }) {
     setErrors(e);
     const ok = /^\+?[0-9 ()-]{10,20}$/.test(phone.trim()) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
     setContactError(ok ? null : t('Geçerli bir telefon numarası ve e-posta adresi yazın.'));
-    if (e.some((x) => Object.keys(x).length > 0) || !ok) return false;
+    if (e.some((x) => Object.keys(x).length > 0) || !ok) {
+      // z8 #6: the first problem in words where it is seen, not only as a line further down
+      const i = e.findIndex((x) => Object.keys(x).length > 0);
+      const first = i >= 0 ? Object.values(e[i]).find(Boolean) : null;
+      toast.show(i >= 0 && first ? `${t('{n}. katılımcı', { n: i + 1 })}: ${t(first as string)}` : t('Geçerli bir telefon numarası ve e-posta adresi yazın.'));
+      return false;
+    }
     if (travellers.length > departure.free) { setError(t('Bu kalkışta {count} boş yer var.', { count: departure.free })); return false; }
     return true;
   }

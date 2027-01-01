@@ -1,4 +1,5 @@
 import type { CartItem } from '@/api';
+import { UNDER_18_DRIVER_TEXT } from '@/features/cars/party';
 import { useEffect, useState } from 'react';
 import { licenceState, licenceStateLine } from '@/features/licence/wait';
 import { addCarsText, carsNeeded, MAX_CARS_AT_ONCE, partySize, seatPartyText } from '@/features/cars/party';
@@ -195,7 +196,7 @@ export default function Cars() {
     const rAt2 = rc.date;
     const err = pickupLeadError(pAt2, Date.now(), t) ?? validateRentalTimes(pAt2, rAt2);
     const ageN = parseInt(age, 10) || 0;
-    setFormError(err ? t(err) : ageN < 18 ? t('Sürücü yaşı en az 18 olmalı.') : null);
+    setFormError(err ? t(err) : ageN < 18 ? t(UNDER_18_DRIVER_TEXT) : null);
     const city = resolvedCity;
     setCityError(city ? undefined : t('Şubesi olan bir şehir seçin.'));
     if (err || ageN < 18 || !city) return;
@@ -225,7 +226,7 @@ export default function Cars() {
     setPickup(pickupId); setRet(e.returnBranchId || null); setPAt(pd); setRAt(rd);
     const err = pickupLeadError(pd, Date.now(), t) ?? validateRentalTimes(pd, rd);
     const ageN = parseInt(age, 10) || 0;
-    setFormError(err ? t(err) : ageN < 18 ? t('Sürücü yaşı en az 18 olmalı.') : null);
+    setFormError(err ? t(err) : ageN < 18 ? t(UNDER_18_DRIVER_TEXT) : null);
     if (err || ageN < 18) return;
     if (city) writeTrip({ source: 'CAR', city, start: isoDate(pd), end: isoDate(rd) });
     run({ city: city || null, pickupBranchId: pickupId, returnBranchId: pickupId ? (e.returnBranchId || pickupId) : null, pickupAt: isoLocalDateTime(pd), returnAt: isoLocalDateTime(rd), driverAge: ageN });

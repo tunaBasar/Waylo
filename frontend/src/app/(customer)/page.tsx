@@ -83,6 +83,8 @@ export default function CustomerHome() {
   const [planCity, setPlanCity] = useState('');
   const [planCitySel, setPlanCitySel] = useState<PlaceOption | null>(null);
   const [planAdults, setPlanAdults] = useState(2);
+  // z8 #7: "kişi başı" only after the customer set the party (the stepper or a restored last search), never from the default 2
+  const [partySet, setPartySet] = useState(false);
   const [planChildAges, setPlanChildAges] = useState<number[]>([]);
   const [planInfantAges, setPlanInfantAges] = useState<number[]>([]);
   // PERSONA-FIXES 13.5: the Oda field follows the party until the customer changes it
@@ -117,7 +119,7 @@ export default function CustomerHome() {
     if (!h.city && !f.to && !f.from && !f.date && !b.to && !b.from && !h.adults && !h.childrenAges) return null;
     return () => {
       if (h.city) { setCity(h.city); setCitySel({ key: h.city, label: h.city, value: h.city }); setPlanCity(h.city); setPlanCitySel({ key: h.city, label: h.city, value: h.city }); }
-      if (h.adults) setPlanAdults(Math.max(PLAN_MIN_ADULTS, h.adults));
+      if (h.adults) { setPlanAdults(Math.max(PLAN_MIN_ADULTS, h.adults)); setPartySet(true); }
       // PERSONA-FIXES 9.1: "Son aramanız" restores the children and infants too, within the party field's limits.
       if (h.childrenAges) {
         const lim = planPartyLimits(Math.max(PLAN_MIN_ADULTS, h.adults ?? 2));
@@ -199,9 +201,11 @@ export default function CustomerHome() {
         params.set('checkIn', stay.checkIn); params.set('checkOut', stay.checkOut);
       }
       // PERSONA-FIXES 9.1: the party field of the tab goes along, children and infants as childrenAges.
-      params.set('adults', String(planAdults));
-      if (planRooms > 1) params.set('rooms', String(planRooms));
-      for (const age of [...planChildAges, ...planInfantAges]) params.append('childrenAges', String(age));
+      if (partySet) {
+        params.set('adults', String(planAdults));
+        if (planRooms > 1) params.set('rooms', String(planRooms));
+        for (const age of [...planChildAges, ...planInfantAges]) params.append('childrenAges', String(age));
+      }
       saveTrip({ adults: planAdults, childAges: planChildAges, infantAges: planInfantAges }, 'HOTEL');
     }
     if (tab === 'flights') {
@@ -266,36 +270,36 @@ export default function CustomerHome() {
         <span className={label} id="planner-adults">{t(PLAN_ADULT_LABEL)}</span>
         <div className="flex items-center gap-1" role="group" aria-labelledby="planner-adults">
           <button type="button" aria-label={t('Yetişkin azalt')} disabled={planAdults <= Math.max(PLAN_MIN_ADULTS, planInfantAges.length)}
-            onClick={() => { touch(); const n = Math.max(PLAN_MIN_ADULTS, planInfantAges.length, planAdults - 1); const lim = planPartyLimits(n); setPlanAdults(n); setPlanChildAges(a => a.slice(0, lim.children)); setPlanInfantAges(a => a.slice(0, lim.infants)); }} className={stepper}>
+            onClick={() => { touch(); setPartySet(true); const n = Math.max(PLAN_MIN_ADULTS, planInfantAges.length, planAdults - 1); const lim = planPartyLimits(n); setPlanAdults(n); setPlanChildAges(a => a.slice(0, lim.children)); setPlanInfantAges(a => a.slice(0, lim.infants)); }} className={stepper}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
           </button>
           <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite">{planAdults}</span>
           <button type="button" aria-label={t('Yetişkin artır')} disabled={planAdults >= PLAN_MAX_ADULTS}
-            onClick={() => { touch(); const n = Math.min(PLAN_MAX_ADULTS, planAdults + 1); setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); }} className={stepper}>
+            onClick={() => { touch(); setPartySet(true); const n = Math.min(PLAN_MAX_ADULTS, planAdults + 1); setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); }} className={stepper}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
           </button>
         </div>
       </div>
-      <PartyAgesField part="stepper" kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPlanChildAges(a); }} />
-      <PartyAgesField part="stepper" kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPlanInfantAges(a); }} />
+      <PartyAgesField part="stepper" kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPartySet(true); setPlanChildAges(a); }} />
+      <PartyAgesField part="stepper" kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPartySet(true); setPlanInfantAges(a); }} />
       <div>
         <span className={label} id="planner-rooms">{t('Oda')}</span>
         <div className="flex items-center gap-1" role="group" aria-labelledby="planner-rooms">
           <button type="button" aria-label={t('Oda azalt')} disabled={planRooms <= 1}
-            onClick={() => { touch(); setPlanRoomsPick(Math.max(1, planRooms - 1)); }} className={stepper}>
+            onClick={() => { touch(); setPartySet(true); setPlanRoomsPick(Math.max(1, planRooms - 1)); }} className={stepper}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
           </button>
           <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite" data-testid="planner-rooms">{planRooms}</span>
           {/* 13.7: more rooms than adults is not allowed, so raising the rooms raises the adults */}
           <button type="button" aria-label={t('Oda artır')} disabled={planRooms >= PLAN_MAX_ADULTS}
-            onClick={() => { touch(); const n = planRooms + 1; if (n > planAdults) { setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); } setPlanRoomsPick(n); }} className={stepper}>
+            onClick={() => { touch(); setPartySet(true); const n = planRooms + 1; if (n > planAdults) { setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); } setPlanRoomsPick(n); }} className={stepper}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
           </button>
         </div>
       </div>
       </div>
-      <PartyAgesField part="ages" kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPlanChildAges(a); }} />
-      <PartyAgesField part="ages" kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPlanInfantAges(a); }} />
+      <PartyAgesField part="ages" kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPartySet(true); setPlanChildAges(a); }} />
+      <PartyAgesField part="ages" kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPartySet(true); setPlanInfantAges(a); }} />
       {showChildFareHint(planChildAges.length, planInfantAges.length) && <p className="text-xs text-on-surface-variant" data-testid="child-fare-hint">{t(CHILD_FARE_HINT)}</p>}
     </div>
   );

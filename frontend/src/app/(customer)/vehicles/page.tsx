@@ -1,5 +1,6 @@
 'use client';
 
+import { UNDER_18_DRIVER_TEXT } from '@/lib/car-party';
 import { FormError, useFormError } from '@/lib/form-errors';
 import { CompanyPetRule } from '@/components/PetRule';
 import { DateField } from '@/components/calendar/DateField';
@@ -280,7 +281,7 @@ function VehiclesContent() {
     const age = Number(driverAge);
     if (age < 18) {
       setBad('age');
-      setError(t('Sürücü yaşı en az 18 olmalıdır.'));
+      setError(t(UNDER_18_DRIVER_TEXT));
       return;
     }
 

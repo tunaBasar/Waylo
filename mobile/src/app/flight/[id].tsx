@@ -325,7 +325,7 @@ export default function FlightOfferScreen() {
   const addFlight = (o: FlightOffer, withRound: boolean) => {
     // dead buttons: the button stays pressable and names the first missing thing (message next to it, announced)
     const problem = isDuffelOffer(o) ? duffelProblem(o) : firstPassengerProblem(forms, t) ?? internalBirthProblem();
-    if (problem) { setMsg(problem); announceLegalMissing(problem); return; }
+    if (problem) { setMsg(problem); announceLegalMissing(problem); toast.show(problem); return; } // z8 #6: also where it is seen
     if (!user) { keepDraft(); setReturnTo(`/flight/${id}?${partyQs}`); router.navigate('/(auth)/login'); return; }
     const trip0 = tripOf(o, total);
     const trip = trip0 && mixed ? { ...trip0, party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : trip0;

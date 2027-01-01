@@ -52,6 +52,9 @@ export function emptyReasonText(r: Availability['emptyReason'], t: TFn = trT, lo
   return groupReasonText(r, t);
 }
 
+/** "15.01" from an ISO day. */
+const ddMMDot = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+
 export function shiftedStay(checkIn: string, checkOut: string, next: string): { checkIn: string; checkOut: string } {
   const nights = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000);
   return { checkIn: next, checkOut: new Date(Date.parse(next) + nights * 86_400_000).toISOString().slice(0, 10) };
@@ -256,7 +259,9 @@ export default function HotelDetail() {
           <HotelPackages hotelId={h.id} city={h.city} />
         </View>
       </ScrollView>
+      {/* z8 #8: with dates chosen the button shows them (tap still leads to the dates), else "Tarih seçin" */}
       <StickyPriceBar nightly={cheapestNightly(offersForAmenities(offers, amenities, amenityData))}
+        action={stay.checkIn && stay.checkOut ? t('{from} - {to} · değiştir', { from: ddMMDot(stay.checkIn), to: ddMMDot(stay.checkOut) }) : undefined}
         onPress={() => scrollRef.current?.scrollTo({ y: Math.max(datesY.current - space.md, 0), animated: true })} />
     </View>
   );

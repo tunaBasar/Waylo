@@ -31,3 +31,6 @@ export function seatPartyText(seats: number, people: number | null, t: T = fill)
 
 /** Button text: "2 araç sepete ekle". */
 export const addCarsText = (n: number, t: T = fill): string => t('{count} araç sepete ekle', { count: n });
+
+/** z8 (hog 01.01.2027): why a driver under 18 cannot rent, and what he can do instead; shown on the form, not as a toast. */
+export const UNDER_18_DRIVER_TEXT = 'Araç kiralamada sürücünün en az 18 yaşında olması ve geçerli ehliyeti olması gerekir. Kiralamayı ehliyetli bir yetişkin yapmalıdır. 18 yaşından küçükseniz otobüs ve uçak biletini veli bilgileriyle alabilirsiniz.';
