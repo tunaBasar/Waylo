@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { api } from '@/lib/api';
 import { itemOutcomeText } from '@/lib/cancellation';
 import {
-  alternativeActions, busParty, busRoute, companyCancelWho, declinedRequestAction, flightPlaceCode, type RouteAlternatives, dependentItems, dependentText, isCompanyCancel, searchAction, webHref, type HelpItem,
+  alternativeActions, busParty, busRoute, companyCancelWho, declinedRequestAction, flightPlaceCode, type RouteAlternatives, dependentItems, dependentText, helpBoxGone, isCompanyCancel, searchAction, webHref, type HelpItem,
 } from '@/lib/company-cancel-help';
 import { specialRequestsApi, type SpecialRequestView } from '@/lib/special-requests';
 import { useT } from '@/lib/i18n-context';
@@ -56,7 +56,7 @@ export function CompanyCancelHelp({ items, cancelButton, orderId, orderStatus }:
   }, [key]);
   // y5: a flight on the same route and day and a car at the destination, only what our own search sells (read when shown)
   const [alts, setAlts] = useState<Record<string, RouteAlternatives>>({});
-  const allGone = (items ?? []).length > 0 && (items ?? []).every((i) => !!i.cancelOutcome);
+  const allGone = helpBoxGone(items);
   const busKey = allGone ? '' : cancelled.filter((c) => c.vertical === 'BUS').map((c) => c.id).join(',');
   useEffect(() => {
     if (!busKey) return;

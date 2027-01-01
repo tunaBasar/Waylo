@@ -19,7 +19,7 @@ test('y5: the refund says when it was sent and what to do, no invented day', asy
 
 test('y5: the help box goes once everything is cancelled; a refunded line shows no tax amount', async () => {
   const box = await readFile(new URL('../src/components/CompanyCancelHelp.tsx', import.meta.url), 'utf8');
-  assert.match(box, /every\(\(i\) => !!i\.cancelOutcome\)/);
+  assert.match(box, /const allGone = helpBoxGone\(items\)/);
   assert.match(box, /if \(allGone\) return null/);
   const page = await readFile(new URL('../src/app/(customer)/orders/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /t\('Vergiler dahil'\)\}: \{t\('iade edildi'\)\}/);

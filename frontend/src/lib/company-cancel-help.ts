@@ -36,6 +36,15 @@ export function isCompanyCancel(item: HelpItem): boolean {
 }
 
 /** Who cancelled and why: the seller's stored text as the customer got it, else a short line naming who. */
+/**
+ * y5: the box goes once the customer cancelled the rest of the order (the hotel too), nothing is left to act on.
+ * hog 01.01 (#078ba4bc): an order the company cancelled completely (one bus ticket) keeps the box, like the mail.
+ */
+export function helpBoxGone(items: readonly HelpItem[] | null | undefined): boolean {
+  const list = items ?? [];
+  return list.length > 0 && list.every((i) => !!i.cancelOutcome) && !list.every((i) => isCompanyCancel(i));
+}
+
 export function companyCancelWho(item: HelpItem, t: TFn = trT): string[] {
   const reason = item.cancelReason?.trim();
   if (reason) return reason.split('\n').map((l) => l.trim()).filter(Boolean);

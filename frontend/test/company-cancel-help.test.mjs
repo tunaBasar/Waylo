@@ -80,3 +80,11 @@ test('z7: a declined pet request searches hotels with the pets filter', () => {
   assert.equal(m.webHref(m.declinedRequestAction(h, 'Köpeğimizle geliyoruz', 'Kaş')), '/hotels?city=Ka%C5%9F&checkIn=2027-01-22&checkOut=2027-01-25&amenities=pets_allowed');
   assert.equal(m.webHref(m.declinedRequestAction(h, 'Sessiz oda', 'Kaş')), '/hotels?city=Ka%C5%9F&checkIn=2027-01-22&checkOut=2027-01-25');
 });
+
+test('#078ba4bc: an order the company cancelled completely keeps the box; the customer cancelling the rest removes it', () => {
+  const companyBus = { id: 'b', vertical: 'BUS', description: 'Ankara - İstanbul, 02.01.2027 08:00', cancelOutcome: 'REFUND', cancelledBy: 'SELLER' };
+  assert.equal(m.helpBoxGone([companyBus]), false);
+  assert.equal(m.helpBoxGone([companyBus, { id: 'h', vertical: 'HOTEL', description: 'Otel', cancelOutcome: 'REFUND', cancelledBy: 'CUSTOMER' }]), true);
+  assert.equal(m.helpBoxGone([companyBus, { id: 'h', vertical: 'HOTEL', description: 'Otel', cancelOutcome: null }]), false);
+  assert.equal(m.helpBoxGone([]), false);
+});

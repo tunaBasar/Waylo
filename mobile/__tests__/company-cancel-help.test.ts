@@ -26,3 +26,12 @@ describe('company cancel help (app twin)', () => {
     expect(clockDative('12.00')).toBe("'ye");
   });
 });
+
+describe('#078ba4bc app twin', () => {
+  it('keeps the box for an order the company cancelled completely', () => {
+    const { helpBoxGone } = jest.requireActual('../src/features/orders/companyCancelHelp');
+    const bus = { id: 'b', vertical: 'BUS', description: 'Ankara - İstanbul', cancelOutcome: 'REFUND', cancelledBy: 'SELLER' };
+    expect(helpBoxGone([bus])).toBe(false);
+    expect(helpBoxGone([bus, { id: 'h', vertical: 'HOTEL', description: 'Otel', cancelOutcome: 'REFUND', cancelledBy: 'CUSTOMER' }])).toBe(true);
+  });
+});

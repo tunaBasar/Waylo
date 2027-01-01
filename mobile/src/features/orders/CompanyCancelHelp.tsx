@@ -8,7 +8,7 @@ import { itemOutcomeText, money } from '@/features/format';
 import { useT } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
 import {
-  alternativeActions, busParty, busRoute, companyCancelWho, declinedRequestAction, flightPlaceCode, type RouteAlternatives, dependentItems, dependentText, isCompanyCancel, searchAction, type HelpAction, type HelpItem,
+  alternativeActions, busParty, busRoute, companyCancelWho, declinedRequestAction, flightPlaceCode, type RouteAlternatives, dependentItems, dependentText, helpBoxGone, isCompanyCancel, searchAction, type HelpAction, type HelpItem,
 } from './companyCancelHelp';
 import { specialRequestsApi } from '@/features/specialRequests/api';
 import type { SpecialRequestView } from '@/features/specialRequests/specialRequests';
@@ -70,7 +70,7 @@ export function CompanyCancelHelp({ items, cancelButton, orderId, orderStatus }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   // y5: a flight on the same route and day and a car at the destination, only what our own search sells (read when shown)
-  const allGone = (items ?? []).length > 0 && (items ?? []).every((i) => !!i.cancelOutcome);
+  const allGone = helpBoxGone(items);
   const [alts, setAlts] = useState<Record<string, RouteAlternatives>>({});
   const busKey = allGone ? '' : cancelled.filter((c) => c.vertical === 'BUS').map((c) => c.id).join(',');
   useEffect(() => {
