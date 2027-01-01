@@ -222,6 +222,25 @@ def pay(tok, oid):
         sys.exit(f'HATA: payment of {oid}: {s} {err(b)} -> {st}')
 
 
+SHORT_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
+
+
+def short_codes(tok, oid):
+    """What the customer holds in his hand (D140): the short code of each voucher of the order, as the customer sees it."""
+    vs = data(call('GET', f'/api/orders/{oid}/vouchers', token=tok)[1]) or []
+    return [{'shortCode': v.get('shortCode'), 'description': v.get('description'), 'status': v.get('status'),
+             'validFrom': v.get('validFrom')} for v in vs]
+
+
+def wrong_code(real):
+    """A well-formed short code that is none of `real` (8 signs of the alphabet, shown ABCD-EFGH)."""
+    taken = {(c or '').replace('-', '') for c in real}
+    while True:
+        c = ''.join(secrets.choice(SHORT_ALPHABET) for _ in range(8))
+        if c not in taken:
+            return c[:4] + '-' + c[4:]
+
+
 def staff_body(pid, email, company, prepared, artificial, extra=None):
     return dict({'persona': pid, 'email': email, 'password': state['passwords'][email], 'company': company,
                  'prepared': prepared, 'artificial': artificial,
@@ -301,6 +320,14 @@ def prepare_z1(check):
                 'passengers': 7, 'orders': {'family of 3 with a child (seats 10-12)': fam['id'], 'single (seat 20)': single['id'],
                                             'single with a special request (seat 24)': wish['id']},
                 'specialRequest': sr, 'companySaleOnPaper (seats 30-31)': paper}
+    # D140: what the passengers hold in their hands
+    hands = {'family (seats 10-12), ' + n1: short_codes(c1, fam['id']), 'single (seat 20), ' + n2: short_codes(c2, single['id']),
+             'special request (seat 24), ' + n3: short_codes(c3, wish['id'])}
+    prepared['inHand'] = {
+        'shortCodes': hands,
+        'saysOnlyHisName': {'name': n2, 'seat': 20, 'note': 'phone dead, no code: he only says his name'},
+        'wrongCode': {'code': wrong_code([v['shortCode'] for vs in hands.values() for v in vs]),
+                      'note': 'well-formed, belongs to no voucher: redeem answers INVALID'}}
     artificial = ['none: created through the partner and customer API; the 3 customers are hz-musteri-1..3@' + DOMAIN]
     state['made'][pid] = {'trip': trip, 'departure': start.isoformat(), 'prepared': prepared, 'artificial': artificial}
     save_state()
@@ -388,6 +415,13 @@ def prepare_z2(check):
     prepared = {'handOverNow': {'order': hand['id'], 'rental': rental_hand, 'driver': n1, 'pickupAt': iso(pick_now), 'licence': 'APPROVED'},
                 'returnsToday': {'order': back['id'], 'rental': rental_back, 'driver': n2, 'handedOver': handed, 'km': 48210,
                                  'fuel': '6/8', 'photo': photo, 'returnAt': iso(due)}}
+    # D140: what the drivers hold in their hands
+    hands = {'hand-over now, ' + n1: short_codes(c1, hand['id']), 'returns today, ' + n2: short_codes(c2, back['id'])}
+    prepared['inHand'] = {
+        'shortCodes': hands,
+        'saysOnlyHisName': {'name': n1, 'note': 'phone dead, no code: he only says his name and shows the licence'},
+        'wrongCode': {'code': wrong_code([v['shortCode'] for vs in hands.values() for v in vs]),
+                      'note': 'well-formed, belongs to no voucher: redeem answers INVALID'}}
     artificial = ['orders made in the first free windows of the car (at least 2 h ahead, :00/:30), then in car_rental_db rentals.pickup_at of the hand-over '
                   'rental moved to 15 minutes from now and its voucher opened now (package_booking_db vouchers.valid_from)',
                   'the returning rental was scanned with km/fuel/photo now, then its pickup_at set to yesterday 10:00 and '
