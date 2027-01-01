@@ -30,6 +30,11 @@ public interface ReviewRepository extends JpaRepository<HotelReview, UUID> {
             countQuery = "select count(r) from HotelReview r where r.hotelId in (select h.id from Hotel h where h.organizationId = :orgId)")
     Page<HotelReview> findByOrganization(@Param("orgId") UUID orgId, Pageable pageable);
 
+    /** authz 01.01: the reviews of the hotels a hotel role covers (D148), inside its organization. */
+    @Query(value = "select r from HotelReview r where r.hotelId in :hotels and r.hotelId in (select h.id from Hotel h where h.organizationId = :orgId)",
+            countQuery = "select count(r) from HotelReview r where r.hotelId in :hotels and r.hotelId in (select h.id from Hotel h where h.organizationId = :orgId)")
+    Page<HotelReview> findByOrganizationAndHotels(@Param("orgId") UUID orgId, @Param("hotels") Collection<UUID> hotels, Pageable pageable);
+
     /** Aggregate over PUBLISHED reviews only. Hotels without published reviews yield no row. */
     @Query("select new com.waylo.hotelservice.dto.ReviewStats(r.hotelId, count(r), sum(r.score)) from HotelReview r "
             + "where r.hotelId in :ids and r.status = com.waylo.hotelservice.domain.ReviewStatus.PUBLISHED group by r.hotelId")

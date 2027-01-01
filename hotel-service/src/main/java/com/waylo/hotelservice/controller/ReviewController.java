@@ -71,8 +71,12 @@ public class ReviewController {
             @RequestHeader(value = "X-User-Id", required = false) UUID userId,
             @RequestHeader(value = "X-User-Role", required = false) String role,
             @PathVariable UUID orgId, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        if (!guard.canReadOrganization(userId, role, orgId)) throw new AccessDeniedException("Not allowed to perform this action");
-        return ResponseEntity.ok(ApiResponse.of(service.listForOrganization(orgId, page, size)));
+        com.waylo.hotelservice.client.AccessDecision d = guard.readDecision(userId, role, orgId);
+        if (d == null) throw new AccessDeniedException("Not allowed to perform this action");
+        // authz 01.01: a hotel role of a chain reads the reviews of its own hotels only (old answer: company roles only)
+        java.util.List<UUID> hotels = d.organizationWide() ? null
+                : d.allHotels() != null && d.hotelIds() != null ? d.hotelIds() : java.util.List.of();
+        return ResponseEntity.ok(ApiResponse.of(service.listForOrganization(orgId, hotels, page, size)));
     }
 
     /** Partner may only answer. There is deliberately no endpoint to change the score or delete a review. */

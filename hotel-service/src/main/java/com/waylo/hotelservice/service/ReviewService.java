@@ -137,7 +137,14 @@ public class ReviewService {
 
     @Transactional(readOnly = true)
     public ReviewResponse.Page listForOrganization(UUID orgId, int page, int size) {
-        Page<HotelReview> result = reviews.findByOrganization(orgId, pageable(page, size));
+        return listForOrganization(orgId, null, page, size);
+    }
+
+    /** authz 01.01: {@code hotels} null = every hotel of the organization; otherwise only those (a hotel role, D148). */
+    public ReviewResponse.Page listForOrganization(UUID orgId, java.util.Collection<UUID> hotels, int page, int size) {
+        Page<HotelReview> result = hotels == null ? reviews.findByOrganization(orgId, pageable(page, size))
+                : hotels.isEmpty() ? Page.empty(pageable(page, size))
+                : reviews.findByOrganizationAndHotels(orgId, hotels, pageable(page, size));
         return new ReviewResponse.Page(result.getContent().stream().map(ReviewResponse::fullView).toList(),
                 result.getNumber(), result.getSize(), result.getTotalElements(), null, 0);
     }
