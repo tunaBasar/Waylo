@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { Button, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/panel';
 import { ErrorNotice } from '@/components/packages/panel/Dialogs';
 import { FileDrop } from '@/components/FileDrop';
+import { DepartureEdit } from './DepartureEdit';
 import { usePartner } from '@/lib/partner-context';
 import { ApiError } from '@/lib/api';
 import {
@@ -99,6 +100,7 @@ function DepartureRow({ orgId, tour, d, onChanged }: { orgId: string; tour: Mana
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [reason, setReason] = useState('');
   const cancelled = d.state === 'CANCELLED';
   const running = (d as TourDeparture & { refundsRunning?: number }).refundsRunning ?? 0;
@@ -138,9 +140,11 @@ function DepartureRow({ orgId, tour, d, onChanged }: { orgId: string; tour: Mana
         {!cancelled && d.state === 'CLOSED' && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'OPEN'))}>Satışa aç</Button>}
         {!cancelled && d.state !== 'GUARANTEED' && <Button type="button" variant="secondary" disabled={busy} title="En az katılımcı sayısına ulaşılmasa da kalkışın kesin olduğunu müşterilere gösterir" onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'GUARANTEED'))}>Kesin hareket olarak işaretle</Button>}
         {!cancelled && d.state !== 'CLOSED' && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'CLOSED'))}>Satışı durdur</Button>}
+        {!cancelled && !editing && <Button type="button" variant="secondary" disabled={busy} onClick={() => setEditing(true)}>Fiyat ve kapasiteyi değiştir</Button>}
         {!cancelled && <Button type="button" variant="danger" disabled={busy} onClick={() => setCancelling(true)}>Kalkışı iptal et</Button>}
         {cancelled && running > 0 && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.cancelDeparture(orgId, tour.id, d.id, d.cancelReason ?? 'İptal'))}>İadeleri yeniden dene</Button>}
       </div>
+      {editing && <DepartureEdit orgId={orgId} tourId={tour.id} d={d} onDone={saved => { setEditing(false); if (saved) void onChanged(); }} />}
       {cancelling && (
         <div className="space-y-2 rounded-xl bg-error-container/40 p-3">
           <p className="text-sm text-on-surface">
@@ -238,7 +242,7 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
     }
   }, [organizationId, tourId]);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after the response
+  // fetch on mount; state is set after the response
   useEffect(() => { void load(); }, [load]);
 
   // after the first save go on at the tour's own page, once the unsaved-changes guard has stepped back
