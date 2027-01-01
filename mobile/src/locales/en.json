@@ -1047,6 +1047,7 @@
   "Buluşma noktası: {place}": "Meeting point: {place}",
   "Business": "Business",
   "Bütçe": "Budget",
+  "Bütçe (bir gece, bütün odalar ve kişiler için)": "Budget (one night, all rooms and guests)",
   "Bütçe (isteğe bağlı)": "Budget (optional)",
   "Bütçe en fazla 100 karakter olabilir.": "The budget can be at most 100 characters.",
   "Bütçe ve not": "Budget and note",
@@ -1891,6 +1892,7 @@
   "Kişi başı en az {price}": "From {price} per person",
   "Kişi başı en çok (TL)": "Maximum per person (TL)",
   "Kişi başı pay": "Share per person",
+  "kişi başı yaklaşık {amount}": "about {amount} per person",
   "Kişi sayısı ve isim değişikliklerini sözleşmede yazan son tarihe kadar bildirebilirsiniz. Fiyat farkı olursa önce size yazarız.": "You can tell us changes of numbers and names until the date in the contract. If the price changes, we write to you first.",
   "Kişiler": "People",
   "Kişisel bilgiler": "Personal details",
@@ -3111,7 +3113,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Bütçe (bir gece, bütün odalar ve kişiler için)": "Budget (one night, all rooms and guests)",
-  "kişi başı yaklaşık {amount}": "about {amount} per person"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
