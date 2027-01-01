@@ -3669,5 +3669,33 @@
   "{n}. oda, diğer misafir (isteğe bağlı)": "Room {n}: another guest (optional)",
   "{n}. oda, misafir adı ve soyadı": "Room {n}: guest's first and last name",
   "Ücretsizdir. Giriş gününe kadar değiştirebilirsiniz, otele eski ve yeni ad bildirilir.": "Free of charge. You can change them until the check-in day; the hotel is told the old and the new name.",
-  "Katılımcı listesinde ad, soyad, doğum tarihi, cinsiyet, T.C. kimlik ya da pasaport numarası ve uyruk bulunur. Listeyi siz kısaltılmış olarak (soyadının baş harfi, doğum yılı, kimlik numarasının son haneleri), Waylo operasyon ekibi tam olarak görür. Otel ve otobüs firması listeyi sistemden görmez, rezervasyon için gereken bilgileri operasyon ekibi iletir. Liste son seyahat gününden 30 gün sonra silinir.": "The participant list holds first and last name, date of birth, gender, Turkish ID or passport number and nationality. You see it shortened (initial of the last name, year of birth, last digits of the ID), the Waylo operations team sees it in full. The hotel and the bus company do not see the list in the system, the operations team passes on what the booking needs. The list is deleted 30 days after the last travel day."
+  "Katılımcı listesinde ad, soyad, doğum tarihi, cinsiyet, T.C. kimlik ya da pasaport numarası ve uyruk bulunur. Listeyi siz kısaltılmış olarak (soyadının baş harfi, doğum yılı, kimlik numarasının son haneleri), Waylo operasyon ekibi tam olarak görür. Otel ve otobüs firması listeyi sistemden görmez, rezervasyon için gereken bilgileri operasyon ekibi iletir. Liste son seyahat gününden 30 gün sonra silinir.": "The participant list holds first and last name, date of birth, gender, Turkish ID or passport number and nationality. You see it shortened (initial of the last name, year of birth, last digits of the ID), the Waylo operations team sees it in full. The hotel and the bus company do not see the list in the system, the operations team passes on what the booking needs. The list is deleted 30 days after the last travel day.",
+  "Aynı güzergâhta başka sefer bul": "Find another trip on the same route",
+  "Aynı güzergâhta başka uçuş bul": "Find another flight on the same route",
+  "Aynı yerde, aynı tarihlerde araç bul": "Find a car at the same place for the same dates",
+  "Aynı şehirde, aynı tarihlerde otel bul": "Find a hotel in the same city for the same dates",
+  "Bu hizmeti Waylo iptal etti.": "Waylo cancelled this service.",
+  "Bu hizmeti firma iptal etti.": "The company cancelled this service.",
+  "Bu turun başka tarihlerini gör": "See other dates of this tour",
+  "{city} için Waylo'da henüz sefer satan otobüs firması yok. Uçak ya da araç kiralama seçeneklerine bakın.": "No bus company sells trips for {city} on Waylo yet. Look at flights or car rental.",
+  "{count} araç": {
+    "one": "{count} car",
+    "other": "{count} cars"
+  },
+  "{count} otel": {
+    "one": "{count} hotel",
+    "other": "{count} hotels"
+  },
+  "{count} sefer": {
+    "one": "{count} trip",
+    "other": "{count} trips"
+  },
+  "{count} uçuş": {
+    "one": "{count} flight",
+    "other": "{count} flights"
+  },
+  "{date} {time} kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {date} {time}.",
+  "{name} hâlâ geçerli.": "{name} is still valid.",
+  "{name}, {dates} hâlâ geçerli.": "{name}, {dates} is still valid.",
+  "Şimdi ne yapabilirsiniz?": "What can you do now?"
 }

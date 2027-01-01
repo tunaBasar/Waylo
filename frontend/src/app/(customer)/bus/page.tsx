@@ -36,6 +36,7 @@ import { PromoCodeField } from '@/components/PromoCodeField';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
 import { cleanDraft, draftProblem, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
+import { NoBusCityNote } from '@/components/NoBusCityNote';
 import { noBusLinks, noBusText } from '@/lib/no-bus';
 import { busEmptyDecision, busPrefill, hasPrefill, istanbulToday, nearestBusText } from '@/lib/trip-context';
 import { busCitiesOf, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
@@ -430,6 +431,7 @@ function BusContent() {
         <PlaceTypeahead label={t('Nereden')} error={missing.from ? t('Kalkış yerini seçin.') : null} text={fromText} onTextChange={v => { touch(); setFromText(v); setMissing(m => ({ ...m, from: false })); }} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')} />
         <SwapPlacesButton onClick={swap} />
         <PlaceTypeahead label={t('Nereye')} error={missing.to ? t('Varış yerini seçin.') : null} text={toText} onTextChange={v => { touch(); setToText(v); setMissing(m => ({ ...m, to: false })); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')} />
+        <NoBusCityNote text={fromSel ? toText : fromText} chosen={!!fromSel && !!toSel} other={fromSel ? fromText : toText} date={date} />
         <div>
           <DateField kind="travel" label={busDateLabel(k => params.get(k), t)} min={minDate} value={date} invalid={missing.date} onChange={d => { touch(); setDate(d); setMissing(m => ({ ...m, date: false })); }} />
         </div>

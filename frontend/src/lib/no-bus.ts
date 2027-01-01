@@ -10,6 +10,8 @@ export function noBusText(kind: 'route' | 'date' | 'unknown'): string {
   return kind === 'route' ? NO_BUS_ROUTE_TEXT : kind === 'date' ? NO_BUS_DATE_TEXT : NO_BUS_TEXT;
 }
 export const NO_BUS_CITY_TEXT = 'Bu şehre otobüs seferi yok. Uçak ya da araç kiralama seçeneklerine bakın.';
+/** D139 (y5, Samsun, Erzurum): a typed city that no served stop matches. */
+export const NO_BUS_FROM_CITY_TEXT = '{city} için Waylo\'da henüz sefer satan otobüs firması yok. Uçak ya da araç kiralama seçeneklerine bakın.';
 
 /** Links of the alternatives: flights carry the route and date (the flight page reads from, to, date, adults), cars have no route. */
 export function noBusLinks(from: string, to: string, date: string, adults?: number): { flights: string; cars: string } {
