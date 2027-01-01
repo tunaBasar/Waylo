@@ -43,6 +43,7 @@ test.beforeAll(async () => {
     { timeout: 60_000 }).toContain(hotelName);
 });
 
+// the home page has a second party form ("Tarihim ve bütçem belli"): the steppers are taken from the Tatil tab
 test('guest: Oda follows the party, a changed value stays, results and hotel step name the rooms and the group price', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Tatil şehri' }).fill(city);
@@ -51,17 +52,17 @@ test('guest: Oda follows the party, a changed value stays, results and hotel ste
 
   const rooms = page.getByTestId('planner-rooms');
   await expect(rooms).toHaveText('1'); // two adults
-  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Yetişkin artır' }).click();
+  for (let i = 0; i < 4; i++) await page.getByRole('tabpanel', { name: 'Tatil' }).getByRole('button', { name: 'Yetişkin artır' }).click();
   await expect(rooms).toHaveText('2'); // six adults, no click on Oda
 
   // a changed value stays while adults are added and removed
-  await page.getByRole('button', { name: 'Oda artır' }).click();
+  await page.getByRole('tabpanel', { name: 'Tatil' }).getByRole('button', { name: 'Oda artır' }).click();
   await expect(rooms).toHaveText('3');
-  await page.getByRole('button', { name: 'Yetişkin artır' }).click();
+  await page.getByRole('tabpanel', { name: 'Tatil' }).getByRole('button', { name: 'Yetişkin artır' }).click();
   await expect(rooms).toHaveText('3');
-  await page.getByRole('button', { name: 'Yetişkin azalt' }).click();
+  await page.getByRole('tabpanel', { name: 'Tatil' }).getByRole('button', { name: 'Yetişkin azalt' }).click();
   await expect(rooms).toHaveText('3');
-  await page.getByRole('button', { name: 'Oda azalt' }).click();
+  await page.getByRole('tabpanel', { name: 'Tatil' }).getByRole('button', { name: 'Oda azalt' }).click();
   await expect(rooms).toHaveText('2');
 
   await page.getByRole('button', { name: 'Otelleri göster' }).click();
@@ -108,8 +109,8 @@ test('guest: one room for the group offers more rooms (planner and hotel page)',
   await page.getByRole('combobox', { name: 'Tatil şehri' }).fill(city);
   await page.getByRole('option', { name: city, exact: true }).click();
   await page.getByRole('button', { name: '2-3 ay sonra' }).click();
-  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Yetişkin artır' }).click();
-  await page.getByRole('button', { name: 'Oda azalt' }).click();
+  for (let i = 0; i < 4; i++) await page.getByRole('tabpanel', { name: 'Tatil' }).getByRole('button', { name: 'Yetişkin artır' }).click();
+  await page.getByRole('tabpanel', { name: 'Tatil' }).getByRole('button', { name: 'Oda azalt' }).click();
   await expect(page.getByTestId('planner-rooms')).toHaveText('1');
   await page.getByRole('button', { name: 'Otelleri göster' }).click();
   await page.waitForURL(/\/plan\?/);
