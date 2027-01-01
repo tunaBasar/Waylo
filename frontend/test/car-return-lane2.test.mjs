@@ -54,3 +54,12 @@ test('the app keeps the same helpers', async () => {
   const lane2 = (s) => s.slice(s.indexOf('// ---- car return lane 2'));
   assert.equal(lane2(web), lane2(app));
 });
+
+test('z2: deposit after the return tells what goes back to the customer', () => {
+  const fmt = n => `₺${n}`;
+  assert.equal(r.depositAfterReturnText(5000, 1800, fmt), '₺5000 depozitodan ₺1800 düşülürse müşteriye ₺3200 iade edersiniz.');
+  assert.match(r.depositAfterReturnText(5000, 0, fmt), /tamamını müşteriye iade edin/);
+  assert.match(r.depositAfterReturnText(1000, 1800, fmt), /₺800 aşıyor/);
+  assert.equal(r.depositAfterReturnText(null, 100, fmt), null);
+  assert.doesNotMatch(r.RETURN_SAVED_MONEY_TEXT, /Ödemeniz açılıyor/);
+});

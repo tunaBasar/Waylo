@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/api';
 import { Button, Field, Section, inputClass } from '@/components/partner/ui';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import {
-  CHARGE_LABEL, CHARGES_NOTICE, CONDITION_LABEL, DEPOSIT_NOTICE, MAX_RETURN_PHOTOS, chargesTotal, extraKmAmount, fuelLabel,
+  CHARGE_LABEL, CHARGES_NOTICE, CONDITION_LABEL, DEPOSIT_NOTICE, MAX_RETURN_PHOTOS, chargesTotal, depositAfterReturnText, extraKmAmount, fuelLabel,
   fuelShortText, kmSummary, lateMinutes, lateText,
   returnErrorText, returnFormErrors, type ChargeType, type ReturnCondition, type ReturnDetail,
 } from '@/lib/car-return';
@@ -294,6 +294,9 @@ export function ReturnForm({ detail, upload, submit, withReason, onSaved }: {
             {returnFuel != null && <><dt className="text-on-surface-variant">Dönüşte yakıt</dt><dd>{fuelLabel(returnFuel)}</dd></>}
             <dt className="text-on-surface-variant">Ek tutarlar</dt><dd className="num">{money(chargesTotal(parsedCharges), f.currency)}</dd>
           </dl>
+          {depositAfterReturnText(f.depositAmount, chargesTotal(parsedCharges), n => money(n, f.currency)) && (
+            <p className="mt-2 text-sm font-medium text-on-surface" data-testid="deposit-after">{depositAfterReturnText(f.depositAmount, chargesTotal(parsedCharges), n => money(n, f.currency))}</p>
+          )}
           <p className="mt-2 text-xs text-on-surface-variant">{CHARGES_NOTICE}</p>
         </Section>
       )}

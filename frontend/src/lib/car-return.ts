@@ -212,6 +212,22 @@ export function returnErrorText(code: string | null | undefined): string | null 
 }
 
 
+// z2 (partner desk only, not in the app twin)
+/**
+ * z2 01.01.2027: what the desk tells the customer about the deposit after the return. The company holds it (Waylo does
+ * not), so the sentence is about the company's own refund. Null without a deposit amount.
+ */
+export function depositAfterReturnText(deposit: number | null | undefined, charges: number, fmt: (n: number) => string): string | null {
+  if (deposit == null || !Number.isFinite(deposit) || deposit <= 0) return null;
+  if (charges <= 0) return `Ek tutar yok: ${fmt(deposit)} depozitonun tamamını müşteriye iade edin.`;
+  if (charges <= deposit) return `${fmt(deposit)} depozitodan ${fmt(charges)} düşülürse müşteriye ${fmt(deposit - charges)} iade edersiniz.`;
+  return `Ek tutar depozitoyu ${fmt(charges - deposit)} aşıyor: depozitonun tamamını tutun, farkı müşteriden ayrıca alın.`;
+}
+
+/** z2: the saved note. The old "Ödemeniz açılıyor" did not say whose payment; this is the Waylo order payment. */
+export const RETURN_SAVED_MONEY_TEXT = 'Müşterinin Waylo ödemesi firmanıza aktarılmak üzere açıldı. Depozito ve ek tutarlar bundan ayrıdır.';
+
+
 // ---- car return lane 2 (01.01.2027) ----
 
 /** E: who holds the deposit, as the code does it (same sentence as the server's RentalFacts.depositNotice). */

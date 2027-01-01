@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
-import { correctable, type ReturnDetail } from '@/lib/car-return';
+import { RETURN_SAVED_MONEY_TEXT, correctable, type ReturnDetail } from '@/lib/car-return';
 import { carReturnApi } from '@/lib/car-return-api';
 import { Button, EmptyState, LoadingRows, PageHeader, Section } from '@/components/partner/ui';
 import { ReturnForm } from '@/components/partner/car/ReturnForm';
@@ -48,7 +48,7 @@ export default function RentalReturnPage() {
 
       {saved && (
         <p role="status" className="rounded-xl bg-tertiary-container p-3 text-sm text-on-tertiary-container">
-          Dönüş kaydedildi.{detail.facts.moneyNotice ? '' : ' Ödemeniz açılıyor.'}
+          Dönüş kaydedildi.{detail.facts.moneyNotice ? '' : ` ${RETURN_SAVED_MONEY_TEXT}`}
         </p>
       )}
 
