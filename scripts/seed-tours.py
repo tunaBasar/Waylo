@@ -66,7 +66,7 @@ TOURS = [
         },
         'photos': ['cappadocia-goreme-national-park-and-the-rock-sites-world-heritage-list.jpg',
                    'uchisar-hot-air-ballooning-in-cappadocia-52396923062.jpg', 'uchisar-castle-cappadocia-turkey-panoramio.jpg'],
-        'departures': [('2027-02-19', '22:00', 40, 15, 'GUARANTEED'), ('2027-03-19', '22:00', 40, 15, None),
+        'departures': [('2027-01-29', '22:00', 40, 15, None), ('2027-02-19', '22:00', 40, 15, 'GUARANTEED'), ('2027-03-19', '22:00', 40, 15, None),
                        ('2027-04-23', '22:00', 40, 15, None), ('2027-05-21', '22:00', 40, 15, None)],
     },
     {
@@ -75,10 +75,17 @@ TOURS = [
             'summary': 'Dört günde Uzungöl, Ayder yaylası ve Sümela çevresi; Trabzon Havalimanı’ndan karşılama.',
             'description': 'Trabzon Havalimanı’nda buluşma. Yayla yollarında yürüyüş için rahat ayakkabı önerilir.',
             'places': ['Uzungöl', 'Ayder', 'Rize', 'Trabzon'],
-            'plan': [{'day': 1, 'title': 'Trabzon ve Uzungöl', 'text': '10:00 havalimanında karşılama, Uzungöl, gölde yürüyüş, otel.'},
-                     {'day': 2, 'title': 'Rize ve çay bahçeleri', 'text': 'Çay bahçeleri, Rize kalesi, akşam Ayder.'},
-                     {'day': 3, 'title': 'Ayder yaylası', 'text': 'Yayla yürüyüşü, Gelintülü şelalesi, kaplıca isteğe bağlı.'},
-                     {'day': 4, 'title': 'Dönüş', 'text': 'Kahvaltıdan sonra Trabzon, 15:00 havalimanı.'}],
+            'plan': [{'day': 1, 'title': 'Trabzon ve Uzungöl', 'text': '10:00 havalimanında karşılama, Uzungöl, gölde yürüyüş, otel.',
+                      'breakfast': False, 'lunch': False, 'dinner': True},
+                     {'day': 2, 'title': 'Rize ve çay bahçeleri', 'text': 'Çay bahçeleri, Rize kalesi, akşam Ayder.',
+                      'breakfast': True, 'lunch': False, 'dinner': True},
+                     {'day': 3, 'title': 'Ayder yaylası', 'text': 'Yayla yürüyüşü, Gelintülü şelalesi, kaplıca isteğe bağlı.',
+                      'breakfast': True, 'lunch': False, 'dinner': True},
+                     {'day': 4, 'title': 'Dönüş', 'text': 'Kahvaltıdan sonra Trabzon, 15:00 havalimanı.',
+                      'breakfast': True, 'lunch': False, 'dinner': False}],
+            'facts': {'hotel': 'Uzungöl ve Ayder’de 3 yıldızlı dağ otelleri', 'vehicle': '16 koltuklu minibüs',
+                      'roommateRule': 'SHARE_SAME_GENDER', 'tripPhone': '+90 555 000 00 00',
+                      'complaintContact': 'Demo acente: +90 555 000 00 01'},
             'included': ['Havalimanı transferleri', '3 gece otel, kahvaltı ve akşam yemeği', 'Rehber', 'Tur boyunca minibüs'],
             'excluded': ['Uçak bileti', 'Kaplıca girişi', 'Öğle yemekleri'],
             'meetingPoint': 'Trabzon Havalimanı dış hatlar çıkışı', 'languages': 'Türkçe', 'freeCancelDays': 30,
@@ -95,9 +102,15 @@ TOURS = [
             'summary': 'Üç günde Kaleiçi, Kaş ve Kekova kıyısı; deniz ve antik kentler.',
             'description': 'Antalya’dan kıyı yoluyla Kaş’a. Tekne turu havaya bağlıdır, yapılamazsa yerine Patara gezisi yapılır.',
             'places': ['Antalya', 'Kaleiçi', 'Kaş', 'Kekova'],
-            'plan': [{'day': 1, 'title': 'Antalya Kaleiçi', 'text': '09:00 buluşma, Kaleiçi yürüyüşü, öğleden sonra Kaş’a hareket.'},
-                     {'day': 2, 'title': 'Kekova tekne turu', 'text': 'Batık şehir üzerinde tekne turu, Simena köyü.'},
-                     {'day': 3, 'title': 'Kaş ve dönüş', 'text': 'Kaş antik tiyatro, 17:00 Antalya’ya dönüş.'}],
+            'plan': [{'day': 1, 'title': 'Antalya Kaleiçi', 'text': '09:00 buluşma, Kaleiçi yürüyüşü, öğleden sonra Kaş’a hareket.',
+                      'breakfast': False, 'lunch': False, 'dinner': False},
+                     {'day': 2, 'title': 'Kekova tekne turu', 'text': 'Batık şehir üzerinde tekne turu, Simena köyü.',
+                      'breakfast': True, 'lunch': False, 'dinner': False},
+                     {'day': 3, 'title': 'Kaş ve dönüş', 'text': 'Kaş antik tiyatro, 17:00 Antalya’ya dönüş.',
+                      'breakfast': True, 'lunch': False, 'dinner': False}],
+            'facts': {'hotel': 'Kaş’ta 3 yıldızlı butik otel', 'vehicle': '16 koltuklu minibüs',
+                      'roommateRule': 'SINGLE_SUPPLEMENT', 'tripPhone': '+90 555 000 00 00',
+                      'complaintContact': 'Demo acente: +90 555 000 00 01'},
             'included': ['Minibüsle ulaşım', '2 gece otel, kahvaltı', 'Kekova tekne turu', 'Rehber'],
             'excluded': ['Öğle ve akşam yemekleri', 'Örenyeri giriş ücretleri'],
             'meetingPoint': 'Antalya Cumhuriyet Meydanı, Atatürk Anıtı önü', 'languages': 'Türkçe, İngilizce, Almanca',
@@ -106,10 +119,47 @@ TOURS = [
         },
         'photos': ['akdeniz-the-mediterranean-kas-panoramio-haluk-comertel-1-cropped.jpg', 'antalya-konyaalt-beach-panoramio.jpg',
                    'alanya-antalya-panoramio.jpg'],
-        'departures': [('2027-04-09', '09:00', 16, 6, None), ('2027-05-07', '09:00', 16, 6, None),
+        'departures': [('2027-02-05', '09:00', 16, 6, None), ('2027-04-09', '09:00', 16, 6, None), ('2027-05-07', '09:00', 16, 6, None),
                        ('2027-06-11', '09:00', 16, 6, None)],
     },
+    {
+        'body': {
+            'title': 'Ege kıyısı: İzmir ve Çeşme', 'departureCity': 'İzmir', 'days': 3, 'nights': 2,
+            'summary': 'Üç günde Kemeraltı, Konak ve Çeşme; Alaçatı sokakları ve Ilıca plajı.',
+            'description': 'İzmir Konak’tan minibüsle hareket. Kış aylarında deniz yerine Çeşme kalesi ve Alaçatı yürüyüşü yapılır.',
+            'places': ['İzmir', 'Konak', 'Çeşme', 'Alaçatı'],
+            'plan': [{'day': 1, 'title': 'İzmir', 'text': '09:00 Saat Kulesi önünde buluşma, Kemeraltı çarşısı, Kordon, akşam otel.',
+                      'breakfast': False, 'lunch': True, 'dinner': False},
+                     {'day': 2, 'title': 'Çeşme ve Alaçatı', 'text': 'Çeşme kalesi, Alaçatı sokakları, Ilıca sahili.',
+                      'breakfast': True, 'lunch': False, 'dinner': True},
+                     {'day': 3, 'title': 'Dönüş', 'text': 'Kahvaltıdan sonra Çeşme çarşısı, 16:00 İzmir Konak’a dönüş.',
+                      'breakfast': True, 'lunch': False, 'dinner': False}],
+            'facts': {'hotel': 'Çeşme’de 4 yıldızlı otel ya da dengi', 'vehicle': '27 koltuklu midibüs',
+                      'roommateRule': 'SINGLE_SUPPLEMENT', 'tripPhone': '+90 555 000 00 00',
+                      'complaintContact': 'Demo acente: +90 555 000 00 01'},
+            'included': ['Midibüsle ulaşım', '2 gece otel, kahvaltı', '1 öğle ve 1 akşam yemeği', 'Rehber'],
+            'excluded': ['Müze girişleri', 'Diğer yemekler', 'Kişisel harcamalar'],
+            'meetingPoint': 'İzmir Konak, Saat Kulesi önü', 'languages': 'Türkçe, İngilizce', 'freeCancelDays': 30,
+            'priceAdult': 7400, 'priceChild': 4900, 'childMaxAge': 11, 'singleSupplement': 1900,
+            'minAge': None, 'maxAge': None, 'accessibilityNote': 'Alaçatı sokakları taş döşemelidir.',
+        },
+        'photos': ['izmir-clock-tower-march-2013.jpg', 'a-photo-from-cesme-turkey.jpg', 'izmir-konak-korfez.jpg'],
+        'departures': [('2027-01-22', '09:00', 27, 10, None), ('2027-02-12', '09:00', 27, 10, None),
+                       ('2027-03-12', '09:00', 27, 10, None)],
+    },
 ]
+
+# Fields a second run brings into existing demo tours (D135 facts, meals per day); the agency's sales close time stays.
+SYNC_KEYS = ('facts', 'plan', 'included', 'excluded')
+
+
+def needs_sync(t, body):
+    have = t.get('facts') or {}
+    for k in ('hotel', 'vehicle', 'roommateRule', 'tripPhone', 'complaintContact'):
+        if (have.get(k) or None) != (body.get('facts', {}).get(k) or None):
+            return True
+    meals = lambda plan: [(d.get('breakfast'), d.get('lunch'), d.get('dinner')) for d in (plan or [])]
+    return meals(t.get('plan')) != meals(body.get('plan')) or t.get('included') != body.get('included') or t.get('excluded') != body.get('excluded')
 
 
 def env(key):
@@ -254,6 +304,18 @@ def ensure_tour(P, partner, admin, spec, media):
         print(f'  [NEW] tur {title}')
     t = must('GET', P + f"/tours/{t['id']}", token=partner)
     tid = t['id']
+    if needs_sync(t, spec['body']):
+        if t['status'] in ('PUBLISHED', 'PENDING_REVIEW'):
+            must('POST', P + f'/tours/{tid}/withdraw', {}, partner)
+        body = dict(spec['body'])
+        body['facts'] = dict(body.get('facts') or {}, salesCloseHours=(t.get('facts') or {}).get('salesCloseHours') or 24)
+        s, b = call('PUT', P + f'/tours/{tid}', body, partner)
+        if s != 200:
+            # m.10: a tour with sold future departures keeps its essentials; it goes back on sale unchanged
+            print(f'  [SKIP] {title}: güncellenmedi ({s} {(b or {}).get("error") or (b or {}).get("message")})')
+        else:
+            print(f'  [UPD] {title}: otel, araç, oda kuralı, telefon, öğünler')
+        t = must('GET', P + f'/tours/{tid}', token=partner)
     if not t['photos'] and t['status'] in ('DRAFT', 'REJECTED'):
         for name in spec['photos']:
             e = media.get(name)
