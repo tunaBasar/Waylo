@@ -65,6 +65,7 @@ import { eTicketText } from '@/features/orders/ticketNumbers';
 import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign, LiraPaymentNote } from '@/i18n/ForeignPrice';
 import { OrderSpecialRequests } from '@/features/specialRequests/OrderSpecialRequests';
+import { TermHelp } from '@/components/TermHelp';
 
 const VOUCHER_TONE: Record<string, Tone> = { ACTIVE: 'success', REDEEMED: 'neutral', VOID: 'error', NO_SHOW: 'warning' };
 const ORDER_TONE: Record<string, Tone> = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'neutral', EXPIRED: 'error' };
