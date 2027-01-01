@@ -6,7 +6,11 @@
  * Implements section 6 of CAR-RENTAL-CONTRACT.md:
  * GET /api/partner/organizations/{orgId}/rentals
  */
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { appendPage, countText } from '@/lib/bus-trip-list';
+import { Button, Field, inputClass } from '@/components/partner/ui';
+import { DateField } from '@/components/calendar/DateField';
 import { usePartner } from '@/lib/partner-context';
 import { partnerCarApi, type Rental, formatDriverLicence, rentalStatusChip, rentalWho, CATEGORY_LABEL, TRANSMISSION_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
 import { categoryGearboxLabel } from '@/lib/panel-labels';
@@ -17,8 +21,47 @@ import { carReturnApi } from '@/lib/car-return-api';
 import { ReturnTabs } from '@/components/partner/car/ReturnTabs';
 import { PartnerSpecialRequestNote } from '@/components/partner/PartnerSpecialRequest';
 
+const PHASES: ReturnPhase[] = ['TO_PICK_UP', 'ON_RENT', 'RETURN_PENDING', 'COMPLETED', 'CANCELLED'];
+
+/** Filters in the URL; the default tab is the daily work, pickups soonest first. */
+function rentalListQuery(get: (k: string) => string | null, page: number, size = 50): { phase: ReturnPhase; q: string; day: string; query: string } {
+  const raw = get('phase') as ReturnPhase | null;
+  const phase = raw && PHASES.includes(raw) ? raw : 'TO_PICK_UP';
+  const q = get('q') ?? '';
+  const d = get('day');
+  const day = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+  const s = new URLSearchParams({ phase, page: String(page), size: String(size) });
+  if (q.trim().length >= 2) s.set('q', q.trim());
+  if (day) s.set('day', day);
+  return { phase, q, day, query: s.toString() };
+}
+
 export default function RentalsPage() {
+  return <Suspense fallback={<LoadingRows />}><RentalsContent /></Suspense>;
+}
+
+function RentalsContent() {
   const { organizationId, loading: workspaceLoading } = usePartner();
+  const router = useRouter();
+  const search = useSearchParams();
+  const filters = rentalListQuery(k => search.get(k), 0);
+  const filterKey = filters.query;
+  const [counts, setCounts] = useState<Partial<Record<ReturnPhase, number>>>({});
+  const [total, setTotal] = useState(0);
+  const [pageNo, setPageNo] = useState(0);
+  const [more, setMore] = useState(false);
+  const [query, setQuery] = useState(filters.q);
+  const go = (p: { phase?: ReturnPhase; q?: string; day?: string }) => {
+    const s = new URLSearchParams();
+    const phase = p.phase ?? filters.phase;
+    if (phase !== 'TO_PICK_UP') s.set('phase', phase);
+    const q = p.q ?? filters.q;
+    if (q.trim()) s.set('q', q.trim());
+    const day = p.day ?? filters.day;
+    if (day) s.set('day', day);
+    const str = s.toString();
+    router.replace(`/partner/car/rentals${str ? `?${str}` : ''}`, { scroll: false });
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [rentals, setRentals] = useState<Rental[]>([]);
@@ -26,23 +69,26 @@ export default function RentalsPage() {
   const [vehicles, setVehicles] = useState<{ id: string; plateNumber: string }[]>([]);
   const [states, setStates] = useState<Record<string, RentalState>>({});
   const [money, setMoney] = useState<Record<string, CarMoney>>({});
-  const [tab, setTab] = useState<ReturnPhase>('TO_PICK_UP');
+  const tab = filters.phase;
+  const setTab = (t: ReturnPhase) => go({ phase: t });
 
   useEffect(() => {
     let alive = true;
     if (!organizationId) return;
     Promise.all([
-      partnerCarApi.rentals(organizationId),
+      partnerCarApi.rentalPage(organizationId, filterKey),
       partnerCarApi.branches(organizationId),
-      carReturnApi.states(organizationId).catch(() => ({ data: [] as RentalState[] })),
       carReturnApi.money(organizationId).catch(() => ({ data: [] as CarMoney[] })),
       partnerCarApi.vehicles(organizationId).catch(() => ({ data: [] as { id: string; plateNumber: string }[] })),
-    ]).then(([rentalsRes, branchesRes, statesRes, moneyRes, vehiclesRes]) => {
+    ]).then(([rentalsRes, branchesRes, moneyRes, vehiclesRes]) => {
       if (alive) {
         setVehicles(vehiclesRes.data ?? []);
-        setRentals(rentalsRes.data ?? []);
+        setRentals(rentalsRes.data?.items ?? []);
+        setCounts(rentalsRes.data?.counts ?? {});
+        setTotal(rentalsRes.data?.total ?? 0);
+        setPageNo(0);
         setBranches(branchesRes.data ?? []);
-        setStates(Object.fromEntries((statesRes.data ?? []).map(s => [s.rentalId, s])));
+        setStates(Object.fromEntries((rentalsRes.data?.states ?? []).map(s => [s.rentalId, s])));
         setMoney(Object.fromEntries((moneyRes.data ?? []).map(m => [m.rentalId, m])));
         setError(null);
       }
@@ -50,16 +96,32 @@ export default function RentalsPage() {
       if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi');
     }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [organizationId]);
+  }, [organizationId, filterKey]);
+
+  async function loadMore() {
+    if (!organizationId) return;
+    setMore(true);
+    try {
+      const r = await partnerCarApi.rentalPage(organizationId, rentalListQuery(k => search.get(k), pageNo + 1).query);
+      setRentals(prev => appendPage(prev, r.data?.items ?? []));
+      setStates(prev => ({ ...prev, ...Object.fromEntries((r.data?.states ?? []).map(s => [s.rentalId, s])) }));
+      setTotal(r.data?.total ?? total);
+      setPageNo(pageNo + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Yüklenemedi');
+    } finally {
+      setMore(false);
+    }
+  }
 
   if (workspaceLoading || loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   const phaseOf = (r: Rental): ReturnPhase => states[r.id]?.phase ?? (r.status === 'CANCELLED' ? 'CANCELLED' : 'TO_PICK_UP');
   const tabOf = phaseOf;
-  const counts: Partial<Record<ReturnPhase, number>> = {};
-  rentals.forEach(r => { const p = tabOf(r); counts[p] = (counts[p] ?? 0) + 1; });
   const shown = rentals.filter(r => tabOf(r) === tab);
+  const count = countText(rentals.length, total, 'kiralama');
+  const anyRental = Object.values(counts).some(n => (n ?? 0) > 0);
   const overdue = counts.RETURN_PENDING ?? 0;
 
   return (
@@ -75,9 +137,20 @@ export default function RentalsPage() {
         </p>
       )}
 
-      {rentals.length > 0 && <ReturnTabs tab={tab} counts={counts} onChange={setTab} panelId="rental-tab-panel" />}
+      {anyRental && <ReturnTabs tab={tab} counts={counts} onChange={setTab} panelId="rental-tab-panel" />}
+      {anyRental && (
+        <div className="flex flex-wrap items-end gap-3">
+          <form className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); go({ q: query }); }}>
+            <Field label="Ara"><input type="search" className={inputClass} value={query} onChange={e => setQuery(e.target.value)}
+              placeholder="Sipariş kodu, sürücü, plaka" aria-label="Sipariş kodu, sürücü adı veya plaka" /></Field>
+            <Button type="submit" variant="secondary">Ara</Button>
+          </form>
+          <Field label="Alış veya dönüş günü"><DateField kind="filter" ariaLabel="Alış veya dönüş günü" value={filters.day} onChange={v => go({ day: v })} /></Field>
+          <p className="text-sm text-on-surface-variant" role="status">{count.text}</p>
+        </div>
+      )}
 
-      {rentals.length === 0 ? (
+      {!anyRental ? (
         <EmptyState icon="receipt_long" title="Henüz kiralama yok"
           description="QR kod ile başlangıç yapıldığında kiralamalar burada görünecek." />
       ) : shown.length === 0 ? (
@@ -157,6 +230,11 @@ export default function RentalsPage() {
           ]}
         />
         </div>
+      )}
+      {count.more && (
+        <Button variant="secondary" className="min-h-12 w-full" disabled={more} onClick={() => void loadMore()}>
+          {more ? 'Yükleniyor...' : 'Daha fazla göster'}
+        </Button>
       )}
     </div>
   );

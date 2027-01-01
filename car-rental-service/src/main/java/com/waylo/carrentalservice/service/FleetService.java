@@ -262,8 +262,8 @@ public class FleetService {
     @Transactional(readOnly = true)
     public List<RentalResponse> partnerRentals(UUID userId, UUID orgId) {
         auth.requireRentalDesk(userId, orgId);
-        return withPhones(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(orgId,
-                List.of(RentalStatus.CONFIRMED, RentalStatus.CANCELLED)).stream().map(this::withLicence).toList());
+        return withPhones(withLicences(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(orgId,
+                List.of(RentalStatus.CONFIRMED, RentalStatus.CANCELLED))));
     }
 
     /** How long after the recorded return the phone stays visible (lost property, damage talks). */
@@ -274,7 +274,7 @@ public class FleetService {
      * most 3 days ago, read from crm in one batch call each time the list is shown (no copy here). crm slow or down: no
      * phones, the list still loads (short Feign timeouts, one call).
      */
-    private List<RentalResponse> withPhones(List<RentalResponse> list) {
+    List<RentalResponse> withPhones(List<RentalResponse> list) {
         List<UUID> confirmed = list.stream().filter(r -> r.status() == RentalStatus.CONFIRMED).map(RentalResponse::id).toList();
         if (confirmed.isEmpty()) return list;
         Map<UUID, java.time.Instant> returned = new HashMap<>();
@@ -295,11 +295,18 @@ public class FleetService {
         return list.stream().map(r -> show.contains(r.id()) && phones.containsKey(r.customerId()) ? r.withCustomerPhone(phones.get(r.customerId())) : r).toList();
     }
 
-    private RentalResponse withLicence(Rental r) {
-        RentalResponse base = RentalResponse.of(r);
-        if (r.status != RentalStatus.HELD && r.status != RentalStatus.CONFIRMED) return base;
-        DriverLicence current = r.licenceClass != null && !r.licencePending ? null : licences.findByUserId(r.customerId).orElse(null);
-        return base.withDriverLicence(DriverLicenceSummary.of(r, current));
+    /** The licence summaries of a list: the customers' licences in one query (it was one query per rental). */
+    List<RentalResponse> withLicences(List<Rental> list) {
+        Set<UUID> needed = list.stream().filter(r -> (r.status == RentalStatus.HELD || r.status == RentalStatus.CONFIRMED)
+                && (r.licenceClass == null || r.licencePending)).map(r -> r.customerId).collect(Collectors.toSet());
+        Map<UUID, DriverLicence> byUser = needed.isEmpty() ? Map.of() : licences.findByUserIdIn(needed).stream()
+                .collect(Collectors.toMap(l -> l.userId, l -> l, (a, b) -> a));
+        return list.stream().map(r -> {
+            RentalResponse base = RentalResponse.of(r);
+            if (r.status != RentalStatus.HELD && r.status != RentalStatus.CONFIRMED) return base;
+            DriverLicence current = r.licenceClass != null && !r.licencePending ? null : byUser.get(r.customerId);
+            return base.withDriverLicence(DriverLicenceSummary.of(r, current));
+        }).toList();
     }
 
     @Transactional(readOnly = true)

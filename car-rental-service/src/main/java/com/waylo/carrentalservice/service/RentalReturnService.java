@@ -474,12 +474,11 @@ public class RentalReturnService {
         return new PhotoResponse(p.id, p.fileName, p.contentType, p.sizeBytes);
     }
 
-    private Map<UUID, Instant> firstRecorded(Collection<UUID> ids) {
+    /** First recording time per rental, one query (it was one query per rental with a return). */
+    Map<UUID, Instant> firstRecorded(Collection<UUID> ids) {
         Map<UUID, Instant> out = new HashMap<>();
         if (ids.isEmpty()) return out;
-        for (UUID id : returns.rentalIdsWithReturn(ids)) {
-            returns.findByRentalIdOrderByVersionAsc(id).stream().findFirst().ifPresent(v -> out.put(id, v.createdAt));
-        }
+        for (Object[] row : returns.firstRecordedAt(ids)) out.put((UUID) row[0], (Instant) row[1]);
         return out;
     }
 

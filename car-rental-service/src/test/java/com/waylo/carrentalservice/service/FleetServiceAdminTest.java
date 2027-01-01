@@ -279,7 +279,7 @@ class FleetServiceAdminTest {
         assertThat(summary.expiryDate()).isEqualTo(java.time.LocalDate.of(2045, 1, 15));
         assertThat(summary.fullName()).isEqualTo("Ayse Demir");
         assertThat(summary.verifiedAt()).isEqualTo(Instant.parse("2026-11-29T10:00:00Z"));
-        verify(licences, never()).findByUserId(any());
+        verify(licences, never()).findByUserIdIn(any());
     }
 
     @Test
@@ -288,7 +288,7 @@ class FleetServiceAdminTest {
         UUID orgId = UUID.randomUUID();
         Rental r = rental(RentalStatus.CONFIRMED, orgId);
         when(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(eq(orgId), any())).thenReturn(List.of(r));
-        when(licences.findByUserId(r.customerId)).thenReturn(java.util.Optional.of(currentLicence()));
+        when(licences.findByUserIdIn(any())).thenReturn(List.of(ownedBy(currentLicence(), r.customerId)));
 
         var summary = svc.partnerRentals(UUID.randomUUID(), orgId).get(0).driverLicence();
 
@@ -304,7 +304,7 @@ class FleetServiceAdminTest {
         r.licencePending = true;
         r.orderCorrelationId = "8d6fb3f9-0000-0000-0000-000000000000";
         when(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(eq(orgId), any())).thenReturn(List.of(r));
-        when(licences.findByUserId(r.customerId)).thenReturn(java.util.Optional.of(currentLicence()));
+        when(licences.findByUserIdIn(any())).thenReturn(List.of(ownedBy(currentLicence(), r.customerId)));
 
         var res = svc.partnerRentals(UUID.randomUUID(), orgId).get(0);
 
@@ -356,12 +356,18 @@ class FleetServiceAdminTest {
         Rental cancelled = rental(RentalStatus.CANCELLED, orgId);
         when(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(eq(orgId), any()))
                 .thenReturn(List.of(confirmed, cancelled));
-        when(licences.findByUserId(any())).thenReturn(java.util.Optional.empty());
+        when(licences.findByUserIdIn(any())).thenReturn(List.of());
 
         var list = svc.partnerRentals(UUID.randomUUID(), orgId);
 
         assertThat(list.get(0).driverLicence()).isNull();
         assertThat(list.get(1).driverLicence()).isNull();
-        verify(licences, times(1)).findByUserId(any());
+        verify(licences, times(1)).findByUserIdIn(any());
+    }
+
+    /** The licences are read in one batch and matched by user id (hog 01.01.2027). */
+    private static com.waylo.carrentalservice.domain.DriverLicence ownedBy(com.waylo.carrentalservice.domain.DriverLicence l, UUID userId) {
+        l.userId = userId;
+        return l;
     }
 }

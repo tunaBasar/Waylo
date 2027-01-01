@@ -423,6 +423,12 @@ export const partnerCarApi = {
   // rentals
   rentals: (orgId: string) =>
     api.get<Rental[]>(`/api/partner/organizations/${enc(orgId)}/rentals`),
+  /** One page of one phase tab with the tab numbers (hog 01.01.2027); query: phase, q, day, page, size. */
+  rentalPage: (orgId: string, query: string) =>
+    api.get<{
+      items: Rental[]; states: import('./car-return').RentalState[];
+      counts: Partial<Record<import('./car-return').ReturnPhase, number>>; page: number; size: number; total: number;
+    }>(`/api/partner/organizations/${enc(orgId)}/rentals/page?${query}`),
 };
 
 // ── pure helpers ─────────────────────────────────────────────────────────────
