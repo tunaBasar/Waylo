@@ -142,3 +142,11 @@ test('commission note: only the own vertical, the agreed rate wins (feedback s4:
   assert.equal(m.commissionNote(all, 'CAR'), null);
   assert.equal(m.BUSINESS_VERTICAL.TRAVEL_AGENCY, 'TOUR');
 });
+
+test('refunded box says what it is: refunded to customers, nothing taken from the partner (feedback s3)', async () => {
+  assert.equal(m.REFUNDED_TOTAL_LABEL, 'Müşterilere iade edilen satışlar');
+  assert.match(m.REFUNDED_TOTAL_NOTE, /sizden kesinti yapılmadı/);
+  const page = await readFile(new URL('../src/app/partner/earnings/page.tsx', import.meta.url), 'utf8');
+  assert.ok(!page.includes('İade edilen (net payınız)'));
+  assert.match(page, /label=\{REFUNDED_TOTAL_LABEL\}/);
+});

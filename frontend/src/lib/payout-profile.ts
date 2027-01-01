@@ -260,6 +260,9 @@ export function settlementLines(row: { escrowState?: string | null; providerSett
 /** PERSONA-FIXES-CONTRACT 1.2: the line under a refunded earnings row. */
 export const REFUNDED_ROW_NOTE = 'Müşteriye iade edildi, size borç ya da alacak oluşmadı.';
 export const REFUNDED_COMMISSION_TEXT = 'alınmadı';
+/** Earnings box of refunded sales (feedback s3, item 28): it read like a loss of that amount. */
+export const REFUNDED_TOTAL_LABEL = 'Müşterilere iade edilen satışlar';
+export const REFUNDED_TOTAL_NOTE = 'Bu tutar müşterilere geri ödendi, sizden kesinti yapılmadı ve size borç oluşmadı.';
 
 /** "%8", "%12,5" from a fraction (0.08, 0.125); null when unknown. */
 export function percentText(rate: number | string | null | undefined): string | null {

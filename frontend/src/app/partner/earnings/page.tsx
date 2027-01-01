@@ -17,7 +17,7 @@ import { formatDate } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, Section, StatCard, StatusChip, Toolbar } from '@/components/partner/ui';
 import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection';
-import { BUSINESS_VERTICAL, MONEY_ARRIVAL_NOTE, REFUNDED_COMMISSION_TEXT, REFUNDED_ROW_NOTE, commissionNote, commissionRateApi, percentText, settlementLines, type EffectiveCommissionRate } from '@/lib/payout-profile';
+import { BUSINESS_VERTICAL, MONEY_ARRIVAL_NOTE, REFUNDED_COMMISSION_TEXT, REFUNDED_ROW_NOTE, REFUNDED_TOTAL_LABEL, REFUNDED_TOTAL_NOTE, commissionNote, commissionRateApi, percentText, settlementLines, type EffectiveCommissionRate } from '@/lib/payout-profile';
 import { withholdingLine, withholdingTotalLine } from '@/lib/withholding';
 import { earningsCsv, earningsCsvName, netFormula } from '@/lib/earnings-csv';
 import { carEarningLabel } from '@/lib/car-return';
@@ -214,8 +214,9 @@ function PartnerEarningsPage() {
               <div className="grid gap-3 sm:grid-cols-3">
                 <StatCard label="Bekleyen (tahmini)" value={money(t.held, t.currency)} />
                 <StatCard label="Serbest bırakılan" value={money(t.released, t.currency)} />
-                <StatCard label="İade edilen (net payınız)" value={money(t.refunded, t.currency)} />
+                <StatCard label={REFUNDED_TOTAL_LABEL} value={money(t.refunded, t.currency)} />
               </div>
+              {Number(t.refunded) > 0 && <p className="text-xs text-on-surface-variant" data-testid="refunded-total-note">{REFUNDED_TOTAL_NOTE}</p>}
               {withholdingTotalLine(t) && (
                 <p className="text-xs text-on-surface-variant" data-testid="withholding-total">
                   {withholdingTotalLine(t)!.label}: {money(withholdingTotalLine(t)!.amount, t.currency)}
