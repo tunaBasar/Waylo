@@ -13,7 +13,7 @@ import { todayInIstanbul } from '@/lib/istanbul-time';
 import { missingOrgDocumentsText, documentTypeLabel, partnerCarApi, type PartnerCarStatus } from '@/lib/partner-car';
 import { BUS_DOC_LABEL, missingBusDocumentsText, partnerBusApi, type BusPartnerStatus } from '@/lib/bus';
 import { TOUR_NAV } from './tour/nav';
-import { TEAM_NAV_ITEM, businessStaffNav } from '@/lib/business-staff';
+import { TEAM_NAV_ITEM, businessStaffNav, isOrgStaff } from '@/lib/business-staff';
 import { onDocumentsChanged } from '@/lib/documents-changed';
 import { inReviewDocumentsText, splitDocumentBanner, type BannerDocument } from '@/lib/panel-labels';
 
@@ -302,9 +302,10 @@ function PartnerChrome({ children }: { children: React.ReactNode }) {
   return (
     <div className="space-y-6">
       <WorkspaceError />
-      {isCarRentalOrg && <CarStatusBanner />}
+      {/* z3: status and documents are owner calls (403 for a "Çalışan"), the banner is the owner's */}
+      {isCarRentalOrg && !isOrgStaff(membership) && <CarStatusBanner />}
       {(membership?.organizationStatus === 'PENDING' || membership?.organizationStatus === 'SUSPENDED') && <PendingApplicationNotice />}
-      {isBusOrg && <BusStatusBanner />}
+      {isBusOrg && !isOrgStaff(membership) && <BusStatusBanner />}
       {/* key: switching hotel remounts the page for HOTEL orgs; for CAR_RENTAL, switching org remounts too */}
       <div key={isCarRentalOrg ? 'car' : isBusOrg ? 'bus' : isTourOrg ? 'tour' : (hotelId ?? 'none')}>{children}</div>
     </div>

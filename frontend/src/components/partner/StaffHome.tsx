@@ -7,8 +7,9 @@ import { Card, EmptyState, LoadingRows, PageHeader } from '@/components/partner/
 import { usePartner } from '@/lib/partner-context';
 import { partnerCarApi, formatLocalDateTime, type Rental } from '@/lib/partner-car';
 import { partnerBusApi, tripStopsText, type Trip } from '@/lib/bus';
-import { partnerTourApi, departureText, type ManagedTour } from '@/lib/tours';
-import { nextDepartures, todaysRentals, todaysTrips } from '@/lib/business-staff';
+import { partnerTourApi, type ManagedTour } from '@/lib/tours';
+import { todaysRentals, todaysTrips } from '@/lib/business-staff';
+import { StaffTourHome } from './StaffTourHome';
 
 type Loaded = { org: string; rentals?: Rental[]; trips?: Trip[]; tours?: ManagedTour[]; error?: string };
 
@@ -64,16 +65,7 @@ export function StaffHome() {
                     <Link className={link} href={`/partner/bus/manifest?trip=${encodeURIComponent(x.id)}`}>Yolcu listesi</Link></li>))}</ul>)}
             </>;
           })()}
-          {d.tours && (() => {
-            const t = nextDepartures(d.tours, today);
-            return <>
-              <h2 className="font-semibold text-on-surface">Yaklaşan kalkışlar ({t.length})</h2>
-              {t.length === 0 ? <p className="text-on-surface-variant">Yaklaşan kalkış yok.</p> : (
-                <ul className="space-y-2">{t.map(({ tour, departure }) => (
-                  <li key={departure.id}>{tour.title}, {departureText(departure)}{' '}
-                    <Link className={link} href={`/partner/tour/${tour.id}/departures/${departure.id}`}>Katılımcılar</Link></li>))}</ul>)}
-            </>;
-          })()}
+          {d.tours && <StaffTourHome org={d.org} tours={d.tours} today={today} />}
           <p className="text-on-surface-variant">Müşteri geldiğinde <Link className={link} href="/partner/redeem">QR Okut</Link> sayfasından kodunu okutun.</p>
         </Card>
       )}

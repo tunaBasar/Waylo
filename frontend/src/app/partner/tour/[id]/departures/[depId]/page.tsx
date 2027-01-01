@@ -11,6 +11,8 @@ import { ErrorNotice } from '@/components/packages/panel/Dialogs';
 import { usePartner } from '@/lib/partner-context';
 import { partnerTourApi, tourErrorText, type ManifestRow as BaseRow } from '@/lib/tours';
 import { ID_TYPE_LABEL, maskNumber, roomText, tourManifestCsv } from '@/lib/tour-manifest';
+import { ageGroupText, filterByName } from '@/lib/participants';
+import { isOrgStaff } from '@/lib/business-staff';
 
 /** Like the bus manifest: the full identity of paid travellers, the agency needs it for the compulsory insurance. */
 type ManifestRow = BaseRow & {
@@ -31,7 +33,9 @@ function download(rows: ManifestRow[], depId: string) {
 
 export default function DepartureTravellersPage({ params }: { params: Promise<{ id: string; depId: string }> }) {
   const { id, depId } = use(params);
-  const { organizationId } = usePartner();
+  const { organizationId, membership } = usePartner();
+  const staff = isOrgStaff(membership);
+  const [query, setQuery] = useState('');
   const [rows, setRows] = useState<ManifestRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shown, setShown] = useState<Set<string>>(new Set());
@@ -48,6 +52,7 @@ export default function DepartureTravellersPage({ params }: { params: Promise<{ 
   const columns: Column<ManifestRow>[] = [
     { key: 'name', header: 'Ad soyad', primary: true, cell: r => r.name },
     { key: 'age', header: 'Yaş', numeric: true, cell: r => r.age },
+    { key: 'group', header: 'Yaş grubu', cell: r => ageGroupText(r.age) },
     { key: 'identity', header: 'Kimlik', cell: r => {
       if (!r.identityNumber) return r.identity;
       const open = shown.has(rowKey(r));
@@ -70,7 +75,7 @@ export default function DepartureTravellersPage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Katılımcılar" back={{ href: `/partner/tour/${id}`, label: 'Tur' }}
+      <PageHeader title="Katılımcılar" back={staff ? { href: '/partner', label: 'Bugünün işleri' } : { href: `/partner/tour/${id}`, label: 'Tur' }}
         subtitle="Ödemesi alınmış yerler. Kimlik numaraları ekranda gizlidir, yazdırma ve CSV'de tamdır: rehber, otel ve zorunlu sigorta için kullanın, başka amaçla paylaşmayın. Kalkış günü QR Okut sayfasından müşterinin kodunu okutun."
         actions={rows && rows.length > 0 ? (
           <span className="flex flex-wrap gap-2 print:hidden">
@@ -79,7 +84,14 @@ export default function DepartureTravellersPage({ params }: { params: Promise<{ 
           </span>
         ) : undefined} />
       <ErrorNotice text={error} />
-      <DataTable columns={columns} rows={rows ?? []} rowKey={rowKey} loading={rows === null} caption="Katılımcılar"
+      {rows && rows.length > 0 && (
+        <label className="block max-w-sm text-sm print:hidden">
+          <span className="mb-1 block font-medium text-on-surface">Ada göre ara</span>
+          <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Ad veya soyad" data-testid="participant-search"
+            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm text-on-surface" />
+        </label>
+      )}
+      <DataTable columns={columns} rows={filterByName(rows ?? [], query)} rowKey={rowKey} loading={rows === null} caption="Katılımcılar"
         empty={<EmptyState bare icon="group" title="Bu kalkış için henüz satılmış yer yok." />} />
     </div>
   );

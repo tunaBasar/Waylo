@@ -514,7 +514,8 @@ export default function PartnerOrganizationsPage() {
 
   const isOwner = membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER') ?? false;
   const staff = isOrgStaff(membership);
-  const waiting = useWaitingOnYou(membership ?? null, hotels, canViewFinance(membership));
+  // z3: the waiting list reads documents and status (owner calls, 403 for a "Çalışan"): not for staff
+  const waiting = useWaitingOnYou(staff ? null : membership ?? null, hotels, canViewFinance(membership));
 
   if (loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
