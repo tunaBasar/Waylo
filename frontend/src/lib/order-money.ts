@@ -11,6 +11,8 @@ export interface OrderMoneyItem {
   charged: Money | null; commissionRate: Money | null; commissionAmount: Money | null; withholdingTaxAmount: Money | null;
   supplierAmount: Money | null; escrowStatus: string; settlementReason: string | null; heldAt: string | null;
   releasedAt: string | null; refundedAt: string | null;
+  /** D136 3 */
+  withholdingBase?: Money | null; withholdingRate?: Money | null;
 }
 export interface OrderMoneyTotals {
   collected: Money; refunded: Money; commission: Money; withholding: Money; supplierShare: Money; serviceFee: Money;
@@ -106,6 +108,9 @@ export const LEDGER_DESCRIPTION_LABEL: Record<string, string> = {
   'settled to paid supplier (ticketed), refused seat refunded to customer': 'Ücretli tedarikçiye ödendi, reddedilen koltuk müşteriye iade edildi',
   'iyzico aktarımı': 'iyzico aktarımı',
   'stopaj ters kaydı (aynı ay iade)': 'Stopaj ters kaydı (aynı ay iade)',
+  // D136 3: supplier balance (paid suppliers) rows
+  'ticket payout': 'Bilet bedeli tedarikçiye ödendi',
+  'supplier refund': 'Tedarikçiden iade alındı',
 };
 
 /** Turkish text of a ledger description; unknown ones say "Diğer hareket" and keep the raw text as `title`. */
@@ -113,4 +118,29 @@ export function ledgerDescription(raw: string | null | undefined): { text: strin
   if (!raw) return { text: '-' };
   const known = LEDGER_DESCRIPTION_LABEL[raw];
   return known ? { text: known } : { text: 'Diğer hareket', title: raw };
+}
+
+/** D136 3: how commission and withholding are computed, in one sentence under the order summary. */
+export const MONEY_FORMULA_TEXT = 'Komisyon, müşterinin ödediği brüt tutardan (vergiler dahil) oranla hesaplanır. Stopaj, KDV ve konaklama vergisi düşülmüş matrahtan hesaplanır. Hakediş = brüt − komisyon − stopaj.';
+
+/** D136 3: taxes inside an item's price: charged − the withholding base (VAT, for a hotel also the accommodation tax). Null without a base. */
+export function itemTaxLine(it: Pick<OrderMoneyItem, 'vertical' | 'charged'> & { withholdingBase?: Money | null }, fmt: (v: number) => string): string | null {
+  if (it.withholdingBase == null || it.charged == null) return null;
+  const base = Number(it.withholdingBase);
+  const taxes = Math.round((Number(it.charged) - base) * 100) / 100;
+  if (!(taxes > 0)) return null;
+  const kind = it.vertical === 'HOTEL' ? 'KDV ve konaklama vergisi' : 'KDV';
+  return `${kind} ${fmt(taxes)}, vergisiz matrah ${fmt(base)}`;
+}
+
+/** D136 6: why a paid item is still in escrow and what opens it (the dates are in the item line of the order). */
+export function heldReason(vertical: string): string {
+  switch (vertical) {
+    case 'HOTEL': return 'Emanette: misafir otele giriş yapınca (QR okutulunca) açılır';
+    case 'CAR': return 'Emanette: müşteri aracı teslim alınca açılır';
+    case 'BUS': return 'Emanette: yolcu binişte QR okutunca açılır';
+    case 'TOUR': return 'Emanette: katılımcı tur kalkışında QR okutunca açılır';
+    case 'FLIGHT': return 'Emanette: bilet kesilince açılır';
+    default: return 'Emanette: hizmet kullanılınca açılır';
+  }
 }

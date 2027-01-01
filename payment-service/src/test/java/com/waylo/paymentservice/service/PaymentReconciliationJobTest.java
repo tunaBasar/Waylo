@@ -277,7 +277,7 @@ class PaymentReconciliationJobTest {
 
     @Test
     void adminEndpoint_isAdminOnly_andPages() {
-        var controller = new AdminReconciliationController(reconciliations);
+        var controller = new AdminReconciliationController(reconciliations, org.mockito.Mockito.mock(com.waylo.paymentservice.repository.ReconciliationNoteRepository.class), java.time.Clock.systemUTC());
         UUID admin = UUID.randomUUID();
         for (String role : new String[]{"CUSTOMER", "PARTNER", null}) {
             assertThatThrownBy(() -> controller.list(admin, role, null, 0, 20)).isInstanceOf(AccessDeniedException.class);
@@ -286,5 +286,24 @@ class PaymentReconciliationJobTest {
         var res = controller.list(admin, "ADMIN", ReconciliationStatus.MANUAL_REVIEW, 0, 20);
         assertThat(res.getBody().data().items()).isEmpty();
         verify(reconciliations).search(eq(ReconciliationStatus.MANUAL_REVIEW), any());
+    }
+
+    @Test
+    void d136_aFindingIsClosedWithANoteByItsAuthor_neverTouchingMoney() {
+        var noteRepo = org.mockito.Mockito.mock(com.waylo.paymentservice.repository.ReconciliationNoteRepository.class);
+        var controller = new AdminReconciliationController(reconciliations, noteRepo, java.time.Clock.systemUTC());
+        UUID admin = UUID.randomUUID();
+        UUID rec = UUID.randomUUID();
+        assertThatThrownBy(() -> controller.addNote(admin, "PARTNER", null, rec, new AdminReconciliationController.NoteRequest("kapatıldı", true)))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> controller.addNote(admin, "ADMIN", null, rec, new AdminReconciliationController.NoteRequest("x", true)))
+                .isInstanceOf(com.waylo.paymentservice.exception.BadRequestException.class);
+        when(reconciliations.existsById(rec)).thenReturn(true);
+        when(noteRepo.save(any())).thenAnswer(a -> a.getArgument(0));
+        var res = controller.addNote(admin, "ADMIN", "okan@waylo.example", rec,
+                new AdminReconciliationController.NoteRequest("Sağlayıcı panelinde para çekilmemiş, kapatıldı.", true));
+        assertThat(res.getBody().data().authorName()).isEqualTo("okan@waylo.example");
+        assertThat(res.getBody().data().closes()).isTrue();
+        org.mockito.Mockito.verifyNoInteractions(intents, escrows, ledgerRepo);
     }
 }

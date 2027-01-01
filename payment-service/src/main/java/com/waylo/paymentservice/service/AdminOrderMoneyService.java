@@ -164,7 +164,7 @@ public class AdminOrderMoneyService {
         return new AdminOrderMoneyResponse.Item(e.getOrderItemId(), e.getPaymentIntentId(), e.getVertical(),
                 e.getSupplierOrganizationId(), e.getGrossAmount(), e.getChargedAmount(), e.getCommissionRate(), e.getCommissionAmount(),
                 PartnerEarningsService.effectiveWithholding(e), e.getSupplierAmount(), e.getStatus(), e.getSettlementReason(),
-                e.getHeldAt(), e.getReleasedAt(), e.getRefundedAt());
+                e.getHeldAt(), e.getReleasedAt(), e.getRefundedAt(), e.getWithholdingBase(), e.getWithholdingRate());
     }
 
     /** Credits (credit=true) or debits of one account, of one intent (correlation) or of the whole order (null). */

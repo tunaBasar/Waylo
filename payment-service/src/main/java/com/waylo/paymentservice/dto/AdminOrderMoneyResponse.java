@@ -25,7 +25,9 @@ public record AdminOrderMoneyResponse(UUID orderId, String currency, List<Paymen
     public record Item(UUID orderItemId, UUID paymentIntentId, Vertical vertical, UUID supplierOrganizationId, BigDecimal gross,
                        BigDecimal charged, BigDecimal commissionRate, BigDecimal commissionAmount, BigDecimal withholdingTaxAmount,
                        BigDecimal supplierAmount, EscrowStatus escrowStatus, String settlementReason, Instant heldAt,
-                       Instant releasedAt, Instant refundedAt) {}
+                       Instant releasedAt, Instant refundedAt,
+                       /** D136 3: the amount without VAT and accommodation tax the withholding is computed from (null when none) */
+                       BigDecimal withholdingBase, BigDecimal withholdingRate) {}
 
     public record Totals(BigDecimal collected, BigDecimal refunded, BigDecimal commission, BigDecimal withholding,
                          BigDecimal supplierShare, BigDecimal serviceFee, BigDecimal stillHeld, BigDecimal openTicket,

@@ -5,14 +5,15 @@ import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section,
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { VERTICAL_TR, defaultRateRows, ratePercentText, verticalsWithoutDefault } from '@/lib/commission';
-import { intentStatusText, reconciliationLabel, reconciliationPath, reconciliationTone, shortId } from '@/lib/reconciliation';
+import { intentStatusText, reconciliationExplain, reconciliationLabel, reconciliationPath, reconciliationTone, shortId, type ReconciliationNote } from '@/lib/reconciliation';
+import { ReconciliationNoteBox } from '@/components/admin/ReconciliationNoteBox';
 import { orderStatusText } from '@/lib/order-status';
 import { ReconciliationQueueSection } from '@/components/admin/ReconciliationQueueSection';
 import { adminApi } from '@/lib/admin';
 import { orgLabel } from '@/lib/org-names';
 import { formatMoney } from '@/lib/partner-car';
 import {
-  ESCROW_LABEL, SETTLEMENT_LABEL, accountLabel, balanceText, ledgerDescription, orderMoneyPath, orderParam, payerLabel, totalLines, type OrderMoney,
+  ESCROW_LABEL, SETTLEMENT_LABEL, MONEY_FORMULA_TEXT, accountLabel, balanceText, heldReason, itemTaxLine, ledgerDescription, orderMoneyPath, orderParam, payerLabel, totalLines, type OrderMoney,
   type OrderMoneyLedgerEntry,
 } from '@/lib/order-money';
 
@@ -59,6 +60,9 @@ interface ReconciliationItem {
   status: string;
   detail: string | null;
   createdAt: string;
+  /** D136 4 */
+  notes?: ReconciliationNote[];
+  closed?: boolean;
 }
 
 interface ReconciliationPage {
@@ -82,6 +86,7 @@ function ReconciliationSection() {
   const [data, setData] = useState<ReconciliationPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,7 +95,7 @@ function ReconciliationSection() {
       .catch(() => { if (!cancelled) { setData(null); setError('Mutabakat kayıtları yüklenemedi'); } })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [status, page]);
+  }, [status, page, reload]);
 
   const items = data?.items ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.size)) : 1;
@@ -133,12 +138,11 @@ function ReconciliationSection() {
               key: 'detail', header: 'Detay',
               cell: it => (
                 <span className="block max-w-sm text-xs text-on-surface-variant">
-                  {it.detail}
-                  {it.status === 'MANUAL_REVIEW' && (
-                    <span className="mt-1 block font-semibold text-error">
-                      Otomatik karar verilemedi, ödeme sağlayıcısı ve sipariş durumu elle kontrol edilmeli.
-                    </span>
-                  )}
+                  {/* D136 4: what happened and what to do, in Turkish; the job's own words stay small for support */}
+                  <span className="block text-on-surface">{reconciliationExplain(it.status, it.detail).what}</span>
+                  <span className={`mt-1 block ${it.status === 'MANUAL_REVIEW' && !it.closed ? 'font-semibold text-error' : ''}`}>Yapılacak: {reconciliationExplain(it.status, it.detail).todo}</span>
+                  {it.detail && <span className="mt-1 block opacity-70" lang="en">{it.detail}</span>}
+                  <ReconciliationNoteBox id={it.id} notes={it.notes ?? []} closed={!!it.closed} onSaved={() => setReload(n => n + 1)} />
                 </span>
               ),
             },
@@ -180,12 +184,14 @@ export default function PaymentsPage() {
   const [ledgerLoading, setLedgerLoading] = useState(false);
   const [ledgerError, setLedgerError] = useState('');
   const [orgNames, setOrgNames] = useState<Record<string, string>>({});
+  const [payerNames, setPayerNames] = useState<Record<string, string>>({});
+  const [itemTexts, setItemTexts] = useState<Record<string, string>>({});
 
   // PERSONA-FIXES-CONTRACT 10.4: company names instead of ids (best effort, the label falls back to the short id)
   useEffect(() => {
     if (!isAdmin) return;
     let cancelled = false;
-    void Promise.allSettled((['ACTIVE', 'SUSPENDED', 'PENDING'] as const).map(s => adminApi.organizations(s))).then(rs => {
+    void Promise.allSettled((['ACTIVE', 'SUSPENDED', 'PENDING', 'ARCHIVED'] as const).map(s => adminApi.organizations(s))).then(rs => {
       if (cancelled) return;
       const map: Record<string, string> = {};
       for (const r of rs) if (r.status === 'fulfilled') for (const o of r.value.data ?? []) map[o.id] = o.name;
@@ -253,6 +259,13 @@ export default function PaymentsPage() {
     try {
       const resp = await api.get<OrderMoney>(orderMoneyPath(value));
       setLedgerData(resp.data);
+      // D136 3 and 6: payer names and the item lines (with their dates) of the order, best effort
+      const payers = [...new Set(resp.data.payments.map(p => p.payerId))];
+      void adminApi.usersByIds(payers).then(r => setPayerNames(Object.fromEntries((r.data ?? []).map(u => [u.id, u.fullName || u.email])))).catch(() => setPayerNames({}));
+      void adminApi.orders({ code: resp.data.orderId.slice(0, 8), size: 1 }).then(r => {
+        const o = (r.data?.items ?? []).find(x => x.id === resp.data.orderId);
+        setItemTexts(Object.fromEntries((o?.items ?? []).map(i => [i.id, i.description])));
+      }).catch(() => setItemTexts({}));
     } catch (err: unknown) {
       if (err instanceof Error && 'status' in err) {
         const e2 = err as { status: number; message: string };
@@ -410,7 +423,7 @@ export default function PaymentsPage() {
               <ul className="space-y-1 text-sm" aria-label="Ödemeler">
                 {ledgerData.payments.map(p => (
                   <li key={p.intentId} data-testid="order-money-payment">
-                    {payerLabel(p.payerId)}{p.split ? ' (bölünmüş ödeme)' : ''}: <span className="tabular-nums">{money(p.amount, p.currency ?? ledgerData.currency)}</span>
+                    {payerLabel(p.payerId, payerNames)}{p.split ? ' (bölünmüş ödemenin payı)' : ''}: <span className="tabular-nums">{money(p.amount, p.currency ?? ledgerData.currency)}</span>
                     {' '}· {intentStatusText(p.status) || p.status}
                     {Number(p.serviceFeeAmount) > 0 && <> · hizmet bedeli <span className="tabular-nums">{money(p.serviceFeeAmount, p.currency ?? ledgerData.currency)}</span></>}
                     {Number(p.refundedAmount) > 0 && <> · iade <span className="tabular-nums">{money(p.refundedAmount, p.currency ?? ledgerData.currency)}</span></>}
@@ -426,6 +439,8 @@ export default function PaymentsPage() {
                     {it.escrowStatus !== 'REFUNDED' && Number(it.commissionAmount) > 0 && <> · komisyon <span className="tabular-nums">{money(it.commissionAmount, ledgerData.currency)}</span>{it.commissionRate != null ? ` (%${Math.round(Number(it.commissionRate) * 10000) / 100})` : ''}</>}
                     {it.escrowStatus !== 'REFUNDED' && Number(it.withholdingTaxAmount) > 0 && <> · stopaj <span className="tabular-nums">{money(it.withholdingTaxAmount, ledgerData.currency)}</span></>}
                     {it.escrowStatus !== 'REFUNDED' && Number(it.supplierAmount) > 0 && <> · hakediş <span className="tabular-nums">{money(it.supplierAmount, ledgerData.currency)}</span></>}
+                    {itemTaxLine(it, v => money(v, ledgerData.currency)) && <span className="block text-xs text-on-surface-variant" data-testid="order-money-tax">{itemTaxLine(it, v => money(v, ledgerData.currency))}</span>}
+                    {it.escrowStatus === 'HELD' && <span className="block text-xs text-on-surface-variant" data-testid="order-money-held">{heldReason(it.vertical)}{itemTexts[it.orderItemId] ? ` · ${itemTexts[it.orderItemId]}` : ''}</span>}
                   </li>
                 ))}
               </ul>
@@ -437,6 +452,7 @@ export default function PaymentsPage() {
                   </div>
                 ))}
               </dl>
+              <p className="text-xs text-on-surface-variant" data-testid="order-money-formula">{MONEY_FORMULA_TEXT}</p>
               <p className={`text-sm font-semibold ${ledgerData.balanced ? 'text-success' : 'text-error'}`} role={ledgerData.balanced ? 'status' : 'alert'}
                 data-testid="order-money-balance">{balanceText(ledgerData)}</p>
             </div>
