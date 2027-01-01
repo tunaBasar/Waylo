@@ -3,7 +3,7 @@ import { RoomGroupCard } from '@/components/RoomGroupCard';
 import { groupRooms } from '@/features/hotels/rooms';
 import { setReturnTo } from '@/features/auth/gate';
 import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -12,6 +12,9 @@ import type { Availability } from '@/api';
 import { getHotelOrNotPublic, hotelsApi, type HotelResult } from '@/features/hotels/api';
 import { useAsync } from '@/features/useAsync';
 import { dayMonthYearText } from '@/features/shortDate';
+import { stayFromTrip } from '@/features/hotel/stayFromTrip';
+import { useTrip } from '@/features/trip/TripContext';
+import { roomsForParty } from '@/features/hotels/roomsParty';
 import { useRecordHotelView } from '@/features/recentHotels/useRecentHotels';
 import { AsyncView, Button, ErrorBanner, Muted, Title } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
@@ -61,10 +64,19 @@ export default function HotelDetail() {
   const amenities = parseAmenityParam(p.amenities ?? null);
   const amenityData = useHotelAmenities(p.id);
   const ages = ([] as string[]).concat(p.childrenAges ?? []).map(Number).filter((n) => !Number.isNaN(n));
-  const stay = { checkIn: p.checkIn, checkOut: p.checkOut, rooms: Number(p.rooms) || 1, adults: Number(p.adults) || 1, childrenAges: ages };
+  const stay = { checkIn: p.checkIn, checkOut: p.checkOut, rooms: Number(p.rooms) || 1, adults: Number(p.adults) || 2, childrenAges: ages };
   const hotel = useAsync(() => getHotelOrNotPublic(p.id), [p.id]);
   const notPublic = hotel.data?.kind === 'notPublic';
   useRecordHotelView(hotel.data?.kind === 'ok' ? hotel.data.hotel : null);
+  // i4-cift: opened without dates (favourites, recently viewed, map): the last search or stay of this city, else no dates
+  const { trip } = useTrip();
+  const tripTried = useRef(false);
+  useEffect(() => {
+    if (tripTried.current || p.checkIn || hotel.data?.kind !== 'ok') return;
+    tripTried.current = true;
+    const st = stayFromTrip(trip, hotel.data.hotel.city, isoDate(istanbulToday()));
+    if (st) router.setParams({ checkIn: st.checkIn, checkOut: st.checkOut, adults: String(st.adults), rooms: String(roomsForParty(st.adults, st.childrenAges.length)), ...(st.childrenAges.length ? { childrenAges: st.childrenAges.map(String) } : {}) });
+  }, [hotel.data, p.checkIn, trip, router]);
   const avail = useAsync(() => hotelsApi.availability(p.id, stay).catch((e: unknown) => {
     // PERSONA-FIXES 9.2: no English server text; offline keeps its own banner
     if (e instanceof ApiError && !e.isNetwork) throw new ApiError(hotelErrorText(e, undefined, t), e.status, e.code, e.details);

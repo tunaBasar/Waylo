@@ -28,6 +28,7 @@ import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { HotelRecent } from '@/lib/recent-searches';
 import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import { cityOption, fetchCityOptions, resolvePlace } from '@/lib/places';
+import { citySuggestions } from '@/lib/city-suggestions';
 import type { PlaceOption } from '@/lib/places';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -182,7 +183,7 @@ function HotelsContent() {
         setFormRooms(party.rooms ?? roomsForParty(party.adults ?? 1, party.childrenAges?.length ?? 0));
         if (party.adults) setFormAdults(party.adults);
         if (party.childrenAges) { setFormChildren(party.childrenAges.length); setFormChildrenAges(party.childrenAges); }
-        setFormError(t('Çıkış tarihini seçin.'));
+        // i4-cift: no red error before the customer had a chance; the empty Çıkış field asks, the search says it
       });
       return;
     }
@@ -360,6 +361,7 @@ function HotelsContent() {
           onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }}>
           <div className="sm:col-span-2">
           <PlaceTypeahead label={t('Şehir')} text={formCity} onTextChange={v => { touch(); setFormCity(v); }} onSelect={setCitySel} fetchOptions={fetchCityOptions}
+            suggestions={citySuggestions(recent.items.map(r => r.city))}
             placeholder={t('Şehir girin')} error={cityError}
             labelClassName={SEARCH_LABEL}
             inputClassName={SEARCH_FIELD} />
@@ -368,7 +370,7 @@ function HotelsContent() {
             <DateField kind="travel" label={t('Giriş')} id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); if (formCheckOut && d && formCheckOut <= d) { setFormCheckOut(''); setFormError(t('Çıkış tarihini seçin.')); } }} />
           </div>
           <div>
-            <DateField kind="travel" label={t('Çıkış')} id={`${uid}-co`} value={formCheckOut} onChange={d => { touch(); setFormCheckOut(d); }} min={formCheckIn || undefined} />
+            <DateField kind="travel" label={t('Çıkış')} id={`${uid}-co`} value={formCheckOut} onChange={d => { touch(); setFormCheckOut(d); if (d) setFormError(null); }} min={formCheckIn || undefined} />
           </div>
           <div>
             <label htmlFor={`${uid}-rm`} className={SEARCH_LABEL}>{t('Oda')}</label>

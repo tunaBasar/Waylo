@@ -18,13 +18,16 @@ interface Props {
   error?: string | null;
   inputClassName?: string;
   labelClassName?: string;
+  /** i4-cift: shown on focus or click while the field is empty (last searches, popular cities); none: nothing opens. */
+  suggestions?: PlaceOption[];
 }
 
 // one field look for every search form (components/search/SearchFold.tsx)
 const DEFAULT_INPUT = SEARCH_FIELD;
 const DEFAULT_LABEL = SEARCH_LABEL;
 
-export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptions, placeholder, error, inputClassName, labelClassName }: Props) {
+export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptions, placeholder, error, inputClassName, labelClassName, suggestions }: Props) {
+  const { t } = useT();
   const uid = useId();
   const listId = `${uid}-list`;
   const [options, setOptions] = useState<PlaceOption[]>([]);
@@ -75,6 +78,7 @@ export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptio
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      if (!open && !text.trim()) { suggest(); return; }
       if (!open) { if (text.trim()) { setOpen(true); if (status === 'idle') { setStatus('loading'); load(text); } } return; }
       if (options.length) setActive(a => (a + 1) % options.length);
     } else if (e.key === 'ArrowUp') {
@@ -87,8 +91,24 @@ export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptio
     }
   }
 
+  // i4-cift: an empty field shows the suggestions on focus, click or arrow down, a typed text the search results
+  function suggest() {
+    if (text.trim()) {
+      // a filled box (from the last search) shows its matches on click too, not only after typing
+      setOpen(true);
+      if (status === 'idle') { setStatus('loading'); load(text); }
+      return;
+    }
+    if (!suggestions?.length) return;
+    seq.current++;
+    setOptions(suggestions.slice(0, MAX_PLACE_ROWS));
+    setActive(-1);
+    setStatus('done');
+    setOpen(true);
+  }
+
   const inputId = `${uid}-input`;
-  const showList = open && text.trim().length > 0;
+  const showList = open && (text.trim().length > 0 || options.length > 0);
   return (
     <div className="relative">
       <label htmlFor={inputId} className={labelClassName ?? DEFAULT_LABEL}>{label}</label>
@@ -106,6 +126,8 @@ export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptio
         placeholder={placeholder}
         onChange={e => change(e.target.value)}
         onKeyDown={onKeyDown}
+        onFocus={suggest}
+        onClick={() => { if (!open) suggest(); }}
         onBlur={() => setOpen(false)}
         className={inputClassName ?? DEFAULT_INPUT}
       />
@@ -118,9 +140,9 @@ export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptio
             {o.label}
           </li>
         ))}
-        {status === 'loading' && <li role="presentation" className="px-3 py-2 text-on-surface-variant">Aranıyor...</li>}
-        {status === 'error' && <li role="presentation" className="px-3 py-2 text-error">Liste yüklenemedi</li>}
-        {status === 'done' && options.length === 0 && <li role="presentation" className="px-3 py-2 text-on-surface-variant">Sonuç yok</li>}
+        {status === 'loading' && <li role="presentation" className="px-3 py-2 text-on-surface-variant">{t('Aranıyor...')}</li>}
+        {status === 'error' && <li role="presentation" className="px-3 py-2 text-error">{t('Liste yüklenemedi')}</li>}
+        {status === 'done' && options.length === 0 && <li role="presentation" className="px-3 py-2 text-on-surface-variant">{t('Sonuç yok')}</li>}
       </ul>
       {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>

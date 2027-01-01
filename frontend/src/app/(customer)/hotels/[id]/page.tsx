@@ -5,7 +5,7 @@ import { usePageShown } from '@/lib/use-page-shown';
 import { DateField } from '@/components/calendar/DateField';
 
 import { cityCountryLine } from '@/lib/country';
-import { Suspense, useCallback, useEffect, useId, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
 import { useT } from '@/lib/i18n-context';
 import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
@@ -17,7 +17,7 @@ import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
 import { certificateLine, hotelDocumentsApi } from '@/lib/hotel-documents';
 import type { Hotel } from '@/lib/types';
 import {
-  todayIso, addDaysIso, validateStay, stayQueryString, parseStayQuery,
+  todayIso, validateStay, stayQueryString, parseStayQuery,
   hotelStayApi,
 } from '@/lib/hotel-stay';
 import { groupRooms } from '@/lib/offer-groups';
@@ -35,7 +35,8 @@ import { RatingChipView } from '@/components/hotel/RatingChip';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { saveTrip } from '@/lib/use-trip-context';
-import { tripAgesOfHotel } from '@/lib/trip-context';
+import { readTripContext, tripAgesOfHotel } from '@/lib/trip-context';
+import { stayFromTrip } from '@/lib/stay-from-trip';
 import { hotelErrorText } from '@/lib/hotel-errors';
 import { urlParty } from '@/lib/hotel-url-search';
 import { pinPoint } from '@/lib/hotel-map';
@@ -91,7 +92,8 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
     if (Number.isInteger(n) && n >= 1 && (parseInt(rooms, 10) || 0) > n) setRooms(String(n));
   };
   const [childrenAges, setChildrenAges] = useState<number[]>(initial.childrenAges);
-  const [error, setError] = useState<string | null>(initial.checkIn && !initial.checkOut ? t('Çıkış tarihini seçin.') : null);
+  // i4-cift: the check-out message comes with a search attempt (or an emptied check-out), never on arrival
+  const [error, setError] = useState<string | null>(null);
   // PERSONA-FIXES 9.2: a check-in on or after the check-out empties the check-out and asks for it, never a silent change
   const changeCheckIn = (v: string) => {
     setCheckIn(v);
@@ -334,6 +336,15 @@ function HotelsDetailContent() {
     router.replace(`/hotels/${id}?${stayQueryString(q)}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`);
   }, [id, router, amenityKey]);
 
+  // i4-cift: a link without dates (favourites, "Son baktıklarınız", map) takes the last search or stay of this city
+  const tripStayTried = useRef(false);
+  useEffect(() => {
+    if (!hotel || searchQuery || searchParams.get('checkIn') || tripStayTried.current) return;
+    tripStayTried.current = true;
+    const s = stayFromTrip(readTripContext(), hotel.city, todayIso());
+    if (s) queueMicrotask(() => handleFormSubmit({ ...s, rooms: roomsForParty(s.adults, s.childrenAges.length) }));
+  }, [hotel, searchQuery, searchParams, handleFormSubmit]);
+
   const handleLockPrice = useCallback((roomTypeId: string, ratePlanId: string, q: StayQuery) => {
     if (!authUser) {
       router.push(currentLoginUrl());
@@ -487,10 +498,11 @@ function HotelsDetailContent() {
         key={searchQuery ? stayQueryString(searchQuery) : 'default'}
         initial={searchQuery || {
           // PERSONA-FIXES 9.2: a link with a check-in but no check-out keeps the check-in and asks for the check-out
-          checkIn: /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('checkIn') ?? '') ? searchParams.get('checkIn') as string : todayIso(),
-          checkOut: searchParams.get('checkIn') ? '' : addDaysIso(todayIso(), 1),
+          // i4-cift: without dates and without a trip of this city the form stays empty (no made-up stay for one person)
+          checkIn: /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('checkIn') ?? '') ? searchParams.get('checkIn') as string : '',
+          checkOut: '',
           rooms: 1,
-          adults: 1,
+          adults: 2,
           childrenAges: [],
           ...urlParty(searchParams),
           // PERSONA-FIXES 13.5: a link without rooms uses the party default
