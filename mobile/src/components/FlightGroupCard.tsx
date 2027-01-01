@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { flightNumbersText } from '@/features/flights/numbers';
 import { StyleSheet, Text, View } from 'react-native';
 import type { FlightOffer } from '@/api';
 import { Button } from '@/components/ui';
@@ -46,7 +47,7 @@ export function FlightCardBody({ o, multi, footer, options, partyLine, feePerPax
       <View style={s.top}>
         <View style={{ flex: 1 }}>
           <Text style={muted} numberOfLines={1}>{o.airline}</Text>
-          <Text style={[type.titleMd, { color: color.onSurface }]} numberOfLines={1}>{o.flightNumber}</Text>
+          <Text style={[type.titleMd, { color: color.onSurface }]} numberOfLines={2}>{flightNumbersText(o, t)}</Text>
         </View>
         <View style={{ alignItems: 'flex-end', flexShrink: 1, maxWidth: '60%' }}>
           <Text style={[type.titleMd, s.tab, { color: color.onSurface }]} numberOfLines={1}>{partyLine ? groupFromPrice(o, multi, feePerPax, t) : fromPrice(o, multi, feePerPax, t)}</Text>

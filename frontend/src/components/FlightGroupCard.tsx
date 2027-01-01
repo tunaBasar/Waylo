@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { flightNumbersText } from '@/lib/flight-numbers';
 import { CABIN_LABEL, groupTotalText, priceNoteText, withServiceFee } from '@/lib/flight';
 import type { FlightOffer } from '@/lib/flight';
 import type { FlightGroup } from '@/lib/offer-groups';
@@ -55,7 +56,7 @@ export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0 }: {
       {/* PERSONA-FIXES-CONTRACT 7.8: every part wraps inside the card on a 360 px screen */}
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0">
-          <span className="text-lg font-bold text-on-surface">{o.flightNumber}</span>
+          <span className="text-lg font-bold text-on-surface" data-testid="flight-numbers">{flightNumbersText(o, t)}</span>
           <span className="ml-1.5 text-xs text-on-surface-variant">{o.airline}{multi ? '' : ` · ${t(CABIN_LABEL[o.cabin] ?? o.cabin)}`}</span>
         </div>
         <div className="ml-auto text-right">
