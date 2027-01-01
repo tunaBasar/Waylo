@@ -8,6 +8,9 @@ import { fmtLocal, money } from '@/features/format';
 import { priceNoteText, withServiceFee } from '@/features/flights/passengers';
 
 /** "06:30" from an offer time (local wall clock, no date: the list header carries the date). */
+/** i6: the airport's own hour when the server sends it, else the instant read in Turkish time. */
+export const depOf = (o: { departureLocal?: string | null; departureTime: string }): string => o.departureLocal || o.departureTime;
+export const arrOf = (o: { arrivalLocal?: string | null; arrivalTime: string }): string => o.arrivalLocal || o.arrivalTime;
 export const clockText = (iso: string): string => { const t = fmtLocal(iso); const m = t.match(/(\d{2}:\d{2})$/); return m ? m[1] : t; };
 
 /** Short stop line for the card: "Direkt" or "1 aktarma" (the detail screen lists the airports). */

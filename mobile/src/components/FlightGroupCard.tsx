@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { FlightOffer } from '@/api';
 import { Button } from '@/components/ui';
 import { money } from '@/features/format';
-import { cardDurationText, clockText, optionDetail, optionLabel, shortStopsText } from '@/features/flights/group';
+import { arrOf, cardDurationText, clockText, depOf, optionDetail, optionLabel, shortStopsText } from '@/features/flights/group';
 import { arrivalDayOffset } from '@/features/travelTime';
 import { withServiceFee, priceNoteText } from '@/features/flights/passengers';
 import { space, MIN_TOUCH } from '@/theme/theme';
@@ -40,7 +40,7 @@ export function FlightCardBody({ o, multi, footer, options, partyLine, feePerPax
   const s = useStyles(makeStyles);
   const { type, color } = useTheme();
   const { t } = useT();
-  const plus = arrivalDayOffset(o.departureTime, o.arrivalTime);
+  const plus = arrivalDayOffset(depOf(o), arrOf(o));
   const muted = [type.labelSm, { color: color.onSurfaceVariant }];
   return (
     <View style={{ gap: space.sm }}>
@@ -64,7 +64,7 @@ export function FlightCardBody({ o, multi, footer, options, partyLine, feePerPax
       </View>
       <View style={s.times}>
         <View>
-          <Text style={[type.headlineMd, s.tab, { color: color.onSurface }]} numberOfLines={1}>{clockText(o.departureTime)}</Text>
+          <Text style={[type.headlineMd, s.tab, { color: color.onSurface }]} numberOfLines={1}>{clockText(depOf(o))}</Text>
           <Text style={muted} numberOfLines={1}>{o.departureAirport}</Text>
         </View>
         <View style={s.mid}>
@@ -74,7 +74,7 @@ export function FlightCardBody({ o, multi, footer, options, partyLine, feePerPax
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-            <Text style={[type.headlineMd, s.tab, { color: color.onSurface }]} numberOfLines={1}>{clockText(o.arrivalTime)}</Text>
+            <Text style={[type.headlineMd, s.tab, { color: color.onSurface }]} numberOfLines={1}>{clockText(arrOf(o))}</Text>
             {plus > 0 ? <Text style={[type.labelSm, { color: color.warning }]} numberOfLines={1}>{`+${plus}`}</Text> : null}
           </View>
           <Text style={muted} numberOfLines={1}>{o.arrivalAirport}</Text>

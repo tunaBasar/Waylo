@@ -24,3 +24,10 @@ export function flightWallClock(iso: string): { day: string; clock: string } | n
 export function flightClock(iso: string): string {
   return flightWallClock(iso)?.clock ?? '';
 }
+
+/**
+ * i6 (hog 01.01): the time to show for a departure or an arrival: the airport's own hour when the server sends it
+ * (departureLocal / arrivalLocal, no zone), else the instant read in Turkish time by flightWallClock.
+ */
+export const depOf = (o: { departureLocal?: string | null; departureTime: string }): string => o.departureLocal || o.departureTime;
+export const arrOf = (o: { arrivalLocal?: string | null; arrivalTime: string }): string => o.arrivalLocal || o.arrivalTime;

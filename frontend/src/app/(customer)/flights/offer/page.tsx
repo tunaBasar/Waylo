@@ -60,7 +60,7 @@ import { LegalNotice } from '@/components/legal/LegalNotice';
 import { FLIGHT_NEED_TEXT } from '@/lib/special-requests';
 import { useT } from '@/lib/i18n-context';
 import { fareBreakdownLines, partyCounts } from '@/lib/flight-child-fare';
-import { flightWallClock } from '@/lib/flight-time';
+import { arrOf, depOf, flightWallClock } from '@/lib/flight-time';
 
 // the local date and time of the airport as the offer writes it (the day is read from the text, UTC noon keeps it)
 const dateTime = (iso: string, locale = 'tr-TR') => {
@@ -219,7 +219,7 @@ function DuffelSegments({ offer }: { offer: FlightOffer }) {
     <ul className="mt-2 space-y-1 text-xs text-on-surface" data-testid="duffel-segments">
       {segments.map(s => (
         <li key={`${s.flightNumber}-${s.departureTime}`}>
-          {s.carrierName ? `${s.carrierName} ` : ''}{s.flightNumber}: {s.departureAirport} {dateTime(s.departureTime, locale)} - {s.arrivalAirport} {dateTime(s.arrivalTime, locale)}
+          {s.carrierName ? `${s.carrierName} ` : ''}{s.flightNumber}: {s.departureAirport} {dateTime(s.departureLocal || s.departureTime, locale)} - {s.arrivalAirport} {dateTime(s.arrivalLocal || s.arrivalTime, locale)}
           {s.operatingCarrierName && s.operatingCarrierName !== s.carrierName ? ` ${t('(uçuşu {operatingCarrierName} yapar)', { operatingCarrierName: s.operatingCarrierName })}` : ''}
         </li>
       ))}
@@ -559,8 +559,8 @@ function OfferContent() {
         ...(bagsRequest(bagPick).length > 0 ? { bags: bagPick } : {}),
         currency: offer.currency, expiresAt: offer.expiresAt,
         ...(offer.testMode ? { testMode: true } : {}),
-        trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: total, ...(mixed ? { party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : {}) },
-        when: cartWhen(offer.departureTime, offer.arrivalTime, offer.departureAirport, offer.arrivalAirport),
+        trip: { flightNumber: offer.flightNumber, departureDate: offer.departureLocal ? offer.departureLocal.slice(0, 10) : istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: total, ...(mixed ? { party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : {}) },
+        when: cartWhen(depOf(offer), arrOf(offer), offer.departureAirport, offer.arrivalAirport),
         request: {
           offerId: offer.offerId,
           ...(d.group ? { flightPassengers: d.group } : { flightPassengers: [{ firstName: d.first, lastName: d.last }], ...d.payload }),
@@ -575,8 +575,8 @@ function OfferContent() {
       vertical: 'FLIGHT', label: cartLabel(offer), amount: offer.groupTotal,
       currency: offer.currency, expiresAt: offer.expiresAt,
       ...(offer.testMode ? { testMode: true } : {}),
-      trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: total, ...(mixed ? { party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : {}) },
-      when: cartWhen(offer.departureTime, offer.arrivalTime, offer.departureAirport, offer.arrivalAirport),
+      trip: { flightNumber: offer.flightNumber, departureDate: offer.departureLocal ? offer.departureLocal.slice(0, 10) : istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: total, ...(mixed ? { party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : {}) },
+      when: cartWhen(depOf(offer), arrOf(offer), offer.departureAirport, offer.arrivalAirport),
       request: { offerId: offer.offerId, flightPassengers: got.passengers },
     };
   }
@@ -730,7 +730,7 @@ function OfferContent() {
             <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {t(cabinText(offer.cabin))}</p>
             {!duffel && carrierAgentLines(offer.airline, t).map(l => <p key={l} className="text-xs text-on-surface-variant" data-testid="flight-carrier-agent">{l}</p>)}
             <DuffelCardHead o={offer} />
-            <p className="mt-1 text-xs text-on-surface-variant">{t('Kalkış {departure} · Varış {arrival}', { departure: dateTime(offer.departureTime, locale), arrival: dateTime(offer.arrivalTime, locale) })} · {duffel ? offerMiddleText(offer, t) : `${durationText(travelMinutes(offer.departureTime, offer.arrivalTime), t)} · ${t('Aktarmasız')}`}</p>
+            <p className="mt-1 text-xs text-on-surface-variant">{t('Kalkış {departure} · Varış {arrival}', { departure: dateTime(depOf(offer), locale), arrival: dateTime(arrOf(offer), locale) })} · {duffel ? offerMiddleText(offer, t) : `${durationText(travelMinutes(offer.departureTime, offer.arrivalTime), t)} · ${t('Aktarmasız')}`}</p>
             {duffel && <DuffelSegments offer={offer} />}
             {duffel && <DuffelCardRules o={offer} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, offer.departureTime, undefined, t)} />}
             {duffel && fxNote(offer, t) && <p className="mt-2 text-xs text-on-surface-variant" data-testid="fx-note">{fxNote(offer, t)}</p>}

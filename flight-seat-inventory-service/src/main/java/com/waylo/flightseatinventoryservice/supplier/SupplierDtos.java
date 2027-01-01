@@ -81,14 +81,32 @@ public final class SupplierDtos {
      * technicalStops (i2-aile-3): airports where the plane lands on the way without a change of flight (Duffel segment
      * stops), empty or null when none. Two offers with one flight number and different times then say why.
      */
+    /**
+     * i6 (hog 01.01): departureZone/arrivalZone are the airports' own time zones; departureLocal/arrivalLocal are the
+     * hours a passenger reads at each airport ("2027-02-06T00:55:00", no zone) next to the instants. A zone missing from
+     * the supplier is taken from AirportZones (Turkish airports), never silently UTC.
+     */
     public record Segment(String flightNumber, String carrierName, String carrierIata, String operatingCarrierName,
                           String departureAirport, String arrivalAirport, Instant departureTime, Instant arrivalTime,
-                          java.util.List<String> technicalStops) {
+                          java.util.List<String> technicalStops, String departureZone, String arrivalZone) {
+        public Segment(String flightNumber, String carrierName, String carrierIata, String operatingCarrierName,
+                       String departureAirport, String arrivalAirport, Instant departureTime, Instant arrivalTime,
+                       java.util.List<String> technicalStops) {
+            this(flightNumber, carrierName, carrierIata, operatingCarrierName, departureAirport, arrivalAirport, departureTime,
+                    arrivalTime, technicalStops, AirportZones.zoneOf(departureAirport), AirportZones.zoneOf(arrivalAirport));
+        }
+
         public Segment(String flightNumber, String carrierName, String carrierIata, String operatingCarrierName,
                        String departureAirport, String arrivalAirport, Instant departureTime, Instant arrivalTime) {
             this(flightNumber, carrierName, carrierIata, operatingCarrierName, departureAirport, arrivalAirport, departureTime,
                     arrivalTime, java.util.List.of());
         }
+
+        @com.fasterxml.jackson.annotation.JsonProperty("departureLocal")
+        public String departureLocal() { return AirportZones.local(departureTime, departureZone != null ? departureZone : AirportZones.zoneOf(departureAirport)); }
+
+        @com.fasterxml.jackson.annotation.JsonProperty("arrivalLocal")
+        public String arrivalLocal() { return AirportZones.local(arrivalTime, arrivalZone != null ? arrivalZone : AirportZones.zoneOf(arrivalAirport)); }
     }
 
     /** Bags included per passenger; null when the supplier does not say. */
@@ -115,6 +133,27 @@ public final class SupplierDtos {
                               BigDecimal supplierTotal, BigDecimal fxRate, LocalDate fxDate, Boolean testAirline,
                               List<String> passengerFields, Boolean testMode, int children, int infants,
                               BigDecimal childFare) {
+
+        /** i6 (hog 01.01): the local hours and zones of the first departure and the last arrival (see Segment). */
+        @com.fasterxml.jackson.annotation.JsonProperty("departureLocal")
+        public String departureLocal() {
+            return segments == null || segments.isEmpty() ? AirportZones.local(departureTime, AirportZones.zoneOf(departureAirport)) : segments.get(0).departureLocal();
+        }
+
+        @com.fasterxml.jackson.annotation.JsonProperty("arrivalLocal")
+        public String arrivalLocal() {
+            return segments == null || segments.isEmpty() ? AirportZones.local(arrivalTime, AirportZones.zoneOf(arrivalAirport)) : segments.get(segments.size() - 1).arrivalLocal();
+        }
+
+        @com.fasterxml.jackson.annotation.JsonProperty("departureZone")
+        public String departureZone() {
+            return segments == null || segments.isEmpty() ? AirportZones.zoneOf(departureAirport) : segments.get(0).departureZone();
+        }
+
+        @com.fasterxml.jackson.annotation.JsonProperty("arrivalZone")
+        public String arrivalZone() {
+            return segments == null || segments.isEmpty() ? AirportZones.zoneOf(arrivalAirport) : segments.get(segments.size() - 1).arrivalZone();
+        }
 
         /**
          * Before D124 (FLIGHT-CHILDREN-CONTRACT.md 8): no child fare. childFare is the INTERNAL per-child fare

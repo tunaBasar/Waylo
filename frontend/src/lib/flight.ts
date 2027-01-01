@@ -13,6 +13,11 @@ import { trT, type TFn } from './i18n';
 // ── Types ───────────────────────────────────────────────────────────────────
 
 export interface FlightOffer {
+  /** i6 (hog 01.01): the hours at the departure and arrival airport ("2027-02-06T00:55:00", no zone) and their zones */
+  departureLocal?: string | null;
+  arrivalLocal?: string | null;
+  departureZone?: string | null;
+  arrivalZone?: string | null;
   offerId: string;
   supplier: string;
   flightNumber: string;

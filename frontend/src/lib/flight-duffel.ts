@@ -9,6 +9,9 @@ type TFn = (text: string, values?: Readonly<Record<string, string | number>>) =>
 const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 export interface DuffelSegment {
+  /** i6: the hours at each airport, no zone */
+  departureLocal?: string | null;
+  arrivalLocal?: string | null;
   flightNumber: string;
   carrierName?: string | null;
   carrierIata?: string | null;

@@ -17,7 +17,7 @@ import { useT } from '@/lib/i18n-context';
 import { trT, type TFn } from '@/lib/i18n';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { PRIMARY_BUTTON } from '@/components/AddToCartButton';
-import { flightClock } from '@/lib/flight-time';
+import { arrOf, depOf, flightClock } from '@/lib/flight-time';
 
 // the local time of the airport as the offer writes it, never through the device zone
 const time = (iso: string, locale?: string) => { void locale; return flightClock(iso); };
@@ -53,7 +53,7 @@ export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0, same
   const o = group.offers[0];
   const multi = group.offers.length > 1;
   const seats = o.availableSeats != null && !isDuffelOffer(o) && o.availableSeats >= 1 && o.availableSeats <= 9 ? o.availableSeats : null;
-  const offset = arrivalDayOffset(o.departureTime, o.arrivalTime);
+  const offset = arrivalDayOffset(depOf(o), arrOf(o));
   const partyLine = partyLineOf(o, t);
   return (
     <div className="min-w-0 rounded-xl bg-surface-container-lowest p-4 shadow-sm" data-testid="flight-group">
@@ -75,12 +75,12 @@ export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0, same
       <DuffelCardHead o={o} />
       {sameNumber && <p className="mt-1 text-xs text-on-surface-variant" data-testid="same-number-note">{t('Bu uçuş numarası listede başka bir saatle de var: aktarma, ara iniş ve süreyi karşılaştırın.')}</p>}
       <div className="mt-3 flex items-center justify-between">
-        <div><p className="num-strong text-xl text-on-surface">{time(o.departureTime, locale)}</p><p className="text-sm font-bold text-on-surface">{o.departureAirport}</p></div>
+        <div><p className="num-strong text-xl text-on-surface">{time(depOf(o), locale)}</p><p className="text-sm font-bold text-on-surface">{o.departureAirport}</p></div>
         <div className="mx-2 min-w-0 flex-1 text-center sm:mx-4">
           <div className="h-px bg-primary-fixed" />
           <p className="num mt-1 text-xs text-on-surface-variant">{offerMiddleText(o, t)}</p>
         </div>
-        <div className="text-right"><p className="num-strong text-xl text-on-surface">{time(o.arrivalTime, locale)}{offset > 0 && <sup title={t('ertesi gün')} aria-label={t('ertesi gün')} className="ml-0.5 text-xs font-semibold text-on-surface-variant">+{offset}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
+        <div className="text-right"><p className="num-strong text-xl text-on-surface">{time(arrOf(o), locale)}{offset > 0 && <sup title={t('ertesi gün')} aria-label={t('ertesi gün')} className="ml-0.5 text-xs font-semibold text-on-surface-variant">+{offset}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
       </div>
       {isDuffelOffer(o) ? <DuffelCardRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime, undefined, t)} /> : <p className="mt-3 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime, undefined, t)}</p>}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -89,7 +89,7 @@ export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0, same
           ? <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)} className="min-h-11 rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary transition hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary">{open ? t('Kapat') : t('{count} seçenek', { count: group.offers.length })}</button>
           : inCart(o)
             ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">{t('Sepette')}</span>
-            : <Link href={selectHref(o)} aria-label={selectFlightName(o.flightNumber, o.departureTime, o.arrivalTime, shownPrice(o, feePerPax), o.currency, t, locale)} className={PRIMARY_BUTTON}>{t('Seç')}</Link>}
+            : <Link href={selectHref(o)} aria-label={selectFlightName(o.flightNumber, depOf(o), arrOf(o), shownPrice(o, feePerPax), o.currency, t, locale)} className={PRIMARY_BUTTON}>{t('Seç')}</Link>}
       </div>
       {multi && open && (
         <div className="mt-3 space-y-2" data-testid="flight-options">
@@ -112,7 +112,7 @@ export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0, same
                   </div>
                   {inCart(x)
                     ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">{t('Sepette')}</span>
-                    : <Link href={selectHref(x)} aria-label={`${selectFlightName(x.flightNumber, x.departureTime, x.arrivalTime, shownPrice(x, feePerPax), x.currency, t, locale)}, ${label}`} className={PRIMARY_BUTTON}>{t('Seç')}</Link>}
+                    : <Link href={selectHref(x)} aria-label={`${selectFlightName(x.flightNumber, depOf(x), arrOf(x), shownPrice(x, feePerPax), x.currency, t, locale)}, ${label}`} className={PRIMARY_BUTTON}>{t('Seç')}</Link>}
                 </div>
               </div>
             );

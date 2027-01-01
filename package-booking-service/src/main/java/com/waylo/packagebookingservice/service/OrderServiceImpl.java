@@ -1811,7 +1811,8 @@ public class OrderServiceImpl implements OrderService {
                 case HOTEL -> { start = String.valueOf(i.getCheckIn()); end = String.valueOf(i.getCheckOut()); }
                 case CAR, BUS, TOUR -> { start = i.getPickupAt() == null ? null : i.getPickupAt().toString();
                                    end = i.getReturnAt() == null ? null : i.getReturnAt().toString(); }
-                case FLIGHT -> start = i.getDepartureAt() == null ? null : i.getDepartureAt().toString();
+                // i6 (hog 01.01): the departure hour at the airport ("2027-02-06T00:55:00"), else the instant as before
+                case FLIGHT -> start = localDeparture(i) != null ? localDeparture(i) : i.getDepartureAt() == null ? null : i.getDepartureAt().toString();
             }
             if ("null".equals(start)) start = null;
             if ("null".equals(end)) end = null;
@@ -2015,6 +2016,19 @@ public class OrderServiceImpl implements OrderService {
     private static String text(tools.jackson.databind.JsonNode n, String field) {
         tools.jackson.databind.JsonNode v = n.get(field);
         return v == null || v.isNull() ? null : v.asString();
+    }
+
+    /** i6: the first segment's departureLocal of the stored itinerary, null for older items. */
+    static String localDeparture(OrderItem i) {
+        String json = i.getFlightSegmentsJson();
+        if (json == null || json.isBlank()) return null;
+        try {
+            tools.jackson.databind.JsonNode n = tools.jackson.databind.json.JsonMapper.builder().build().readTree(json);
+            tools.jackson.databind.JsonNode v = n.isArray() && !n.isEmpty() ? n.get(0).get("departureLocal") : null;
+            return v == null || v.isNull() ? null : v.asString();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** Customer text of a DUFFEL ticket that could not be issued after payment (DUFFEL-ADAPTER-CONTRACT.md 3.3). */

@@ -613,7 +613,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
         <ul className="space-y-0.5" data-testid="duffel-segments">
           {f.segments.map(s => (
             <li key={`${s.flightNumber}-${s.departureTime}`} className="num">
-              {s.carrierName ? `${s.carrierName} ` : ''}{s.flightNumber}: {s.departureAirport} {fmt(s.departureTime)} - {s.arrivalAirport} {fmt(s.arrivalTime)}
+              {s.carrierName ? `${s.carrierName} ` : ''}{s.flightNumber}: {s.departureAirport} {fmt(s.departureLocal || s.departureTime)} - {s.arrivalAirport} {fmt(s.arrivalLocal || s.arrivalTime)}
             </li>
           ))}
         </ul>

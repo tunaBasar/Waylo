@@ -44,4 +44,28 @@ public record FlightItemDetails(String flightNumber, Instant departureAt, Instan
         this(flightNumber, departureAt, arrivalAt, seatNumber, passengerFirstName, passengerLastName, pnr, ticketNumber, supplier,
                 identityType, identityNumber, nationality, null);
     }
+
+    /**
+     * i6 (hog 01.01): the hours a passenger reads at the airports ("2027-02-06T00:55:00") and their zones, taken from the
+     * stored segments of flight-seat-inventory (first departure, last arrival); null for older items (clients then read the
+     * instants in Turkish time).
+     */
+    @com.fasterxml.jackson.annotation.JsonProperty("departureLocal")
+    public String departureLocal() { return seg(true, "departureLocal"); }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("arrivalLocal")
+    public String arrivalLocal() { return seg(false, "arrivalLocal"); }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("departureZone")
+    public String departureZone() { return seg(true, "departureZone"); }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("arrivalZone")
+    public String arrivalZone() { return seg(false, "arrivalZone"); }
+
+    private String seg(boolean first, String field) {
+        if (segments == null || !segments.isArray() || segments.isEmpty()) return null;
+        JsonNode s = segments.get(first ? 0 : segments.size() - 1);
+        JsonNode v = s == null ? null : s.get(field);
+        return v == null || v.isNull() ? null : v.asString();
+    }
 }

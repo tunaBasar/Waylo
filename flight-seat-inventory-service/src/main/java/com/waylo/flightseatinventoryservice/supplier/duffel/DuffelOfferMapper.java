@@ -1,5 +1,6 @@
 package com.waylo.flightseatinventoryservice.supplier.duffel;
 
+import com.waylo.flightseatinventoryservice.supplier.AirportZones;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.Baggage;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.FareCondition;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.FlightOffer;
@@ -136,7 +137,8 @@ public final class DuffelOfferMapper {
             out.add(new Segment(number, text(marketing, "name"), text(marketing, "iata_code"),
                     text(s.path("operating_carrier"), "name"), text(s.path("origin"), "iata_code"),
                     text(s.path("destination"), "iata_code"), instant(s.path("departing_at").asString(), s.path("origin")),
-                    instant(s.path("arriving_at").asString(), s.path("destination")), List.copyOf(stops)));
+                    instant(s.path("arriving_at").asString(), s.path("destination")), List.copyOf(stops),
+                    zone(s.path("origin")), zone(s.path("destination"))));
         }
         if (out.isEmpty()) throw new IllegalArgumentException("Duffel offer has no segments");
         return out;
@@ -195,10 +197,21 @@ public final class DuffelOfferMapper {
         return (int) Duration.between(first.departureTime(), last.arrivalTime()).toMinutes();
     }
 
-    private static Instant instant(String local, JsonNode airport) {
+    /** The airport's zone: Duffel's time_zone (remembered), else our table; none = the offer is refused (never UTC). */
+    static String zone(JsonNode airport) {
+        String iata = text(airport, "iata_code");
         String tz = text(airport, "time_zone");
-        ZoneId zone = tz == null ? ZoneOffset.UTC : ZoneId.of(tz);
-        return LocalDateTime.parse(local).atZone(zone).toInstant();
+        if (tz != null && !tz.isBlank()) {
+            AirportZones.learn(iata, tz);
+            return tz;
+        }
+        String known = AirportZones.zoneOf(iata);
+        if (known == null) throw new IllegalArgumentException("No time zone for airport " + iata);
+        return known;
+    }
+
+    private static Instant instant(String local, JsonNode airport) {
+        return LocalDateTime.parse(local).atZone(ZoneId.of(zone(airport))).toInstant();
     }
 
     static String text(JsonNode node, String field) {

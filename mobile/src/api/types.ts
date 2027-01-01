@@ -121,6 +121,11 @@ export interface Quote {
 }
 
 export interface FlightOffer {
+  /** i6: the hours at the departure and arrival airport (no zone) and their zones */
+  departureLocal?: string | null;
+  arrivalLocal?: string | null;
+  departureZone?: string | null;
+  arrivalZone?: string | null;
   offerId: string;
   supplier: string;
   flightNumber: string;
