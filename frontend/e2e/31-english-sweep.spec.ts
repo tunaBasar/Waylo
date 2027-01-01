@@ -170,7 +170,11 @@ test.describe('english sweep', () => {
       await page.getByLabel('Male', { exact: true }).first().check();
       await page.locator('button[aria-label^="Seat"][aria-label*="free"]').first().click();
       await s.snap('/bus passenger form');
-      await page.getByRole('button', { name: 'Add to cart' }).first().click();
+      // the button stays disabled until the form is complete (by design): touch the ID field to show its error text
+      await expect(page.getByRole('button', { name: 'Add to cart' }).first()).toBeDisabled();
+      const id = page.getByPlaceholder('Turkish ID No.').first();
+      await id.fill('123');
+      await id.blur();
       await s.snap('/bus passenger errors');
     } else test.info().annotations.push({ type: 'skipped step', description: 'no İstanbul-Ankara bus trip in the next week' });
 
