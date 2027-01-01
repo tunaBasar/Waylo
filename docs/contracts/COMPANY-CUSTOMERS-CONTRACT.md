@@ -1,0 +1,64 @@
+# COMPANY-CUSTOMERS-CONTRACT (D132, lane kurum-teklif, 01.01.2027)
+
+Follows DECISIONS-3112-CONTRACT section 7. Findings of s5-kurumsal, o2-belediye and o1-okul-gezisi (01.01.2027), each checked
+in the code first. Migrations: crm-service V13 (next free, no other lane uses crm), package-booking-service V46 (V47 stays free).
+Taste questions were not asked: the smallest sensible solution is written here.
+
+## 1. Group offer fit for a purchasing file
+
+1.1 Sums. An offer line keeps its VAT included unit price and VAT rate and gets an optional accommodation tax rate (0 or the
+rate of the day, default 0). Per line the rule of the orders (WithholdingBase, TAX-ADMIN 1.4): B = amount / (1 + VAT + accommodation
+tax), each tax = B x rate HALF_UP to kuruş, base = amount - taxes. The offer shows base, one VAT sum per rate, the accommodation tax
+sum and the total, they add up to the kuruş. Price per person = total / people of the request (adults, 65+, children), HALF_UP.
+Computed by crm-service in the response (`sums`), the web and app only show them; the operations form previews with the same rule.
+
+1.2 Content (all optional, plain text, the employee writes them): hotel name, stars (1 to 5 or empty = "Belirlenecek"), transport
+company (empty = "Belirlenecek"), programme per day, included, not included, cancellation terms, change terms, payment ways
+(HAVALE, KART, VADE, KAPORA, at least one when given), payment term, contact person at Waylo, contract and signing (who signs,
+how it comes), other conditions. The operations form starts with ready sentences that only describe the process ("Sözleşmeyi
+... imzalar", "İptal koşulları otel ve ulaşım firmasının koşullarına göre sözleşmede yazılır"), no legal promise, the employee
+changes them. Validity date as before.
+
+1.3 Seller. The seller block uses only LEGAL_COMPANY (legal-company.ts twins) values that are known; unknown values are left out,
+never invented. Operations form: a warning when title or tax number is missing. The mail leaves the seller out (the
+notification service does not hold these values) and says the seller stands on the offer page.
+
+1.4 Versions and questions. Every offer gets a version number 1, 2, 3. A new version supersedes the open one, all versions stay
+readable ("Önceki sürümler"). Accept and decline carry the offer id, accepted is always exactly that version (409 otherwise).
+Customer actions "Soru sor" and "Değişiklik iste" (text, 2 to 2000 characters) write a message (crm `group_request_messages`,
+kind QUESTION or CHANGE) linked to the shown version, operations answer (ANSWER) or send a new version. Operations can also ask
+the customer ("Teyit istenen" points, kind OPS_QUESTION), the customer answers with the same box. Requests with an unanswered
+customer message count as waiting work. Mails: operations answer and new version go to the customer.
+
+1.5 Print and mail. The offer page prints on A4 (only the document, tables do not break inside a row, black on white). The
+OFFERED mail holds the offer: version, lines (description, quantity, amount), base, VAT per rate, accommodation tax, total, per
+person, validity, then the link.
+
+1.6 Request form: optional institution title, tax office, tax number (10 or 11 digits with the checksum of the order invoice),
+institution phone. They stand on the offer ("Teklif verilen"). Counts per age group instead of one age per child: 0-2, 3-6, 7-12,
+13-17, adults, 65 and older, optional girls and boys (for the rooms) and accompanying teachers or leaders. Old requests with single
+ages stay readable. The request page shows everything that was sent, no cut text. Request and offer say when the passenger list
+can be filled: "Teklifi kabul ettikten sonra katılımcı listesini bu sayfadan yüklersiniz. Listeyi siz ve Waylo operasyon ekibi
+görür."
+
+## 2. Statement ("Döküm al") and cost code
+
+2.1 `GET /api/orders/me/statement?from&to&by=PURCHASE|TRAVEL&format=json|csv` (package-booking-service, customer only, own orders
+and the payer's paid shares of split orders, range at most 366 days, every order in the range, not the loaded page). Row: order
+code, purchase date, kind, description, travellers, service dates, gross, VAT, service fee, refunded, remaining, invoice title,
+cost code. A share row shows the payer's share as gross and remaining. Totals row. CSV: UTF-8 with BOM, semicolon, formula cells
+escaped like the passenger export. Print page `/orders/dokum` (web) with totals on A4, app: CSV share and the same totals.
+
+2.2 Cost code "Masraf ya da proje kodu": optional per order, at most 40 characters, the customer sets it before and after paying
+(`PUT /api/orders/{id}/cost-code`, owner only), package-booking V46 `orders.cost_code`. On the booking document and the statement.
+
+## 3. Smaller items
+
+3.1 Invoice choice: the saved billing remembers the last kind, who paid "Kurumsal" last starts with Kurumsal, filled.
+3.2 Flight search: at 9 passengers the same "Daha kalabalık mısınız? Grup teklifi isteyin." link as the hotel search.
+3.3 Help: questions that answer "fatura", "döküm", "havale", "grup".
+
+## 4. School trips (o1)
+
+Proposal only, no build: notes/proposals/okul-gezisi-veli-odemesi.md (parents paying by link, who paid, refund of one, consent form,
+children's data).
