@@ -14,7 +14,7 @@ let refreshPromise: Promise<boolean> | null = null;
  * other tabs. Without it (tests, server) a refresh runs alone. Kept as a hook so api.ts stays import-free.
  */
 let refreshGate: (seen: string | null, run: () => Promise<boolean>) => Promise<boolean> = (_seen, run) => run();
-let announceTokens: (token: string, refresh: string) => void = () => {};
+let announceTokens: (oldRefresh: string, token: string, refresh: string) => void = () => {};
 export function setRefreshSharing(gate: typeof refreshGate, announce: typeof announceTokens): void {
   refreshGate = gate;
   announceTokens = announce;
@@ -102,7 +102,7 @@ export async function refreshAccessToken(): Promise<boolean> {
       if (data.success && data.data) {
         setSessionItem('waylo_token', data.data.token);
         setSessionItem('waylo_refresh', data.data.refreshToken);
-        announceTokens(data.data.token, data.data.refreshToken);
+        announceTokens(refreshToken, data.data.token, data.data.refreshToken);
         return true;
       }
 

@@ -10,7 +10,7 @@ import { AuthError, verifyPath } from './email-verification';
 import { clearPendingNext, readPendingNext, savePendingNext } from './pending-next';
 import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
 import { clearSession, getSessionItem, saveSession, sessionArea, setRefreshSharing, setSessionItem } from './api';
-import { announceLogout, announceTokens, askOpenTabs, listenToOtherTabs, withRefreshLock } from './session-share';
+import { announceLogout, announceTokens, askOpenTabs, clearSignedOut, listenToOtherTabs, markSignedOut, userIdOf, withRefreshLock } from './session-share';
 import { formDraftUserChanged } from './form-draft';
 import { pageLang, storedLang, syncAccountLanguage } from './account-language';
 import { clearRedirectDraft, restoreDraftAfterRedirect } from './form-draft-redirect';
@@ -105,9 +105,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (stored.user) { setSession(prev => (prev.loading ? stored : prev)); return; }
     // D73 session of another tab (sessionStorage is per tab): ask the open tabs before counting as signed out
     let alive = true;
-    void askOpenTabs().then(values => {
+    void askOpenTabs().then(() => {
       if (!alive) return;
-      const next = values ? readStoredSession(sessionArea()) : stored;
+      // read the storage again: a taken session, or an own login that landed meanwhile (also a second dev-mode run)
+      const next = readStoredSession(sessionArea());
       setSession(prev => (prev.loading ? next : prev));
     });
     return () => { alive = false; };
@@ -149,6 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // the token from storage. Writing it afterwards made that first request go out unauthenticated.
     // D73: "Beni hatırla" keeps the session in localStorage, otherwise sessionStorage (ends with the browser).
     const remember = rememberMe ?? sessionArea() === window.localStorage;
+    clearSignedOut(); // a new login in this tab: other tabs may share it again
     saveSession({
       waylo_user: JSON.stringify(userData),
       waylo_token: authData.token,
@@ -207,8 +209,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearRecentHotels(); // and the recently viewed hotels
     clearCart(); // before waylo_user goes away: the cart is keyed by it
     setSession({ user: null, token: null, loading: false });
+    const leaving = userIdOf(getSessionItem('waylo_user'));
     clearSession();
-    announceLogout(); // every other tab of this browser signs out too
+    markSignedOut(); // F5 after this sign-out stays signed out (no session from another tab)
+    announceLogout(leaving); // the other tabs of the same user sign out too, other accounts stay
     clearPendingNext();
     router.push(redirectTo);
   }, [router]);
