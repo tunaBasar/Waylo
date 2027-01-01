@@ -43,6 +43,14 @@ describe('return travellers come from the outbound', () => {
       { firstName: 'John', lastName: 'Doe', identityType: 'PASSPORT', identityNumber: 'U123', nationality: 'GB' },
     ]);
   });
+  it('the birth dates of a child and an infant ride along (persona i2)', () => {
+    const out = leg('a', 'FLIGHT', '2026-12-16T06:30', '', 'IST', 'AYT', { flightPassengers: [
+      { firstName: 'Ayşe', lastName: 'Yılmaz', identityType: 'TCKN', identityNumber: '10000000146' },
+      { firstName: 'Can', lastName: 'Yılmaz', identityType: 'TCKN', identityNumber: '10000000147', birthDate: '2018-04-02' },
+      { firstName: 'Ece', lastName: 'Yılmaz', identityType: 'TCKN', identityNumber: '10000000148', birthDate: '2025-09-30' },
+    ] });
+    expect(outboundTravellers([out], 'FLIGHT').map((t) => t.birthDate)).toEqual([undefined, '2018-04-02', '2025-09-30']);
+  });
   it('bus passengers with split names and gender', () => {
     const out = leg('a', 'BUS', '2026-12-16T06:30', '', 'Ankara', 'Antalya', { passengers: [{ seatNo: 3, name: 'Ayşe Nur Yılmaz', gender: 'FEMALE', identityType: 'TCKN', identityNumber: '1' }] });
     expect(outboundTravellers([out], 'BUS')).toEqual([{ firstName: 'Ayşe Nur', lastName: 'Yılmaz', identityType: 'TCKN', identityNumber: '1', nationality: '', gender: 'FEMALE' }]);

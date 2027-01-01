@@ -2,7 +2,7 @@
 import type { CartItem } from '@/api';
 import type { IdentityInput, IdentityType } from '@/features/bus/identity';
 
-export interface Traveller extends IdentityInput { firstName: string; lastName: string; gender?: string }
+export interface Traveller extends IdentityInput { firstName: string; lastName: string; gender?: string; /** child or infant of a flight (yyyy-MM-dd) */ birthDate?: string }
 
 const s = (v: unknown): string => (typeof v === 'string' ? v : '');
 const idType = (v: unknown): IdentityType => (v === 'PASSPORT' ? 'PASSPORT' : 'TCKN');
@@ -26,6 +26,8 @@ export function outboundTravellers(items: CartItem[], vertical: 'FLIGHT' | 'BUS'
       ...name,
       identityType: idType(p.identityType), identityNumber: s(p.identityNumber), nationality: s(p.nationality),
       ...(typeof p.gender === 'string' ? { gender: p.gender } : {}),
+      // persona i2: the child's and the infant's birth dates ride along to the return leg like the names
+      ...(typeof p.birthDate === 'string' && p.birthDate ? { birthDate: p.birthDate } : {}),
     };
   });
 }

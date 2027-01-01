@@ -205,7 +205,8 @@ export default function FlightOfferScreen() {
   // Seats only for adults and children (the first `seated` passengers); a lap infant takes none.
   const chosenSeats = seatsFor(seated, seatPick);
   // INTERNAL children and infants give a birth date on their card.
-  const [births, setBirths] = useState<string[]>([]);
+  const [births, setBirths] = useState<string[]>(() => (planCtx.plan?.leg === 'RETURN' && planCtx.plan.transport === 'FLIGHT'
+    ? outboundTravellers(cart.items, 'FLIGHT').map((t) => t.birthDate ?? '') : []));
   const setBirth = (idx: number, v: string) => setBirths((cur) => Array.from({ length: Math.max(cur.length, idx + 1) }, (_, i) => (i === idx ? v : cur[i] ?? '')));
   // Infant k sits on the lap of adult infantOf[k]; default: first adult without an infant.
   const [lapPick, setLapPick] = useState<(number | null)[]>([]);
