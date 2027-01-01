@@ -63,3 +63,16 @@ test('z2: deposit after the return tells what goes back to the customer', () => 
   assert.equal(r.depositAfterReturnText(null, 100, fmt), null);
   assert.doesNotMatch(r.RETURN_SAVED_MONEY_TEXT, /Ödemeniz açılıyor/);
 });
+
+test('s2-3: Kiralamalar takes the money words of Kazançlar from payment, by order id', () => {
+  const esc = { HELD: 'Bekletiliyor', RELEASED: 'Serbest bırakıldı', REFUNDED: 'İade edildi' };
+  const m = r.carPaymentLabels([
+    { vertical: 'CAR', escrowState: 'HELD', orderId: 'ef3c41d0' },
+    { vertical: 'CAR', escrowState: 'RELEASED', orderId: '325bc87c' },
+    { vertical: 'HOTEL', escrowState: 'RELEASED', orderId: 'h1' },
+    { vertical: 'CAR', escrowState: 'HELD', orderId: null },
+  ], esc);
+  assert.deepEqual(m, { ef3c41d0: 'Ödeme araç dönüşüne kadar bekler', '325bc87c': 'Serbest bırakıldı' });
+  assert.equal(r.earningStateLabel('HOTEL', 'HELD', esc), 'Bekletiliyor');
+  assert.equal(r.yearAgo('2027-01-01'), '2026-01-01');
+});

@@ -1,6 +1,7 @@
 package com.waylo.packagebookingservice.client;
 
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,6 +19,12 @@ public interface CarRentalPickupClient {
 
     @PostMapping("/{rentalId}/pickup")
     CarHoldClient.Envelope<PickupDto> pickup(@PathVariable("rentalId") UUID rentalId, @RequestBody PickupRequest request);
+
+    /** s2-3: read only handover state (car-rental-service is the source of the pickup and the return record). */
+    @GetMapping("/{rentalId}/state")
+    CarHoldClient.Envelope<RentalStateDto> state(@PathVariable("rentalId") UUID rentalId);
+
+    record RentalStateDto(UUID rentalId, String status, Instant pickedUpAt, Instant returnedAt) {}
 
     record PickupRequest(Integer odometer, Integer fuel) {}
 

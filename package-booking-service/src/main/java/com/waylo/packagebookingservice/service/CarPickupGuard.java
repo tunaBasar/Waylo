@@ -17,6 +17,19 @@ public final class CarPickupGuard {
     public static final String CODE = "RENTAL_PICKED_UP";
     public static final String TEXT = "Araç teslim alındı, kiralama iptal edilemez.";
 
+    public static final String UNAVAILABLE_CODE = "CAR_STATE_UNAVAILABLE";
+    public static final String UNAVAILABLE_TEXT = "Şu an iptal edilemiyor, biraz sonra deneyin.";
+
+    /**
+     * s2-3 (01.01.2027, #ef3c41d0): car-rental-service can hold a pickup the order never stored (the scan's transaction
+     * rolled back after the remote pickup). Before money moves every cancel path asks car-rental-service for the real
+     * state: answers the pickup time or null, throws when car-rental-service does not answer.
+     */
+    public interface RemotePickup { java.time.Instant pickedUpAt(java.util.UUID rentalId); }
+
+    /** Set once by {@link CarRemotePickupCheck} at start; unit tests without a Spring context leave it empty. */
+    static volatile RemotePickup remote;
+
     private CarPickupGuard() { }
 
     public static boolean pickedUp(OrderItem item) {
@@ -30,6 +43,18 @@ public final class CarPickupGuard {
     /** 422 RENTAL_PICKED_UP when one of the items is a picked up car. */
     public static void requireNotPickedUp(Collection<OrderItem> items) {
         if (anyPickedUp(items)) throw new BusinessRuleException(CODE, TEXT);
+        RemotePickup r = remote;
+        if (r == null || items == null) return;
+        for (OrderItem i : items) {
+            if (i.getVertical() != OrderItemVertical.CAR || i.getFulfillmentRef() == null || i.getCancelOutcome() != null) continue;
+            java.time.Instant at;
+            try {
+                at = r.pickedUpAt(i.getFulfillmentRef());
+            } catch (RuntimeException e) {
+                throw new BusinessRuleException(UNAVAILABLE_CODE, UNAVAILABLE_TEXT); // no refund in the dark
+            }
+            if (at != null) throw new BusinessRuleException(CODE, TEXT);
+        }
     }
 
     /**

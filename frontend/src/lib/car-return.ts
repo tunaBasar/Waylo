@@ -109,6 +109,31 @@ export function carEarningLabel(vertical: string | null | undefined, escrowState
   return vertical === 'CAR' && escrowState === 'HELD' ? MONEY_LABEL.HELD_UNTIL_RETURN : null;
 }
 
+/**
+ * s2-3 (01.01.2027): the one wording of where a partner's money stands, from payment-service's earnings row. Kazançlar and
+ * the car rentals list both use it, so the two pages never say different things about one order. escrowLabels is
+ * ESCROW_STATE_LABEL of lib/partner (passed in to keep this file free of transport imports).
+ */
+export function earningStateLabel(vertical: string, escrowState: string, escrowLabels: Record<string, string>): string {
+  return carEarningLabel(vertical, escrowState) ?? escrowLabels[escrowState] ?? escrowState;
+}
+
+/** Payment's label per order id (CAR rows with an order id only). */
+export function carPaymentLabels(rows: { vertical: string; escrowState: string; orderId?: string | null }[],
+  escrowLabels: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of rows) {
+    if (r.vertical === 'CAR' && r.orderId) out[r.orderId] = earningStateLabel(r.vertical, r.escrowState, escrowLabels);
+  }
+  return out;
+}
+
+/** today minus 365 days (YYYY-MM-DD): with today the 366 days payment-service allows in one earnings request. */
+export function yearAgo(today: string): string {
+  const [y, m, d] = today.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 365)).toISOString().slice(0, 10);
+}
+
 const FUEL_STEPS = ['Boş', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', 'Dolu'];
 
 /** Fuel in eighths: "Boş", "1/8", "1/4" ... "7/8", "Dolu" (Boş and Dolu through t for the customer). */

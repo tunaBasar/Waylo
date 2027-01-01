@@ -34,4 +34,11 @@ public interface CarReturnItemRepository extends JpaRepository<OrderItem, UUID> 
             select i from OrderItem i where i.vertical = com.waylo.packagebookingservice.domain.OrderItemVertical.CAR
               and i.supplierOrganizationId = :orgId and i.pickedUpAt is not null""")
     List<OrderItem> findPickedUpForSupplier(@Param("orgId") UUID orgId);
+
+    /** s2-3: car items that may have been handed over in car-rental-service without the order knowing (reconcile job). */
+    @Query("""
+            select i from OrderItem i where i.vertical = com.waylo.packagebookingservice.domain.OrderItemVertical.CAR
+              and i.fulfillmentRef is not null and i.pickedUpAt is null and i.cancelOutcome is null
+              and i.pickupAt between :from and :to order by i.pickupAt""")
+    List<OrderItem> findNotPickedUpBetween(@Param("from") java.time.LocalDateTime from, @Param("to") java.time.LocalDateTime to);
 }

@@ -7,6 +7,8 @@ import com.waylo.packagebookingservice.event.OrderEventPublisher;
 import com.waylo.packagebookingservice.event.OrderItemRedeemedEvent;
 import com.waylo.packagebookingservice.repository.CarReturnItemRepository;
 import com.waylo.packagebookingservice.repository.OrderRepository;
+import com.waylo.packagebookingservice.repository.VoucherRepository;
+import com.waylo.packagebookingservice.domain.VoucherStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -40,12 +42,15 @@ public class RentalReturnReleaseService {
     private final OrderRepository orders;
     private final PaymentEscrowClient payment;
     private final OrderEventPublisher events;
+    private final VoucherRepository vouchers;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     public RentalReturnReleaseService(CarReturnItemRepository items, OrderRepository orders, PaymentEscrowClient payment,
-                                      OrderEventPublisher events, PlatformTransactionManager txManager, Clock businessClock) {
+                                      OrderEventPublisher events, VoucherRepository vouchers, PlatformTransactionManager txManager,
+                                      Clock businessClock) {
         this.items = items;
+        this.vouchers = vouchers;
         this.orders = orders;
         this.payment = payment;
         this.events = events;
@@ -55,11 +60,22 @@ public class RentalReturnReleaseService {
 
     /** Returns the ids of the items whose money is due now (picked up under the new rule, not released, not cancelled). */
     public List<UUID> recordReturn(UUID rentalId) {
+        return recordReturn(rentalId, null);
+    }
+
+    /**
+     * s2-3 (01.01.2027, #ef3c41d0): car-rental-service says the car was handed over (rentalPickedUpAt) while this item has no
+     * pickup and its voucher was never redeemed, i.e. the scan's transaction rolled back after car-rental-service stored the
+     * pickup. Such an item is no legacy item (those were released at their scan and their voucher is REDEEMED): it takes the
+     * pickup of the rental so the return record releases its money. A legacy item stays as it was.
+     */
+    public List<UUID> recordReturn(UUID rentalId, Instant rentalPickedUpAt) {
         List<UUID> due = tx.execute(status -> {
             List<UUID> out = new java.util.ArrayList<>();
             for (OrderItem found : items.findCarByRental(rentalId)) {
                 OrderItem item = items.findByIdForUpdate(found.getId()).orElse(null);
                 if (item == null) continue;
+                if (rentalPickedUpAt != null) adoptLocked(item, rentalPickedUpAt);
                 if (item.getReturnRecordedAt() == null) {
                     item.setReturnRecordedAt(clock.instant());
                     items.save(item);
@@ -71,6 +87,30 @@ public class RentalReturnReleaseService {
             return out;
         });
         return due == null ? List.of() : due;
+    }
+
+    /**
+     * s2-3: stores car-rental-service's pickup on an item whose scan was lost (voucher not REDEEMED, no pickup, not
+     * cancelled). True when this call stored it; an item already picked up or a legacy item is left alone (idempotent).
+     */
+    public boolean adoptPickup(UUID itemId, Instant rentalPickedUpAt) {
+        if (rentalPickedUpAt == null) return false;
+        Boolean done = tx.execute(status -> {
+            OrderItem item = items.findByIdForUpdate(itemId).orElse(null);
+            return item != null && adoptLocked(item, rentalPickedUpAt);
+        });
+        return Boolean.TRUE.equals(done);
+    }
+
+    private boolean adoptLocked(OrderItem item, Instant rentalPickedUpAt) {
+        if (item.getPickedUpAt() != null || item.getCancelOutcome() != null) return false;
+        boolean notScanned = vouchers.findByOrderItemId(item.getId()).map(v -> v.getStatus() != VoucherStatus.REDEEMED).orElse(false);
+        if (!notScanned) return false; // legacy: released at its scan
+        item.setPickedUpAt(rentalPickedUpAt);
+        items.save(item);
+        log.error("Car item {} was handed over in car-rental-service at {} but its scan was not stored; pickup taken over",
+                item.getId(), rentalPickedUpAt);
+        return true;
     }
 
     /** Releases one item once. True when this call released it, false when there was nothing to do. Throws on outage. */

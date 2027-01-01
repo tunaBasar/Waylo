@@ -24,7 +24,7 @@ import { BUSINESS_VERTICAL, MONEY_ARRIVAL_NOTE, REFUNDED_COMMISSION_TEXT, REFUND
 import { WITHHOLDING_EXPLAIN, withholdingLine, withholdingTotalLine } from '@/lib/withholding';
 import { deductionsLine, earningsCsv, earningsCsvName, netFormula } from '@/lib/earnings-csv';
 import { BANK_REVIEW_NOTE } from '@/lib/waiting-on-you';
-import { carEarningLabel } from '@/lib/car-return';
+import { earningStateLabel } from '@/lib/car-return';
 import { todayInIstanbul } from '@/lib/istanbul-time';
 
 /** today minus 89 days: with today the 90 days the server shows without a range. */
@@ -37,7 +37,7 @@ function defaultEarningsFrom(today: string): string {
 function downloadEarningsCsv(items: PartnerEarnings['items'], currency: string | null, from: string, to: string) {
   const csv = earningsCsv(items, currency, r => ({
     vertical: VERTICAL_LABEL[r.vertical] ?? r.vertical,
-    state: carEarningLabel(r.vertical, r.escrowState as PartnerEarnings['items'][number]['escrowState']) ?? ESCROW_STATE_LABEL[r.escrowState as PartnerEarnings['items'][number]['escrowState']] ?? r.escrowState,
+    state: earningStateLabel(r.vertical, r.escrowState, ESCROW_STATE_LABEL),
   }));
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
@@ -286,7 +286,7 @@ function PartnerEarningsPage() {
                   key: 'status', header: 'Durum',
                   cell: r => (
                     <StatusChip tone={r.escrowState === 'RELEASED' ? 'success' : r.escrowState === 'HELD' ? 'warning' : 'neutral'}>
-                      {carEarningLabel(r.vertical, r.escrowState) ?? ESCROW_STATE_LABEL[r.escrowState]}
+                      {earningStateLabel(r.vertical, r.escrowState, ESCROW_STATE_LABEL)}
                     </StatusChip>
                   ),
                 },

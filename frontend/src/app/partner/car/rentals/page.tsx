@@ -16,8 +16,9 @@ import { partnerCarApi, type Rental, formatDriverLicence, rentalStatusChip, rent
 import { categoryGearboxLabel } from '@/lib/panel-labels';
 import { DataTable, EmptyState, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
 import Link from 'next/link';
-import { MONEY_LABEL, type CarMoney, type RentalState, type ReturnPhase } from '@/lib/car-return';
-import { carReturnApi } from '@/lib/car-return-api';
+import { carPaymentLabels, yearAgo, type RentalState, type ReturnPhase } from '@/lib/car-return';
+import { ESCROW_STATE_LABEL, partnerApi } from '@/lib/partner';
+import { todayInIstanbul } from '@/lib/istanbul-time';
 import { ReturnTabs } from '@/components/partner/car/ReturnTabs';
 import { HandOverButton } from '@/components/partner/car/HandOverButton';
 import { PartnerSpecialRequestNote } from '@/components/partner/PartnerSpecialRequest';
@@ -69,7 +70,8 @@ function RentalsContent() {
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   const [vehicles, setVehicles] = useState<{ id: string; plateNumber: string }[]>([]);
   const [states, setStates] = useState<Record<string, RentalState>>({});
-  const [money, setMoney] = useState<Record<string, CarMoney>>({});
+  // s2-3: payment-service is the one source of the money state, in the words of Kazançlar (by order id)
+  const [money, setMoney] = useState<Record<string, string>>({});
   const tab = filters.phase;
   const setTab = (t: ReturnPhase) => go({ phase: t });
   const [version, setVersion] = useState(0);
@@ -80,7 +82,8 @@ function RentalsContent() {
     Promise.all([
       partnerCarApi.rentalPage(organizationId, filterKey),
       partnerCarApi.branches(organizationId),
-      carReturnApi.money(organizationId).catch(() => ({ data: [] as CarMoney[] })),
+      partnerApi.earnings(organizationId, { from: yearAgo(todayInIstanbul()) })
+        .then(r => carPaymentLabels(r.data?.items ?? [], ESCROW_STATE_LABEL)).catch(() => ({} as Record<string, string>)),
       partnerCarApi.vehicles(organizationId).catch(() => ({ data: [] as { id: string; plateNumber: string }[] })),
     ]).then(([rentalsRes, branchesRes, moneyRes, vehiclesRes]) => {
       if (alive) {
@@ -91,7 +94,7 @@ function RentalsContent() {
         setPageNo(0);
         setBranches(branchesRes.data ?? []);
         setStates(Object.fromEntries((rentalsRes.data?.states ?? []).map(s => [s.rentalId, s])));
-        setMoney(Object.fromEntries((moneyRes.data ?? []).map(m => [m.rentalId, m])));
+        setMoney(moneyRes);
         setError(null);
       }
     }).catch(e => {
@@ -213,7 +216,9 @@ function RentalsContent() {
             { key: 'status', header: 'Durum', cell: r => (
               <span className="block space-y-1">
                 <StatusChip tone={rentalStatusChip(r).tone}>{rentalStatusChip(r).label}</StatusChip>
-                {money[r.id] && <span className="block text-xs text-on-surface-variant">{MONEY_LABEL[money[r.id].state]}</span>}
+                {r.orderCorrelationId && money[r.orderCorrelationId] && (
+                  <Link href="/partner/earnings" className="block text-xs text-on-surface-variant underline">{money[r.orderCorrelationId]}</Link>
+                )}
               </span>
             ) },
             {
@@ -222,7 +227,9 @@ function RentalsContent() {
                 const p = phaseOf(r);
                 // z2 / D140: hand over from the card with the customer's code
                 if (p === 'TO_PICK_UP' && r.status === 'CONFIRMED' && organizationId) {
-                  return <HandOverButton organizationId={organizationId} onDone={() => setVersion(v => v + 1)} />;
+                  // s2-3: right after the handover the rental's page opens with the pickup photos (seen by the customer and in D134)
+                  return <HandOverButton organizationId={organizationId}
+                    onDone={() => { setVersion(v => v + 1); router.push(`/partner/car/rentals/${encodeURIComponent(r.id)}/return#teslim-fotograflari`); }} />;
                 }
                 if (p === 'CANCELLED' || (p === 'TO_PICK_UP' && new Date(r.pickupAt) > new Date())) return null;
                 return (

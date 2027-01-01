@@ -14,8 +14,18 @@ import java.util.UUID;
 public class InternalRentalPickupController {
 
     private final RentalPickupService pickups;
+    private final com.waylo.carrentalservice.service.RentalStateService states;
 
-    public InternalRentalPickupController(RentalPickupService pickups) { this.pickups = pickups; }
+    public InternalRentalPickupController(RentalPickupService pickups, com.waylo.carrentalservice.service.RentalStateService states) {
+        this.pickups = pickups;
+        this.states = states;
+    }
+
+    /** s2-3: read only handover state (picked up, last return record) for the cancel guard and the reconcile job. */
+    @GetMapping("/{id}/state")
+    public ApiResponse<com.waylo.carrentalservice.service.RentalStateService.RentalState> state(@PathVariable UUID id) {
+        return ApiResponse.of(states.state(id));
+    }
 
     @PostMapping("/{id}/pickup")
     public ApiResponse<PickupResponse> pickup(@PathVariable UUID id, @RequestBody(required = false) PickupRequest req) {

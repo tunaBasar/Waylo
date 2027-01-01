@@ -39,6 +39,8 @@ class RentalReturnReleaseServiceTest {
     private final OrderRepository orders = mock(OrderRepository.class);
     private final PaymentEscrowClient payment = mock(PaymentEscrowClient.class);
     private final OrderEventPublisher events = mock(OrderEventPublisher.class);
+    private final com.waylo.packagebookingservice.repository.VoucherRepository vouchers =
+            mock(com.waylo.packagebookingservice.repository.VoucherRepository.class);
     private final Clock clock = Clock.fixed(Instant.parse("2027-03-10T12:00:00Z"), ZoneOffset.UTC);
     private OrderItem item;
     private Instant[] snapshot;
@@ -76,7 +78,7 @@ class RentalReturnReleaseServiceTest {
         when(items.findByIdForUpdate(item.getId())).thenReturn(Optional.of(item));
         when(items.findReleaseDue()).thenAnswer(i -> item.getPickedUpAt() != null && item.getReturnRecordedAt() != null
                 && item.getReturnReleasedAt() == null ? List.of(item.getId()) : List.of());
-        service = new RentalReturnReleaseService(items, orders, payment, events, txm, clock);
+        service = new RentalReturnReleaseService(items, orders, payment, events, vouchers, txm, clock);
     }
 
     private CarRentalReturnedEvent event(int version) {
@@ -93,6 +95,36 @@ class RentalReturnReleaseServiceTest {
         verify(events, times(1)).publishOrderItemRedeemed(argThat(e -> e.getOrderItemId().equals(item.getId())));
         assertThat(item.getReturnRecordedAt()).isEqualTo(clock.instant());
         assertThat(item.getReturnReleasedAt()).isEqualTo(clock.instant());
+    }
+
+    private void voucher(com.waylo.packagebookingservice.domain.VoucherStatus status) {
+        com.waylo.packagebookingservice.domain.Voucher v = new com.waylo.packagebookingservice.domain.Voucher();
+        v.setStatus(status);
+        when(vouchers.findByOrderItemId(item.getId())).thenReturn(Optional.of(v));
+    }
+
+    /** s2-3 #ef3c41d0: car handed over in car-rental-service, the scan's transaction lost; the return still opens the money. */
+    @Test
+    void aHandoverWhoseScanWasLostIsReleasedWithThePickupOfTheRental() {
+        Instant handedOver = item.getPickedUpAt();
+        item.setPickedUpAt(null);
+        voucher(com.waylo.packagebookingservice.domain.VoucherStatus.ACTIVE);
+        CarReturnListenerAccess.handle(service, new CarRentalReturnedEvent(item.getFulfillmentRef(), 1, handedOver));
+        assertThat(item.getPickedUpAt()).isEqualTo(handedOver);
+        verify(payment, times(1)).release(item.getId());
+        assertThat(CarReturnStatusService.moneyState(item)).isEqualTo(CarReturnStatusService.MoneyState.RELEASED);
+    }
+
+    /** An item scanned before the change (voucher REDEEMED, money released at the scan) is not released a second time. */
+    @Test
+    void aLegacyScannedItemIsNotReleasedAgain() {
+        Instant handedOver = item.getPickedUpAt();
+        item.setPickedUpAt(null);
+        voucher(com.waylo.packagebookingservice.domain.VoucherStatus.REDEEMED);
+        CarReturnListenerAccess.handle(service, new CarRentalReturnedEvent(item.getFulfillmentRef(), 1, handedOver));
+        assertThat(item.getPickedUpAt()).isNull();
+        assertThat(item.getReturnRecordedAt()).isNotNull();
+        verifyNoInteractions(payment, events);
     }
 
     @Test
@@ -145,7 +177,7 @@ class RentalReturnReleaseServiceTest {
                 .thenThrow(new com.waylo.packagebookingservice.exception.PaymentUnavailableException("Payment service returned HTTP 404"));
         assertThat(service.releaseDue()).isZero();
         assertThat(item.getReturnReleaseBlocked()).isNull(); // our fault (deploy, key): tried again after a pause
-        service = new RentalReturnReleaseService(items, orders, payment, events, txm, clock); // pause over
+        service = new RentalReturnReleaseService(items, orders, payment, events, vouchers, txm, clock); // pause over
         doThrow(new com.waylo.packagebookingservice.exception.PaymentUnavailableException("Payment service returned HTTP 409"))
                 .when(payment).release(item.getId());
         assertThat(service.releaseDue()).isZero();

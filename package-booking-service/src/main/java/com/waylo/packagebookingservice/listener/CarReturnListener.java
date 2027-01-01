@@ -36,7 +36,7 @@ public class CarReturnListener {
 
     void handle(CarRentalReturnedEvent e) {
         if (e.getRentalId() == null) return;
-        var due = releases.recordReturn(e.getRentalId());
+        var due = releases.recordReturn(e.getRentalId(), e.getPickedUpAt());
         log.info("Return of rental {} recorded (version {}), {} item(s) to release", e.getRentalId(), e.getRecordVersion(), due.size());
         for (UUID itemId : due) releases.releaseQuietly(itemId);
     }
