@@ -2,12 +2,12 @@
 
 Families asked where to write "bebek yatağı", "oto koltuğu", "yan yana oda", a blind customer where to say that he comes
 with a guide dog. Couples could enter only one guest name per room. This contract adds one optional "Özel istek" per
-HOTEL, CAR and BUS order item, further guest names per hotel room, and the company's answer. Owner: lane ozel-istek.
+HOTEL, CAR, BUS and TOUR order item (TOUR since V57, for the guide's departure list), further guest names per hotel room, and the company's answer. Owner: lane ozel-istek.
 
 ## 1. Data (package-booking-service, Flyway V45; V44 may be taken by lane ox)
 Table `order_item_special_requests`, one row per order item (primary key `order_item_id`, so at most one request per item):
 `order_id`, `customer_id`, `supplier_organization_id` (copied from the item, row level security like `order_items`),
-`vertical` (HOTEL, CAR, BUS), `request_text` (1..500 characters or NULL), `guest_names_json` (HOTEL only, see 4),
+`vertical` (HOTEL, CAR, BUS, TOUR), `request_text` (1..500 characters or NULL), `guest_names_json` (HOTEL only, see 4),
 `status` (OPEN, ACCEPTED, DECLINED, NULL when there is only guest names), `answer_note` (at most 200), `edit_count`,
 `created_at`, `updated_at`, `answered_at`, `erased_at`. Guest names live here and not in `order_items.room_guests_json`
 (that JSON is written by hotel-service at the hold and the customer enters names after it).
@@ -24,8 +24,8 @@ Table `order_item_special_requests`, one row per order item (primary key `order_
   "Sağlık bilgisi yazmanız gerekmez." No field asks for an illness or a diagnosis. A request never changes a price.
 - The text is kept in the client draft (form state, cart line) and sent right after the order is created:
   `PUT /api/orders/{orderId}/items/{itemId}/special-request` `{text, guestNames}` (owner only, order PENDING, item HOTEL,
-  CAR or BUS). Empty text and no names deletes the row. Package orders: HOTEL/CAR/BUS items of the create response are in
-  the same relative order as the HOTEL/CAR/BUS lines of the request (FLIGHT and TOUR lines skipped); the clients zip them.
+  CAR or BUS). Empty text and no names deletes the row. Package orders: HOTEL/CAR/BUS/TOUR items of the create response are in
+  the same relative order as the HOTEL/CAR/BUS/TOUR lines of the request (FLIGHT lines skipped); the clients zip them.
   A failed PUT leaves the order intact; the payment page and the order page show the field again while PENDING.
 - `GET /api/orders/{orderId}/special-requests` (owner): `[{orderItemId, vertical, text, guestNames, status, answerNote,
   answeredAt}]`. Shown on the order page, the booking document (`/orders/{id}/sozlesme`) and in the confirmation mail.

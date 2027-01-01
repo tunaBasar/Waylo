@@ -193,6 +193,15 @@ class SpecialRequestServiceTest {
     }
 
     @Test
+    void tourItemsTakeARequest() {
+        item.setVertical(OrderItemVertical.TOUR);
+        var v = service.write(customer, order.getId(), item.getId(), new SpecialRequestService.WriteRequest("Vejetaryen yemek rica ediyoruz.", null));
+        assertThat(v.text()).isEqualTo("Vejetaryen yemek rica ediyoruz.");
+        assertThat(v.vertical()).isEqualTo("TOUR");
+        assertThat(SpecialRequestService.assistance(item)).isNull();
+    }
+
+    @Test
     void disabledBusSeatsJoinTheRequestInTheMail() {
         item.setVertical(OrderItemVertical.BUS);
         item.setBusPassengersJson("[{\"name\":\"Ali\",\"seat\":\"5\",\"disabled\":true},{\"name\":\"Ece\",\"seat\":\"6\"}]");

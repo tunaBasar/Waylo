@@ -233,7 +233,7 @@ export default function CartScreen() {
             </View>
             {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'IDENTITY' ? <CartIdentity item={i} onChange={(inputs) => cart.setIdentities(i.id, inputs)} /> : null}
             {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' ? <CartPassport item={i} onChange={(numbers) => cart.setPassports(i.id, numbers)} /> : null}
-            {i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
+            {i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS' || i.vertical === 'TOUR' ? (
               <>
               {i.vertical === 'BUS' && busAssistanceLine(i.request.passengers as { seatNo?: number; disabled?: boolean }[] | undefined, t)
                 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{busAssistanceLine(i.request.passengers as { seatNo?: number; disabled?: boolean }[] | undefined, t)}</Text> : null}

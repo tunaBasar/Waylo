@@ -433,7 +433,7 @@ export default function CartPage() {
                   <CartIdentity item={i} onChange={inputs => saveCart(items.map(x => (x.id === i.id ? withIdentities(x, inputs) : x)))} />
                 )}
                 </div>
-                {(i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
+                {(i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS' || i.vertical === 'TOUR') && (
                   <div className="mt-2 w-full">
                     {i.vertical === 'BUS' && busAssistanceLine(i.request.passengers as { seatNo?: number; disabled?: boolean }[] | undefined, t) && (
                       <p className="mb-1 text-xs text-on-surface-variant" data-testid="cart-bus-assistance">{busAssistanceLine(i.request.passengers as { seatNo?: number; disabled?: boolean }[] | undefined, t)}</p>

@@ -3878,5 +3878,9 @@
   "Tekerlekli sandalye yeri, rampa ya da lift:": "Wheelchair space, ramp or lift:",
   "Tekerlekli sandalye yeri: {answer}": "Wheelchair space: {answer}",
   "belirtilmedi": "not stated",
-  "var": "yes"
+  "var": "yes",
+  "Vejetaryen yemek": "Vegetarian meal",
+  "Vejetaryen yemek rica ediyoruz.": "We would like a vegetarian meal.",
+  "Yavaş yürüyorum": "I walk slowly",
+  "Yavaş yürüyorum, molalar rica ediyorum.": "I walk slowly and would like breaks."
 }

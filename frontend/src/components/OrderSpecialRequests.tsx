@@ -16,7 +16,7 @@ interface ItemLike {
   flight?: { airline?: string | null; flightNumber?: string | null; pnr?: string | null } | null;
 }
 type Rooms = { adults: number; children?: number | null; childrenAges?: number[] | null }[];
-const isSpecial = (v: string): v is SpecialVertical => v === 'HOTEL' || v === 'CAR' || v === 'BUS';
+const isSpecial = (v: string): v is SpecialVertical => v === 'HOTEL' || v === 'CAR' || v === 'BUS' || v === 'TOUR';
 const BTN = 'inline-flex min-h-11 items-center rounded-lg border border-outline px-4 text-sm font-bold text-on-surface hover:bg-surface-container active:scale-[0.98] active:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50';
 const INPUT = 'mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface';
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });

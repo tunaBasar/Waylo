@@ -37,7 +37,7 @@ public class SpecialRequestService {
 
     private static final Logger log = LoggerFactory.getLogger(SpecialRequestService.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final Set<OrderItemVertical> VERTICALS = Set.of(OrderItemVertical.HOTEL, OrderItemVertical.CAR, OrderItemVertical.BUS);
+    private static final Set<OrderItemVertical> VERTICALS = Set.of(OrderItemVertical.HOTEL, OrderItemVertical.CAR, OrderItemVertical.BUS, OrderItemVertical.TOUR);
 
     private final SpecialRequestRepository requests;
     private final OrderRepository orders;

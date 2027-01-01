@@ -20,7 +20,7 @@ interface ItemLike {
   flight?: { airline?: string | null; flightNumber?: string | null; pnr?: string | null } | null;
 }
 type Rooms = { adults: number; children?: number | null; childrenAges?: number[] | null }[];
-const isSpecial = (v: string): v is SpecialVertical => v === 'HOTEL' || v === 'CAR' || v === 'BUS';
+const isSpecial = (v: string): v is SpecialVertical => v === 'HOTEL' || v === 'CAR' || v === 'BUS' || v === 'TOUR';
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 
 /**

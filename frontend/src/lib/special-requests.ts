@@ -7,7 +7,7 @@ import { api } from './api';
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
-export type SpecialVertical = 'HOTEL' | 'CAR' | 'BUS';
+export type SpecialVertical = 'HOTEL' | 'CAR' | 'BUS' | 'TOUR';
 export const SPECIAL_REQUEST_MAX = 500;
 export const SPECIAL_NOTE_MAX = 200;
 
@@ -61,6 +61,12 @@ export const QUICK_CHOICES: Record<SpecialVertical, QuickChoice[]> = {
     { key: 'boarding-help', label: 'Biniş sırasında yardım', sentence: 'Biniş sırasında yardım rica ediyorum.' },
     { key: 'guide-dog', label: 'Rehber köpekle geliyorum', sentence: 'Rehber köpekle geliyorum.' },
     { key: 'wheelchair', label: 'Tekerlekli sandalye', sentence: 'Tekerlekli sandalye kullanıyorum.' },
+  ],
+  TOUR: [
+    { key: 'vegetarian', label: 'Vejetaryen yemek', sentence: 'Vejetaryen yemek rica ediyoruz.' },
+    { key: 'walking', label: 'Yavaş yürüyorum', sentence: 'Yavaş yürüyorum, molalar rica ediyorum.' },
+    { key: 'wheelchair', label: 'Tekerlekli sandalye', sentence: 'Tekerlekli sandalye kullanıyorum.' },
+    { key: 'guide-dog', label: 'Rehber köpekle geliyorum', sentence: 'Rehber köpekle geliyorum.' },
   ],
 };
 
@@ -155,12 +161,12 @@ export function draftProblem(d: SpecialDraft | null | undefined, t: TFn = trT): 
 }
 
 /**
- * Contract 2: HOTEL/CAR/BUS items of the create response are in the order of the HOTEL/CAR/BUS request lines.
+ * Contract 2: HOTEL/CAR/BUS/TOUR items of the create response are in the order of those request lines.
  * Returns {itemId, draft} for the lines with something to send.
  */
 export function specialTargets(lines: { vertical: string; special?: SpecialDraft | null }[],
   items: { id: string; vertical: string }[] | null | undefined): { itemId: string; draft: SpecialDraft }[] {
-  const isSpecial = (v: string) => v === 'HOTEL' || v === 'CAR' || v === 'BUS';
+  const isSpecial = (v: string) => v === 'HOTEL' || v === 'CAR' || v === 'BUS' || v === 'TOUR';
   const ls = lines.filter(l => isSpecial(l.vertical));
   const its = (items ?? []).filter(i => isSpecial(i.vertical));
   const out: { itemId: string; draft: SpecialDraft }[] = [];

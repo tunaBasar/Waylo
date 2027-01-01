@@ -8,7 +8,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** SPECIAL-REQUESTS-CONTRACT.md 1: the special request and further guest names of one HOTEL, CAR or BUS order item. */
+/** SPECIAL-REQUESTS-CONTRACT.md 1: the special request and further guest names of one HOTEL, CAR, BUS or TOUR order item. */
 @Entity
 @Table(name = "order_item_special_requests")
 public class SpecialRequest {
