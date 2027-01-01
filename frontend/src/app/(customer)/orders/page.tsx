@@ -48,6 +48,7 @@ import { Field, inputClass } from '@/components/partner/ui';
 import { supportApi, validateNewCase, SUBJECT_MAX, BODY_MAX } from '@/lib/support';
 import { OrderLoyaltyLines } from '@/components/OrderLoyaltyLines';
 import { HostedPay } from '@/components/HostedPay';
+import { OrderSummary, type SummaryOrder } from '@/components/legal/OrderSummary';
 import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
 import { OrderItemSeller } from '@/components/legal/OrderItemSeller';
 import { OrderInvoiceBlock } from '@/components/OrderInvoiceBlock';
@@ -301,7 +302,8 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
   };
 
   if (mode === null) return <p className="mt-3 text-xs text-on-surface-variant">{t('Ödeme seçenekleri hazırlanıyor…')}</p>;
-  const legalBox = <LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map(i => i.vertical)} onChange={setAccepted} />;
+  // i7: a short summary of this order in the reader's language above the box (the Turkish documents stay binding)
+  const legalBox = <><OrderSummary order={order as SummaryOrder} /><LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map(i => i.vertical)} onChange={setAccepted} /></>;
   if (mode === 'HOSTED_PAGE') return <div className="mt-3 space-y-2">{legalBox}<HostedPay disabled={!accepted} invoiceOrderId={order.id} createIntent={async () => (await intentCreate()).id} /></div>;
 
   return (

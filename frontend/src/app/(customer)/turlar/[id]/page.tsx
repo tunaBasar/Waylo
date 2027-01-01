@@ -28,6 +28,7 @@ import { creditText } from '@/lib/hotel-media';
 import { currentLoginUrl } from '@/lib/surface';
 import { usePageShown } from '@/lib/use-page-shown';
 import { departureMinimumLines } from '@/lib/tour-minimum';
+import { SourceLanguageNote } from '@/components/i18n/SourceLanguageNote';
 import { dayMonthYearText } from '@/lib/short-date';
 import {
   AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, TOUR_KVKK_NOTE, departurePrice, departureText, durationLabel,
@@ -284,6 +285,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
         <div className="space-y-space-md">
           <header className="space-y-2">
             <h1 className="text-2xl font-semibold tracking-tight text-on-surface lg:text-3xl">{tour.title}</h1>
+            <SourceLanguageNote by="agency" />
             <p className="text-sm text-on-surface-variant">
               {t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) })}{tour.places.length ? `, ${tour.places.join(', ')}` : ''}
             </p>

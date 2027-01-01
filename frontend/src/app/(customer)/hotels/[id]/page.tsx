@@ -1,5 +1,6 @@
 'use client';
 
+import { SourceLanguageNote } from '@/components/i18n/SourceLanguageNote';
 import { usePageTitle } from '@/lib/use-page-title';
 import { usePageShown } from '@/lib/use-page-shown';
 import { DateField } from '@/components/calendar/DateField';
@@ -484,6 +485,8 @@ function HotelsDetailContent() {
             {hotel.description && (
               <p className="mt-4 text-sm leading-relaxed text-on-surface-variant">{hotel.description}</p>
             )}
+            {/* the description and the room names are the hotel's own Turkish text */}
+            <SourceLanguageNote by="hotel" className="mt-1" />
           </div>
           <FactTiles tiles={tiles} />
         </section>

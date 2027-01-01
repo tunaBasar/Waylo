@@ -1991,7 +1991,7 @@
   "Waylo": "Waylo",
   "Waylo indirim gideri": "Waylo discount cost",
   "Waylo indirimi (düşülür)": "Waylo discount (deducted)",
-  "Waylo İşletme": "Waylo İşletme",
+  "Waylo İşletme": "For businesses (in Turkish)",
   "Waylo komisyonu": "Waylo commission",
   "Waylo satışı": "Waylo sale",
   "Waylo üzerinden uçak bileti satın alırken girdiğiniz yolcu bilgileri, veri sorumlusu Waylo tarafından 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aşağıdaki amaçlarla işlenir.": "The passenger details you enter when buying a flight ticket on Waylo are processed by Waylo, the data controller, under the Personal Data Protection Law No. 6698 (KVKK) for the purposes below.",
@@ -3208,5 +3208,13 @@
     "one": "{count} hour",
     "other": "{count} hours"
   },
-  "{time} geç": "{time} late"
+  "{time} geç": "{time} late",
+  "Acentenin Türkçe yazdığı metin.": "Written by the agency in Turkish.",
+  "Bağlayıcı olan Türkçe metindir.": "The Turkish text is binding.",
+  "Kısaca": "In short",
+  "Otelin Türkçe yazdığı metin.": "Written by the hotel in Turkish.",
+  "Sorularınız için siparişin destek bölümünden bize yazın.": "For questions, write to us in the order's support section.",
+  "Tüm turlar": "All tours",
+  "Yaklaşan turlar": "Upcoming tours",
+  "İptal ederseniz iade, ödemeyi yaptığınız karta yapılır.": "If you cancel, the refund goes to the card you paid with."
 }

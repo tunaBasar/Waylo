@@ -61,6 +61,8 @@ Yazılımda bugün yalnız şu kurallar vardır: süresi dolmuş oturum anahtarl
 14. Araç dönüş kaydına müşterinin itirazı için bir süre sınırı yoktur, ek bedelleri firma teslimde aldığı depozitodan düşer. Bir süre yazılmalı mı, Waylo'nun bu süreçteki rolü nasıl anlatılmalı? Önemi: hasar uyuşmazlığı. Bugün: itiraz firmaya ve Waylo operasyon ekibine gider, destek talebi olarak izlenir.
 15. Grup taleplerinde teklifi Waylo operasyon ekibi hazırlar. Bu durumda Waylo aracı mı, satıcı mı? Önemi: soru 2 ile aynı. Bugün: metin yalnız akışı anlatır.
 
+16. Onay kutusunun üstünde ve siparişe özel sözleşmenin başında, siparişin kendi verisinden kurulan kısa bir özet gösterilir: her kalemin türü ve adı, satıcısı, iptal koşulu, Türk lirası toplam ve yaklaşık döviz karşılığı, "İptal ederseniz iade, ödemeyi yaptığınız karta yapılır.", "Sorularınız için siparişin destek bölümünden bize yazın." Türkçe arayüzde başlığı "Kısaca"dır, İngilizce arayüzde aynı bilgiler İngilizce yazılır ve "The Turkish text is binding." ile biter. Özet yeni bir taahhüt içermez. Soru: yabancı tüketici için böyle bir İngilizce özet, bağlayıcı Türkçe metnin yanında anlaşılabilirlik şartını (MSY m.6, Paket Tur Yön. m.8) karşılar mı, yoksa özetin kendisi de bir taahhüt sayılıp özetle metin arasındaki bir fark tüketici lehine mi yorumlanır? Önemi: çeviri yükümlülüğü ve uyuşmazlık. Bugün: metinler Türkçe, özet yalnız siparişin verisini tekrarlar.
+
 ## 6. 01.01.2027'de eklenen cümleler
 Metin sürümü: taslak-2027-01-01-1 (web `frontend/src/lib/legal-texts.ts`, uygulama `mobile/src/features/legal/legalTexts.ts`, iki dosya aynıdır).
 

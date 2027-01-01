@@ -20,6 +20,7 @@ import { NextTripCard } from '@/components/home/NextTripCard';
 import { homeGreeting, pickFeatured, pickHero, type CityCard } from '@/lib/home';
 import { FeaturedCity, PopularCities, usePopularCities } from '@/components/home/PopularCities';
 import { HomeHero } from '@/components/home/HomeHero';
+import { HomeTours } from '@/components/home/HomeTours';
 import { busPrefill, flightPrefill, foldCity, hotelPrefill, istanbulToday, readTripContext, tripAgesOfHotel, validDates } from '@/lib/trip-context';
 import { airportsOf, busCitiesOf, saveFlightTrip, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
@@ -390,6 +391,7 @@ export default function CustomerHome() {
       {featured && <FeaturedCity city={featured} onPick={pickCity} />}
 
       {cities && <PopularCities cards={cities} onPick={pickCity} />}
+      <HomeTours />
 
       <PackagesShelf />
 

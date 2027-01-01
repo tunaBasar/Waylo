@@ -32,6 +32,7 @@ import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
 import { departureMinimumLines } from '@/features/tours/tourMinimum';
+import { SourceLanguageNote } from '@/components/SourceLanguageNote';
 import { dayMonthYearText } from '@/features/shortDate';
 
 /** Chip and "Yolcularıma kaydet" state of one traveller card (features/travellers, D114). */
@@ -268,6 +269,7 @@ function Body({ tour }: { tour: PublicTour }) {
           <Muted>{`${t('En yakın kalkış: {date}', { date: departureText(tour.departures[0], locale) })}, ${tour.departures[0].free > 0 ? t('{count} boş yer', { count: tour.departures[0].free }) : t('Dolu')}`}</Muted>
         </>
       ) : null}
+      <SourceLanguageNote by="agency" />
       <Text style={s.p}>{tour.summary}</Text>
       {tour.description ? <Muted>{tour.description}</Muted> : null}
       {tour.plan.length > 0 ? <Text style={s.h2} accessibilityRole="header">{t('Program')}</Text> : null}

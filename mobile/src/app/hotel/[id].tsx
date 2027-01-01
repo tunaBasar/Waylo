@@ -1,4 +1,5 @@
 import { useAuth } from '@/features/auth/AuthContext';
+import { SourceLanguageNote } from '@/components/SourceLanguageNote';
 import { RoomGroupCard } from '@/components/RoomGroupCard';
 import { groupRooms } from '@/features/hotels/rooms';
 import { setReturnTo } from '@/features/auth/gate';
@@ -165,6 +166,7 @@ export default function HotelDetail() {
           ) : null}
           {certificate.data ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="tourism-certificate">{t('Kültür ve Turizm Bakanlığı belge no: {number}', { number: certificate.data })}</Text> : null}
           {h.description ? <Text style={[type.bodyLg, { color: color.onSurface }]}>{h.description}</Text> : null}
+          <SourceLanguageNote by="hotel" />
 
           <View onLayout={(e) => { datesY.current = e.nativeEvent.layout.y; }} style={{ gap: space.sm }} testID="stay-dates">
             <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Tarihler')}</Text>

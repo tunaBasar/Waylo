@@ -8,6 +8,7 @@ import { useAsync } from '@/features/useAsync';
 import { displayItemText, fmtLocal, money, orderItemPolicyText, taxLinesText } from '@/features/format';
 import { DraftNote, LegalSections } from '@/features/legal/LegalUi';
 import { orderContractSections } from '@/features/legal/legalTexts';
+import { OrderSummary } from '@/features/legal/OrderSummary';
 import { departureMinimumLines, type MinimumDeparture } from '@/features/tours/tourMinimum';
 import { trT } from '@/i18n/i18n';
 
@@ -29,6 +30,8 @@ export default function OrderContract() {
       <DraftNote />
       <AsyncView state={state} emptyText={t('Sipariş bulunamadı.')}>
         {({ o, sellers }) => (
+          <>
+          <OrderSummary order={o} />
           <LegalSections sections={orderContractSections({
             orderId: o.id, createdText: fmtLocal(o.createdAt), totalText: money(o.totalAmount, o.currency),
             items: (o.items ?? []).map((i) => ({
@@ -46,6 +49,7 @@ export default function OrderContract() {
               tourMinimum: tourDepartureOf(i) ? departureMinimumLines(tourDepartureOf(i)!, trT, (d) => d.slice(0, 10).split('-').reverse().join('.')) : null,
             })),
           })} />
+          </>
         )}
       </AsyncView>
     </Screen>

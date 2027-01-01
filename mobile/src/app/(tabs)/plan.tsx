@@ -25,6 +25,7 @@ import { OptionSheet } from '@/components/OptionSheet';
 import type { Mode } from '@/components/SearchHeader';
 import { HomeHero } from '@/components/home/HomeHero';
 import { FeaturedCity, ProductButtons } from '@/components/home/HomeSections';
+import { TourShelf } from '@/components/tours/TourShelf';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
 import { scoreText } from '@/features/reviews/api';
@@ -177,6 +178,7 @@ export default function Plan() {
                 onSelect={(sg) => { edit(); setCity(sg.title); setCitySel(sg); setCityError(undefined); void show(sg); }} />
               <ProductButtons onPick={pickProduct} />
               {featured ? <FeaturedCity city={featured} onPress={() => pickCity(featured)} /> : null}
+              <TourShelf />
               {/* No promo card: there is no campaign API yet (D103 1.4, no fake promotions). */}
               <View style={s.card} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
               <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Tatil planla')}</Text>

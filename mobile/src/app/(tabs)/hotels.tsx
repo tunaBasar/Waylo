@@ -52,6 +52,7 @@ import { inAppMapsAvailable } from '@/components/map/mapsAvailable';
 import { missingLine, nightlyOf, pinPoint } from '@/features/hotel/map';
 import { NextTripCard } from '@/features/orders/NextTripCard';
 import { PackageShelf } from '@/components/packages/PackageShelf';
+import { TourShelf } from '@/components/tours/TourShelf';
 import { areaEmptyText, areaHeading, areaOf, othersHeading, splitByArea } from '@/features/hotels/area';
 import { GroupLimitLink } from '@/features/group/GroupLimitLink';
 
@@ -197,6 +198,7 @@ export default function Hotels() {
           <>
             <NextTripCard />
             <PackageShelf />
+            <TourShelf />
             <View style={s.card}>
               <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Otel arayın')}</Text>
               <PlaceField recentKind="hotelCity" label={t('Şehir')} placeholder={t('Şehir yazın, örn. Ankara')} required value={city} selected={citySel} error={cityError}

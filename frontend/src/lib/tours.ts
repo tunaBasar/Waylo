@@ -195,7 +195,7 @@ export function freeCancelLabel(t: Translate, freeCancelUntil: string | null | u
                                 today: string = istanbulToday()): string {
   // live 31.12: a departure whose free cancellation day has passed must not show a date in the past as a promise
   if (freeCancelUntil && freeCancelUntil < today) return t('Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.');
-  if (freeCancelUntil) return t('{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { date: formatDate(freeCancelUntil) });
+  if (freeCancelUntil) return t('{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { date: formatDate(freeCancelUntil, t('Ocak') === 'Ocak' ? 'tr-TR' : 'en-GB') }); // one date form per language
   return t('Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { days: freeCancelDays ?? 30 });
 }
 
