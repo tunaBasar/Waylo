@@ -19,6 +19,7 @@ import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402
 import hotel_documents  # noqa: E402
+import hotel_helper  # noqa: E402
 TEST_ORGS, TEST_EMAILS = [], []
 
 
@@ -172,7 +173,7 @@ def main():
     hotels = []
     try:
         s, d = js("POST", "/api/hotels", {"name": "MediaPub Hotel", "city": "IST", "country": "TR", "address": "St1",
-                                          "starRating": 4, "organizationId": org}, ta)
+                                          "starRating": 4, "organizationId": org, "description": hotel_helper.PUBLICATION_DESCRIPTION}, ta)
         ok(s == 201, f"hotel created {s}")
         hotel = d["data"]["id"]
         hotels.append(hotel)
@@ -200,6 +201,9 @@ def main():
             ok(s == 201, f"upload {n} ({s})")
             ids.append(d["data"]["id"])
         p1, p2 = ids
+        # D137: a third photo (not attached), the INITIAL request needs 3 photos that are not rejected
+        s, d = upload(ta, hotel, "p0.png", png(801, 600))
+        ok(s == 201, f"upload p0 ({s})")
         s, d = upload(ta, other, "o.png", img)
         foreign = d["data"]["id"]
 

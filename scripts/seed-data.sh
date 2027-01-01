@@ -405,6 +405,17 @@ for h in json.loads(sys.stdin.read()):
     return 0
   fi
   approve_seed_documents "$hid"
+  # D137: a request needs 3 photos that are not rejected; the seed hotel gets test photos only when it has fewer
+  HID="$hid" SEED_BASE="$BASE" SEED_TOKEN="$TOKEN" python3 - "$ROOT_DIR/scripts" <<'PY' || echo "  [FAIL] Fotograf $hid"
+import json, os, sys, urllib.request
+sys.path.insert(0, sys.argv[1])
+import hotel_documents, hotel_helper
+base, hid, auth = os.environ['SEED_BASE'], os.environ['HID'], hotel_documents.bearer(os.environ['SEED_TOKEN'])
+with urllib.request.urlopen(urllib.request.Request(f'{base}/api/hotels/{hid}/media/mine', headers=auth), timeout=30) as r:
+    live = [m for m in json.loads(r.read()).get('data') or [] if m.get('reviewStatus') != 'REJECTED']
+if len(live) < hotel_helper.PUBLICATION_PHOTOS:
+    hotel_helper.add_publication_photos(base, auth, hid, hotel_helper.PUBLICATION_PHOTOS - len(live))
+PY
   sub_resp=$(curl -s -w '\n%{http_code}' -X POST "$BASE/api/hotels/$hid/publication-requests" -H "$H" -H "Authorization: Bearer $TOKEN" -d '{}')
   sub_code=$(echo "$sub_resp" | tail -1)
   sub_body=$(echo "$sub_resp" | sed '$d')

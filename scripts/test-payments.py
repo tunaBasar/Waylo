@@ -21,6 +21,7 @@ from decimal import Decimal
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
 import hotel_documents  # noqa: E402
+import hotel_helper  # noqa: E402
 
 BASE = 'http://localhost:8080'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -74,6 +75,8 @@ def publish_hotel(hotel_id, owner_token, admin_token):
     # Publication workflow: documents approved first, then the owner submits, admin approves and publishes
     hotel_documents.ensure_hotel_documents(BASE, hotel_documents.bearer(owner_token),
                                            hotel_documents.bearer(admin_token), None, hotel_id)
+    # D137: a request needs a description (set at creation) and 3 photos
+    hotel_helper.add_publication_photos(BASE, hotel_documents.bearer(owner_token), hotel_id)
     sub = must('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner_token)
     must('POST', f'/api/admin/hotel-publications/{sub["id"]}/decisions',
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_token)
@@ -120,7 +123,7 @@ def main():
         org_id = must('POST', '/api/organizations', {'name': f'pay-test-{uuid.uuid4().hex[:6]}', 'businessType': 'HOTEL', 'legalType': 'COMPANY'}, owner)['id']
         hotel_id = must('POST', '/api/hotels', {'name': 'Pay test hotel', 'city': f'PT{uuid.uuid4().hex[:6]}',
                                                 'country': 'TR', 'address': 'Test only', 'starRating': 3,
-                                                'organizationId': org_id}, owner)['id']
+                                                'organizationId': org_id, 'description': hotel_helper.PUBLICATION_DESCRIPTION}, owner)['id']
         must('POST', f'/api/admin/organizations/{org_id}/approve', token=admin)
         room = must('POST', f'/api/hotels/{hotel_id}/room-types', {'code': 'PT_DBL', 'name': 'PT double',
                     'maxAdults': 2, 'maxChildren': 0, 'maxOccupancy': 2}, owner)
@@ -304,7 +307,8 @@ def cleanup(hotel_id, org_id, order_ids, emails):
         psql('payment_db', f"DELETE FROM commission_rates WHERE supplier_organization_id='{org_id}'")
     if hotel_id:
         h = f"'{hotel_id}'"
-        for t in ('hotel_publication_decisions', 'hotel_publication_requests', 'hotel_holds', 'hotel_quotes', 'inventory_adjustments', 'daily_rates', 'daily_inventory',
+        for t in ('hotel_publication_request_media', 'hotel_media_decisions', 'hotel_media',
+                  'hotel_publication_decisions', 'hotel_publication_requests', 'hotel_holds', 'hotel_quotes', 'inventory_adjustments', 'daily_rates', 'daily_inventory',
                   'rate_plans', 'room_types'):
             psql('hotel_db', f'DELETE FROM {t} WHERE hotel_id IN ({h})')
         psql('hotel_db', f'DELETE FROM hotel_documents WHERE organization_id IN (SELECT organization_id FROM hotels WHERE id IN ({h}))')

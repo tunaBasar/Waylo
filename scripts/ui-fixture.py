@@ -22,6 +22,7 @@ import uuid
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import hotel_documents  # noqa: E402
+import hotel_helper  # noqa: E402
 
 BASE = 'http://localhost:8080'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -88,7 +89,8 @@ def create():
     state['orgId'] = org['id']
     STATE.write_text(json.dumps(state))
     hotel = must('POST', '/api/hotels', {'name': 'UI Test Hotel', 'city': 'Antalya', 'country': 'TR',
-                                         'address': 'Test only', 'starRating': 4, 'organizationId': org['id']},
+                                         'address': 'Test only', 'starRating': 4, 'organizationId': org['id'],
+                                         'description': hotel_helper.PUBLICATION_DESCRIPTION},
                  owner_tok)
     state['hotelId'] = hotel['id']
     STATE.write_text(json.dumps(state))
@@ -111,6 +113,7 @@ def create():
          'amount': 1500, 'expectedVersion': None} for n in nights]}, owner_tok)
     hotel_documents.ensure_hotel_documents(BASE, hotel_documents.bearer(owner_tok), hotel_documents.bearer(admin_tok),
                                            org['id'], hid)
+    hotel_helper.add_publication_photos(BASE, hotel_documents.bearer(owner_tok), hid)  # D137: 3 photos for the request
     sub = must('POST', f'/api/hotels/{hid}/publication-requests', {}, owner_tok)
     must('POST', f"/api/admin/hotel-publications/{sub['id']}/decisions",
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_tok)
@@ -150,7 +153,8 @@ def cleanup():
         return print('nothing to clean')
     st = json.loads(STATE.read_text())
     if st.get('hotelId'):
-        for t in ('hotel_publication_decisions', 'hotel_publication_requests', 'hotel_content_revisions',
+        for t in ('hotel_publication_request_media', 'hotel_media_decisions', 'hotel_media',
+                  'hotel_publication_decisions', 'hotel_publication_requests', 'hotel_content_revisions',
                   'daily_rates', 'daily_inventory', 'inventory_adjustments', 'rate_plans', 'room_types'):
             psql('hotel_db', f"DELETE FROM {t} WHERE hotel_id = '{st['hotelId']}'")
         psql('hotel_db', f"DELETE FROM hotel_documents WHERE hotel_id = '{st['hotelId']}' OR organization_id = '{st.get('orgId')}'")

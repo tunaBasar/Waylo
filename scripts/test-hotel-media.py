@@ -19,6 +19,7 @@ import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402
 import hotel_documents  # noqa: E402
+import hotel_helper  # noqa: E402
 TEST_ORGS, TEST_EMAILS = [], []
 
 
@@ -122,7 +123,7 @@ def main():
     TEST_ORGS.append(org_a)
     js("POST", f"/api/admin/organizations/{org_a}/approve", {}, admin)
     s, d = js("POST", "/api/hotels", {"name": "Media Hotel", "city": "IST", "country": "TR", "address": "St1",
-                                      "starRating": 4, "organizationId": org_a}, ta)
+                                      "starRating": 4, "organizationId": org_a, "description": hotel_helper.PUBLICATION_DESCRIPTION}, ta)
     ok(s == 201, f"hotel created {s}")
     hotel = d["data"]["id"]
 
@@ -190,6 +191,7 @@ def main():
                                                        "reason": "media acceptance fixture"}, ta)
     ok(s == 200, f"inventory set ({s})")
     hotel_documents.ensure_hotel_documents(BASE_URL, hotel_documents.bearer(ta), hotel_documents.bearer(admin), org_a, hotel)
+    hotel_helper.add_publication_photos(BASE_URL, hotel_documents.bearer(ta), hotel)  # D137: 3 photos for the request
     s, d = js("POST", f"/api/hotels/{hotel}/publication-requests", {}, ta)
     ok(s in (200, 201), f"submit publication ({s})")
     req = d.get("data") or {}

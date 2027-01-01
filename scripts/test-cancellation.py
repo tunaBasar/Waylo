@@ -36,6 +36,8 @@ def publish_hotel(hotel_id, owner_token, admin_token):
     # Publication workflow: documents approved first, then the owner submits, admin approves and publishes
     tp.hotel_documents.ensure_hotel_documents(tp.BASE, tp.hotel_documents.bearer(owner_token),
                                               tp.hotel_documents.bearer(admin_token), None, hotel_id)
+    # D137: a request needs a description (set at creation) and 3 photos
+    tp.hotel_helper.add_publication_photos(tp.BASE, tp.hotel_documents.bearer(owner_token), hotel_id)
     sub = must('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner_token)
     must('POST', f'/api/admin/hotel-publications/{sub["id"]}/decisions',
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_token)
@@ -65,7 +67,8 @@ def main():
         e, other = register('can-other'); emails.append(e)
         org_id = must('POST', '/api/organizations', {'name': f'can-test-{uuid.uuid4().hex[:6]}', 'businessType': 'HOTEL', 'legalType': 'COMPANY'}, owner)['id']
         hotel_id = must('POST', '/api/hotels', {'name': 'Cancel test hotel', 'city': f'CT{uuid.uuid4().hex[:6]}', 'country': 'TR',
-                                                'address': 'Test only', 'starRating': 3, 'organizationId': org_id}, owner)['id']
+                                                'address': 'Test only', 'starRating': 3, 'organizationId': org_id,
+                                                'description': tp.hotel_helper.PUBLICATION_DESCRIPTION}, owner)['id']
         must('POST', f'/api/admin/organizations/{org_id}/approve', token=admin)
         room = must('POST', f'/api/hotels/{hotel_id}/room-types', {'code': 'CT_DBL', 'name': 'CT double', 'maxAdults': 2,
                                                                   'maxChildren': 0, 'maxOccupancy': 2}, owner)

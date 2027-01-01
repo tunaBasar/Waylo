@@ -28,6 +28,7 @@ import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402
 import hotel_documents  # noqa: E402
+import hotel_helper  # noqa: E402
 TEST_ORGS, TEST_EMAILS = [], []
 
 
@@ -118,10 +119,12 @@ def main():
 
     s, d = req("POST", "/api/hotels", {
         "name": f"PubProj Hotel {uuid.uuid4().hex[:8]}", "city": "IST", "country": "TR",
-        "address": "St1", "starRating": 4, "organizationId": org_id
+        "address": "St1", "starRating": 4, "organizationId": org_id, "description": hotel_helper.PUBLICATION_DESCRIPTION
     }, token=token)
     ok(s == 201, f"Create hotel under PENDING org 201 got {s}")
     hotel_id = d["data"]["id"]
+    # D137: description and 3 photos first, so the submit below is refused for the PENDING org and not as incomplete
+    hotel_helper.add_publication_photos(BASE_URL, hotel_documents.bearer(token), hotel_id)
     ok(d["data"].get("publicationStatus") == "DRAFT", "New hotel starts DRAFT")
 
     # Direct GET by id: owner sees the unpublished hotel, anonymous callers do not (unpublished hidden since 4025805)

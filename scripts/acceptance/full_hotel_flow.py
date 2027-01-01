@@ -15,6 +15,7 @@ R6 order/payment/escrow, R7 review, R11 full flow + delivery evidence, R12 cance
 import argparse, datetime, json, os, re, secrets, struct, subprocess, sys, time, uuid, zlib
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))  # scripts/
 import hotel_documents  # noqa: E402
+import hotel_helper  # noqa: E402
 from datetime import date, timedelta
 from decimal import Decimal
 from urllib.error import HTTPError
@@ -148,6 +149,8 @@ def upload_photo(token, hotel_id):
 def publish_hotel(hotel_id, owner_token, admin_token):
     hotel_documents.ensure_hotel_documents(BASE_URL, hotel_documents.bearer(owner_token),
                                            hotel_documents.bearer(admin_token), None, hotel_id)
+    # D137: 3 photos that are not rejected (the flow uploaded and approved one already) and the description of creation
+    hotel_helper.add_publication_photos(BASE_URL, hotel_documents.bearer(owner_token), hotel_id, count=2)
     sub = must('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner_token)
     must('POST', f'/api/admin/hotel-publications/{sub["id"]}/decisions',
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_token)
@@ -271,7 +274,7 @@ def run(admin_email, admin_pw, created):
     current['step'] = 'hotel-setup'
     city = f'AC{uuid.uuid4().hex[:8]}'
     hotel = must('POST', '/api/hotels', {'name': 'Acceptance flow hotel', 'city': city, 'country': 'TR', 'address': 'Test only',
-                                         'starRating': 4, 'organizationId': org_id}, tok_o)
+                                         'starRating': 4, 'organizationId': org_id, 'description': hotel_helper.PUBLICATION_DESCRIPTION}, tok_o)
     hotel_id = hotel['id']; created['hotel'] = hotel_id
     room = must('POST', f'/api/hotels/{hotel_id}/room-types', {'code': 'AC_DBL', 'name': 'AC double', 'maxAdults': 2,
                                                               'maxChildren': 1, 'maxOccupancy': 3}, tok_o)

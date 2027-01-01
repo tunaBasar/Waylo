@@ -220,6 +220,7 @@ def approve_documents(hotel_id, partner, admin):
 
 
 def publish(hotel_id, partner, admin):
+    """D137: called after the photo step (see PENDING_PUBLISH), a request needs a description and 3 photos."""
     approve_documents(hotel_id, partner, admin)
     s, b = call('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, partner)
     if s in (200, 201):
@@ -427,7 +428,8 @@ def seed_hotels(admin):
                 call('POST', f'/api/admin/hotels/{hid}/publication-status',
                      {'decision': 'REINSTATE', 'reason': 'demo seed reinstate'}, admin)
             else:
-                publish(hid, partner, admin)
+                # D137: HOTEL_INCOMPLETE needs 3 photos, the photo step uploads them; main() publishes after it
+                PENDING_PUBLISH.append((hid, partner))
     if renamed:
         print(f'  sehir adi duzeltildi: {renamed} otel')
     print(f'hotels : {"[dry] " if DRY else ""}+{new_h} otel, {inv_rules} stok kurali, {rate_rules} fiyat kurali yazildi/guncellendi ({HOTEL_DAYS} gun, {today} baslangic)')
@@ -436,6 +438,7 @@ def seed_hotels(admin):
               f'{total["skippedManual"]} manuel atlandi, {total["skippedPast"]} gecmis atlandi')
 
 MEDIA_DIR = ROOT / 'scripts' / 'demo-media' / 'hotels'
+PENDING_PUBLISH = []  # (hotel id, partner token) of seed_hotels, published by main() after seed_photos
 
 
 def upload_file(path, hotel_id, fpath, fields, token):
@@ -776,6 +779,8 @@ def main():
         admin = must('POST', '/api/auth/login', {'email': email, 'password': pw})['token']
     if 'photos' in todo:
         seed_photos(admin, args.reseed_photos)
+    for hid, partner in PENDING_PUBLISH:  # after the photos: a request needs a description and 3 photos (D137)
+        publish(hid, partner, admin)
     if args.hide_others:
         demo_org = psql('auth_db', f"SELECT id FROM organizations WHERE name = '{HOTEL_ORG}' LIMIT 1") or None
         hide_other_hotels(admin, demo_org)

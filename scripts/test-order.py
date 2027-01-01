@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hotel_documents  # noqa: E402
+import hotel_helper  # noqa: E402
 BASE_URL = 'http://localhost:8080'
 UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 P = 0
@@ -87,6 +88,8 @@ def publish_hotel(hotel_id, owner_token, admin_token):
     # Publication workflow: documents approved first, then the owner submits, admin approves and publishes
     hotel_documents.ensure_hotel_documents(BASE_URL, hotel_documents.bearer(owner_token),
                                            hotel_documents.bearer(admin_token), None, hotel_id)
+    # D137: a request needs a description (set at creation) and 3 photos
+    hotel_helper.add_publication_photos(BASE_URL, hotel_documents.bearer(owner_token), hotel_id)
     sub = must('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner_token)
     must('POST', f'/api/admin/hotel-publications/{sub["id"]}/decisions',
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_token)
@@ -127,7 +130,7 @@ def main():
         org_id = org['id']
         hotel = must('POST', '/api/hotels', {'name': 'Order test hotel', 'city': f'OT{uuid.uuid4().hex[:8]}',
                                               'country': 'TR', 'address': 'Test only', 'starRating': 3,
-                                              'organizationId': org_id}, tok_o)
+                                              'organizationId': org_id, 'description': hotel_helper.PUBLICATION_DESCRIPTION}, tok_o)
         hotel_id = hotel['id']
         must('POST', f'/api/admin/organizations/{org_id}/approve', token=tok_admin)
         room = must('POST', f'/api/hotels/{hotel_id}/room-types', {'code': 'OT_DBL', 'name': 'OT double',
@@ -223,7 +226,8 @@ def cleanup(hotel_id, org_id, order_ids, emails):
         psql('package_booking_db', f'DELETE FROM orders WHERE id IN ({lit(*order_ids)})')  # items cascade
     if hotel_id:
         h = lit(hotel_id)
-        for t in ('hotel_publication_decisions', 'hotel_publication_requests'):
+        for t in ('hotel_publication_request_media', 'hotel_media_decisions', 'hotel_media',
+                  'hotel_publication_decisions', 'hotel_publication_requests'):
             psql('hotel_db', f'DELETE FROM {t} WHERE hotel_id IN ({h})')
         psql('hotel_db', f'DELETE FROM hotel_holds WHERE hotel_id IN ({h})')
         psql('hotel_db', f'DELETE FROM hotel_quotes WHERE hotel_id IN ({h})')  # nights cascade

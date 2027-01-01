@@ -65,6 +65,7 @@ import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402
 import hotel_documents  # noqa: E402
+import hotel_helper  # noqa: E402
 TEST_ORGS, TEST_EMAILS = [], []
 
 
@@ -122,6 +123,8 @@ def publish_hotel(hotel_id, owner_token, admin_token):
     # Publication workflow: documents approved first, then the owner submits, admin approves and publishes
     hotel_documents.ensure_hotel_documents(args.gateway, hotel_documents.bearer(owner_token),
                                            hotel_documents.bearer(admin_token), None, hotel_id)
+    # D137: a request needs a description (set at creation) and 3 photos
+    hotel_helper.add_publication_photos(args.gateway, hotel_documents.bearer(owner_token), hotel_id)
     sub = data('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner_token)
     data('POST', f'/api/admin/hotel-publications/{sub["id"]}/decisions',
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_token)
@@ -137,6 +140,7 @@ try:
     hotel = data('POST', '/api/hotels', {
         'name': 'Quote hold acceptance fixture', 'city': f'QH{uuid.uuid4().hex[:10]}',
         'country': 'TR', 'address': 'Test only', 'starRating': 4, 'organizationId': org_id,
+        'description': hotel_helper.PUBLICATION_DESCRIPTION,
     }, owner)
     hotel_id = hotel['id']
     room = data('POST', f'/api/hotels/{hotel_id}/room-types', {
