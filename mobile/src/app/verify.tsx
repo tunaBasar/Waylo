@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { announce } from '@/a11y/focus';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator } from 'react-native';
 import { api } from '@/api';
@@ -30,6 +31,16 @@ function CodeVerify({ email }: { email: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // i5: the sixth digit sends the code by itself (once per code)
+  const tried = useRef('');
+  useEffect(() => {
+    if (isCompleteCode(code) && !busy && tried.current !== code) {
+      tried.current = code;
+      announce(t('Kod tamam, doğrulanıyor.'));
+      void submit();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
 
   async function submit() {
     setBusy(true); setError(null); setInfo(null);
@@ -48,6 +59,7 @@ function CodeVerify({ email }: { email: string }) {
       <Hint>{t('{email} adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.', { email })}</Hint>
       <ErrorBanner message={error} />
       {info ? <Hint>{info}</Hint> : null}
+      <Hint>{t('Altıncı hane girilince kod kendiliğinden gönderilir.')}</Hint>
       <CodeField value={code} onChange={setCode} onSubmit={submitOnDone(!busy && isCompleteCode(code), submit)} />
       <Button title={busy ? t('Doğrulanıyor...') : t('Doğrula ve giriş yap')} onPress={submit} disabled={busy || !isCompleteCode(code)} />
       <ResendCodeButton send={() => resendVerification(email)} onError={setError} onSent={() => setInfo(t('Yeni kod gönderildi.'))} />

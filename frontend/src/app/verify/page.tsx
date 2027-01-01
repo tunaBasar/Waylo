@@ -1,6 +1,7 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { announce } from '@/lib/a11y';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
@@ -26,6 +27,16 @@ function CodeContent({ email, next }: { email: string; next: string | null }) {
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const code = boxes.join('');
+  // i5: the sixth digit sends the code by itself (once per code), the hint under the boxes says so
+  const tried = useRef('');
+  useEffect(() => {
+    if (code.length === 6 && /^\d{6}$/.test(code) && !busy && tried.current !== code) {
+      tried.current = code;
+      announce(t('Kod tamam, doğrulanıyor.'));
+      void submit();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
 
   async function submit(e?: React.FormEvent) {
     e?.preventDefault();
@@ -51,6 +62,7 @@ function CodeContent({ email, next }: { email: string; next: string | null }) {
           {tNode(t, '{email} adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.', 'email', <strong>{email}</strong>)}
         </p>
         <CodeInput value={boxes} onChange={setBoxes} disabled={busy} autoFocusFirst invalid={!!error} errorId="verify-error" />
+        <p className="text-xs text-on-surface-variant">{t('Altıncı hane girilince kod kendiliğinden gönderilir.')}</p>
         <FormError id="verify-error" message={error} attempt={attempt} />
         {info && <p role="status" className="text-sm text-on-surface-variant">{info}</p>}
         <button type="submit" disabled={busy || code.length !== 6}

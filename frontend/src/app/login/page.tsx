@@ -101,16 +101,6 @@ export default function LoginPage() {
           <FormError id={`${uid}-err`} message={error} attempt={attempt} icon="error" scope={formRef}
             className="mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2" />
 
-          {unverified && (
-            <div className="mb-4 flex flex-col items-start gap-1 text-sm">
-              <button type="button" onClick={handleResend}
-                className="text-primary font-semibold hover:text-primary-hover transition-colors">
-                {t('Doğrulama kodu gönder ve kodu gir')}
-              </button>
-              {resendInfo && <span role="status" className="text-on-surface-variant">{resendInfo}</span>}
-            </div>
-          )}
-
           <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`${uid}-email`} className="text-sm font-medium text-on-surface">{t('E-posta')}</label>
@@ -157,6 +147,17 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+
+          {/* i5: after the e-mail and password fields in the Tab order (it used to be the first stop of the page) */}
+          {unverified && (
+            <div className="mt-4 flex flex-col items-start gap-1 text-sm">
+              <button type="button" onClick={handleResend}
+                className="min-h-11 text-primary font-semibold hover:text-primary-hover transition-colors">
+                {t('Doğrulama kodu gönder ve kodu gir')}
+              </button>
+              {resendInfo && <span role="status" className="text-on-surface-variant">{resendInfo}</span>}
+            </div>
+          )}
 
           {googleButtonVisible(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) && (
             <div className="mt-4 flex flex-col gap-3">

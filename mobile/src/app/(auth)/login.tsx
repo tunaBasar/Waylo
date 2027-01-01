@@ -73,12 +73,13 @@ export default function Login() {
       <AuthShell title={t("Waylo'ya giriş")}>
       <Hint>{t('Otel, uçuş ve araç kiralama tek yerde')}</Hint>
       <ErrorBanner message={error} />
-      {unverified ? <Button kind="secondary" title={t('Doğrulama kodu gönder ve kodu gir')} onPress={() => { void enterCode(); }} /> : null}
       <Field label={t('E-posta')} value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email"
         returnKeyType={NEXT_KEY} submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} />
       <Field ref={passwordRef} label={t('Şifre')} value={password} onChangeText={setPassword} secureTextEntry
         returnKeyType={DONE_KEY} onSubmitEditing={submitOnDone(canSubmit, submit)} />
       <Button title={busy ? t('Giriş yapılıyor...') : t('Giriş yap')} onPress={submit} disabled={!canSubmit} />
+      {/* i5: after the fields, not before the e-mail */}
+      {unverified ? <Button kind="secondary" title={t('Doğrulama kodu gönder ve kodu gir')} onPress={() => { void enterCode(); }} /> : null}
       {googleButtonVisible(googleAndroidClientId()) ? <Button kind="secondary" title={t(GOOGLE_BUTTON_TEXT)} onPress={() => { void google(); }} disabled={busy} /> : null}
       <Link href="/(auth)/register" style={LINK_TARGET} accessibilityRole="link" accessibilityLabel={t('Hesabınız yok mu? Kayıt olun')}><LinkText>{t('Hesabınız yok mu? Kayıt olun')}</LinkText></Link>
       <Link href="/(auth)/forgot" style={LINK_TARGET} accessibilityRole="link" accessibilityLabel={t('Şifremi unuttum')}><LinkText>{t('Şifremi unuttum')}</LinkText></Link>
