@@ -21,6 +21,12 @@ public final class DuffelErrors {
         return code.equals("offer_request_already_booked") || code.equals("offer_already_booked");
     }
 
+    /** i2-4 live 01.01: the airline takes no hold orders for this offer (BA in Duffel test mode): hold locally, pay instant. */
+    public static boolean holdNotOffered(DuffelApiException e) {
+        String code = e.code() == null ? "" : e.code().toLowerCase(Locale.ROOT);
+        return code.equals("invalid_order_create_type") || code.equals("order_type_not_supported");
+    }
+
     private static final java.util.Map<String, String> FIELD_TR = java.util.Map.ofEntries(
             java.util.Map.entry("born_on", "doğum tarihi"), java.util.Map.entry("given_name", "ad"),
             java.util.Map.entry("family_name", "soyadı"), java.util.Map.entry("gender", "cinsiyet"),

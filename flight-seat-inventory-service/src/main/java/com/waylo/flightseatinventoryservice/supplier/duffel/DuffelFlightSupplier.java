@@ -740,7 +740,10 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
                 if (payBy != null) expires = min(expires, Instant.parse(payBy));
             } catch (DuffelApiException e) {
                 if (DuffelErrors.requestBooked(e)) lineage.markUsed(t.duffelOfferId());
-                throw DuffelErrors.map(e, passengers.stream().map(StoredPassenger::type).toList());
+                // the offer said it can be held, the airline says not: the hold stays local and payment books instant,
+                // as with requires_instant_payment (was "passenger data not accepted", 01.01 live BA0117)
+                if (!DuffelErrors.holdNotOffered(e)) throw DuffelErrors.map(e, passengers.stream().map(StoredPassenger::type).toList());
+                log.info("Duffel took no hold order for {} [{}]: local hold, instant at payment", t.duffelOfferId(), e.code());
             }
         }
 

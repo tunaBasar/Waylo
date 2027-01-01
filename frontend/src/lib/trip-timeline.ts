@@ -23,9 +23,14 @@ export function istanbulLocal(iso: string | null | undefined): string | null {
 }
 
 /** The `when` of a flight or bus cart item; undefined when the departure is unreadable. */
-export function cartWhen(departAt: string | null | undefined, arriveAt: string | null | undefined, from: string | null | undefined, to: string | null | undefined): CartItem['when'] {
+export function cartWhen(departAt: string | null | undefined, arriveAt: string | null | undefined, from: string | null | undefined, to: string | null | undefined,
+  zones?: { departZone?: string | null; arriveZone?: string | null }): CartItem['when'] {
   const d = istanbulLocal(departAt);
-  return d ? { departAt: d, arriveAt: istanbulLocal(arriveAt), from: (from ?? '').trim(), to: (to ?? '').trim() } : undefined;
+  if (!d) return undefined;
+  const w: NonNullable<CartItem['when']> = { departAt: d, arriveAt: istanbulLocal(arriveAt), from: (from ?? '').trim(), to: (to ?? '').trim() };
+  if (zones?.departZone) w.departZone = zones.departZone;
+  if (zones?.arriveZone) w.arriveZone = zones.arriveZone;
+  return w;
 }
 
 export type RowKind = 'FLIGHT' | 'BUS' | 'CAR_PICKUP' | 'CAR_RETURN' | 'CHECK_IN' | 'CHECK_OUT';

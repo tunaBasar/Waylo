@@ -429,7 +429,8 @@ export interface CartItem {
   /** y5: hotel items, the offer's cancel rule at add time (display only, never sent; old items = no line) */
   hotelPolicy?: { policy: string; daysBefore: number | null };
   /** Flight/bus items: local departure/arrival ("yyyy-MM-ddTHH:mm") and places, so the car step can follow the trip. */
-  when?: { departAt: string; arriveAt: string | null; from: string; to: string };
+  /** wall clocks of the place; flights keep the airports' zones too (i6) */
+  when?: { departAt: string; arriveAt: string | null; from: string; to: string; departZone?: string | null; arriveZone?: string | null };
   /** Car items: pickup branch, tour items: agency (display only, never sent). */
   place?: string;
   /** Tour items (DECISIONS-3112 8.3): display only, never sent. */

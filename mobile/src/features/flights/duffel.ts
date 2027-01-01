@@ -8,6 +8,9 @@ import { trT, type TFn } from '@/i18n/i18n';
 const t: TFn = trT;
 
 export interface DuffelSegment {
+  /** i6: the hours at each airport, no zone */
+  departureLocal?: string | null;
+  arrivalLocal?: string | null;
   flightNumber: string;
   carrierName?: string | null;
   carrierIata?: string | null;

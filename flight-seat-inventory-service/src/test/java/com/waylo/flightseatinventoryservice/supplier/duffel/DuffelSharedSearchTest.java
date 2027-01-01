@@ -67,6 +67,13 @@ class DuffelSharedSearchTest {
     }
 
     @Test
+    void aRefusedHoldOrderIsNoPassengerProblem() {
+        // 01.01 live: BA0117 in Duffel test mode answered invalid_order_create_type; it was shown as "passenger data not accepted"
+        assertTrue(DuffelErrors.holdNotOffered(DuffelClient.error(422, FakeDuffelTransport.fixture("error_hold_not_offered.json"))));
+        assertFalse(DuffelErrors.holdNotOffered(DuffelClient.error(422, FakeDuffelTransport.fixture("error_validation_pointer.json"))));
+    }
+
+    @Test
     void validationErrorNamesPassengerAndField() {
         RuntimeException e = DuffelErrors.map(DuffelClient.error(422, FakeDuffelTransport.fixture("error_validation_pointer.json")),
                 List.of("ADULT", "ADULT", "INFANT"));

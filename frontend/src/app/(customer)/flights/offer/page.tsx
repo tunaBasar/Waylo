@@ -560,7 +560,7 @@ function OfferContent() {
         currency: offer.currency, expiresAt: offer.expiresAt,
         ...(offer.testMode ? { testMode: true } : {}),
         trip: { flightNumber: offer.flightNumber, departureDate: offer.departureLocal ? offer.departureLocal.slice(0, 10) : istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: total, ...(mixed ? { party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : {}) },
-        when: cartWhen(depOf(offer), arrOf(offer), offer.departureAirport, offer.arrivalAirport),
+        when: cartWhen(depOf(offer), arrOf(offer), offer.departureAirport, offer.arrivalAirport, { departZone: offer.departureZone, arriveZone: offer.arrivalZone }),
         request: {
           offerId: offer.offerId,
           ...(d.group ? { flightPassengers: d.group } : { flightPassengers: [{ firstName: d.first, lastName: d.last }], ...d.payload }),
@@ -576,7 +576,7 @@ function OfferContent() {
       currency: offer.currency, expiresAt: offer.expiresAt,
       ...(offer.testMode ? { testMode: true } : {}),
       trip: { flightNumber: offer.flightNumber, departureDate: offer.departureLocal ? offer.departureLocal.slice(0, 10) : istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: total, ...(mixed ? { party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : {}) },
-      when: cartWhen(depOf(offer), arrOf(offer), offer.departureAirport, offer.arrivalAirport),
+      when: cartWhen(depOf(offer), arrOf(offer), offer.departureAirport, offer.arrivalAirport, { departZone: offer.departureZone, arriveZone: offer.arrivalZone }),
       request: { offerId: offer.offerId, flightPassengers: got.passengers },
     };
   }
