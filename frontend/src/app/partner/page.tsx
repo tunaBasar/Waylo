@@ -23,7 +23,7 @@ import {
 import Link from 'next/link';
 import { HotelPhotosPanel } from './HotelPhotosPanel';
 import { WIZARD_PATH } from '@/lib/org-application';
-import { DOCUMENTS_MISSING_MESSAGE, isDocumentsMissing } from '@/lib/hotel-documents';
+import { DOCUMENTS_MISSING_MESSAGE, hotelDocumentsApi, isDocumentsMissing } from '@/lib/hotel-documents';
 import { readinessLines } from '@/lib/publication-readiness';
 import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass, focusRing } from '@/components/partner/ui';
 import { CoverBand } from '@/components/panel';
@@ -31,6 +31,7 @@ import { creditText, pickHotelCover } from '@/lib/hotel-media';
 import { PACKAGE_PARTNER_EMPTY_TEXT, PACKAGE_SHELF_TITLE, curatedPackagePaths, type ManagedCuratedPackage } from '@/lib/curated-packages';
 import { ApiError, api } from '@/lib/api';
 import { HOTEL_INCOMPLETE_MESSAGE, MISSING_LABEL, publicationMissing } from '@/lib/publication-missing';
+import { publicationRequirements, submitLabel } from '@/lib/publication-requirements';
 import { canViewFinance } from '@/lib/partner-permissions';
 import { labelOf, PUBLICATION_REQUEST_STATUS_LABEL } from '@/lib/panel-labels';
 import { BankReviewNote, WaitingOnYou, useWaitingOnYou } from '@/components/partner/WaitingOnYou';
@@ -253,6 +254,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<HotelMediaItem[]>([]);
   const [counts, setCounts] = useState<{ rooms: number | null; plans: number | null }>({ rooms: null, plans: null });
+  const [tourismState, setTourismState] = useState<string | null>(null);
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
   const inFlight = useRef(false);
   const revisionMode = status === 'PUBLISHED' || status === 'SUSPENDED';
@@ -272,6 +274,9 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
           partnerApi.ratePlans(hotel.id).then(r => (r.data ?? []).length, () => null),
         ]);
         setCounts({ rooms, plans });
+        // s6 item 8: the tourism certificate of this hotel for the list before sending
+        if (hotel.organizationId) setTourismState(await hotelDocumentsApi.status(hotel.organizationId).then(
+          r => r.data?.requirements.find(q => q.type === 'TOURISM_CERTIFICATE' && q.hotelId === hotel.id)?.state ?? null, () => null));
       }
       if (revisionMode && canManage) setView((await partnerApi.getContent(hotel.id)).data);
       else setView(null);
@@ -279,7 +284,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'Yayın bilgileri yüklenemedi');
     }
-  }, [hotel.id, revisionMode, canManage]);
+  }, [hotel.id, hotel.organizationId, revisionMode, canManage]);
 
   useEffect(() => {
     let cancelled = false;
@@ -349,6 +354,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
   );
 
   const blocked = submitBlockReason(organizationStatus, canManage);
+  const requirements = publicationRequirements({ description: hotel.description, photos, roomTypes: counts.rooms, ratePlans: counts.plans, tourismState });
   const latest = requests[0];
   const openRequest = requests.find(r => r.status === 'SUBMITTED');
   const rejection = status === 'REJECTED' ? requests.find(r => r.decision?.decision === 'REJECT') : undefined;
@@ -380,11 +386,21 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
             <input className={inputClass} value={note} maxLength={1000} onChange={e => setNote(e.target.value)} disabled={!!blocked} />
           </Field>
           {readiness}
+          {canManage && (
+            <ul className="space-y-1 text-sm" data-testid="publication-requirements">
+              {requirements.map(r => (
+                <li key={r.key} className={r.ok ? 'text-on-surface' : 'text-error'}>
+                  <span aria-hidden="true" className="material-symbols-outlined align-middle text-[18px]">{r.ok ? 'check_circle' : 'radio_button_unchecked'}</span>{' '}
+                  {r.label}<span className="sr-only">{r.ok ? ', tamam' : ', eksik'}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {checklist}
           <div className="flex flex-wrap items-center gap-2">
-            <Button icon="send" disabled={busy || !!blocked}
+            <Button icon="send" disabled={busy || !!blocked || (canManage && requirements.some(r => !r.ok))}
               onClick={() => void run(() => partnerApi.submitPublication(hotel.id, withMedia(note.trim() ? { note: note.trim() } : {})), 'Otel incelemeye gönderildi')}>
-              Yayın için gönder
+              {canManage ? submitLabel(requirements) : 'Yayın için gönder'}
             </Button>
             {canManage && !editing && <Button variant="ghost" icon="edit" onClick={() => setEditing(true)}>Düzenle</Button>}
           </div>
