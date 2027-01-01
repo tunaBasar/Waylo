@@ -88,6 +88,7 @@ public final class TourSearch {
             if (c.onSale().isEmpty()) continue; // only what is really on sale
             List<String> where = new ArrayList<>(TourService.list(c.tour().placesJson));
             where.add(c.tour().departureCity);
+            where.addAll(regionsOf(c.tour())); // TOUR-TRUST-CONTRACT 6: "Kapadokya", "Nevşehir" for a tour in Göreme
             for (String w : where) {
                 if (w == null || w.isBlank()) continue;
                 String key = TourService.fold(w);
@@ -101,8 +102,34 @@ public final class TourSearch {
                 .limit(MAX_PLACES).toList();
     }
 
+    /**
+     * TOUR-TRUST-CONTRACT 6 (D135): regions and provinces people type for places of a tour. Built in and small until worker
+     * goat's shared alias table of place names reaches master; keys and members are folded.
+     */
+    static final Map<String, List<String>> REGIONS = Map.of(
+            "Kapadokya", List.of("goreme", "urgup", "uchisar", "avanos", "derinkuyu", "kaymakli", "ortahisar", "nevsehir", "kapadokya"),
+            "Nevşehir", List.of("goreme", "urgup", "uchisar", "avanos", "derinkuyu", "kaymakli", "ortahisar", "nevsehir", "kapadokya"),
+            "Karadeniz", List.of("uzungol", "ayder", "trabzon", "rize", "sumela", "karadeniz"),
+            "Likya", List.of("kas", "kekova", "kalkan", "fethiye", "olimpos", "likya"),
+            "Ege", List.of("izmir", "efes", "sirince", "pamukkale", "bodrum", "cesme", "ege"));
+
+    /** The regions a tour lies in, from its places and its title. */
+    static List<String> regionsOf(Tour t) {
+        List<String> words = new ArrayList<>();
+        for (String p : TourService.list(t.placesJson)) if (p != null) words.add(TourService.fold(p));
+        List<String> titleWords = t.title == null ? List.of() : List.of(TourService.fold(t.title).split("[^a-z0-9]+"));
+        List<String> out = new ArrayList<>();
+        // places count with every member, the title only with the region's own name ("Kapadokya turu")
+        REGIONS.forEach((region, members) -> {
+            if (members.stream().anyMatch(words::contains) || titleWords.contains(TourService.fold(region))) out.add(region);
+        });
+        out.sort(null);
+        return out;
+    }
+
     static boolean matchesTo(Tour t, String foldedTo) {
         if (TourService.fold(t.title).contains(foldedTo)) return true;
+        if (regionsOf(t).stream().anyMatch(r -> TourService.fold(r).equals(foldedTo))) return true;
         return TourService.list(t.placesJson).stream().anyMatch(p -> p != null && TourService.fold(p).contains(foldedTo));
     }
 

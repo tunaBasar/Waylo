@@ -16,6 +16,7 @@ import { sellerFacts } from '@/lib/seller-facts';
 import { splitApi } from '@/lib/split';
 import { useT } from '@/lib/i18n-context';
 import { DraftNote, LegalSections } from '@/components/legal/LegalSections';
+import { usePageTitle } from '@/lib/use-page-title';
 
 interface ContractOrderItem {
   id: string; vertical: string; description: string; subtotal: number; currency: string;
@@ -40,6 +41,8 @@ export default function OrderContractPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useT();
   const [state, setState] = useState<State>({ kind: 'loading' });
+  // the tab title names the documents of this order: a tour-only order never reads "mesafeli satış" (D135)
+  usePageTitle(state.kind === 'ready' ? state.title : null);
 
   useEffect(() => {
     let alive = true;
@@ -95,7 +98,7 @@ export default function OrderContractPage() {
       </div>
       {state.kind === 'ready' && <div className="no-print mb-space-md"><OrderSummary order={state.order as SummaryOrder} /></div>}
       <article id="order-contract" className="space-y-space-md" data-testid="order-contract" lang="tr">
-        <h1 className="text-2xl font-semibold tracking-tight text-on-surface">{state.kind === 'ready' ? state.title : legalAcceptTexts([]).title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-on-surface">{state.kind === 'ready' ? state.title : t('Sözleşme')}</h1>
         <DraftNote />
         {state.kind === 'loading' && <p className="text-sm text-on-surface-variant" role="status">{t('Hazırlanıyor...')}</p>}
         {state.kind === 'error' && <p className="text-sm text-error" role="alert">{t(state.text)}</p>}

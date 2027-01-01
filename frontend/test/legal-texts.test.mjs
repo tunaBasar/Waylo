@@ -121,7 +121,8 @@ test('round 2 facts: cookies, car deposit and cancel, flights, points, mail link
   assert.doesNotMatch(all, /QR kod sipariş sayfasında ve onay e-postasında/);
   assert.doesNotMatch(t.GUEST_NOTICE_TEXT, /yalnız/);
   for (const w of [/vasinin adı ve telefonu/, /ehliyeti veren ülke/, /üçüncü dosya/, /sürümü, zamanı ve kanalı/, /Araç dönüşü/, /Kurumsal faturada/, /30 gün sonra silinir/, /turda katılımcıların/]) assert.match(all, w);
-  assert.match(all, /\[Sigorta bilgisini acente ekleyecek\]/);
+  // D135: the general page names the compulsory insurance, the order's own contract the policy of the sale
+  assert.match(all, /Zorunlu paket tur sigortası \(1618 sayılı Kanun m\.12\)/);
   assert.match(t.noWithdrawalText('TOUR'), /Paket Tur Sözleşmeleri Yönetmeliği/);
   assert.notEqual(t.LEGAL_DOC_VERSION, 'taslak-2026-12-31');
   const s = JSON.stringify(t.orderContractSections({ orderId: 'o', createdText: 'x', totalText: 'y', items: [
@@ -130,6 +131,11 @@ test('round 2 facts: cookies, car deposit and cancel, flights, points, mail link
   ] }));
   assert.match(s, /Depozito \(teslimde firma alır\): 5\.000,00 TRY/);
   assert.match(s, /Sigorta: \[Sigorta bilgisini acente ekleyecek\]/);
+  const s2 = JSON.stringify(t.orderContractSections({ orderId: 'o', createdText: 'x', totalText: 'y', items: [
+    { vertical: 'TOUR', title: 'Tur', provider: 'Acente', amountText: 'z', tourInsurance: 'Zorunlu paket tur sigortası: ÖRNEK Sigorta A.Ş., poliçe no P-1, 01.01.2027-31.12.2027' },
+  ] }));
+  assert.match(s2, /poliçe no P-1/);
+  assert.doesNotMatch(s2, /Sigorta bilgisini acente ekleyecek/);
   assert.match(s, /depozitodan düşebilir/);
 });
 

@@ -10,21 +10,33 @@ export interface MinimumDeparture {
   sold?: number | null;
   /** yyyy-MM-dd, the day the agency decides; absent on servers without it */
   decisionDate?: string | null;
+  /** yyyy-MM-dd, the last day of the customer's free cancellation (TOUR-TRUST-CONTRACT 4) */
+  freeCancelUntil?: string | null;
 }
 type T = (text: string, values?: Record<string, string | number>) => string;
 
 export const MINIMUM_REFUND_TEXT = 'Yeterli katılım olmazsa tur iptal edilir ve ödediğiniz tutarın tamamı iade edilir.';
 
+/**
+ * TOUR-TRUST-CONTRACT 4: when the free cancellation ends before the decision day, one calm sentence says both. True in the
+ * code: an agency cancellation (also for too few people) refunds every paid place in full (TourDepartureCancelService).
+ */
+export const CALM_DATES_TEXT = '{date} tarihine kadar siz ücretsiz iptal edebilirsiniz. Tur yeterli katılım olmadığı için yapılmazsa, bu tarihten sonra da ödediğinizin tamamı geri gelir.';
+
+const ISO = /^\d{4}-\d{2}-\d{2}/;
+
 export function departureMinimumLines(d: MinimumDeparture, t: T, fmtDay: (iso: string) => string): string[] {
   if (d.state === 'GUARANTEED') return [t('Kesin hareket')];
   if (d.state !== 'OPEN' || !d.minPeople || d.minPeople < 2) return [];
-  const out = [typeof d.sold === 'number'
+  // "şu an 0 kişi" frightens and says nothing: the count is shown from the first sold place (TOUR-TRUST-CONTRACT 4)
+  const out = [typeof d.sold === 'number' && d.sold > 0
     ? t('En az {min} kişiyle kesinleşir, şu an {count} kişi.', { min: d.minPeople, count: d.sold })
     : t('En az {min} kişiyle kesinleşir.', { min: d.minPeople })];
-  if (d.decisionDate && /^\d{4}-\d{2}-\d{2}/.test(d.decisionDate)) {
+  if (d.decisionDate && ISO.test(d.decisionDate)) {
     out.push(t('Kalkışın kesinleşip kesinleşmediği en geç {date} tarihinde belli olur.', { date: fmtDay(d.decisionDate) }));
   }
-  out.push(t(MINIMUM_REFUND_TEXT));
+  const calm = !!d.freeCancelUntil && ISO.test(d.freeCancelUntil) && !!d.decisionDate && d.freeCancelUntil.slice(0, 10) < d.decisionDate.slice(0, 10);
+  out.push(calm ? t(CALM_DATES_TEXT, { date: fmtDay(d.freeCancelUntil!) }) : t(MINIMUM_REFUND_TEXT));
   return out;
 }
 

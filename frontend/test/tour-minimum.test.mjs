@@ -23,6 +23,17 @@ test('open departure: minimum with the count, the decision day only when given, 
   assert.equal(departureMinimumLines({ state: 'OPEN', minPeople: 20 }, t, day)[0], 'En az 20 kişiyle kesinleşir.');
 });
 
+test('D135: no "şu an 0 kişi", and one calm sentence when free cancellation ends before the decision day', async () => {
+  const { departureMinimumLines } = await load();
+  assert.deepEqual(departureMinimumLines({ state: 'OPEN', minPeople: 20, sold: 0, decisionDate: '2027-02-06', freeCancelUntil: '2027-01-27' }, t, day), [
+    'En az 20 kişiyle kesinleşir.',
+    'Kalkışın kesinleşip kesinleşmediği en geç 06.02.2027 tarihinde belli olur.',
+    '27.01.2027 tarihine kadar siz ücretsiz iptal edebilirsiniz. Tur yeterli katılım olmadığı için yapılmazsa, bu tarihten sonra da ödediğinizin tamamı geri gelir.',
+  ]);
+  assert.equal(departureMinimumLines({ state: 'OPEN', minPeople: 20, sold: 3, decisionDate: '2027-02-06', freeCancelUntil: '2027-02-10' }, t, day)[2],
+    'Yeterli katılım olmazsa tur iptal edilir ve ödediğiniz tutarın tamamı iade edilir.');
+});
+
 test('guaranteed says so, no minimum or closed says nothing; the cart snapshot names the minimum', async () => {
   const { departureMinimumLines, minimumSnapshotText } = await load();
   assert.deepEqual(departureMinimumLines({ state: 'GUARANTEED', minPeople: 20, sold: 25 }, t, day), ['Kesin hareket']);
