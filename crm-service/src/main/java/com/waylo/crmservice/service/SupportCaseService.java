@@ -1,6 +1,7 @@
 package com.waylo.crmservice.service;
 
 import com.waylo.crmservice.client.AuthAccessClient;
+import com.waylo.crmservice.client.HotelScope;
 import com.waylo.crmservice.client.OrderClient;
 import com.waylo.crmservice.domain.SupportCase;
 import com.waylo.crmservice.domain.SupportMessage;
@@ -88,16 +89,25 @@ public class SupportCaseService {
         if (order == null || !customerId.equals(order.customerId())) throw notFound("Order", req.orderId());
         List<OrderClient.ItemDto> items = order.items() == null ? List.of() : order.items();
         UUID supplier;
+        UUID hotel;
         if (req.orderItemId() != null) {
-            supplier = items.stream().filter(i -> req.orderItemId().equals(i.orderItemId())).findFirst()
-                    .orElseThrow(() -> notFound("OrderItem", req.orderItemId())).supplierOrganizationId();
+            OrderClient.ItemDto it = items.stream().filter(i -> req.orderItemId().equals(i.orderItemId())).findFirst()
+                    .orElseThrow(() -> notFound("OrderItem", req.orderItemId()));
+            supplier = it.supplierOrganizationId();
+            hotel = it.hotelId();
         } else {
             Set<UUID> suppliers = items.stream().map(OrderClient.ItemDto::supplierOrganizationId).filter(Objects::nonNull)
                     .collect(Collectors.toSet());
             supplier = suppliers.size() == 1 ? suppliers.iterator().next() : null;
+            // D148: one hotel of that company in the order: the case belongs to that hotel
+            Set<UUID> hotels = items.stream().filter(i -> supplier != null && supplier.equals(i.supplierOrganizationId()))
+                    .map(OrderClient.ItemDto::hotelId).filter(Objects::nonNull).collect(Collectors.toSet());
+            hotel = hotels.size() == 1 ? hotels.iterator().next() : null;
         }
         Instant now = Instant.now();
-        SupportCase c = cases.save(new SupportCase(customerId, req.orderId(), req.orderItemId(), supplier, req.topic(), req.subject().trim(), now));
+        SupportCase fresh = new SupportCase(customerId, req.orderId(), req.orderItemId(), supplier, req.topic(), req.subject().trim(), now);
+        fresh.setHotelId(hotel);
+        SupportCase c = cases.save(fresh);
         SupportMessage m = messages.save(new SupportMessage(c.getId(), SupportMessage.Role.CUSTOMER, customerId, req.message().trim(), now));
         emit(c, SupportCaseUpdatedEvent.Kind.CREATED, SupportCaseUpdatedEvent.AuthorRole.CUSTOMER);
         return CaseResponse.of(c, List.of(m));
@@ -139,15 +149,17 @@ public class SupportCaseService {
 
     @Transactional(readOnly = true)
     public List<CaseResponse> listForOrganization(UUID userId, UUID organizationId) {
-        requireOrganizationRead(userId, organizationId);
-        return cases.findTop200BySupplierOrganizationIdOrderByCreatedAtDesc(organizationId).stream()
+        HotelScope scope = requireOrganizationRead(userId, organizationId);
+        // D148: a hotel employee sees the cases of his hotel only
+        return (scope.all() ? cases.findTop200BySupplierOrganizationIdOrderByCreatedAtDesc(organizationId)
+                : cases.findTop200BySupplierOrganizationIdAndHotelIdInOrderByCreatedAtDesc(organizationId, scope.queryHotels())).stream()
                 .map(c -> CaseResponse.of(c, null)).toList();
     }
 
     @Transactional(readOnly = true)
     public CaseResponse getForOrganization(UUID userId, UUID organizationId, UUID caseId) {
-        requireOrganizationRead(userId, organizationId);
-        return detail(organizationCase(organizationId, caseId), false);
+        HotelScope scope = requireOrganizationRead(userId, organizationId);
+        return detail(organizationCase(organizationId, caseId, scope), false);
     }
 
     @Transactional
@@ -161,8 +173,8 @@ public class SupportCaseService {
      */
     @Transactional
     public CaseResponse partnerReply(UUID userId, UUID organizationId, UUID caseId, String body, List<UUID> photoIds) {
-        requireOrganizationRead(userId, organizationId);
-        SupportCase c = organizationCase(organizationId, caseId);
+        HotelScope scope = requireOrganizationRead(userId, organizationId);
+        SupportCase c = organizationCase(organizationId, caseId, scope);
         Set<UUID> attach = photoIds == null ? Set.of() : Set.copyOf(photoIds);
         boolean answer = c.getCompanyAskedAt() != null;
         Instant now = Instant.now();
@@ -182,8 +194,8 @@ public class SupportCaseService {
     /** D134: a photo for the company's next answer. JPEG, PNG or WebP up to 5 MB, at most 12 unsent ones per case. */
     @Transactional
     public PhotoResponse partnerUploadPhoto(UUID userId, UUID organizationId, UUID caseId, MultipartFile file) {
-        requireOrganizationRead(userId, organizationId);
-        SupportCase c = organizationCase(organizationId, caseId);
+        HotelScope scope = requireOrganizationRead(userId, organizationId);
+        SupportCase c = organizationCase(organizationId, caseId, scope);
         if (c.getStatus() == SupportCase.Status.CLOSED) throw new BusinessRuleException("CASE_CLOSED", "This support case is closed");
         if (file == null || file.isEmpty()) throw new InvalidRequestException("SUPPORT_PHOTO_EMPTY", "Bir fotoğraf seçin.");
         if (file.getSize() > MAX_PHOTO_BYTES) throw new InvalidRequestException("SUPPORT_PHOTO_SIZE", "Fotoğraf en çok 5 MB olabilir.");
@@ -220,8 +232,8 @@ public class SupportCaseService {
     /** A photo of a sent message, for every party that sees the case; the company also sees its own unsent ones. */
     @Transactional(readOnly = true)
     public SupportMessagePhoto photoForOrganization(UUID userId, UUID organizationId, UUID caseId, UUID photoId) {
-        requireOrganizationRead(userId, organizationId);
-        SupportCase c = organizationCase(organizationId, caseId);
+        HotelScope scope = requireOrganizationRead(userId, organizationId);
+        SupportCase c = organizationCase(organizationId, caseId, scope);
         return photos.findById(photoId).filter(p -> p.getCaseId().equals(c.getId())).orElseThrow(() -> notFound("SupportPhoto", photoId));
     }
 
@@ -384,8 +396,8 @@ public class SupportCaseService {
         return cases.findById(caseId).filter(c -> c.getCustomerId().equals(customerId)).orElseThrow(() -> notFound("SupportCase", caseId));
     }
 
-    private SupportCase organizationCase(UUID organizationId, UUID caseId) {
-        return cases.findById(caseId).filter(c -> organizationId.equals(c.getSupplierOrganizationId()))
+    private SupportCase organizationCase(UUID organizationId, UUID caseId, HotelScope scope) {
+        return cases.findById(caseId).filter(c -> organizationId.equals(c.getSupplierOrganizationId()) && scope.covers(c.getHotelId()))
                 .orElseThrow(() -> notFound("SupportCase", caseId));
     }
 
@@ -393,7 +405,7 @@ public class SupportCaseService {
         return cases.findById(caseId).orElseThrow(() -> notFound("SupportCase", caseId));
     }
 
-    private void requireOrganizationRead(UUID userId, UUID organizationId) {
+    private HotelScope requireOrganizationRead(UUID userId, UUID organizationId) {
         AuthAccessClient.AccessDecision d;
         try {
             d = accessClient.check(userId, organizationId, PERMISSION);
@@ -401,6 +413,7 @@ public class SupportCaseService {
             throw new UpstreamUnavailableException("Access check unavailable");
         }
         if (d == null || !d.allowed()) throw new AccessDeniedException("Not allowed to access support cases of this organization");
+        return HotelScope.of(d);
     }
 
     private OrderClient.OrderDto loadOrder(UUID orderId) {

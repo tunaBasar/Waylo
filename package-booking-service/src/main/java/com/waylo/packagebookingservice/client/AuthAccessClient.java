@@ -16,5 +16,13 @@ public interface AuthAccessClient {
                          @RequestParam("organizationId") UUID organizationId,
                          @RequestParam("permission") String permission);
 
-    record AccessDecision(boolean allowed, List<String> roles) {}
+    /**
+     * D148: allHotels/hotelIds are the hotel scope of the allowing grants. allHotels is null from an auth-service before
+     * D148: then only a caller without any HOTEL_* role counts as organization wide (fail closed for hotel roles).
+     */
+    record AccessDecision(boolean allowed, List<String> roles, Boolean allHotels, List<UUID> hotelIds) {
+        public AccessDecision(boolean allowed, List<String> roles) {
+            this(allowed, roles, null, null);
+        }
+    }
 }

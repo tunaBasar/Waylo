@@ -18,5 +18,7 @@ public interface OrderClient {
 
     record OrderDto(UUID id, UUID customerId, String status, List<ItemDto> items) {}
 
-    record ItemDto(UUID orderItemId, UUID supplierOrganizationId) {}
+    record ItemDto(UUID orderItemId, UUID supplierOrganizationId, UUID hotelId) {
+        public ItemDto(UUID orderItemId, UUID supplierOrganizationId) { this(orderItemId, supplierOrganizationId, null); }
+    }
 }

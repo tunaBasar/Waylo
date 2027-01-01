@@ -38,6 +38,10 @@ public class SupportCase {
     private Topic topic;
     @Column(name = "order_item_id", updatable = false)
     private UUID orderItemId;
+    /** D148: the hotel of the item the case is about; null without a hotel item and for cases before V17. */
+    @Column(name = "hotel_id")
+    private UUID hotelId;
+
     @Column(name = "supplier_organization_id", updatable = false)
     private UUID supplierOrganizationId;
     @Column(nullable = false, length = 150, updatable = false)
@@ -143,4 +147,7 @@ public class SupportCase {
     public Status getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+
+    public UUID getHotelId() { return hotelId; }
+    public void setHotelId(UUID hotelId) { this.hotelId = hotelId; }
 }

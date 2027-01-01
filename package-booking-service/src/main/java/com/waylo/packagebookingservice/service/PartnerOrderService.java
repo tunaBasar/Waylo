@@ -43,7 +43,7 @@ public class PartnerOrderService {
         if (userId == null) {
             throw new AuthenticationRequiredException("Authentication required");
         }
-        requireReservationRead(userId, organizationId);
+        com.waylo.packagebookingservice.client.HotelScope scope = requireReservationRead(userId, organizationId);
 
         Instant fromTs = from == null ? Instant.EPOCH : from.atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant toTs = to == null ? FAR_FUTURE : to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
@@ -51,7 +51,8 @@ public class PartnerOrderService {
 
         Page<PartnerOrderItemResponse> result =
                 orderItemRepository.findPartnerItems(organizationId,
-                        status == null ? java.util.List.of(OrderStatus.values()) : java.util.List.of(status), fromTs, toTs, pageable);
+                        status == null ? java.util.List.of(OrderStatus.values()) : java.util.List.of(status), fromTs, toTs,
+                        scope.all(), scope.queryHotels(), pageable); // D148: a hotel employee sees his hotel only
         // z3 01.01.2027 (BUSINESS-STAFF-CONTRACT: staff see no prices): amount and refund only with FINANCE_READ
         java.util.List<PartnerOrderItemResponse> items = canSeeAmounts(userId, organizationId) ? result.getContent()
                 : result.getContent().stream().map(PartnerOrderItemResponse::withoutAmounts).toList();
@@ -69,7 +70,7 @@ public class PartnerOrderService {
         }
     }
 
-    private void requireReservationRead(UUID userId, UUID organizationId) {
+    private com.waylo.packagebookingservice.client.HotelScope requireReservationRead(UUID userId, UUID organizationId) {
         AuthAccessClient.AccessDecision decision;
         try {
             decision = authAccessClient.check(userId, organizationId, "RESERVATION_READ");
@@ -81,5 +82,6 @@ public class PartnerOrderService {
             throw new AccessDeniedException("Not allowed to view reservations of this organization");
         }
         TenantContext.authorizePartner(organizationId); // DB RLS: partner mode scoped to this organization
+        return com.waylo.packagebookingservice.client.HotelScope.of(decision);
     }
 }

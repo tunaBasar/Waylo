@@ -87,7 +87,7 @@ def probe(label, method, path, t, allow, body=None, secrets_=()):
 
 def main():
     tag = ''.join(chr(97 + int(c, 16) % 26) for c in uuid.uuid4().hex[:8])
-    u = {k: (f'{k}-{tag}@{DOMAIN}', 'Az1' + secrets.token_urlsafe(16)) for k in ('owner', 'rival', 'staff', 'hstaff', 'cust')}
+    u = {k: (f'{k}-{tag}@{DOMAIN}', 'Az1' + secrets.token_urlsafe(16)) for k in ('owner', 'rival', 'staff', 'hstaff', 'hmgr', 'cust')}
     for e, pw in u.values():
         co.register(e, pw)
         psql('auth_db', f"UPDATE users SET email_verified = true WHERE email = '{e}'")
@@ -115,6 +115,10 @@ def main():
         check(f'fixture: Çalışan on {o[:8]}', s in (200, 201), (s, err(b)))
     s, b, _ = call('POST', f'/api/organizations/{hotel_org}/role-grants', {'email': u['hstaff'][0], 'role': 'HOTEL_STAFF', 'hotelId': h['id']}, O)
     check('fixture: Otel personeli on the hotel', s in (200, 201), (s, err(b)))
+    # D148: a second hotel of the same company, and a manager of hotel A
+    h2 = hh.make_hotel(co, admin, O, hotel_org, nights, label='AZB')
+    s, b, _ = call('POST', f'/api/organizations/{hotel_org}/role-grants', {'email': u['hmgr'][0], 'role': 'HOTEL_MANAGER', 'hotelId': h['id']}, O)
+    check('fixture: Otel müdürü of hotel A', s in (200, 201), (s, err(b)))
 
     t = {'C': tok['cust'], 'R': R, 'S': tok['staff'], 'O': O}
     th = dict(t, S=tok['hstaff'])
@@ -153,6 +157,20 @@ def main():
     for p in ('/api/tours/places', f"/api/hotels/{h['id']}/operator"):
         s, b, _ = call('GET', p, None, None)
         check(f'public on purpose: GET {p} as guest -> {s}', s in (200, 404), s)
+
+    print('\n=== D148: one hotel of a chain ===')
+    hp = f'/api/partner/organizations/{hotel_org}'
+    for who, tk in (('Otel personeli of A', tok['hstaff']), ('Otel müdürü of A', tok['hmgr'])):
+        allowed(f'{who} reads the arrivals of A', 'GET', f"{hp}/hotel-arrivals?hotelId={h['id']}&day={nights[0]}&kind=ARRIVING", tk, ok=(200,))
+        refused(f'{who} reads the arrivals of B', 'GET', f"{hp}/hotel-arrivals?hotelId={h2['id']}&day={nights[0]}&kind=ARRIVING", tk)
+        refused(f'{who} reads own sales of B', 'GET', f"/api/hotels/{h2['id']}/own-sales?from={nights[0]}&to={nights[-1]}", tk)
+        s_, b_, _ = call('GET', f'{hp}/order-items?page=0&size=50', None, tk)
+        check(f'{who}: order list answers and holds no item of B ({s_})', s_ == 200 and h2['id'] not in text(b_), (s_, text(b_)[:120]))
+        allowed(f'{who} reads special requests (own hotel only)', 'GET', f'{hp}/special-requests', tk, ok=(200,))
+    for p in (f'{hp}/earnings', f'{hp}/payouts'):
+        refused('Otel müdürü of A reads company money', 'GET', p, tok['hmgr'])
+        allowed('owner reads company money', 'GET', p, O, ok=(200,))
+    allowed('owner reads the arrivals of B', 'GET', f"{hp}/hotel-arrivals?hotelId={h2['id']}&day={nights[0]}&kind=ARRIVING", O, ok=(200,))
 
     print('\n=== customer rows of another customer (read only) ===')
     C = t['C']

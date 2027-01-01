@@ -582,6 +582,31 @@ class AccessServiceTest {
 
     // ---- Helper: create a mocked RoleAssignment ----
 
+    // ---- D148 hotel scope ----
+
+    @Test
+    @DisplayName("D148: a hotel manager and staff of hotel A get hotel A as scope, the owner every hotel")
+    void d148_scopeOfTheAllowingGrants() {
+        var manager = makeGrant(Role.HOTEL_MANAGER, ScopeType.HOTEL, HOTEL_ID);
+        when(accessQueryRepository.findActiveGrants(USER_ID, ORG_ID)).thenReturn(List.of(manager));
+        AccessDecision d = accessService.check(USER_ID, ORG_ID, null, Permission.RESERVATION_READ);
+        assertTrue(d.allowed());
+        org.junit.jupiter.api.Assertions.assertFalse(d.allHotels());
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(HOTEL_ID), d.hotelIds());
+
+        var staffA = makeGrant(Role.HOTEL_STAFF, ScopeType.HOTEL, HOTEL_ID);
+        var staffB = makeGrant(Role.HOTEL_STAFF, ScopeType.HOTEL, OTHER_HOTEL_ID);
+        when(accessQueryRepository.findActiveGrants(USER_ID, ORG_ID)).thenReturn(List.of(staffA, staffB));
+        d = accessService.check(USER_ID, ORG_ID, null, Permission.RESERVATION_REDEEM);
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(HOTEL_ID, OTHER_HOTEL_ID), d.hotelIds());
+
+        var owner = makeGrant(Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION, ORG_ID);
+        when(accessQueryRepository.findActiveGrants(USER_ID, ORG_ID)).thenReturn(List.of(owner, staffA));
+        d = accessService.check(USER_ID, ORG_ID, null, Permission.RESERVATION_READ);
+        assertTrue(d.allHotels());
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(), d.hotelIds());
+    }
+
     private RoleAssignment makeGrant(Role role, ScopeType scopeType, UUID scopeId) {
         return makeGrantWithBusinessType(role, scopeType, scopeId, BusinessType.HOTEL);
     }

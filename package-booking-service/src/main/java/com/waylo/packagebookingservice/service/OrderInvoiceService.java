@@ -133,9 +133,9 @@ public class OrderInvoiceService {
     @Transactional(readOnly = true)
     public InvoiceResponse forPartnerItem(UUID userId, UUID organizationId, UUID orderItemId) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
-        requireReservationRead(userId, organizationId);
+        com.waylo.packagebookingservice.client.HotelScope scope = requireReservationRead(userId, organizationId);
         OrderItem item = items.findById(orderItemId)
-                .filter(i -> organizationId.equals(i.getSupplierOrganizationId()))
+                .filter(i -> organizationId.equals(i.getSupplierOrganizationId()) && scope.covers(i.getHotelId())) // D148
                 .orElseThrow(() -> new ResourceNotFoundException("OrderInvoice", "orderItemId", orderItemId));
         Order order = orders.findById(item.getOrderId())
                 .filter(OrderInvoiceService::paid)
@@ -167,7 +167,7 @@ public class OrderInvoiceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Order", "id", orderId));
     }
 
-    private void requireReservationRead(UUID userId, UUID organizationId) {
+    private com.waylo.packagebookingservice.client.HotelScope requireReservationRead(UUID userId, UUID organizationId) {
         AuthAccessClient.AccessDecision decision;
         try {
             decision = accessClient.check(userId, organizationId, "RESERVATION_READ");
@@ -178,6 +178,7 @@ public class OrderInvoiceService {
             throw new AccessDeniedException("Not allowed to view reservations of this organization");
         }
         TenantContext.authorizePartner(organizationId);
+        return com.waylo.packagebookingservice.client.HotelScope.of(decision);
     }
 
     private static BusinessRuleException invalid(String field) {

@@ -33,7 +33,7 @@ class HotelArrivalServiceTest {
 
     @Test
     void staffReadsArrivals_oneQuery_searchLowercasedTurkish() {
-        when(access.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF")));
+        when(access.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF"), false, List.of(hotel)));
         when(repo.find(eq(org), eq(hotel), eq("ARRIVING"), eq(day), eq("%ışık%"), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
         service.list(user, org, hotel, "ARRIVING", day, " IŞIK ", 0, 500);
@@ -49,6 +49,21 @@ class HotelArrivalServiceTest {
         assertThatThrownBy(() -> service.list(user, org, hotel, "IN_HOUSE", day, null, 0, 50)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.list(user, org, hotel, "ALL", day, null, 0, 50)).isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(repo);
+    }
+
+    @Test
+    void d148_receptionOfHotelA_cannotReadHotelB_norWithAnOldAuthAnswer() {
+        UUID other = UUID.randomUUID();
+        when(access.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF"), false, List.of(other)));
+        assertThatThrownBy(() -> service.list(user, org, hotel, "ARRIVING", day, null, 0, 50)).isInstanceOf(AccessDeniedException.class);
+        // auth before D148 (no scope field): a hotel role fails closed, the owner keeps every hotel
+        when(access.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF")));
+        assertThatThrownBy(() -> service.list(user, org, hotel, "ARRIVING", day, null, 0, 50)).isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(repo);
+        when(access.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
+        when(repo.find(any(), any(), any(), any(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        service.list(user, org, hotel, "ARRIVING", day, null, 0, 50);
+        verify(repo).find(eq(org), eq(hotel), any(), any(), any(), any(Pageable.class));
     }
 
     private HotelArrivalRow row(String first, UUID customer) {

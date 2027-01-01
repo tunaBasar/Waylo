@@ -22,6 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
@@ -50,7 +51,7 @@ class PartnerOrderServiceTest {
                 "HOTEL", LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 4), null, null, "ACTIVE", null, null, null, 0L, 2, 0,
                 pkg, "Bodrum kaçamağı");
         when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
-        when(repo.findPartnerItems(any(), any(), any(), any(), any(Pageable.class)))
+        when(repo.findPartnerItems(any(), any(), any(), any(), anyBoolean(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(sold, row()), PageRequest.of(0, 20), 2));
 
         var page = service.list(user, org, null, null, null, 0, 20);
@@ -64,9 +65,19 @@ class PartnerOrderServiceTest {
     }
 
     @Test
+    void d148_hotelStaffOfHotelA_queriesHotelAOnly() {
+        UUID hotelA = UUID.randomUUID();
+        when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF"), false, List.of(hotelA)));
+        when(repo.findPartnerItems(any(), any(), any(), any(), anyBoolean(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        service.list(user, org, null, null, null, 0, 20);
+        verify(repo).findPartnerItems(eq(org), any(), any(), any(), eq(false), eq(List.of(hotelA)), any(Pageable.class));
+    }
+
+    @Test
     void member_seesOwnOrgItemsOnly() {
-        when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF")));
-        when(repo.findPartnerItems(eq(org), eq(List.of(OrderStatus.CONFIRMED)), any(), any(), any(Pageable.class)))
+        when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF"), true, List.of()));
+        when(repo.findPartnerItems(eq(org), eq(List.of(OrderStatus.CONFIRMED)), any(), any(), anyBoolean(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(row()), PageRequest.of(0, 20), 1));
 
         var page = service.list(user, org, OrderStatus.CONFIRMED, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), 0, 20);
@@ -74,14 +85,14 @@ class PartnerOrderServiceTest {
         assertThat(page.items()).hasSize(1);
         assertThat(page.total()).isEqualTo(1);
         verify(repo).findPartnerItems(eq(org), eq(List.of(OrderStatus.CONFIRMED)),
-                eq(Instant.parse("2026-01-01T00:00:00Z")), eq(Instant.parse("2026-02-01T00:00:00Z")), any(Pageable.class));
-        verify(repo, never()).findPartnerItems(eq(otherOrg), any(), any(), any(), any());
+                eq(Instant.parse("2026-01-01T00:00:00Z")), eq(Instant.parse("2026-02-01T00:00:00Z")), eq(true), any(), any(Pageable.class));
+        verify(repo, never()).findPartnerItems(eq(otherOrg), any(), any(), any(), anyBoolean(), any(), any());
     }
 
     @Test
     void amountsOnlyWithFinanceRead() {
         when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
-        when(repo.findPartnerItems(any(), any(), any(), any(), any(Pageable.class)))
+        when(repo.findPartnerItems(any(), any(), any(), any(), anyBoolean(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(row()), PageRequest.of(0, 20), 1));
 
         when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
@@ -127,10 +138,10 @@ class PartnerOrderServiceTest {
     @Test
     void pageSizeCappedAt100() {
         when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
-        when(repo.findPartnerItems(any(), any(), any(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(repo.findPartnerItems(any(), any(), any(), any(), anyBoolean(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
         service.list(user, org, null, null, null, -3, 5000);
         var captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(repo).findPartnerItems(any(), any(), any(), any(), captor.capture());
+        verify(repo).findPartnerItems(any(), any(), any(), any(), anyBoolean(), any(), captor.capture());
         assertThat(captor.getValue().getPageSize()).isEqualTo(100);
         assertThat(captor.getValue().getPageNumber()).isZero();
     }

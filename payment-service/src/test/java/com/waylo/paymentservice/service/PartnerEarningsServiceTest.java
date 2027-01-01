@@ -182,4 +182,12 @@ class PartnerEarningsServiceTest {
         assertThat(r.items().get(0).commissionRate()).isEqualByComparingTo("0.08");
         assertThat(r.items().get(1).commissionRate()).isEqualByComparingTo("0.12");
     }
+
+    @Test
+    void d148_managerOfOneHotel_readsNoCompanyEarnings() {
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_MANAGER"), false,
+                List.of(UUID.randomUUID())));
+        assertThatThrownBy(() -> service.earnings(user, org, null, null))
+                .isInstanceOf(AccessDeniedException.class);
+    }
 }

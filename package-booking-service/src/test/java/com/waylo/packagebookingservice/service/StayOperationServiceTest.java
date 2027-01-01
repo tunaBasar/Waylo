@@ -61,7 +61,7 @@ class StayOperationServiceTest {
         when(vouchers.findByOrderItemId(itemId)).thenReturn(Optional.of(voucher));
         when(vouchers.findByIdForUpdate(voucher.getId())).thenReturn(Optional.of(voucher));
         when(auth.check(user, org, "RESERVATION_REDEEM"))
-                .thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF")));
+                .thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF"), true, List.of()));
     }
 
     private void assertConflict(Runnable r, String code) {
@@ -130,7 +130,7 @@ class StayOperationServiceTest {
     void otherOrganizationItemIsNotFoundEvenWithPermissionThere() {
         UUID other = UUID.randomUUID();
         when(auth.check(user, other, "RESERVATION_REDEEM"))
-                .thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF")));
+                .thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF"), true, List.of()));
         assertThatThrownBy(() -> service.checkOut(user, other, itemId, 3L, null))
                 .isInstanceOf(ResourceNotFoundException.class);
         assertThat(voucher.getCheckedOutAt()).isNull();

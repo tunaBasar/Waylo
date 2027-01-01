@@ -183,6 +183,7 @@ public class GlobalExceptionHandler {
         if (ex.getRedeemedAt() != null) body.put("redeemedAt", ex.getRedeemedAt());
         if (ex.getValidFrom() != null) body.put("validFrom", ex.getValidFrom());
         if (ex.getValidUntil() != null) body.put("validUntil", ex.getValidUntil());
+        if (ex.getHotelName() != null) body.put("hotelName", ex.getHotelName());
         return ResponseEntity.status(ex.getStatus()).body(body);
     }
 

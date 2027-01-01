@@ -67,10 +67,28 @@ overwrites both), probed for month-end, notifications and seasons.
 | waylo-wt-istek | GET `/api/place-aliases` (public place box) | **gap**: routed in `application.yml` but missing in `JwtAuthenticationFilter.isPublicCatalogBrowsePath`, so a guest gets 401 on a public search box. Told the owner (via hog). |
 | waylo-wt-panel | own sales PUT | ok: RESERVATION_REDEEM |
 
+## D148: one hotel of a chain (01.01.2027)
+
+Before: RESERVATION_READ and RESERVATION_REDEEM were organization wide, so a HOTEL_STAFF or HOTEL_MANAGER of hotel A read
+and redeemed the bookings of hotel B of the same company. Now:
+
+| Part | Rule |
+|---|---|
+| auth `GET /internal/access` | the answer also carries `allHotels` and `hotelIds`: the hotels of the grants that allow the permission. `allHotels` true for an organization grant (ORGANIZATION_OWNER, ORGANIZATION_STAFF), else `hotelIds` of the HOTEL scoped grants (HOTEL_OWNER, HOTEL_MANAGER, HOTEL_STAFF) |
+| old answers | `allHotels` missing (auth before D148): organization wide only without any HOTEL_* role, so hotel roles see nothing (fail closed) and the owner is unchanged |
+| package-booking orders list | filtered in the query (`i.hotelId in :hotels`) |
+| hotel arrivals | a `hotelId` outside the scope is 403 |
+| special requests list / answer | list filtered in the query, answer of another hotel is 404 |
+| voucher redeem (QR and short code) | a booking of another hotel is 403 `WRONG_HOTEL` with `hotelName` (the first part of the item description) so the reception sends the guest there; no guest data, nothing changed |
+| invoice of an item, check-out | another hotel is 404 |
+| crm support cases of a company | a case stores the hotel of its item (V17 `support_cases.hotel_id`, set at opening from the item, or from the only hotel of that company in the order). List filtered in the query, detail, reply, photos of another hotel 404. Cases opened before V17 have no hotel: only organization-wide roles see them |
+| payment earnings, payouts, balance, bank account | escrow rows carry no hotel, so a hotel-scoped caller (HOTEL_MANAGER, HOTEL_OWNER of one hotel) gets 403 `HOTEL_SCOPED`; the owner reads as before. Commission rates stay readable (no money rows) |
+| hotel-service | unchanged, HotelAccessGuard already checks the hotel |
+
+Live: `test-authz-0101.py` section "D148" (two hotels A and B of one company, Otel personeli and Otel müdürü of A against
+B, owner against both). WRONG_HOTEL at the scan is a unit test (it needs a paid booking of B).
+
 ## Known by design, not changed
 
-- RESERVATION_READ and RESERVATION_REDEEM are organization wide: a HOTEL_STAFF grant scoped to hotel A also reads
-  arrivals, own sales and special requests of hotel B of the same company (`AccessService.isAllowed` ignores the scope
-  for these two). Fine for one-hotel companies. A chain that wants per-hotel reception needs a scope check in the guard.
 - The company sees the special request text of its own paid items, including health notes. That is the purpose of the
   request. It never appears in admin or other lists.

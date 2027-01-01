@@ -32,6 +32,15 @@ public class VoucherException extends RuntimeException {
         return this;
     }
 
+    private String hotelName;
+
+    /** D148 WRONG_HOTEL: the hotel of the chain the booking belongs to. */
+    public VoucherException withHotel(String hotelName) {
+        this.hotelName = hotelName;
+        return this;
+    }
+
+    public String getHotelName() { return hotelName; }
     public Instant getValidFrom() { return validFrom; }
     public Instant getValidUntil() { return validUntil; }
     public String getCode() { return code; }

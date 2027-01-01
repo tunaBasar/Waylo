@@ -22,9 +22,17 @@ public interface SpecialRequestRepository extends JpaRepository<SpecialRequest, 
               and o.status = com.waylo.packagebookingservice.domain.OrderStatus.CONFIRMED
               and (:open = false or s.status = com.waylo.packagebookingservice.specialrequest.SpecialRequest.Status.OPEN)
               and s.erasedAt is null
+              and (:allHotels = true or exists (select 1 from com.waylo.packagebookingservice.domain.OrderItem i
+                                                where i.id = s.orderItemId and i.hotelId in :hotels))
             order by s.createdAt desc""")
     List<SpecialRequest> findForPartner(@Param("org") UUID organizationId, @Param("open") boolean openOnly,
+                                        @Param("allHotels") boolean allHotels, @Param("hotels") java.util.Collection<UUID> hotels,
                                         org.springframework.data.domain.Pageable page);
+
+    /** Organization wide (before D148). */
+    default List<SpecialRequest> findForPartner(UUID organizationId, boolean openOnly, org.springframework.data.domain.Pageable page) {
+        return findForPartner(organizationId, openOnly, true, List.of(new UUID(0L, 0L)), page);
+    }
 
     /** Section 5: rows whose order was cancelled, failed or expired and that still hold text. */
     @Query("""

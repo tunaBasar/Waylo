@@ -85,21 +85,21 @@ public class VoucherRedemptionService {
     /** pickupOdometer and pickupFuel are optional values a CAR pickup passes to car-rental-service. */
     public RedeemResponse redeem(UUID userId, UUID orgId, String payload, Integer pickupOdometer, Integer pickupFuel) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
-        requireRedeemPermission(userId, orgId);
+        com.waylo.packagebookingservice.client.HotelScope scope = requireRedeemPermission(userId, orgId);
         if (limiter.isBlocked(orgId)) {
             throw new VoucherException("TOO_MANY_ATTEMPTS", HttpStatus.TOO_MANY_REQUESTS);
         }
         // SHORT-CODE-CONTRACT 2: a short code takes its own atomic, fail-closed try before any lookup
         if (isShortCode(payload)) limiter.takeShortAttempt(orgId);
         try {
-            return tx.execute(status -> doRedeem(userId, orgId, payload, pickupOdometer, pickupFuel));
+            return tx.execute(status -> doRedeem(userId, orgId, scope, payload, pickupOdometer, pickupFuel));
         } catch (VoucherException e) {
             limiter.recordFailure(orgId);
             throw e;
         }
     }
 
-    private RedeemResponse doRedeem(UUID userId, UUID orgId, String payload, Integer pickupOdometer, Integer pickupFuel) {
+    private RedeemResponse doRedeem(UUID userId, UUID orgId, com.waylo.packagebookingservice.client.HotelScope scope, String payload, Integer pickupOdometer, Integer pickupFuel) {
         Voucher v;
         if (isShortCode(payload)) {
             v = voucherRepository.findByIdForUpdate(shortCodeVoucher(orgId, payload)).orElseThrow(VoucherRedemptionService::invalid);
@@ -120,6 +120,11 @@ public class VoucherRedemptionService {
         OrderItem item = orderItemRepository.findById(v.getOrderItemId()).orElseThrow(VoucherRedemptionService::invalid);
         if (!orgId.equals(item.getSupplierOrganizationId())) {
             throw new VoucherException("WRONG_SUPPLIER", HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+        if (!scope.covers(item.getHotelId())) {
+            // D148: the booking is for another hotel of the chain. Its name only (the reception sends the guest there),
+            // nothing of the guest. Nothing is changed, and it is no failed attempt of a guessed code.
+            throw new VoucherException("WRONG_HOTEL", HttpStatus.FORBIDDEN).withHotel(hotelName(item.getDescription()));
         }
         if (v.getStatus() == VoucherStatus.REDEEMED) {
             throw new VoucherException("ALREADY_REDEEMED", HttpStatus.CONFLICT, v.getRedeemedAt());
@@ -197,6 +202,13 @@ public class VoucherRedemptionService {
         return item.getUnitAmount().multiply(java.math.BigDecimal.valueOf(item.getQuantity()));
     }
 
+    /** The hotel name is the first part of a hotel item's description ("Kaş Mavi Konak · Deluxe · 01.02-03.02, ..."). */
+    static String hotelName(String description) {
+        if (description == null) return null;
+        int i = description.indexOf(" · ");
+        return i > 0 ? description.substring(0, i).trim() : null;
+    }
+
     private static VoucherException invalid() {
         return new VoucherException("INVALID_VOUCHER", HttpStatus.UNPROCESSABLE_ENTITY);
     }
@@ -222,7 +234,7 @@ public class VoucherRedemptionService {
                 .orElseThrow().getId();
     }
 
-    private void requireRedeemPermission(UUID userId, UUID orgId) {
+    private com.waylo.packagebookingservice.client.HotelScope requireRedeemPermission(UUID userId, UUID orgId) {
         AuthAccessClient.AccessDecision decision;
         try {
             decision = authAccessClient.check(userId, orgId, "RESERVATION_REDEEM");
@@ -234,5 +246,6 @@ public class VoucherRedemptionService {
             throw new AccessDeniedException("Not allowed to redeem vouchers for this organization");
         }
         TenantContext.authorizePartner(orgId); // DB RLS: partner mode scoped to this organization
+        return com.waylo.packagebookingservice.client.HotelScope.of(decision);
     }
 }

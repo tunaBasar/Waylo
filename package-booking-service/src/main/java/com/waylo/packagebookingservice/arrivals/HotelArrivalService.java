@@ -54,6 +54,10 @@ public class HotelArrivalService {
             throw new AuthorizationUnavailableException("Authorization service unavailable");
         }
         if (d == null || !d.allowed()) throw new AccessDeniedException("Not allowed to view reservations of this organization");
+        // D148: the reception of hotel A reads the list of hotel A only
+        if (!com.waylo.packagebookingservice.client.HotelScope.of(d).covers(hotelId)) {
+            throw new AccessDeniedException("Not allowed to view reservations of this hotel");
+        }
         TenantContext.authorizePartner(orgId);
         String like = q == null || q.isBlank() ? "" : "%" + q.trim().toLowerCase(Locale.forLanguageTag("tr")) + "%";
         Page<HotelArrivalRow> p = repository.find(orgId, hotelId, kind, day, like,

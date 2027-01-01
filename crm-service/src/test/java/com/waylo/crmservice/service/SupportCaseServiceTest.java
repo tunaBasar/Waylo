@@ -116,6 +116,30 @@ class SupportCaseServiceTest {
     }
 
     @Test
+    void d148_caseGetsTheHotelOfItsItem_andHotelStaffOfAnotherHotelSeesNeitherListNorCase() {
+        UUID hotelA = UUID.randomUUID(), hotelB = UUID.randomUUID();
+        when(orders.getOrder(orderId)).thenReturn(new OrderClient.Envelope<>(true,
+                new OrderClient.OrderDto(orderId, customerA, "CONFIRMED", List.of(new OrderClient.ItemDto(itemId, orgA, hotelA))), null));
+        var saved = org.mockito.ArgumentCaptor.forClass(SupportCase.class);
+        service.open(customerA, new OpenCaseRequest(orderId, null, "s", "m"));
+        verify(cases).save(saved.capture());
+        assertThat(saved.getValue().getHotelId()).isEqualTo(hotelA);
+        SupportCase c = saved.getValue();
+        when(cases.findById(c.getId())).thenReturn(Optional.of(c));
+
+        UUID staffB = UUID.randomUUID();
+        when(access.check(staffB, orgA, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF"), false, List.of(hotelB)));
+        when(cases.findTop200BySupplierOrganizationIdAndHotelIdInOrderByCreatedAtDesc(orgA, List.of(hotelB))).thenReturn(List.of());
+        assertThat(service.listForOrganization(staffB, orgA)).isEmpty();
+        verify(cases, never()).findTop200BySupplierOrganizationIdOrderByCreatedAtDesc(any());
+        assertThatThrownBy(() -> service.getForOrganization(staffB, orgA, c.getId())).isInstanceOf(ResourceNotFoundException.class);
+
+        UUID staffA = UUID.randomUUID();
+        when(access.check(staffA, orgA, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF"), false, List.of(hotelA)));
+        assertThat(service.getForOrganization(staffA, orgA, c.getId()).id()).isEqualTo(c.getId());
+    }
+
+    @Test
     void partnerOfOtherOrganizationCannotAnswerCase() {
         UUID partnerB = UUID.randomUUID();
         SupportCase c = caseOf(customerA, orgA);

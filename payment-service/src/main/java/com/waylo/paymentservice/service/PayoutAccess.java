@@ -31,6 +31,10 @@ public class PayoutAccess {
         if (decision == null || !decision.allowed()) {
             throw new AccessDeniedException("ACCESS_DENIED", "Not allowed to access payouts of this organization");
         }
+        if (!decision.organizationWide()) {
+            // D148: the manager of one hotel of a chain; payouts are for the whole company
+            throw new AccessDeniedException("HOTEL_SCOPED", "Ödemeler işletmenin tamamı içindir, yalnız işletme sahibi görür.");
+        }
         return decision;
     }
 

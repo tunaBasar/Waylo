@@ -92,6 +92,7 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
             where i.supplierOrganizationId = :orgId
               and o.status in :statuses
               and o.createdAt >= :fromTs and o.createdAt < :toTs
+              and (:allHotels = true or i.hotelId in :hotels)
             order by o.createdAt desc, i.id
             """,
             countQuery = """
@@ -99,10 +100,19 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
             where i.supplierOrganizationId = :orgId
               and o.status in :statuses
               and o.createdAt >= :fromTs and o.createdAt < :toTs
+              and (:allHotels = true or i.hotelId in :hotels)
             """)
     Page<PartnerOrderItemResponse> findPartnerItems(@Param("orgId") UUID orgId,
                                                     @Param("statuses") java.util.Collection<OrderStatus> statuses,
                                                     @Param("fromTs") Instant fromTs,
                                                     @Param("toTs") Instant toTs,
+                                                    @Param("allHotels") boolean allHotels,
+                                                    @Param("hotels") java.util.Collection<UUID> hotels,
                                                     Pageable pageable);
+
+    /** Organization wide (no hotel scope), for the callers before D148. */
+    default Page<PartnerOrderItemResponse> findPartnerItems(UUID orgId, java.util.Collection<OrderStatus> statuses, Instant fromTs,
+                                                            Instant toTs, Pageable pageable) {
+        return findPartnerItems(orgId, statuses, fromTs, toTs, true, java.util.List.of(new UUID(0L, 0L)), pageable);
+    }
 }

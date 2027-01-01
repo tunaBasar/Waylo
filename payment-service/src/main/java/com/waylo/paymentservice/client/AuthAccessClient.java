@@ -20,5 +20,18 @@ public interface AuthAccessClient {
     @GetMapping("/organizations/active-ids")
     List<UUID> activeOrganizationIds();
 
-    record AccessDecision(boolean allowed, List<String> roles) {}
+    /**
+     * D148: allHotels/hotelIds are the hotel scope of the allowing grants. Money rows here carry no hotel, so only an
+     * organization-wide caller reads earnings and payouts. allHotels null (auth before D148): wide without a HOTEL_* role.
+     */
+    record AccessDecision(boolean allowed, List<String> roles, Boolean allHotels, List<UUID> hotelIds) {
+        public AccessDecision(boolean allowed, List<String> roles) {
+            this(allowed, roles, null, null);
+        }
+
+        public boolean organizationWide() {
+            if (allHotels != null) return allHotels;
+            return roles == null || roles.stream().noneMatch(r -> r != null && r.startsWith("HOTEL_"));
+        }
+    }
 }

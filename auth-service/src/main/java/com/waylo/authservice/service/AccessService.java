@@ -61,7 +61,16 @@ public class AccessService {
 
             boolean allow = evaluate(grants, hotelId, permission);
             List<String> roleNames = roleNames(grants);
-            return new AccessDecision(allow, roleNames);
+            if (!allow) return new AccessDecision(false, roleNames);
+            // D148: which hotels the allowing grants cover (the caller filters its rows by them)
+            boolean allHotels = false;
+            java.util.LinkedHashSet<UUID> hotels = new java.util.LinkedHashSet<>();
+            for (RoleAssignment g : grants) {
+                if (!isAllowed(g, hotelId, permission)) continue;
+                if (g.getScopeType() == ScopeType.HOTEL && g.getScopeId() != null) hotels.add(g.getScopeId());
+                else allHotels = true;
+            }
+            return new AccessDecision(true, roleNames, allHotels, allHotels ? List.of() : List.copyOf(hotels));
 
         } catch (Exception e) {
             // Fail closed: log.warn without stack trace or user data

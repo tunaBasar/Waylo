@@ -229,8 +229,9 @@ public class SpecialRequestService {
 
     @Transactional(readOnly = true)
     public List<View> forPartner(UUID userId, UUID organizationId, boolean openOnly) {
-        requirePermission(userId, organizationId, "RESERVATION_READ");
-        List<SpecialRequest> rows = requests.findForPartner(organizationId, openOnly, PageRequest.of(0, 500));
+        com.waylo.packagebookingservice.client.HotelScope scope = requirePermission(userId, organizationId, "RESERVATION_READ");
+        // D148: a hotel employee reads the requests of his hotel only
+        List<SpecialRequest> rows = requests.findForPartner(organizationId, openOnly, scope.all(), scope.queryHotels(), PageRequest.of(0, 500));
         Map<UUID, OrderItem> byId = items.findAllById(rows.stream().map(r -> r.orderItemId).toList()).stream()
                 .collect(Collectors.toMap(OrderItem::getId, Function.identity()));
         return rows.stream().map(r -> view(r, byId.get(r.orderItemId), true)).toList();
@@ -239,9 +240,13 @@ public class SpecialRequestService {
     /** Section 3: once, only while OPEN, only for a paid order. */
     @Transactional
     public View answer(UUID userId, UUID organizationId, UUID itemId, AnswerRequest body) {
-        requirePermission(userId, organizationId, "RESERVATION_REDEEM");
+        com.waylo.packagebookingservice.client.HotelScope scope = requirePermission(userId, organizationId, "RESERVATION_REDEEM");
         SpecialRequest row = requests.findById(itemId).filter(r -> organizationId.equals(r.supplierOrganizationId))
                 .orElseThrow(() -> new ResourceNotFoundException("SpecialRequest", "orderItemId", itemId));
+        if (!scope.all() && !scope.covers(items.findById(itemId).map(OrderItem::getHotelId).orElse(null))) {
+            // D148: another hotel of the chain looks like an unknown row
+            throw new ResourceNotFoundException("SpecialRequest", "orderItemId", itemId);
+        }
         Order order = orders.findById(row.orderId).orElseThrow(() -> new ResourceNotFoundException("Order", "id", row.orderId));
         if (row.status != SpecialRequest.Status.OPEN || order.getStatus() != OrderStatus.CONFIRMED || row.erasedAt != null) {
             throw new BusinessRuleException("SPECIAL_REQUEST_NOT_OPEN", "This special request cannot be answered");
@@ -302,7 +307,7 @@ public class SpecialRequestService {
         return order;
     }
 
-    private void requirePermission(UUID userId, UUID organizationId, String permission) {
+    private com.waylo.packagebookingservice.client.HotelScope requirePermission(UUID userId, UUID organizationId, String permission) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
         AuthAccessClient.AccessDecision decision;
         try {
@@ -315,6 +320,7 @@ public class SpecialRequestService {
             throw new AccessDeniedException("Not allowed to handle reservations of this organization");
         }
         TenantContext.authorizePartner(organizationId);
+        return com.waylo.packagebookingservice.client.HotelScope.of(decision);
     }
 
     private record ConfirmedLead(String name) {

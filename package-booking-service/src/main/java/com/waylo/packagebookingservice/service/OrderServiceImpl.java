@@ -2045,7 +2045,7 @@ public class OrderServiceImpl implements OrderService {
                         i.getVertical() == OrderItemVertical.FLIGHT ? i.getSupplier() : null,
                         TICKETING_PENDING.equals(i.getTicketingStatus()),
                         withholdingBase(i),
-                        TICKETING_PENDING.equals(i.getTicketingStatus()) ? null : i.getSeatRefundAmount())).toList(),
+                        TICKETING_PENDING.equals(i.getTicketingStatus()) ? null : i.getSeatRefundAmount(), i.getHotelId())).toList(),
                 order.getStatus() == OrderStatus.CONFIRMED
                         ? items.stream().filter(i -> "REFUND".equals(i.getCancelOutcome())).map(OrderItem::getId).toList()
                         : List.of());

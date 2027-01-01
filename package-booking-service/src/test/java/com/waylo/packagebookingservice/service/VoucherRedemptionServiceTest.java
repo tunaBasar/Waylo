@@ -109,7 +109,7 @@ class VoucherRedemptionServiceTest {
         });
         when(voucherRepo.saveAndFlush(any(Voucher.class))).thenAnswer(inv -> inv.getArgument(0));
         when(itemRepo.findById(item.getId())).thenReturn(Optional.of(item));
-        when(auth.check(any(), any(), any())).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF")));
+        when(auth.check(any(), any(), any())).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF"), true, List.of()));
         when(limiter.isBlocked(any())).thenReturn(false);
         when(payment.release(item.getId())).thenReturn(new PaymentEscrowClient.Envelope<>(true,
                 new PaymentEscrowClient.EscrowDto(item.getId(), new BigDecimal("90.00"), "USD", "RELEASED"), null));
@@ -121,6 +121,21 @@ class VoucherRedemptionServiceTest {
         String code = vouchers.shortCode(v.getId());
         when(voucherRepo.findByShortCodeInOrganization(eq(org), eq(vouchers.shortHash(code)))).thenReturn(List.of(v));
         return code.substring(0, 4).toLowerCase() + "-" + code.substring(4);
+    }
+
+    @Test
+    void d148_voucherOfAnotherHotelOfTheChain_isRefusedWithThatHotelsName_nothingRedeemed() {
+        UUID hotelA = UUID.randomUUID(), hotelB = UUID.randomUUID();
+        item.setHotelId(hotelB);
+        item.setDescription("Kaş Mavi Konak · Deluxe · 01.02.2027-03.02.2027, 2 gece, 1 oda");
+        when(auth.check(any(), any(), any())).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF"), false, List.of(hotelA)));
+        assertThatThrownBy(() -> service.redeem(user, org, payload))
+                .isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.VoucherException.class, e -> {
+                    assertThat(e.getCode()).isEqualTo("WRONG_HOTEL");
+                    assertThat(e.getHotelName()).isEqualTo("Kaş Mavi Konak");
+                });
+        assertThat(voucher.getStatus()).isNotEqualTo(VoucherStatus.REDEEMED);
+        verify(payment, never()).release(any());
     }
 
     @Test

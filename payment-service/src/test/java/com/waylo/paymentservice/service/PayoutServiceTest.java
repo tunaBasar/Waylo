@@ -381,20 +381,24 @@ class PayoutServiceTest extends PayoutDbSupport {
     }
 
     @Test
-    void managerMember_gets403_PAYOUT_OWNER_ONLY_onWrites_and200OnReads() {
+    void managerMember_gets403_onWrites_andReads_D148() {
         Org o = fundedOrg("1000.00");
         UUID id = request(o, "own", "200.00").payout().id();
 
-        assertOwnerOnly(() -> payouts.request(o.manager, "s@e.test", o.id, "st1", "TRY", new BigDecimal("200.00")));
-        assertOwnerOnly(() -> payouts.partnerCancel(o.manager, o.id, id));
-        assertOwnerOnly(() -> bankAccounts.put(o.manager, o.id, new PayoutDtos.BankAccountRequest("Acme", uniqueIban())));
-        assertOwnerOnly(() -> bankAccounts.delete(o.manager, o.id));
+        for (Runnable write : List.<Runnable>of(() -> payouts.request(o.manager, "s@e.test", o.id, "st1", "TRY", new BigDecimal("200.00")),
+                () -> payouts.partnerCancel(o.manager, o.id, id),
+                () -> bankAccounts.put(o.manager, o.id, new PayoutDtos.BankAccountRequest("Acme", uniqueIban())),
+                () -> bankAccounts.delete(o.manager, o.id))) {
+            assertThatThrownBy(write::run).isInstanceOf(AccessDeniedException.class).extracting("code").isEqualTo("HOTEL_SCOPED");
+        }
 
-        assertThat(payouts.balance(o.manager, o.id).balances()).isNotEmpty();
-        assertThat(payouts.balance(o.manager, o.id).balances().get(0).blockedReason()).isEqualTo("NOT_OWNER");
-        assertThat(payouts.list(o.manager, o.id, null, 0, 20).items()).hasSize(1);
-        assertThat(payouts.get(o.manager, o.id, id).id()).isEqualTo(id);
-        assertThat(bankAccounts.get(o.manager, o.id).maskedIban()).startsWith("TR** ");
+        // D148: a HOTEL_MANAGER is scoped to one hotel, payouts are for the whole company: reads refused too
+        for (Runnable read : List.<Runnable>of(() -> payouts.balance(o.manager, o.id), () -> payouts.list(o.manager, o.id, null, 0, 20),
+                () -> payouts.get(o.manager, o.id, id), () -> bankAccounts.get(o.manager, o.id))) {
+            assertThatThrownBy(read::run).isInstanceOf(AccessDeniedException.class).extracting("code").isEqualTo("HOTEL_SCOPED");
+        }
+        // an organization-wide grant (owner) reads as before
+        assertThat(payouts.list(o.owner, o.id, null, 0, 20).items()).hasSize(1);
     }
 
     private static void assertOwnerOnly(Runnable r) {

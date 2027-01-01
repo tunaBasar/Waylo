@@ -43,6 +43,10 @@ public class PartnerEarningsService {
         if (decision == null || !decision.allowed()) {
             throw new AccessDeniedException("Not allowed to view earnings of this organization");
         }
+        if (!decision.organizationWide()) {
+            // D148: escrow rows carry no hotel, so the manager of one hotel of a chain cannot get his share only
+            throw new AccessDeniedException("Kazançlar işletmenin tamamı içindir, yalnız işletme sahibi görür.");
+        }
         // hog 01.01.2027: default the last 90 days, at most one year per request; a chosen range up to a year stays complete
         // (the CSV of the page is built from these rows)
         LocalDate toDay = to != null ? to : LocalDate.now(ZoneOffset.UTC);

@@ -49,9 +49,9 @@ public class StayOperationService {
     @Transactional
     public StayOperationResponse checkOut(UUID userId, UUID orgId, UUID orderItemId, Long expectedVersion, Instant checkedOutAt) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
-        requirePermission(userId, orgId);
+        com.waylo.packagebookingservice.client.HotelScope scope = requirePermission(userId, orgId);
         OrderItem item = itemRepository.findById(orderItemId)
-                .filter(i -> orgId.equals(i.getSupplierOrganizationId()))
+                .filter(i -> orgId.equals(i.getSupplierOrganizationId()) && (scope.all() || scope.covers(i.getHotelId()))) // D148
                 .orElseThrow(() -> new ResourceNotFoundException("OrderItem", "id", orderItemId));
         if (item.getVertical() != OrderItemVertical.HOTEL) {
             throw new VoucherException("INVALID_STATE_TRANSITION", HttpStatus.CONFLICT);
@@ -88,7 +88,7 @@ public class StayOperationService {
                 v.getVersion() == null ? 0 : v.getVersion());
     }
 
-    private void requirePermission(UUID userId, UUID orgId) {
+    private com.waylo.packagebookingservice.client.HotelScope requirePermission(UUID userId, UUID orgId) {
         AuthAccessClient.AccessDecision decision;
         try {
             decision = authAccessClient.check(userId, orgId, "RESERVATION_REDEEM");
@@ -100,5 +100,6 @@ public class StayOperationService {
             throw new AccessDeniedException("Not allowed to operate stays of this organization");
         }
         TenantContext.authorizePartner(orgId); // DB RLS: partner mode scoped to this organization
+        return com.waylo.packagebookingservice.client.HotelScope.of(decision);
     }
 }
