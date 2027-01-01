@@ -170,3 +170,30 @@ export function carQrBlockedText(rental: RentalLicenceLike | null | undefined, t
     ? t('Karekod ehliyetiniz onaylanınca burada görünür. Eksik: ehliyet onayı, en geç {date}.', { date })
     : t('Karekod ehliyetiniz onaylanınca burada görünür. Eksik: ehliyet onayı.')}`;
 }
+
+/**
+ * y4 (01.01.2027): the licence as one plain line with its state, shown at the car choice and in the cart before any
+ * press: "Ehliyet: yüklenmedi", "incelemede" (with the deadline), "onaylandı" or "reddedildi". undefined = not known yet.
+ */
+export type LicenceState = 'GUEST' | 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
+export function licenceState(signedIn: boolean, licence: LicenceLike | null | undefined): LicenceState | null {
+  if (!signedIn) return 'GUEST';
+  if (licence === undefined) return null;
+  if (licence === null) return 'NONE';
+  return licence.status === 'PENDING' ? 'PENDING' : licence.status === 'REJECTED' ? 'REJECTED' : 'APPROVED';
+}
+export function licenceStateLine(state: LicenceState | null, pickupLocal: string | null | undefined, t: TFn = trT): string | null {
+  const deadline = pickupLocal ? licenceDeadlineText(pickupLocal, t) : '';
+  switch (state) {
+    case 'GUEST': return t('Araç için onaylı ehliyet gerekir. Giriş yapıp ehliyetinizi yükleyin; onay alıştan en geç 24 saat önce tamamlanmalı.');
+    case 'NONE': return deadline
+      ? t('Ehliyet: yüklenmedi. Sipariş için önce ehliyetinizi yükleyin; onay {date} tarihine kadar tamamlanmalı.', { date: deadline })
+      : t('Ehliyet: yüklenmedi. Sipariş için önce ehliyetinizi yükleyin; onay alıştan en geç 24 saat önce tamamlanmalı.');
+    case 'PENDING': return deadline
+      ? t('Ehliyet: incelemede. {date} tarihine kadar onaylanmalı.', { date: deadline })
+      : t('Ehliyet: incelemede. Alıştan en geç 24 saat önce onaylanmalı.');
+    case 'APPROVED': return t('Ehliyet: onaylandı.');
+    case 'REJECTED': return t('Ehliyet: reddedildi. Yeni bir ehliyet yükleyin.');
+    default: return null;
+  }
+}

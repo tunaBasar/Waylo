@@ -6,7 +6,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { AddToCartButton, OUTLINE_BUTTON } from '@/components/AddToCartButton';
 import { carModelText } from '@/lib/cart-display';
 import { currentLoginUrl } from '@/lib/surface';
-import { FormEvent, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { api, ApiError, connectionErrorText } from '@/lib/api';
@@ -34,7 +34,10 @@ import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { clampToWindow, closedReasonText, hoursNote, hoursWindow, promoForOffer, slotsWithin, type HoursWindow } from '@/lib/car-form';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
-import { carPrefill, foldCity, hasPrefill, istanbulToday } from '@/lib/trip-context';
+import { licenceState, licenceStateLine } from '@/lib/licence-wait';
+import { carPrefill, foldCity, hasPrefill, istanbulToday, readTripContext } from '@/lib/trip-context';
+import { addCarsText, carsNeeded, MAX_CARS_AT_ONCE, partySize, seatPartyText } from '@/lib/car-party';
+import { addToCart, type CartItem } from '@/lib/cart';
 import { branchesOf, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { decodeCarSearch, encodeCarSearch, isCompleteCarSearch, licenceHrefFrom } from '@/lib/car-search';
@@ -412,6 +415,20 @@ function VehiclesContent() {
     return new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(val);
   };
 
+  // y4: people of the trip (last hotel, flight or bus search); read on the client only
+  const party = useSyncExternalStore(() => () => {}, () => partySize(readTripContext()), () => null);
+  // the cart item of an offer (one car); a large party adds it again with copy 1, 2 (y4)
+  const carItem = (offer: (typeof shownOffers)[number]): Omit<CartItem, 'id'> => ({
+                  vertical: 'CAR', label: `${carModelText(offer.exampleModel)}, ${formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))} - ${formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}`, amount: offer.totalAmount,
+                  ...(offerPlaceName(offer, branches) ? { place: offerPlaceName(offer, branches) as string } : {}),
+                  ...(hasSeasonLines(offer.priceLines) ? { carPrice: { dailyRate: offer.dailyRate, priceLines: [...offer.priceLines] } } : {}),
+                  ...(special?.key === offerKey(offer) && special.d.text.trim() ? { special: { text: special.d.text.trim() } } : {}),
+                  currency: offer.currency, request: {
+                    pickupBranchId: offer.pickupBranchId, returnBranchId: offer.returnBranchId, category: offer.category,
+                    transmission: offer.transmission, pickupAt: toLocalDateTime(pickupDate, pickupTime),
+                    returnAt: toLocalDateTime(returnDate, returnTime), driverAge: Number(driverAge),
+                  },
+                });
   return (
     <div className="space-y-space-md">
       <h2 id="car-results" className="text-xl font-semibold text-on-surface tracking-tight outline-none">{t('Araç Kiralama')}</h2>
@@ -555,6 +572,12 @@ function VehiclesContent() {
                   <p className="text-xs text-on-surface-variant mt-1">
                     {t('{category} · {transmission} · {fuel} · {count} koltuk', { category: t(CATEGORY_LABEL[offer.category]), transmission: t(TRANSMISSION_LABEL[offer.transmission]), fuel: t(FUEL_LABEL[offer.fuelType]), count: offer.seatCount })}
                   </p>
+                  {seatPartyText(offer.seatCount, party, t) && <p className="mt-1 text-sm font-medium text-on-surface" data-testid="car-seat-party">{seatPartyText(offer.seatCount, party, t)}</p>}
+                  {/* y4: the licence before any press: what is needed, its state and until when */}
+                  {licenceStateLine(licenceState(!!user, licence), toLocalDateTime(pickupDate, pickupTime), t) && (
+                    <p className="mt-1 text-sm text-on-surface" data-testid="car-licence-state">{licenceStateLine(licenceState(!!user, licence), toLocalDateTime(pickupDate, pickupTime), t)}
+                      {licenceState(!!user, licence) !== 'APPROVED' && licenceState(!!user, licence) !== 'PENDING' && <> <Link href={licenceHref} className="font-medium text-primary underline">{t('Ehliyeti şimdi yükle')}</Link></>}</p>
+                  )}
                 </div>
                 <p className="num-strong text-lg text-primary">{money(offer.totalAmount, offer.currency)}{offer.currency === 'TRY' && <> <ApproxForeign amount={offer.totalAmount} /></>}</p>
               </div>
@@ -609,17 +632,11 @@ function VehiclesContent() {
               <CarPriceLines lines={offer.priceLines} currency={offer.currency} withAverage={false} className="mt-1 text-xs text-on-surface-variant" />
 
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant pt-3">
-                <AddToCartButton disabled={renting !== null} ariaLabel={addCarToCartLabel(carActionName(carModelText(offer.exampleModel, t), companyOf(offer)), t)} build={() => ({
-                  vertical: 'CAR', label: `${carModelText(offer.exampleModel)}, ${formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))} - ${formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}`, amount: offer.totalAmount,
-                  ...(offerPlaceName(offer, branches) ? { place: offerPlaceName(offer, branches) as string } : {}),
-                  ...(hasSeasonLines(offer.priceLines) ? { carPrice: { dailyRate: offer.dailyRate, priceLines: [...offer.priceLines] } } : {}),
-                  ...(special?.key === offerKey(offer) && special.d.text.trim() ? { special: { text: special.d.text.trim() } } : {}),
-                  currency: offer.currency, request: {
-                    pickupBranchId: offer.pickupBranchId, returnBranchId: offer.returnBranchId, category: offer.category,
-                    transmission: offer.transmission, pickupAt: toLocalDateTime(pickupDate, pickupTime),
-                    returnAt: toLocalDateTime(returnDate, returnTime), driverAge: Number(driverAge),
-                  },
-                })} />
+                <AddToCartButton disabled={renting !== null} ariaLabel={addCarToCartLabel(carActionName(carModelText(offer.exampleModel, t), companyOf(offer)), t)} build={() => carItem(offer)} />
+                {carsNeeded(offer.seatCount, party) > 1 && carsNeeded(offer.seatCount, party) <= MAX_CARS_AT_ONCE && (
+                  <AddToCartButton disabled={renting !== null} label={addCarsText(carsNeeded(offer.seatCount, party), t)} build={() => carItem(offer)}
+                    onAdded={() => { for (let c = 1; c < carsNeeded(offer.seatCount, party); c++) addToCart({ ...carItem(offer), copy: c }); }} />
+                )}
                 <button disabled={renting !== null} onClick={() => bookOffer(offer)} className={OUTLINE_BUTTON} data-testid="car-rent"
                   aria-label={rentButtonLabel(carActionName(carModelText(offer.exampleModel, t), companyOf(offer)), t)}>
                   {renting === offerKey(offer) ? t('Kiralanıyor...') : t('Kirala')}

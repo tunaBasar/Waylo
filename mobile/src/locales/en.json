@@ -3468,5 +3468,23 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Araç için onaylı ehliyet gerekir. Giriş yapıp ehliyetinizi yükleyin; onay alıştan en geç 24 saat önce tamamlanmalı.": "The car needs an approved driving licence. Sign in and upload your licence; approval must be done at least 24 hours before pick-up.",
+  "Bu araca sığmazsınız, {count} araç gerekir.": {
+    "one": "You do not fit into this car, you need {count} car.",
+    "other": "You do not fit into this car, you need {count} cars."
+  },
+  "Bu araca sığmazsınız. Daha büyük bir araç seçin.": "You do not fit into this car. Choose a bigger car.",
+  "Ehliyet: incelemede. Alıştan en geç 24 saat önce onaylanmalı.": "Licence: in review. It must be approved at least 24 hours before pick-up.",
+  "Ehliyet: incelemede. {date} tarihine kadar onaylanmalı.": "Licence: in review. It must be approved by {date}.",
+  "Ehliyet: onaylandı.": "Licence: approved.",
+  "Ehliyet: reddedildi. Yeni bir ehliyet yükleyin.": "Licence: rejected. Upload a new licence.",
+  "Ehliyet: yüklenmedi. Sipariş için önce ehliyetinizi yükleyin; onay alıştan en geç 24 saat önce tamamlanmalı.": "Licence: not uploaded. Upload your licence before ordering; approval must be done at least 24 hours before pick-up.",
+  "Ehliyet: yüklenmedi. Sipariş için önce ehliyetinizi yükleyin; onay {date} tarihine kadar tamamlanmalı.": "Licence: not uploaded. Upload your licence before ordering; approval must be done by {date}.",
+  "Ehliyeti şimdi yükle": "Upload the licence now",
+  "{count} araç sepete ekle": {
+    "one": "Add {count} car to the cart",
+    "other": "Add {count} cars to the cart"
+  },
+  "{seats} koltuk, {people} kişisiniz (çocuklar ve bebekler dahil).": "{seats} seats, you are {people} people (children and babies included)."
 }

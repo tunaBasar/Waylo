@@ -70,8 +70,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const add = useCallback((item: Omit<CartItem, 'id'>) => {
     let ok = false;
     setItems((cur) => {
-      const key = JSON.stringify([item.vertical, item.request]);
-      if (cur.length >= MAX_ITEMS || cur.some((i) => JSON.stringify([i.vertical, i.request]) === key)) return cur;
+      // the same item twice is a double press; a deliberate second car of a large party carries copy (y4)
+      const key = JSON.stringify([item.vertical, item.request, item.copy ?? 0]);
+      if (cur.length >= MAX_ITEMS || cur.some((i) => JSON.stringify([i.vertical, i.request, i.copy ?? 0]) === key)) return cur;
       ok = true;
       return [...cur, { ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }];
     });

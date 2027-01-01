@@ -380,6 +380,8 @@ export interface CartTrip { flightNumber: string; departureDate: string; cabin?:
 /** Request fields of POST /api/orders/package items, flat. The server re-prices everything. */
 export interface CartItem {
   id: string;
+  /** y4: second or third identical car of a large party; part of the duplicate check, never sent */
+  copy?: number;
   vertical: CartVertical;
   label: string;
   amount: number | null;

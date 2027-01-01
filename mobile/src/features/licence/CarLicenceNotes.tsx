@@ -5,7 +5,7 @@ import { useRouter, type Href } from 'expo-router';
 import { api } from '@/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useLicence } from './useLicence';
-import { carQrBlockedText, licenceOrderNote, rentalLicenceText, type RentalLicenceLike } from './wait';
+import { carQrBlockedText, licenceOrderNote, licenceState, licenceStateLine, rentalLicenceText, type RentalLicenceLike } from './wait';
 import type { ReactNode } from 'react';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeContext';
@@ -21,14 +21,17 @@ export function CarLicenceOrderNote({ pickups }: { pickups: string[] }) {
   const licence = useLicence(!!user);
   const router = useRouter();
   const { color, type } = useTheme();
-  if (!user || pickups.length === 0 || licence.loading || licence.error) return null;
-  const notes = [...new Set(pickups)].map(p => licenceOrderNote(licence.data, p, undefined, t)).filter(n => n !== null);
-  const texts = [...new Set(notes.map(n => n.text))];
+  if (pickups.length === 0 || (user && (licence.loading || licence.error))) return null;
+  // y4: one clear line with the state first (guests too), then the order notes
+  const state = licenceState(!!user, user ? licence.data : undefined);
+  const stateLine = licenceStateLine(state, [...pickups].sort()[0], t);
+  const notes = user ? [...new Set(pickups)].map(p => licenceOrderNote(licence.data, p, undefined, t)).filter(n => n !== null) : [];
+  const texts = [...new Set([...(stateLine ? [stateLine] : []), ...notes.map(n => n.text)])];
   if (texts.length === 0) return null;
   return (
     <View accessibilityRole="summary" style={{ gap: space.xs, padding: space.md, borderRadius: 12, backgroundColor: color.warningContainer }}>
       {texts.map(x => <Text key={x} style={[type.bodyMd, { color: color.onWarningContainer }]}>{x}</Text>)}
-      {notes.some(n => n.blocked) ? (
+      {state === 'GUEST' || state === 'NONE' || state === 'REJECTED' || notes.some(n => n.blocked) ? (
         <Pressable accessibilityRole="link" onPress={() => router.push('/licence' as Href)} style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
           <Text style={[type.labelLg, { color: color.onWarningContainer, textDecorationLine: 'underline' }]}>{t('Ehliyetimi aç')}</Text>
         </Pressable>

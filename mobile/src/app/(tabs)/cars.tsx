@@ -1,4 +1,7 @@
+import type { CartItem } from '@/api';
 import { useEffect, useState } from 'react';
+import { licenceState, licenceStateLine } from '@/features/licence/wait';
+import { addCarsText, carsNeeded, MAX_CARS_AT_ONCE, partySize, seatPartyText } from '@/features/cars/party';
 import { CAR_DEPOSIT_HELP_LINK } from '@/features/cars/depositHelp';
 import { branchLabel, CITY_PICK_BRANCH_TEXT, keepReturn, returnOptionText, SAME_BRANCH_ONLY_TEXT, type ReturnOptions } from '@/features/cars/returns';
 import { StyleSheet, Text, View } from 'react-native';
@@ -72,7 +75,7 @@ export default function Cars() {
   const rules = usePlatformPolicies();
   const cart = useCart();
   const s = useStyles(makeStyles);
-  const { color } = useTheme();
+  const { color, type } = useTheme();
   const router = useRouter();
   const { user } = useAuth();
   const branches = useAsync(() => carsApi.branches(), []);
@@ -93,7 +96,9 @@ export default function Cars() {
   const [rAt, setRAt] = useState(() => restored?.returnAt ?? (restored?.pickupAt ? addDays(restored.pickupAt, 1) : defaultReturn(pAt)));
   const [age, setAge] = useState(restored?.driverAge ? String(restored.driverAge) : '25');
   const [q, setQ] = useState<Q | null>(() => queryOf(restored));
-  const { writeTrip } = useTrip();
+  const { writeTrip, trip } = useTrip();
+  // y4: people of the trip (children and babies count)
+  const party = partySize(trip);
   // Trip context prefill (TRIP-CONTEXT-CONTRACT 3): the restored login state wins; the city only when it has branches,
   // the times are the planner's car times (carTimes). Never searches by itself.
   const prefill = useTripPrefill(async (t, alive) => {
@@ -306,25 +311,43 @@ export default function Cars() {
                 {o.currency === 'TRY' && o.depositAmount != null ? <ApproxForeign amount={o.depositAmount} /> : null}
                 <Pressable accessibilityRole="link" onPress={() => router.push('/arac-hasar-depozito' as never)} style={{ minHeight: 44, justifyContent: 'center' }} testID="car-deposit-help"><Text style={{ color: color.primary, textDecorationLine: 'underline' }}>{t(CAR_DEPOSIT_HELP_LINK)}</Text></Pressable>
                 {platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null, undefined, t) ? <Text style={s.muted}>{platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null, undefined, t)}</Text> : null}
+                {/* y4: the licence before any press: what is needed, its state and until when */}
+                {licenceStateLine(licenceState(!!user, user && !licence.loading && !licence.error ? licence.data : user ? undefined : null), q?.pickupAt, t) ? (
+                  <Text testID="car-licence-state" style={[type.bodyMd, { color: color.onSurface }]}>{licenceStateLine(licenceState(!!user, user && !licence.loading && !licence.error ? licence.data : user ? undefined : null), q?.pickupAt, t)}</Text>
+                ) : null}
+                {!user || (!licence.loading && !licence.data) ? <Button kind="secondary" title={t('Ehliyeti şimdi yükle')} onPress={() => router.push('/licence' as Href)} /> : null}
                 {licenceNote(q?.pickupAt) ? (
                   <>
                     <Text style={s.muted}>{licenceNote(q?.pickupAt)?.text}</Text>
                     {licence.data?.status !== 'PENDING' ? <Button kind="secondary" title={t('Ehliyetimi yükle')} onPress={() => router.push('/licence' as Href)} /> : null}
                   </>
                 ) : null}
-                <Button title={t('Sepete ekle')} onPress={() => {
-                  if (!user) { setReturnTo(returnUrl(q)); router.navigate('/(auth)/login'); return; }
-                  const ok = cart.add({
+                {seatPartyText(o.seatCount, party, t) ? <Text testID="car-seat-party" style={[type.bodyMd, { color: color.onSurface }]}>{seatPartyText(o.seatCount, party, t)}</Text> : null}
+                {(() => {
+                  const add = (copies: number) => {
+                    if (!user) { setReturnTo(returnUrl(q)); router.navigate('/(auth)/login'); return; }
+                    const item: Omit<CartItem, 'id'> = {
                     vertical: 'CAR', label: carModelText(o.exampleModel), detail: rentalDetail(q.pickupAt, q.returnAt, o.branchName), amount: o.totalAmount, currency: o.currency,
                     ...(hasSeasonLines(o.priceLines) ? { carPrice: { dailyRate: o.dailyRate, priceLines: [...o.priceLines] } } : {}),
                     // City mode: the offer's own branch (pickupBranchId == returnBranchId), never the search's.
                     request: { pickupBranchId: o.pickupBranchId, returnBranchId: o.returnBranchId, category: o.category, transmission: o.transmission, pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge },
-                  });
-                  if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
-                  setMsg(null);
-                  toast.show(addedToast(carModelText(o.exampleModel), t));
-                  router.push('/cart');
-                }} />
+                  };
+                    const ok = cart.add(item);
+                    if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+                    // y4: a large party adds the same car again, marked as copy 1, 2 (the duplicate check lets it in)
+                    for (let c = 1; c < copies; c++) cart.add({ ...item, copy: c });
+                    setMsg(null);
+                    toast.show(addedToast(carModelText(o.exampleModel), t));
+                    router.push('/cart');
+                  };
+                  const need = carsNeeded(o.seatCount, party);
+                  return (
+                    <>
+                      <Button title={t('Sepete ekle')} onPress={() => add(1)} />
+                      {need > 1 && need <= MAX_CARS_AT_ONCE ? <Button kind="secondary" title={addCarsText(need, t)} onPress={() => add(need)} /> : null}
+                    </>
+                  );
+                })()}
               </Card>
                 );
               })}

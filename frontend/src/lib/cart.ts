@@ -8,6 +8,8 @@ export type CartVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS' | 'TOUR';
 export interface CartItem {
   /** local id, not sent to the server */
   id: string;
+  /** y4: second or third identical car of a large party (1, 2); part of the duplicate check, never sent */
+  copy?: number;
   vertical: CartVertical;
   label: string;
   amount: number | null;
@@ -59,8 +61,9 @@ export const CART_MAX_ITEMS = 10;
 
 export function addItem(items: CartItem[], item: CartItem): CartItem[] {
   if (items.length >= CART_MAX_ITEMS) return items;
-  const key = JSON.stringify([item.vertical, item.request]);
-  if (items.some(i => JSON.stringify([i.vertical, i.request]) === key)) return items;
+  // the same item twice is a double press; a deliberate second car of a large party carries copy (y4)
+  const key = JSON.stringify([item.vertical, item.request, item.copy ?? 0]);
+  if (items.some(i => JSON.stringify([i.vertical, i.request, i.copy ?? 0]) === key)) return items;
   return [...items, item];
 }
 
