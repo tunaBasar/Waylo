@@ -260,7 +260,8 @@ function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; 
   useEffect(() => {
     api.get<Voucher[]>(`/api/orders/${encodeURIComponent(orderId)}/vouchers`)
       .then(r => { setVouchers(r.data); onLoaded?.(r.data); })
-      .catch((err: unknown) => setError(err instanceof ApiError ? t(err.message) : t('Kuponlar yüklenemedi')));
+      // a failed voucher list still lets the card decide (as before: no known used voucher), the cancel button must not hang on it
+      .catch((err: unknown) => { setError(err instanceof ApiError ? t(err.message) : t('Kuponlar yüklenemedi')); onLoaded?.([]); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId, cancelledKey]);
 
@@ -1032,6 +1033,9 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
       )}
       {(() => {
         // y5: one "İptal et" for the whole order and the items that can go on their own (CancelChooser)
+        // a paid order shows it only once its vouchers are known: before, a used (scanned, checked-out) order showed the button
+        // for ~0.4 s and then dropped it, a keyboard user could press a vanishing button (35-a11y-round2)
+        if (order.status !== 'PENDING' && vouchers === null) return null;
         const whole = isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && !(order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins)) && !(order.status === 'CONFIRMED' && order.items?.some(isDuffelItem)) && !(order.status === 'CONFIRMED' && order.items?.some(i => !!i.cancelOutcome));
         const singles = (order.items ?? []).filter(i => canCancelSingleItem(order.status, order.items, i, isOwner, split?.status === 'OPEN'));
         return whole || singles.length > 0 ? <CancelChooser order={order} items={singles} whole={!!whole} onChanged={onChanged} /> : null;
