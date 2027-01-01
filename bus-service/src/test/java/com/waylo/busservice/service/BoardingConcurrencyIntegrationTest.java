@@ -175,6 +175,24 @@ class BoardingConcurrencyIntegrationTest {
     }
 
     @Test
+    void tripListReadsOnlyTheWindowWithCountsAndLeavesCancelledOut() throws Exception {
+        List<UUID> ids = booking(TRIP, 2);
+        tx.execute(s -> boarding.setTicket(UUID.randomUUID(), ORG, ids.get(1), true));
+        UUID far = UUID.randomUUID();
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            s.execute("INSERT INTO trips (id, organization_id, bus_id, code, status, departure_at, currency) SELECT '" + far
+                    + "', organization_id, bus_id, 'FAR', 'PUBLISHED', now() + interval '3 days', 'TRY' FROM trips WHERE id = '" + TRIP + "'");
+        }
+        var list = tx.execute(s -> boarding.trips(UUID.randomUUID(), ORG));
+        assertThat(list).extracting(BoardingService.BoardingTrip::tripId).contains(TRIP).doesNotContain(far);
+        var mine = list.stream().filter(t -> t.tripId().equals(TRIP)).findFirst().orElseThrow();
+        assertThat(mine.route()).isEqualTo("Ankara - İstanbul");
+        var full = tx.execute(s -> boarding.list(UUID.randomUUID(), ORG, TRIP));
+        assertThat(mine.passengers()).isEqualTo(full.passengers());
+        assertThat(mine.boarded()).isEqualTo(full.boarded()).isPositive();
+    }
+
+    @Test
     void arrivedTicksASinglePassengerButNotABookingOfSeveral() throws Exception {
         List<UUID> one = booking(TRIP, 1);
         var r1 = tx.execute(s -> boarding.arrived(one.get(0), UUID.randomUUID()));

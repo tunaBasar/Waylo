@@ -22,6 +22,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     List<Booking> findByTripIdAndStatusIn(UUID tripId, Collection<BookingStatus> statuses);
 
+    List<Booking> findByTripIdInAndStatusIn(Collection<UUID> tripIds, Collection<BookingStatus> statuses);
+
     @Query("select b from Booking b where b.status = 'HELD' and b.holdExpiresAt <= :now")
     List<Booking> findExpiredHolds(@Param("now") Instant now);
 }

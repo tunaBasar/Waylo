@@ -61,18 +61,33 @@ public class BoardingService {
     public List<BoardingTrip> trips(UUID userId, UUID orgId) {
         auth.requireBoarding(userId, orgId);
         Instant now = clock.instant();
-        List<Trip> list = trips.findByOrganizationIdOrderByDepartureAtDesc(orgId).stream()
-                .filter(t -> t.status == TripStatus.PUBLISHED)
-                .filter(t -> !t.departureAt.isBefore(now.minus(LIST_BEFORE)) && !t.departureAt.isAfter(now.plus(LIST_AHEAD)))
-                .sorted(Comparator.comparing((Trip t) -> t.departureAt)).toList();
+        // the window in the database, then stops, terminals, bookings and tickets of all listed trips in one query each
+        List<Trip> list = trips.findByOrganizationIdAndStatusAndDepartureAtBetweenOrderByDepartureAt(orgId, TripStatus.PUBLISHED,
+                now.minus(LIST_BEFORE), now.plus(LIST_AHEAD));
+        if (list.isEmpty()) return List.of();
+        Set<UUID> tripIds = list.stream().map(t -> t.id).collect(Collectors.toSet());
+        Map<UUID, List<TripStop>> stopsByTrip = stops.findByTripIdInOrderBySeq(tripIds).stream()
+                .collect(Collectors.groupingBy(s -> s.tripId));
+        Map<UUID, String> cityById = terminals.findAllById(stopsByTrip.values().stream().flatMap(List::stream)
+                .map(s -> s.terminalId).collect(Collectors.toSet())).stream().collect(Collectors.toMap(t -> t.id, t -> t.city));
+        Map<UUID, UUID> tripOfBooking = bookings.findByTripIdInAndStatusIn(tripIds, List.of(BookingStatus.CONFIRMED)).stream()
+                .filter(b -> b.organizationId.equals(orgId)).collect(Collectors.toMap(b -> b.id, b -> b.tripId));
+        Map<UUID, int[]> counts = new HashMap<>();
+        if (!tripOfBooking.isEmpty()) {
+            for (Ticket k : tickets.findByBookingIdIn(tripOfBooking.keySet())) {
+                if (k.status != BookingStatus.CONFIRMED) continue;
+                int[] c = counts.computeIfAbsent(tripOfBooking.get(k.bookingId), x -> new int[2]);
+                c[0]++;
+                if (k.boardedAt != null) c[1]++;
+            }
+        }
         List<BoardingTrip> out = new ArrayList<>();
         for (Trip t : list) {
-            List<TripStop> ss = stops.findByTripIdOrderBySeq(t.id);
-            Map<Integer, String> names = stopNames(ss, false);
-            String route = ss.isEmpty() ? "" : names.getOrDefault(0, "") + " - " + names.getOrDefault(ss.size() - 1, "");
-            List<Ticket> sold = sold(t.id, orgId);
-            out.add(new BoardingTrip(t.id, t.code, com.waylo.busservice.dto.BusDtos.local(t.departureAt), route,
-                    sold.size(), (int) sold.stream().filter(k -> k.boardedAt != null).count()));
+            List<TripStop> ss = stopsByTrip.getOrDefault(t.id, List.of());
+            String route = ss.isEmpty() ? "" : cityById.getOrDefault(ss.get(0).terminalId, "") + " - "
+                    + cityById.getOrDefault(ss.get(ss.size() - 1).terminalId, "");
+            int[] c = counts.getOrDefault(t.id, new int[2]);
+            out.add(new BoardingTrip(t.id, t.code, com.waylo.busservice.dto.BusDtos.local(t.departureAt), route, c[0], c[1]));
         }
         return out;
     }
@@ -148,12 +163,6 @@ public class BoardingService {
         int boarded = (int) rows.stream().filter(r -> r.boardedAt() != null).count();
         return new BoardingList(trip.id, trip.code, com.waylo.busservice.dto.BusDtos.local(trip.departureAt), trip.status,
                 rows.size(), boarded, rows);
-    }
-
-    private List<Ticket> sold(UUID tripId, UUID orgId) {
-        Set<UUID> ids = bookings.findByTripIdAndStatusIn(tripId, List.of(BookingStatus.CONFIRMED)).stream()
-                .filter(b -> b.organizationId.equals(orgId)).map(b -> b.id).collect(Collectors.toSet());
-        return ids.isEmpty() ? List.of() : tickets.findByBookingIdIn(ids).stream().filter(t -> t.status == BookingStatus.CONFIRMED).toList();
     }
 
     private BoardingRow row(Ticket t, Booking b, List<TripStop> ss, Map<Integer, String> names) {

@@ -55,6 +55,14 @@ test('scan answers: one passenger ticked, several open the booking, a failed cal
     'Biniş kaydedilmedi, listeden işaretleyin.');
 });
 
+test('staff: the boarding page asks only the boarding endpoints, the scan result only links', async () => {
+  const page = await read('app/partner/bus/boarding/page.tsx');
+  assert.doesNotMatch(page, /partnerBusApi|manifest|api\.(get|post|put)/);
+  const calls = [...page.matchAll(/boardingApi\.(\w+)/g)].map(m => m[1]);
+  assert.deepEqual([...new Set(calls)].sort(), ['booking', 'list', 'ticket', 'trips']);
+  assert.doesNotMatch(await read('components/partner/BusScanResult.tsx'), /api\./);
+});
+
 test('page: big buttons, Hepsi bindi for one booking, retry, menu entry and scan link', async () => {
   const page = await read('app/partner/bus/boarding/page.tsx');
   assert.match(page, /min-h-14/);

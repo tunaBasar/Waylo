@@ -18,6 +18,10 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
 
     List<Trip> findByOrganizationIdOrderByDepartureAtDesc(UUID organizationId);
 
+    /** BUS-BOARDING-CONTRACT 5: the boarding window of one company in the database (idx_trips_org_departure, V13). */
+    List<Trip> findByOrganizationIdAndStatusAndDepartureAtBetweenOrderByDepartureAt(UUID organizationId, TripStatus status,
+                                                                                   Instant from, Instant to);
+
     List<Trip> findByStatusAndDepartureAtBetweenOrderByDepartureAt(TripStatus status, Instant from, Instant to);
 
     boolean existsByBusIdAndStatus(UUID busId, TripStatus status);
