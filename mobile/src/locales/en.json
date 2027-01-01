@@ -456,6 +456,7 @@
   "{displayName} payını öde": "Pay {displayName}'s share",
   "{displayName} payını yeniden ata": "Reassign {displayName}'s share",
   "{done} / {people} kişi": "{done} of {people} people",
+  "{duration} · {stops}": "{duration} · {stops}",
   "{email} adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.": "We sent a 6-digit code to {email}. The code is valid for 15 minutes.",
   "{email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.": "Enter the 6-digit code sent to {email} and your new password. The code is valid for 15 minutes.",
   "{flight}: rezervasyon kodu (PNR) {pnr}": "{flight}: booking code (PNR) {pnr}",
@@ -3673,8 +3674,10 @@
   "Varış": "Arrival",
   "Varış {arr}{nextDay} · {minutes}{direct}": "Arrives {arr}{nextDay} · {minutes}{direct}",
   "Varış {time} · {duration}": "Arrives {time} · {duration}",
+  "Varış {time} · {duration} · {stops}": "Arrives {time} · {duration} · {stops}",
   "Varış {time} · {duration} · Aktarmasız": "Arrives {time} · {duration} · Direct",
   "Varış {time} (ertesi gün) · {duration}": "Arrives {time} (next day) · {duration}",
+  "Varış {time} (ertesi gün) · {duration} · {stops}": "Arrives {time} (next day) · {duration} · {stops}",
   "Varış {time} (ertesi gün) · {duration} · Aktarmasız": "Arrives {time} (next day) · {duration} · Direct",
   "varış {when}: ilk gece otelde kalmazsınız.": "arrival {when}: you miss the first night at the hotel.",
   "Varış yerini seçin.": "Choose where you are going.",
@@ -3898,8 +3901,5 @@
   "Zafer Bayramı": "Victory Day",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "{duration} · {stops}": "{duration} · {stops}",
-  "Varış {time} · {duration} · {stops}": "Arrives {time} · {duration} · {stops}",
-  "Varış {time} (ertesi gün) · {duration} · {stops}": "Arrives {time} (next day) · {duration} · {stops}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
