@@ -4,11 +4,21 @@
     "other": ", {rooms} rooms, for all rooms"
   },
   ", başka bir yolcuda kullanıldı": ", used for another passenger",
+  "Dönüş kaydedildi.": "Return saved.",
+  "Dönüş kaydedildi: {what}.": "Return saved: {what}.",
   "Ehliyetiniz onay bekliyor. Onaylanınca bu aracı kiralayabilirsiniz.": "Your driving licence is being checked. You can rent this car once it has been approved.",
   "En ucuz gece": "Cheapest night",
   "Kirala: {car}": "Rent: {car}",
   "Sepete ekle: {car}": "Add to cart: {car}",
+  "ek tutar yok": "no extra charges",
+  "hasarlı": "damaged",
+  "hasarsız": "no damage",
+  "{amount} ek tutar": "{amount} extra charges",
   "{car} kiralansın mı? Alış {pickup}, teslim {ret}, toplam {amount}.": "Rent {car}? Pick-up {pickup}, return {ret}, total {amount}.",
+  "{count} fotoğraf": {
+    "one": "{count} photo",
+    "other": "{count} photos"
+  },
   "· {dayCount} gün": {
     "one": "· {dayCount} day",
     "other": "· {dayCount} days"
