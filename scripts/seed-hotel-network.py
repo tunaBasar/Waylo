@@ -569,7 +569,36 @@ def ensure_rooms_and_plans(hid, hotel, partner):
 
 # D123 section 5: amenities of the demo hotels, chosen from what each invented hotel is (region, stars, meal plan,
 # view). Accessibility only for the five-star demo hotels, so the other pages show that nothing was entered.
-def amenities_of(hotel):
+# i5 (01.01.2027): every catalogue entry on at least COVERAGE_MIN demo hotels in different cities, so a filter such as
+# "Rehber köpek kabul edilir" never finds 0 of our hotels. Computed from the fixed HOTELS list and the live catalogue,
+# so each run gives the same result (idempotent). --amenities-base writes the old set again (the way back).
+COVERAGE_MIN = 3
+COVERAGE = {}  # hotel name -> (extra hotel codes, extra STD room codes)
+
+
+def plan_coverage(catalogue, base=None):
+    """catalogue: [(code, level)]. Adds each code to demo hotels of other cities until COVERAGE_MIN cities have it."""
+    base = base or {h['name']: amenities_of(h, extra=False) for h in HOTELS}
+    order = sorted(HOTELS, key=lambda h: h['name'])
+    plan = {h['name']: (set(), set()) for h in HOTELS}
+    for code, level in catalogue:
+        def has(h):
+            codes, rooms = base[h['name']][0], base[h['name']][1]
+            extra = plan[h['name']][0 if level == 'HOTEL' else 1]
+            return code in extra or (code in codes if level == 'HOTEL' else any(code in v for v in rooms.values()))
+        cities = {h['city'] for h in order if has(h)}
+        start = sum(map(ord, code)) % len(order)  # spread the codes over the list, always the same place
+        for h in order[start:] + order[:start]:
+            if len(cities) >= COVERAGE_MIN:
+                break
+            if h['city'] in cities or has(h):
+                continue
+            plan[h['name']][0 if level == 'HOTEL' else 1].add(code)
+            cities.add(h['city'])
+    return {k: (sorted(a), sorted(b)) for k, (a, b) in plan.items() if a or b}
+
+
+def amenities_of(hotel, extra=True):
     """(hotelCodes, {room type code: codes}, accessibleRooms, narrowestDoorCm, entranceSteps)"""
     codes = ['free_wifi', 'reception_24h']
     region, stars, desc = hotel['region'], hotel['stars'], hotel['desc'].lower()
@@ -608,6 +637,14 @@ def amenities_of(hotel):
         codes += ['step_free_entrance', 'ramp', 'accessible_parking']
         rooms['STD'] = sorted(set(rooms['STD'] + ['accessible_room', 'grab_bar_bathroom']))
         access = (2, 90, 0)
+    more = COVERAGE.get(hotel['name']) if extra else None
+    if more:
+        codes += more[0]
+        rooms['STD'] = sorted(set(rooms['STD'] + more[1]))
+        if 'accessible_room' in rooms['STD'] and access[0] is None:
+            access = (1, 90, 0)  # an accessible room comes with its numbers
+        elif 'step_free_entrance' in codes and access[2] is None:
+            access = (access[0], access[1], 0)
     return sorted(set(codes)), rooms, *access
 
 
@@ -628,6 +665,33 @@ def ensure_amenities(hid, hotel, types, partner):
         'hotelCodes': codes, 'roomTypes': [{'roomTypeId': k, 'codes': v} for k, v in want_rooms.items()],
         'accessibleRooms': acc, 'narrowestDoorCm': door, 'entranceSteps': steps}, partner)
     return True
+
+
+def live_catalogue():
+    """[(code, level)] of the public catalogue; empty (no coverage) when hotel-service cannot be reached."""
+    s, b = sd.call('GET', '/api/hotels/amenity-catalogue')
+    return [(c['code'], c.get('level', 'HOTEL')) for c in (b or {}).get('data') or []] if s == 200 else []
+
+
+def amenities_pass(companies, pw):
+    """Amenities of the existing demo hotels only (our invented companies, logged in as their seed partner)."""
+    changed = 0
+    for company in companies:
+        partner = sd.login(partner_email(company['tag']), pw)
+        m = sd.find_org(company['name'], partner) if partner else None
+        if not m:
+            print(f'{company["name"]}: yok, atlandı')
+            continue
+        have = {fold(h['name']): h for h in sd.as_list(sd.call('GET', f'/api/hotels?organizationId={m["organizationId"]}', token=partner)[1].get('data'))}
+        for hotel in (h for h in HOTELS if h['company'] == company['tag']):
+            h = have.get(fold(hotel['name']))
+            if not h or h.get('publicationStatus') == 'ARCHIVED':
+                continue
+            types = {t['code']: t for t in sd.as_list(sd.call('GET', f'/api/hotels/{h["id"]}/room-types', token=partner)[1].get('data'))}
+            if ensure_amenities(h['id'], hotel, types, partner):
+                changed += 1
+                print(f'  ok    {hotel["name"]}: olanaklar')
+    print(f'olanaklar: {changed} otel güncellendi')
 
 
 def same_rule(old, body):
@@ -1000,7 +1064,13 @@ def main():
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--only', help='company tag: ' + ', '.join(c['tag'] for c in COMPANIES))
     ap.add_argument('--no-photos', action='store_true')
+    ap.add_argument('--amenities-only', action='store_true',
+                    help='only the amenities of the existing demo hotels (i5: every entry on 3 demo hotels)')
+    ap.add_argument('--amenities-base', action='store_true',
+                    help='the way back: the amenities without the i5 coverage')
     args = ap.parse_args()
+    if not args.amenities_base:
+        COVERAGE.update(plan_coverage(live_catalogue()))
     today = datetime.datetime.now(TZ).date()
     manifest = [] if args.no_photos else load_manifest()
     photo_plan, warnings = plan_photos(HOTELS, manifest) if manifest else ({}, [])
@@ -1034,6 +1104,9 @@ def main():
         for w in warnings:
             print('  [!]', w)
         print_takedowns(takedowns)
+    if args.amenities_only or args.amenities_base:
+        amenities_pass(companies, pw)
+        return
     shared, known = shared_scans(photo_plan), {e['scan'] for e in manifest if e.get('scan')}
     for c in companies:
         seed_company(c, pw, admin, today, photo_plan, takedowns, shared, known)

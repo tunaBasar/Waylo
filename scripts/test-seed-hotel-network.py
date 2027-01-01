@@ -263,6 +263,39 @@ class Prices(unittest.TestCase):
         self.assertFalse(net.same_rule(dict(old, validFrom=None), body))
 
 
+class AmenityCoverage(unittest.TestCase):
+    """i5: every catalogue entry on at least 3 demo hotels in different cities, the same every run, with a way back."""
+    CAT = [('free_wifi', 'HOTEL'), ('guide_dog_welcome', 'HOTEL'), ('braille_signage', 'HOTEL'), ('hearing_loop', 'HOTEL'),
+           ('visual_alarm', 'HOTEL'), ('pets_allowed', 'HOTEL'), ('accessible_room', 'ROOM'), ('kitchenette', 'ROOM')]
+
+    def tearDown(self):
+        net.COVERAGE.clear()
+
+    def cities(self, code):
+        out = set()
+        for h in net.HOTELS:
+            codes, rooms, *_ = net.amenities_of(h)
+            if code in codes or any(code in v for v in rooms.values()):
+                out.add(h['city'])
+        return out
+
+    def test_three_cities_each_deterministic(self):
+        plan = net.plan_coverage(self.CAT)
+        self.assertEqual(plan, net.plan_coverage(self.CAT))
+        net.COVERAGE.update(plan)
+        for code, _ in self.CAT:
+            self.assertGreaterEqual(len(self.cities(code)), 3, code)
+
+    def test_accessible_room_brings_its_numbers_and_base_is_the_way_back(self):
+        net.COVERAGE.update(net.plan_coverage(self.CAT))
+        for h in net.HOTELS:
+            codes, rooms, acc, door, steps = net.amenities_of(h)
+            if 'accessible_room' in rooms['STD']:
+                self.assertTrue(acc and door and steps == 0, h['name'])
+        net.COVERAGE.clear()
+        self.assertEqual(self.cities('guide_dog_welcome'), set())
+
+
 class InventoryAndSoldOut(unittest.TestCase):
     def test_horizon_at_least_120_days(self):
         self.assertGreaterEqual(net.DAYS, 120)
