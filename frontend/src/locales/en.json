@@ -4,6 +4,11 @@
     "other": ", {rooms} rooms, for all rooms"
   },
   ", başka bir yolcuda kullanıldı": ", used for another passenger",
+  "Ehliyetiniz onay bekliyor. Onaylanınca bu aracı kiralayabilirsiniz.": "Your driving licence is being checked. You can rent this car once it has been approved.",
+  "En ucuz gece": "Cheapest night",
+  "Kirala: {car}": "Rent: {car}",
+  "Sepete ekle: {car}": "Add to cart: {car}",
+  "{car} kiralansın mı? Alış {pickup}, teslim {ret}, toplam {amount}.": "Rent {car}? Pick-up {pickup}, return {ret}, total {amount}.",
   "· {dayCount} gün": {
     "one": "· {dayCount} day",
     "other": "· {dayCount} days"
@@ -973,6 +978,7 @@
   "Hollanda": "Netherlands",
   "Irak": "Iraq",
   "Işıklı uyarı": "Visual alarm",
+  "Önümüzdeki 30 günün en ucuz tek gecesi. Tarihleri seçince konaklamanın gecelik ortalaması gösterilir.": "The cheapest single night of the next 30 days. Once you choose your dates, the average price per night of your stay is shown.",
   "İade edildi": "Refunded",
   "İade edilebilir": "Refundable",
   "İade edilebilir (ceza {amount})": "Refundable (cancellation fee {amount})",

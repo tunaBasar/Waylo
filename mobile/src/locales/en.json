@@ -11,6 +11,7 @@
   ", başka bir yolcuda kullanıldı": ", used for another passenger",
   ", MERSİS {agentMersisNumber}": ", MERSIS {agentMersisNumber}",
   ", varsayılan": ", default",
+  "Ehliyetiniz onay bekliyor. Onaylanınca bu aracı kiralayabilirsiniz.": "Your driving licence is being checked. You can rent this car once it has been approved.",
   "· {count} oda": {
     "one": "· {count} room",
     "other": "· {count} rooms"
@@ -1648,6 +1649,7 @@
   "Hollanda": "Netherlands",
   "Irak": "Iraq",
   "Işıklı uyarı": "Visual alarm",
+  "Önümüzdeki 30 günün en ucuz tek gecesi. Tarihleri seçince konaklamanın gecelik ortalaması gösterilir.": "The cheapest single night of the next 30 days. Once you choose your dates, the average price per night of your stay is shown.",
   "İade edildi": "Refunded",
   "İade edilebilir": "Refundable",
   "İade edilebilir (ceza {amount})": "Refundable (cancellation fee {amount})",

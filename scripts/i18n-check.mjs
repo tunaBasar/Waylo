@@ -274,6 +274,7 @@ for (const name of only ? [only] : ['web', 'app']) {
   else {
     for (const p of problems.slice(0, 20)) console.log(`  ! ${p}`);
     for (const f of r.noHelper) console.log(`  ! Turkish text without the helper (useT): ${f}`);
+    if (strict) for (const k of r.missingWrapped) console.log(`  ! no English entry (${name}): ${k}`);
   }
   if (strict && (r.missingWrapped.length || problems.length || r.noHelper.length)) failed = true;
   if (jsonOut) dump[name] = Object.fromEntries([...r.texts].sort(([a], [b]) => a.localeCompare(b, 'tr'))
