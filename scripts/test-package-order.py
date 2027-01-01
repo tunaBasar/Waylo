@@ -158,8 +158,29 @@ def main():
 
     print('\n=== redeem car keeps the money held, the return releases only the car escrow ===')
     psql('package_booking_db', f"UPDATE vouchers SET valid_from = now() - interval '1 hour' WHERE id='{car_voucher['voucherId']}'")
-    s, r, _ = call('POST', f'/api/partner/organizations/{org_id}/vouchers/redeem', {'payload': car_voucher['payload']}, partner)
-    check('car redeem 200', s == 200, (s, err(r)))
+    # D140 short code: the customer's code, typed in lower case with a dash; another company's code is INVALID there
+    hotel_short = next(v for v in vs if v['orderItemId'] != car_item_id).get('shortCode') or ''
+    car_short = car_voucher.get('shortCode') or ''
+    check('D140 customer vouchers carry an 8-sign short code', len(car_short) == 8 and len(hotel_short) == 8, (car_short, hotel_short))
+    RC = f'/api/partner/organizations/{org_id}/vouchers/redeem'
+    s, r, _ = call('POST', RC, {'payload': hotel_short}, partner)
+    check("D140 the hotel's short code at the car company is INVALID (no oracle)", s == 422 and err(r) == 'INVALID_VOUCHER', (s, err(r)))
+    typed = (car_short[:4] + '-' + car_short[4:]).lower()
+    s, r, _ = call('POST', RC, {'payload': typed}, partner)
+    check('D140 car redeem by short code 200 (lower case, dash)', s == 200, (s, err(r)))
+    s, r, _ = call('POST', RC, {'payload': car_short}, partner)
+    check('D140 the same short code again: ALREADY_REDEEMED', s == 409 and err(r) == 'ALREADY_REDEEMED', (s, err(r)))
+    # 10 short-code tries per organization and minute: the 11th answers 429 (3 used above; a new minute may start in between)
+    answers = []
+    for _ in range(12):
+        s, r, _ = call('POST', RC, {'payload': 'ZZZZ-ZZZZ'}, partner)
+        answers.append(s)
+        if s == 429:
+            break
+    first = answers.index(429) + 4 if 429 in answers else None
+    check('D140 the short-code limit pauses with 429 TOO_MANY_ATTEMPTS, all before it INVALID', first is not None
+          and all(a in (404, 409, 422) for a in answers[:-1]) and err(r) == 'TOO_MANY_ATTEMPTS', (first, answers, err(r)))
+    print(f'  first 429 at short-code try {first} of this minute (11 unless the minute turned)')
     esc_sql = f"SELECT string_agg(vertical||':'||status, ',' ORDER BY vertical) FROM escrow_items WHERE order_id='{oid}'"
     check('car scan keeps CAR and HOTEL held', psql('payment_db', esc_sql) == 'CAR:HELD,HOTEL:HELD', psql('payment_db', esc_sql))
     rental = psql('package_booking_db', f"SELECT fulfillment_ref FROM order_items WHERE id='{car_item_id}'")
@@ -179,8 +200,8 @@ def main():
     hotel_item_id = next(i['id'] for i in items if i['vertical'] == 'HOTEL')
     hotel_voucher = next(v for v in vs if v['orderItemId'] == hotel_item_id)
     psql('package_booking_db', f"UPDATE vouchers SET valid_from = now() - interval '1 hour' WHERE id='{hotel_voucher['voucherId']}'")
-    s, r, _ = call('POST', f"/api/partner/organizations/{hotel_state['org']}/vouchers/redeem", {'payload': hotel_voucher['payload']}, partner)
-    check('hotel QR scanned (check-in)', s == 200, (s, err(r)))
+    s, r, _ = call('POST', f"/api/partner/organizations/{hotel_state['org']}/vouchers/redeem", {'payload': hotel_voucher['shortCode']}, partner)
+    check('hotel scanned by its short code (check-in), the car limit does not count here', s == 200, (s, err(r)))
     s, r, _ = call('POST', f'/api/orders/{oid}/cancel', None, cust)
     # the car was picked up too, its guard may answer first
     check('customer cancel of the order after the scan refused 422', s == 422 and err(r) in ('ESCROW_ALREADY_RELEASED', 'RENTAL_PICKED_UP'), (s, err(r)))

@@ -503,6 +503,10 @@ def main():
     esc2 = psql('payment_db', f"SELECT status FROM escrow_items WHERE order_id='{oid_order}'")
     check('escrow RELEASED after boarding scan', esc2 == 'RELEASED', esc2)
     check('second scan rejected (409)', call('POST', R, {'payload': payload}, partner)[0] == 409)
+    short = vouchers[0].get('shortCode') or ''
+    s, r = call('POST', R, {'payload': short}, partner)
+    check('D140 the short code finds the same boarded ticket: ALREADY_REDEEMED', len(short) == 8 and s == 409
+          and 'ALREADY_REDEEMED' in (err((s, r)) or ''), (short, s, r))
 
     # cancel before payment releases the seats
     s, r = call('POST', '/api/orders/bus', dict(body, passengers=passengers((30, 'MALE'))), cust)

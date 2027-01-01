@@ -151,7 +151,7 @@ def part_agency(f):
     # TOUR-TRUST-CONTRACT 1: a policy is checked (insurer, period) and needed to publish
     s, _, b = upload(f.tok['agency'], f.P + '/agency-documents', {'type': 'PACKAGE_TOUR_INSURANCE', 'documentNumber': 'P-1',
                      'validUntil': far}, 'police.pdf', PDF)
-    check('D135 a policy without insurer and start date is refused (400)', s == 400, (s, err(b)))
+    check('D135 a policy without insurer and start date is refused (422 TOUR_INVALID)', s == 422 and 'TOUR_INVALID' in str(b), (s, err(b)))
     s, d, b = upload(f.tok['agency'], f.P + '/agency-documents', {'type': 'PACKAGE_TOUR_INSURANCE', 'documentNumber': 'ORNEK-TEST-1',
                      'insurer': 'ÖRNEK Sigorta A.Ş. (test)', 'validFrom': str(TODAY), 'validUntil': far}, 'police.pdf', PDF)
     check('D135 package tour insurance uploaded, PENDING', s == 201 and d.get('insurer') and d.get('validFrom') == str(TODAY), (s, err(b)))
@@ -372,7 +372,8 @@ def scan(f, order_id, token):
     code = (v.get('payload') or '').split(':')[-1]
     psql('package_booking_db', f"UPDATE vouchers SET valid_from = now() - interval '1 hour', valid_until = now() + interval '1 hour' "
                                f"WHERE id='{vid}'")
-    return call('POST', f.P + '/vouchers/redeem', {'payload': f'WAYLO1:{vid}:{code}'}, f.tok['agency'])
+    # D140: the guide types the customer's short code (same redeem); fall back to the QR when the code is missing
+    return call('POST', f.P + '/vouchers/redeem', {'payload': v.get('shortCode') or f'WAYLO1:{vid}:{code}'}, f.tok['agency'])
 
 
 def part_scan(f):
@@ -381,7 +382,8 @@ def part_scan(f):
     for x in data(call('GET', f'/api/orders/{f.order_a}/vouchers', token=f.tok['a'])) or []:
         tour_voucher = x
     s, b, _ = scan(f, f.order_a, f.tok['a'])
-    check('8.11 agency scans the QR, money released', s == 200, (s, err(b)))
+    check('8.11 D140 the voucher has its 8-sign short code', len((tour_voucher or {}).get('shortCode') or '') == 8, tour_voucher)
+    check('8.11 agency types the short code, money released', s == 200, (s, err(b)))
     money(f.admin, f.order_a, 'the scan')
     s, b, _ = call('POST', f.P + f'/tours/{f.tour}/departures/{f.dep}/cancel', {'reason': 'Rehber hastalandı'}, f.tok['agency'])
     check('8.11 cancel refused: TOUR_VOUCHER_SCANNED with the sentence', s == 409 and err(b) == 'TOUR_VOUCHER_SCANNED'
