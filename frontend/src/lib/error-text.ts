@@ -25,6 +25,7 @@ export const ERROR_TEXT: Readonly<Record<string, string>> = {
   CHECKOUT_NOT_SUPPORTED: 'Ödeme başlatılamadı. Sayfayı yenileyip tekrar deneyin.',
   LEGAL_ACCEPTANCE_REQUIRED: 'Ödemeye geçmek için ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylayın.',
   LEGAL_ACCEPTANCE_UNAVAILABLE: 'Onayınız şu anda doğrulanamadı, ödeme alınmadı. Lütfen tekrar deneyin.',
+  DRIVER_LICENCE_NOT_APPROVED: 'Ehliyet henüz onaylanmadı. Araç teslim edilemez.',
   PAYMENT_SERVICE_UNAVAILABLE: 'Ödeme servisi şu an kullanılamıyor, kupon kullanılmadı. Tekrar deneyin.',
   ORDER_CANCELLED_NOT_CHARGED: 'Sipariş iptal edildiği için ödeme alınmadı, kartınızdan para çekilmedi.',
   // promo codes and points
