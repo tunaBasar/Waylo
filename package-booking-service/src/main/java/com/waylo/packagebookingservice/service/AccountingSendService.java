@@ -77,8 +77,10 @@ public class AccountingSendService {
         jdbc.update("INSERT INTO accounting_sends (id, customer_id, order_id, sent_at) VALUES (?, ?, ?, ?)",
                 UUID.randomUUID(), userId, orderId, Timestamp.from(now));
         OrderPaidEvent e = orderService.paidEvent(order, items.findByOrderId(orderId));
-        // D129 special requests can hold health data and guest names are the customer's own: never to the accounting address
-        if (e.getItems() != null) e.setItems(e.getItems().stream().map(i -> i.withSpecialRequest(null, null)).toList());
+        // D129 special requests can hold health data: never to the accounting address. s5-kurumsal-3: the guest names per room
+        // stay, accounting books the stay per colleague, and the order's cost code goes along.
+        if (e.getItems() != null) e.setItems(e.getItems().stream().map(i -> i.withSpecialRequest(null, i.otherGuests())).toList());
+        e.setCostCode(order.getCostCode());
         e.setEventType(EVENT_TYPE);
         e.setRecipientEmail(to);
         publisher.publishOrderPaid(e);

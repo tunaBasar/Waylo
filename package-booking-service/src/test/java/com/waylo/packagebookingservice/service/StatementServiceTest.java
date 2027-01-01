@@ -36,7 +36,9 @@ class StatementServiceTest {
     private final OrderInvoiceRepository invoices = mock(OrderInvoiceRepository.class);
     private final OrderSplitRepository splits = mock(OrderSplitRepository.class);
     private final OrderSplitShareRepository shares = mock(OrderSplitShareRepository.class);
-    private final StatementService service = new StatementService(orders, items, invoices, splits, shares);
+    private final com.waylo.packagebookingservice.specialrequest.SpecialRequestService specialRequests =
+            mock(com.waylo.packagebookingservice.specialrequest.SpecialRequestService.class);
+    private final StatementService service = new StatementService(orders, items, invoices, splits, shares, specialRequests);
     private final UUID me = UUID.randomUUID();
     private Order paid;
     private Order foreign;
@@ -106,6 +108,19 @@ class StatementServiceTest {
         assertThat(share.vat()).isEqualByComparingTo("25.00");
         assertThat(share.serviceFee()).isEqualByComparingTo("5.00");
         assertThat(st.totals().gross()).isEqualByComparingTo("12490.00");
+    }
+
+    @Test
+    void travellers_name_every_guest_per_room_never_the_request_text() {
+        OrderItem h = hotel(paid.getId(), "1213.00", "0", null);
+        h.setId(UUID.randomUUID());
+        when(items.findByOrderId(paid.getId())).thenReturn(List.of(h));
+        when(specialRequests.byItems(any())).thenReturn(java.util.Map.of(h.getId(), new com.waylo.packagebookingservice.specialrequest.SpecialRequestService.View(
+                h.getId(), paid.getId(), null, "HOTEL", null, null, "Diyabetim var", List.of(List.of("Deniz Kaya"), List.of("Ayşe Yıldız")),
+                "OPEN", null, null, null, null)));
+        var own = service.statement(me, LocalDate.parse("2027-01-01"), LocalDate.parse("2027-01-31"), "purchase").rows().get(0);
+        assertThat(own.travellers()).isEqualTo("1. oda: Cem Arslan, Deniz Kaya; 2. oda: Ayşe Yıldız");
+        assertThat(own.travellers()).doesNotContain("Diyabet");
     }
 
     @Test

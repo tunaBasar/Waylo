@@ -117,4 +117,8 @@ public class OrderPaidEvent extends BaseEvent {
     private String recipientEmail;
     public String getRecipientEmail() { return recipientEmail; }
     public void setRecipientEmail(String v) { this.recipientEmail = v; }
+    /** s5-kurumsal-3: ORDER_DOCUMENT_ACCOUNTING only, the order's cost or project code (D132), else null. */
+    private String costCode;
+    public String getCostCode() { return costCode; }
+    public void setCostCode(String v) { this.costCode = v; }
 }

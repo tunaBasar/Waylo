@@ -13,6 +13,8 @@ import com.waylo.packagebookingservice.repository.OrderItemRepository;
 import com.waylo.packagebookingservice.repository.OrderRepository;
 import com.waylo.packagebookingservice.repository.OrderSplitRepository;
 import com.waylo.packagebookingservice.repository.OrderSplitShareRepository;
+import com.waylo.packagebookingservice.specialrequest.SpecialRequestRules;
+import com.waylo.packagebookingservice.specialrequest.SpecialRequestService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,14 +53,16 @@ public class StatementService {
     private final OrderInvoiceRepository invoices;
     private final OrderSplitRepository splits;
     private final OrderSplitShareRepository shares;
+    private final SpecialRequestService specialRequests;
 
     public StatementService(OrderRepository orders, OrderItemRepository items, OrderInvoiceRepository invoices,
-                            OrderSplitRepository splits, OrderSplitShareRepository shares) {
+                            OrderSplitRepository splits, OrderSplitShareRepository shares, SpecialRequestService specialRequests) {
         this.orders = orders;
         this.items = items;
         this.invoices = invoices;
         this.splits = splits;
         this.shares = shares;
+        this.specialRequests = specialRequests;
     }
 
     /** share: true when the row is the customer's paid share of a split order. kindCodes: the verticals, the client translates them. */
@@ -114,6 +118,8 @@ public class StatementService {
         Set<String> names = new LinkedHashSet<>();
         List<String> desc = new ArrayList<>();
         LocalDate start = null, end = null;
+        // s5-kurumsal-3: every guest per room ("1. oda: Cem Arslan, Deniz Kaya; 2. oda: Ayşe Yıldız"), never the request text
+        var guestRows = specialRequests.byItems(its.stream().map(OrderItem::getId).toList());
         for (OrderItem i : its) {
             if (i.getVertical() != null) { kinds.add(kindLabel(i.getVertical().name())); codes.add(i.getVertical().name()); }
             desc.add(i.getDescription());
@@ -122,7 +128,10 @@ public class StatementService {
             refunded = refunded.add(nz(i.getRefundAmount())).add(nz(i.getSeatRefundAmount()));
             String n = ((i.getPassengerFirstName() == null ? "" : i.getPassengerFirstName()) + " "
                     + (i.getPassengerLastName() == null ? "" : i.getPassengerLastName())).trim();
-            if (!n.isEmpty()) names.add(n);
+            var guests = i.getId() == null ? null : guestRows.get(i.getId());
+            String rooms = guests == null || guests.guestNames() == null ? null : SpecialRequestRules.namesLine(n, guests.guestNames());
+            if (rooms != null) names.add(rooms);
+            else if (!n.isEmpty()) names.add(n);
             LocalDate s = serviceStart(i), e = serviceEnd(i);
             if (s != null && (start == null || s.isBefore(start))) start = s;
             if (e != null && (end == null || e.isAfter(end))) end = e;

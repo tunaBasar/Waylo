@@ -186,6 +186,7 @@ public class OrderEventListener {
         if (to == null || to.isBlank() || processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) return;
         MailText t = RecipientLanguage.of(languages, e.getCustomerId());
         String body = t.t("Bu e-posta, Waylo müşterisinin isteğiyle kayıtlı muhasebe adresine gönderildi. Belge bilgilendirme amaçlıdır, fatura yerine geçmez. Faturayı hizmeti satan firma keser.")
+                + AccountingMailLines.costCode(e, t)
                 + "\n\n" + confirmationBody(e, null, sellerNames(e), t) + invoiceText(e, t);
         notificationService.send(new NotificationRequest(e.getCustomerId(), e.getOrderId(), NotificationType.EMAIL, to.trim(),
                 t.t("Waylo sipariş belgesi"), body, t.stored()));

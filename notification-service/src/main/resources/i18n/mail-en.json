@@ -225,5 +225,8 @@
   "Waylo: şifreniz değiştirildi": "Waylo: your password was changed",
   "Ödenmiş siparişlerinizin fatura bilgileri yasal saklama süresince saklanır. Bunu siz yapmadıysanız hemen destek ekibimize yazın.": "The invoice data of your paid orders is kept for the legal retention period. If this was not you, write to our support team right away.",
   "{name} hesabı sizinle bölüşmek istiyor: {parts} kişi için payınız {amount}, son gün {deadline}.": "{name} wants to split the bill with you: your share for {parts} people is {amount}, to be paid {deadline}.",
-  "Yanıtın başı: \"{preview}\"": "Start of the reply: \"{preview}\""
+  "Yanıtın başı: \"{preview}\"": "Start of the reply: \"{preview}\"",
+  "Masraf ya da proje kodu: {code}": "Cost or project code: {code}",
+  "Matrah {base}, KDV {vat}": "Net amount {base}, VAT {vat}",
+  "Matrah {base}, KDV {vat}, konaklama vergisi {tax}": "Net amount {base}, VAT {vat}, accommodation tax {tax}"
 }
