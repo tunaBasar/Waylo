@@ -51,7 +51,7 @@ class ReportServiceIntegrationTest {
 
     @Configuration
     @EnableTransactionManagement
-    @Import(ReportService.class)
+    @Import({ReportService.class, OutlookService.class})
     static class Config {
         @Bean DataSource dataSource() { return dataSource; }
         @Bean LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource ds) {
@@ -98,6 +98,11 @@ class ReportServiceIntegrationTest {
             hold(s, HOTEL, RT, PLAN, "2027-03-22", "2027-03-23", 1, "EXPIRED", null, new String[]{"2027-03-22"}, "999");
             // another hotel of the same organization: excluded from a single hotel report
             hold(s, OTHER, RT2, PLAN2, "2027-03-05", "2027-03-06", 1, "CONFIRMED", "2027-03-04", new String[]{"2027-03-05"}, "777");
+            // D137 outlook: HOTEL has prices for 01.-14.03 only, and closed 20.-21.03 itself (stop sell, not reported)
+            s.execute("INSERT INTO daily_rates (id, hotel_id, room_type_id, rate_plan_id, stay_date, occupancy, amount, currency) "
+                    + "SELECT gen_random_uuid(), '" + HOTEL + "', '" + RT + "', '" + PLAN + "', d, 2, 1500, 'TRY' "
+                    + "FROM generate_series(DATE '2027-03-01', DATE '2027-03-14', INTERVAL '1 day') d");
+            s.execute("UPDATE daily_inventory SET stop_sell = true WHERE hotel_id = '" + HOTEL + "' AND stay_date IN ('2027-03-20', '2027-03-21')");
         }
         ctx = new AnnotationConfigApplicationContext(Config.class);
     }
@@ -150,6 +155,22 @@ class ReportServiceIntegrationTest {
         assertThat(april.availableNights()).isEqualTo(10);
         assertThat(april.guestPaidRevenue().get(0).amount()).isEqualByComparingTo("3000");
         assertThat(april.wayloBookings()).isZero(); // counted in the month of arrival
+    }
+
+    @Test
+    void outlook_nightsNotForSaleAreRangesWithTheirReason_ownerClosedNightsAreNot() {
+        OutlookService.Outlook o = ctx.getBean(OutlookService.class).outlook(
+                OutlookService.ordered(Map.of(HOTEL, "A Otel", OTHER, "B Otel")), java.time.LocalDate.of(2027, 3, 1), 31);
+        OutlookService.HotelOutlook a = o.hotels().get(0);
+        assertThat(a.name()).isEqualTo("A Otel");
+        assertThat(a.closed()).extracting(r -> r.from() + "/" + r.to() + "/" + r.reason())
+                .containsExactly("2027-03-15/2027-03-19/NO_PRICE", "2027-03-22/2027-03-31/NO_PRICE");
+        assertThat(a.availableNights()).isEqualTo(279 - 2 * 9); // the two closed nights do not count as available
+        assertThat(a.ownNights()).isEqualTo(4);
+        assertThat(a.revenue().get(0).amount()).isEqualByComparingTo("6000");
+        OutlookService.HotelOutlook b = o.hotels().get(1);
+        assertThat(b.closed()).extracting(OutlookService.ClosedRange::nights, OutlookService.ClosedRange::reason)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(31, OutlookService.Reason.NO_ROOMS));
     }
 
     @Test

@@ -41,6 +41,7 @@ import { StaffHome } from '@/components/partner/StaffHome';
 import { HotelArrivals } from '@/components/partner/HotelArrivals';
 import { OpenRequestsLine } from '@/components/partner/OpenGuestRequests';
 import { STAR_OPTIONS } from '@/lib/org-application';
+import { HotelOutlookPanel } from '@/components/partner/HotelOutlookPanel';
 
 /** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
 const COVER_LIMIT = 2;
@@ -528,6 +529,7 @@ export default function PartnerOrganizationsPage() {
       <BankReviewNote />
       {staff && <StaffHome />}
       {!isBusOrg && !isCarRentalOrg && !isTourOrg && !isHotelStaffOnly(membership) && <OpenRequestsLine organizationId={organizationId} />}
+      {!isBusOrg && !isCarRentalOrg && !isTourOrg && membership && hotels.some(h => canManageHotel(membership.roles, h.id)) && <HotelOutlookPanel enabled />}
       {isHotelStaffOnly(membership) && <HotelArrivals compact />}
       <section className="space-y-space-sm">
         <PageHeader

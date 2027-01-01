@@ -31,13 +31,30 @@ import java.util.UUID;
 public class ReportController {
 
     private final ReportService service;
+    private final OutlookService outlook;
     private final HotelRepository hotels;
     private final HotelAccessGuard guard;
 
-    public ReportController(ReportService service, HotelRepository hotels, HotelAccessGuard guard) {
+    public ReportController(ReportService service, OutlookService outlook, HotelRepository hotels, HotelAccessGuard guard) {
         this.service = service;
+        this.outlook = outlook;
         this.hotels = hotels;
         this.guard = guard;
+    }
+
+    /**
+     * D137: the coming 1-90 days per hotel (chain view: occupancy and sales; start page: nights not for sale), for the
+     * hotels the caller may manage (ROOM_MANAGE per hotel, so a manager sees only his hotel, D148). Istanbul today.
+     */
+    @GetMapping("/outlook")
+    public ResponseEntity<ApiResponse<OutlookService.Outlook>> outlook(
+            @RequestHeader(value = "X-User-Id", required = false) UUID userId, @PathVariable UUID orgId,
+            @RequestParam(value = "days", defaultValue = "30") int days, @RequestParam(value = "hotelId", required = false) UUID hotelId) {
+        if (days < 1 || days > 90) throw new IllegalArgumentException("days must be 1 to 90");
+        java.util.Map<UUID, String> names = new java.util.HashMap<>();
+        for (UUID id : scope(userId, orgId, hotelId)) names.put(id, hotels.findById(id).map(Hotel::getName).orElse("Otel"));
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul"));
+        return ResponseEntity.ok(ApiResponse.of(outlook.outlook(OutlookService.ordered(names), today, days)));
     }
 
     @GetMapping
