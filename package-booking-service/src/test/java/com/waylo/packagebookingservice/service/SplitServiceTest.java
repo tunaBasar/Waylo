@@ -173,6 +173,53 @@ class SplitServiceTest {
     }
 
     @Test
+    void create_withParts_weightedSharesPartsStoredAndInvitationCarriesThem() {
+        // total 100.00, owner 1 + friendA 3 + friendB 1 = 5 people: 20 / 60 / 20
+        SplitDtos.SplitResponse r = service.create(owner, orderId, List.of(friendA, friendB), null, Map.of(friendA, 3));
+        ArgumentCaptor<List<OrderSplitShare>> shares = ArgumentCaptor.forClass(List.class);
+        verify(shareRepository).saveAll(shares.capture());
+        assertThat(shares.getValue()).extracting(OrderSplitShare::getAmount)
+                .containsExactly(new BigDecimal("20.00"), new BigDecimal("60.00"), new BigDecimal("20.00"));
+        assertThat(shares.getValue()).extracting(OrderSplitShare::getParts).containsExactly(1, 3, 1);
+        assertThat(r.shares()).extracting(SplitDtos.ShareView::parts).containsExactly(1, 3, 1);
+        ArgumentCaptor<SplitEvent> ev = ArgumentCaptor.forClass(SplitEvent.class);
+        verify(eventPublisher, times(2)).publishSplit(ev.capture());
+        assertThat(ev.getAllValues()).extracting(SplitEvent::getShareParts).containsExactly(3, 1);
+    }
+
+    @Test
+    void create_partsInvalid_422BeforeAnythingHappens() {
+        assertCode(() -> service.create(owner, orderId, List.of(friendA), 5, Map.of(friendA, 6)), "SPLIT_PARTS_INVALID"); // 11 people
+        assertCode(() -> service.create(owner, orderId, List.of(friendA), 0, null), "SPLIT_PARTS_INVALID");
+        assertCode(() -> service.create(owner, orderId, List.of(friendA), null, Map.of(friendA, 10)), "SPLIT_PARTS_INVALID");
+        assertCode(() -> service.create(owner, orderId, List.of(friendA), null, Map.of(friendB, 2)), "SPLIT_PARTS_INVALID"); // not invited
+        verify(shareRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void weightedShares_property_sumExactEqualIsUnchangedEveryShareAtLeastTenth() {
+        java.util.Random rnd = new java.util.Random(145);
+        for (int run = 0; run < 20000; run++) {
+            BigDecimal total = BigDecimal.valueOf(1 + rnd.nextInt(5_000_000), 2);
+            int people = 2 + rnd.nextInt(9);
+            List<Integer> parts = new java.util.ArrayList<>();
+            int left = SplitService.MAX_PARTS_SUM;
+            for (int i = 0; i < people && left - (people - i - 1) >= 1; i++) {
+                int p = 1 + rnd.nextInt(Math.min(9, left - (people - i - 1)));
+                parts.add(p);
+                left -= p;
+            }
+            if (parts.size() < 2) continue;
+            List<BigDecimal> w = SplitService.weightedShares(total, parts);
+            assertThat(w.stream().reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo(total);
+            BigDecimal tenth = total.divide(BigDecimal.TEN, 2, java.math.RoundingMode.FLOOR);
+            assertThat(w).allMatch(x -> x.scale() == 2 && x.compareTo(tenth) >= 0);
+            List<Integer> ones = java.util.Collections.nCopies(parts.size(), 1);
+            assertThat(SplitService.weightedShares(total, ones)).isEqualTo(SplitService.equalShares(total, parts.size()));
+        }
+    }
+
+    @Test
     void create_deadlineCountsFromOrderCreation_andIsConfigurable() {
         SplitService shortOne = new SplitService(orderRepository, orderItemRepository, splitRepository, shareRepository, codeRepository,
                 crmClient, paymentShareClient, hotelHoldClient, carHoldClient, busHoldClient, flightHoldClient,

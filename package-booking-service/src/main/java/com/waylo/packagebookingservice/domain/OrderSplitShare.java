@@ -30,6 +30,13 @@ public class OrderSplitShare {
     @Column(name = "amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
+    /** D145: how many people of the party this share pays for (1-9). */
+    @Column(name = "parts", nullable = false)
+    private short parts = 1;
+
+    public int getParts() { return parts; }
+    public void setParts(short parts) { this.parts = parts; }
+
     @Column(name = "currency", nullable = false, length = 3, columnDefinition = "bpchar(3)")
     private String currency;
 

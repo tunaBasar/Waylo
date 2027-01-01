@@ -24,6 +24,8 @@ public abstract class SplitEvent extends BaseEvent {
     private String participantDisplayName;
     private UUID shareId;
     private BigDecimal shareAmount;
+    /** D145: how many people the share pays for (1 = as before). */
+    private Integer shareParts;
     private String currency;
     private BigDecimal totalAmount;
     private Instant deadlineAt;
@@ -45,6 +47,8 @@ public abstract class SplitEvent extends BaseEvent {
     public void setParticipantDisplayName(String participantDisplayName) { this.participantDisplayName = participantDisplayName; }
     public UUID getShareId() { return shareId; }
     public void setShareId(UUID shareId) { this.shareId = shareId; }
+    public Integer getShareParts() { return shareParts; }
+    public void setShareParts(Integer v) { this.shareParts = v; }
     public BigDecimal getShareAmount() { return shareAmount; }
     public void setShareAmount(BigDecimal shareAmount) { this.shareAmount = shareAmount; }
     public String getCurrency() { return currency; }

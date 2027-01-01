@@ -10,7 +10,10 @@ public final class SplitDtos {
 
     private SplitDtos() {}
 
-    public record CreateSplitRequest(List<UUID> participantIds) {}
+    /** D145: parts = how many people each friend pays for (1-9, default 1), ownerParts the owner's (default 1); sum at most 10. */
+    public record CreateSplitRequest(List<UUID> participantIds, Integer ownerParts, java.util.Map<UUID, Integer> parts) {
+        public CreateSplitRequest(List<UUID> participantIds) { this(participantIds, null, null); }
+    }
 
     public record ReassignRequest(UUID participantId) {}
 
@@ -21,7 +24,12 @@ public final class SplitDtos {
     public record SharePaidRequest(UUID intentId, UUID payerId) {}
 
     public record ShareView(UUID shareId, UUID participantId, String displayName, BigDecimal amount, String currency,
-                            String status, String paidByDisplayName, Instant paidAt) {}
+                            String status, String paidByDisplayName, Instant paidAt, int parts) {
+        public ShareView(UUID shareId, UUID participantId, String displayName, BigDecimal amount, String currency,
+                         String status, String paidByDisplayName, Instant paidAt) {
+            this(shareId, participantId, displayName, amount, currency, status, paidByDisplayName, paidAt, 1);
+        }
+    }
 
     public record SplitResponse(UUID orderId, String status, UUID ownerId, String ownerDisplayName, Instant deadlineAt,
                                 UUID myShareId, String currency, BigDecimal totalAmount, List<ShareView> shares) {}

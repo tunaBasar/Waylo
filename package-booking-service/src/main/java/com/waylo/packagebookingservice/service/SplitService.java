@@ -134,13 +134,60 @@ public class SplitService {
         return out;
     }
 
+    /**
+     * D145: shares by number of people. parts[0] is the owner. Each other share is total x parts / sum of parts rounded
+     * down to the kuruş, the owner takes the rest, so the sum is exactly the total. With every part 1 this is
+     * {@link #equalShares} to the kuruş.
+     */
+    static List<BigDecimal> weightedShares(BigDecimal total, List<Integer> parts) {
+        int sum = parts.stream().mapToInt(Integer::intValue).sum();
+        List<BigDecimal> out = new ArrayList<>();
+        BigDecimal given = BigDecimal.ZERO;
+        out.add(null);
+        for (int i = 1; i < parts.size(); i++) {
+            BigDecimal each = total.multiply(BigDecimal.valueOf(parts.get(i))).divide(BigDecimal.valueOf(sum), 2, RoundingMode.DOWN);
+            out.add(each);
+            given = given.add(each);
+        }
+        out.set(0, total.subtract(given).setScale(2, RoundingMode.UNNECESSARY));
+        return out;
+    }
+
+    /**
+     * D145: at most {@value #MAX_PARTS_SUM} people in all, so the smallest share stays at least a tenth of the total:
+     * payment-service ShareAllocation relies on that (every share gets a part of every item and fee).
+     */
+    static final int MAX_PARTS_SUM = 10;
+
+    static List<Integer> validParts(List<UUID> others, Integer ownerParts, Map<UUID, Integer> parts) {
+        List<Integer> out = new ArrayList<>();
+        out.add(ownerParts == null ? 1 : ownerParts);
+        for (UUID id : others) out.add(parts == null || parts.get(id) == null ? 1 : parts.get(id));
+        if (parts != null && !others.containsAll(parts.keySet())) {
+            throw new BusinessRuleException("SPLIT_PARTS_INVALID", "Kişi sayısı yalnız bölüşülen arkadaşlar için girilebilir.");
+        }
+        if (out.stream().anyMatch(p -> p < 1 || p > 9)) {
+            throw new BusinessRuleException("SPLIT_PARTS_INVALID", "Her kişi için 1 ile 9 arasında bir kişi sayısı girin.");
+        }
+        if (out.stream().mapToInt(Integer::intValue).sum() > MAX_PARTS_SUM) {
+            throw new BusinessRuleException("SPLIT_PARTS_INVALID", "Bölüşmede en fazla " + MAX_PARTS_SUM + " kişi olabilir (kişi sayılarının toplamı).");
+        }
+        return out;
+    }
+
     // ---------------------------------------------------------------- create
 
     public SplitResponse create(UUID userId, UUID orderId, List<UUID> participantIds) {
+        return create(userId, orderId, participantIds, null, null);
+    }
+
+    /** D145: ownerParts and parts (friend -> people) are optional, every missing one is 1. */
+    public SplitResponse create(UUID userId, UUID orderId, List<UUID> participantIds, Integer ownerParts, Map<UUID, Integer> parts) {
         requireIdentity(userId);
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new ResourceNotFoundException("Order", "id", orderId));
         if (!order.getCustomerId().equals(userId)) throw new AccessDeniedException("Only the order owner can split it");
         List<UUID> others = validParticipants(userId, participantIds);
+        List<Integer> weights = validParts(others, ownerParts, parts);
         Instant now = clock.instant();
         if (order.getStatus() == OrderStatus.EXPIRED) {
             throw notSplittable("HOLD_EXPIRED", "The holds of this order have expired");
@@ -185,11 +232,11 @@ public class SplitService {
         split.setCreatedAt(now);
         splitRepository.save(split);
 
-        List<BigDecimal> amounts = equalShares(order.getTotalAmount(), others.size() + 1);
+        List<BigDecimal> amounts = weightedShares(order.getTotalAmount(), weights);
         List<OrderSplitShare> shares = new ArrayList<>();
-        shares.add(newShare(order, userId, amounts.get(0), SplitShareStatus.ACCEPTED, now));
+        shares.add(newShare(order, userId, amounts.get(0), SplitShareStatus.ACCEPTED, now, weights.get(0)));
         for (int i = 0; i < others.size(); i++) {
-            shares.add(newShare(order, others.get(i), amounts.get(i + 1), SplitShareStatus.INVITED, now.plusNanos(i + 1L)));
+            shares.add(newShare(order, others.get(i), amounts.get(i + 1), SplitShareStatus.INVITED, now.plusNanos(i + 1L), weights.get(i + 1)));
         }
         shareRepository.saveAll(shares);
 
@@ -201,8 +248,9 @@ public class SplitService {
         return view(split, order, shares, userId, names);
     }
 
-    private OrderSplitShare newShare(Order order, UUID participant, BigDecimal amount, SplitShareStatus status, Instant now) {
+    private OrderSplitShare newShare(Order order, UUID participant, BigDecimal amount, SplitShareStatus status, Instant now, int parts) {
         OrderSplitShare s = new OrderSplitShare();
+        s.setParts((short) parts);
         s.setId(UUID.randomUUID());
         s.setOrderId(order.getId());
         s.setParticipantId(participant);
@@ -697,6 +745,7 @@ public class SplitService {
         if (share != null) {
             e.setShareId(share.getId());
             e.setShareAmount(share.getAmount());
+            e.setShareParts(share.getParts());
             e.setParticipantDisplayName(names.get(share.getParticipantId()));
         }
         return e;
@@ -731,7 +780,7 @@ public class SplitService {
         Map<UUID, String> n = names;
         List<ShareView> views = shares.stream().map(s -> new ShareView(s.getId(), s.getParticipantId(), n.get(s.getParticipantId()),
                 s.getAmount(), s.getCurrency(), s.getStatus().name(),
-                s.getPaidAt() != null && s.getPayerId() != null ? n.get(s.getPayerId()) : null, s.getPaidAt())).toList();
+                s.getPaidAt() != null && s.getPayerId() != null ? n.get(s.getPayerId()) : null, s.getPaidAt(), s.getParts())).toList();
         return new SplitResponse(split.getOrderId(), split.getStatus().name(), split.getOwnerId(), n.get(split.getOwnerId()),
                 split.getDeadlineAt(), myShare, order.getCurrency(), order.getTotalAmount(), views);
     }

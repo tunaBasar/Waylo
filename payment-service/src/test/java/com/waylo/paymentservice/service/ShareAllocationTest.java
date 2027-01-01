@@ -135,6 +135,66 @@ class ShareAllocationTest {
         assertThat(proportionalCases).isEqualTo(3000);
     }
 
+    /** D145 weighted shares as package-booking SplitService.weightedShares makes them (index 0 the owner takes the rest). */
+    static List<BigDecimal> weightedShares(BigDecimal t, List<Integer> parts) {
+        int sum = parts.stream().mapToInt(Integer::intValue).sum();
+        List<BigDecimal> out = new ArrayList<>();
+        out.add(null);
+        BigDecimal given = BigDecimal.ZERO;
+        for (int i = 1; i < parts.size(); i++) {
+            BigDecimal e = t.multiply(BigDecimal.valueOf(parts.get(i))).divide(BigDecimal.valueOf(sum), 2, RoundingMode.DOWN);
+            out.add(e);
+            given = given.add(e);
+        }
+        out.set(0, t.subtract(given));
+        return out;
+    }
+
+    @Test
+    void weightedShares_D145_partsSumAtMostTen_everyShareOnEveryColumnExactly() {
+        // Sum of parts <= 10 keeps every share >= floor(T/10), the MAX_PEOPLE guarantee proportional() relies on.
+        Random r = new Random(145L);
+        for (int round = 0; round < 3000; round++) {
+            int people = 2 + r.nextInt(9);
+            List<Integer> parts = new ArrayList<>();
+            int left = 10;
+            for (int k = 0; k < people; k++) {
+                int room = left - (people - k - 1);
+                int p = 1 + r.nextInt(Math.min(9, room));
+                parts.add(p);
+                left -= p;
+            }
+            int count = 1 + r.nextInt(6);
+            List<ShareAllocation.Item> items = new ArrayList<>();
+            for (int j = 0; j < count; j++) {
+                BigDecimal amount = money(r, 100, 2_000_000);
+                BigDecimal fee = r.nextBoolean() ? BigDecimal.ZERO.setScale(2) : money(r, 100, 50_000);
+                items.add(new ShareAllocation.Item(UUID.randomUUID(), amount, money(r, 0, amount.unscaledValue().intValue()),
+                        BigDecimal.ZERO.setScale(2), fee));
+            }
+            BigDecimal t = total(items).add(items.stream().map(ShareAllocation.Item::fee).reduce(BigDecimal.ZERO, BigDecimal::add));
+            List<BigDecimal> shares = weightedShares(t, parts);
+            assertThat(ShareAllocation.proportional(t, items)).isTrue();
+            BigDecimal offset = BigDecimal.ZERO.setScale(2);
+            List<List<ShareAllocation.Part>> rows = new ArrayList<>();
+            for (BigDecimal sh : shares) {
+                rows.add(ShareAllocation.allocate(offset, sh, items));
+                offset = offset.add(sh);
+            }
+            for (ShareAllocation.Item i : items) {
+                BigDecimal col = BigDecimal.ZERO;
+                for (int k = 0; k < shares.size(); k++) {
+                    BigDecimal part = partOf(rows.get(k), i.orderItemId());
+                    assertThat(part.signum()).isPositive(); // every payer on every item
+                    BigDecimal exact = i.amount().multiply(shares.get(k)).divide(t, 10, RoundingMode.HALF_EVEN);
+                    assertThat(part.subtract(exact).abs()).isLessThan(new BigDecimal("0.02"));
+                    col = col.add(part);
+                }
+                assertThat(col).isEqualByComparingTo(i.amount());
+            }
+        }
+    }
+
     @Test
     void equalShares_getEqualRefundsOfEveryItem() {
         Random r = new Random(7L);

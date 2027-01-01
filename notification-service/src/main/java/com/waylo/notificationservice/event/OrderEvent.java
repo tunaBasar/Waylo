@@ -24,6 +24,8 @@ public class OrderEvent extends BaseEvent {
     private String payerDisplayName;
     private String participantDisplayName;
     private BigDecimal shareAmount;
+    /** D145: people the share pays for, null or 1 = one person. */
+    private Integer shareParts;
     /** ISO instant, shown in Europe/Istanbul. */
     private String deadlineAt;
     /** One-time consent code: only for SPLIT_CONSENT_CODE, never logged (see toString). */
@@ -175,6 +177,8 @@ public class OrderEvent extends BaseEvent {
     public void setPayerDisplayName(String v) { this.payerDisplayName = v; }
     public String getParticipantDisplayName() { return participantDisplayName; }
     public void setParticipantDisplayName(String v) { this.participantDisplayName = v; }
+    public Integer getShareParts() { return shareParts; }
+    public void setShareParts(Integer v) { this.shareParts = v; }
     public BigDecimal getShareAmount() { return shareAmount; }
     public void setShareAmount(BigDecimal v) { this.shareAmount = v; }
     public String getDeadlineAt() { return deadlineAt; }

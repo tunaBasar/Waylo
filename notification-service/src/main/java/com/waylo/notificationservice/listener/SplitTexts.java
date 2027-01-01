@@ -20,6 +20,14 @@ final class SplitTexts {
         String currency = e.getCurrency() == null ? "TRY" : e.getCurrency();
         switch (e.getEventType()) {
             case "SPLIT_INVITED":
+                // D145: a share for several people says so ("3 kişi için payınız")
+                if (e.getShareParts() != null && e.getShareParts() > 1) {
+                    return new String[]{t.t("Hesap bölüşme daveti"),
+                            t.t("{name} hesabı sizinle bölüşmek istiyor: {parts} kişi için payınız {amount}, son gün {deadline}.",
+                                    "name", name(e.getOwnerDisplayName(), t), "parts", String.valueOf(e.getShareParts()),
+                                    "amount", t.money(e.getShareAmount(), currency),
+                                    "deadline", OrderEventListener.until(e.getDeadlineAt(), t)) + link};
+                }
                 return new String[]{t.t("Hesap bölüşme daveti"),
                         t.t("{name} hesabı sizinle bölüşmek istiyor: payınız {amount}, son gün {deadline}.",
                                 "name", name(e.getOwnerDisplayName(), t), "amount", t.money(e.getShareAmount(), currency),

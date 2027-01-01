@@ -31,7 +31,8 @@ public class SplitController {
     public ResponseEntity<ApiResponse<SplitDtos.SplitResponse>> create(@RequestHeader(value = "X-User-Id", required = false) UUID userId,
             @PathVariable UUID id, @RequestBody SplitDtos.CreateSplitRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.of(splitService.create(userId, id, request == null ? null : request.participantIds()), "Order split"));
+                .body(ApiResponse.of(splitService.create(userId, id, request == null ? null : request.participantIds(),
+                        request == null ? null : request.ownerParts(), request == null ? null : request.parts()), "Order split"));
     }
 
     @GetMapping("/api/orders/{id}/split")
