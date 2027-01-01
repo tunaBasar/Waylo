@@ -67,3 +67,6 @@ PROMPT.md
 # Local working notes of the agents (decisions log, blockers, status, overnight progress), never committed
 /notes/
 scripts/acceptance/out/
+
+# one-off browser walks of a session, never part of the product
+frontend/.r*.mjs
