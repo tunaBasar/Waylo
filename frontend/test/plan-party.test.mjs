@@ -24,7 +24,7 @@ const plan = await import(toUrl(transpile(stripApi(await read('../src/lib/plan.t
 test('plan form labels and limits follow FLIGHT-CHILDREN-CONTRACT', () => {
   assert.equal(m.PLAN_ADULT_LABEL, 'Yetişkin');
   assert.equal(m.PLAN_CHILD_LABEL, 'Çocuk (2-17 yaş)');
-  assert.equal(m.PLAN_INFANT_LABEL, 'Bebek (0-2 yaş, kucakta)');
+  assert.equal(m.PLAN_INFANT_LABEL, 'Bebek (0-1 yaş, kucakta)');
   assert.equal(m.childAgeLabel(0), '1. çocuğun yaşı');
   assert.deepEqual(m.planPartyLimits(2), { children: 7, infants: 2 });
   assert.deepEqual(m.planPartyLimits(1), { children: 8, infants: 1 });

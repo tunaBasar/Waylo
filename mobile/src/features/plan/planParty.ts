@@ -11,7 +11,7 @@ import { tripFlightAges } from '@/features/trip/trip';
 import { effectiveRooms, parseRoomsParam, roomsForParty } from '@/features/hotels/roomsParty';
 
 export const PLAN_CHILD_LABEL = t('Çocuk (2-17 yaş)');
-export const PLAN_INFANT_LABEL = t('Bebek (0-2 yaş, kucakta)');
+export const PLAN_INFANT_LABEL = t('Bebek (0-1 yaş, kucakta)');
 export const childAgeLabel = (i: number, t: TFn = trT): string => t('{number}. çocuğun yaşı', { number: i + 1 });
 export const infantAgeLabel = (i: number, t: TFn = trT): string => t('{number}. bebeğin yaşı', { number: i + 1 });
 /** New children start at 2 and infants at 0; the traveller sets the real age with the stepper. */

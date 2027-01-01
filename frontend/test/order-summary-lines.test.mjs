@@ -31,7 +31,7 @@ test('summary: car lines with hours, branches, deposit holder, km and licence', 
 test('summary: hotel dates, nights and rooms with names once they exist', () => {
   const lines = m.summaryItemLines({ vertical: 'HOTEL', checkIn: '2027-03-01', checkOut: '2027-03-04',
     roomGuests: [{ adults: 2, childrenAges: [5] }, { adults: 1, names: ['Can Demir'] }], guestFirstName: 'Ayşe', guestLastName: 'Demir' }, {}, t, fmt);
-  assert.deepEqual(lines, ['Giriş 2027-03-01, çıkış 2027-03-04, 3 gece', '1. oda: 2 yetişkin, 1 çocuk', '2. oda: 1 yetişkin (Can Demir)']);
+  assert.deepEqual(lines, ['Giriş 2027-03-01, çıkış 2027-03-04, 3 gece', '1. oda: 2 yetişkin, 1 çocuk (5 yaş)', '2. oda: 1 yetişkin (Can Demir)']);
   assert.ok(m.summaryItemLines({ vertical: 'HOTEL', guestFirstName: 'Ayşe', guestLastName: 'Demir' }, {}, t, fmt).includes('Misafir: Ayşe Demir'));
 });
 

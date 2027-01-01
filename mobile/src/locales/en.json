@@ -866,7 +866,6 @@
   "Bazı ülkeler en az 6 ay geçerlilik ister.": "Some countries require at least 6 months of validity.",
   "Bearer {token}": "Bearer {token}",
   "Bebek": "Infant",
-  "Bebek (0-2 yaş, kucakta)": "Infant (0-2 years, on lap)",
   "Bebek beşiği": "Baby cot",
   "Bebek koltuğu": "Baby seat",
   "Bebek koltuğu rica ediyoruz.": "We would like a baby seat.",
@@ -1855,7 +1854,6 @@
   "Hizmet başladığı için tarih değiştirilemez.": "The date cannot be changed because the service has started.",
   "Hizmet başlangıcına kadar ücretsiz iptal": "Free cancellation until the service starts",
   "Hizmet bedeli": "Service fee",
-  "Hizmet bedeli (uçuş, {legs} yolcu-bacak × {amount} TL)": "Service fee (flight, {legs} passenger legs × {amount} TL)",
   "Hizmet bedeli (uçuş, {legs} yolcu-bacak × {maximumFractionDigits} TL)": "Service fee (flight, {legs} passenger-legs × {maximumFractionDigits} TL)",
   "Hizmet bedeli (yolcu başına {amount} TL)": "Service fee ({amount} TL per passenger)",
   "hizmet bedeli dahil": "service fee included",
@@ -3501,5 +3499,28 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "+ Bebek (0-1) ekle": "+ Add infant (0-1)",
+  "Bebek (0-1 yaş, kucakta)": "Infant (0-1 years, on lap)",
+  "Bebek (0-1)": "Infant (0-1)",
+  "Bebek {index} yaş": "Infant {index} age",
+  "Bebek {index} yaşı": "Infant {index} age",
+  "Bebek {index}:": "Infant {index}:",
+  "Bu uçuş numarası listede başka bir saatle de var: aktarma, ara iniş ve süreyi karşılaştırın.": "This flight number is in the list again with another time: compare the stops and the duration.",
+  "Hizmet bedeli ({amount} TL × {legs}: {words})": "Service fee ({amount} TL × {legs}: {words})",
+  "{count} ara iniş ({stops}), uçak değişmez": {
+    "one": "{count} technical stop ({stops}), same plane",
+    "other": "{count} technical stops ({stops}), same plane"
+  },
+  "{count} çocuk (bebek dahil)": {
+    "one": "{count} child (infants included)",
+    "other": "{count} children (infants included)"
+  },
+  "{flight}: rezervasyon kodu (PNR) {pnr}": "{flight}: booking code (PNR) {pnr}",
+  "{flight}: rezervasyon kodu bilet kesilince burada görünür": "{flight}: the booking code shows here once the ticket is issued",
+  "{head}, bebek ücretsiz": "{head}, infant free",
+  "{legs} yolcu-uçuş": "{legs} passenger flights",
+  "{pax} yolcu, {flights} uçuş": "{pax} passengers, {flights} flights",
+  "Çocuk (2-17)": "Child (2-17)",
+  "Çocuk veya bebek yok": "No children or infants"
 }

@@ -15,7 +15,7 @@ export function RoomGroupCard({ group, checkIn, pending, onSelect }: {
   const first = group.offers[0];
   const guests = [
     t('{count} yetişkin', { count: first.maxAdults }),
-    ...(first.maxChildren > 0 ? [t('{count} çocuk', { count: first.maxChildren })] : []),
+    ...(first.maxChildren > 0 ? [t('{count} çocuk (bebek dahil)', { count: first.maxChildren })] : []),
   ].join(', ');
   const money = (amount: number, currency: string) => landingMoney(amount, currency, locale);
   // Accessible name: whole amounts without kuruş, else two decimals (rule of lib/a11y-names), in `locale`.

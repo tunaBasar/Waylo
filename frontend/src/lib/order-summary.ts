@@ -2,6 +2,16 @@
  * Texts of the order summary above the acceptance box (foreign tourists i7, 01.01). Only what the order says: no new
  * promise. Import-free twins: frontend/src/lib/order-summary.ts and mobile/src/features/legal/orderSummary.ts.
  */
+
+/** i2: same rule as lib/party-text partyText (babies under 2 apart); kept here because this file is import-free. */
+const partyLine = (adults: number, ages: number[], tt: (text: string, values?: Record<string, string | number>) => string): string => {
+  const kids = ages.filter((a) => !(a >= 0 && a <= 1));
+  const babies = ages.length - kids.length;
+  return [tt('{count} yetişkin', { count: adults }),
+    kids.length ? tt('{count} çocuk ({ages} yaş)', { count: kids.length, ages: kids.join(', ') }) : '',
+    babies ? tt('{count} bebek', { count: babies }) : ''].filter(Boolean).join(', ');
+};
+
 export const ORDER_SUMMARY_TEXTS = {
   title: 'Kısaca',
   seller: 'Satıcı: {name}',
@@ -73,7 +83,7 @@ export function summaryItemLines(i: SummaryLineItem, f: SummaryLineFacts, t: Sum
     const rooms = Array.isArray(i.roomGuests) ? i.roomGuests : [];
     rooms.forEach((r, k) => {
       const ages = (r.childrenAges ?? []).filter(n => Number.isFinite(n));
-      const who = [t('{count} yetişkin', { count: r.adults }), ages.length ? t('{count} çocuk', { count: ages.length }) : ''].filter(Boolean).join(', ');
+      const who = partyLine(r.adults, ages, t); // i2: babies (under 2) apart, like every screen
       const names = (r.names ?? []).map(n => n.trim()).filter(Boolean);
       out.push(`${t('{number}. oda', { number: k + 1 })}: ${who}${names.length ? ` (${names.join(', ')})` : ''}`);
     });

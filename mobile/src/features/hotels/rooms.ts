@@ -31,7 +31,7 @@ export function roomCancelLine(
 /** "En fazla 2 yetişkin, 1 çocuk"; null when the API does not send the capacity. */
 export function capacityText(o: Pick<AvailableOffer, 'maxAdults' | 'maxChildren'>, t: HotelT = trT): string | null {
   if (!o.maxAdults) return null;
-  const guests = [t('{count} yetişkin', { count: o.maxAdults }), ...(o.maxChildren ? [t('{count} çocuk', { count: o.maxChildren })] : [])].join(', ');
+  const guests = [t('{count} yetişkin', { count: o.maxAdults }), ...(o.maxChildren ? [t('{count} çocuk (bebek dahil)', { count: o.maxChildren })] : [])].join(', ');
   return t('En fazla {guests}', { guests });
 }
 

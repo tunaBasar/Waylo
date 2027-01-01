@@ -5,6 +5,16 @@
  * Only facts the order detail already shows; missing fields are left out, never filled with sample values.
  */
 
+
+/** i2: same rule as lib/party-text partyText (babies under 2 apart); kept here because this file is import-free. */
+const partyLine = (adults: number, ages: number[], tt: (text: string, values?: Record<string, string | number>) => string): string => {
+  const kids = ages.filter((a) => !(a >= 0 && a <= 1));
+  const babies = ages.length - kids.length;
+  return [tt('{count} yetişkin', { count: adults }),
+    kids.length ? tt('{count} çocuk ({ages} yaş)', { count: kids.length, ages: kids.join(', ') }) : '',
+    babies ? tt('{count} bebek', { count: babies }) : ''].filter(Boolean).join(', ');
+};
+
 export interface DocPassenger {
   index: number; firstName: string; lastName: string; seats?: string[] | null; type?: string | null;
   bags?: { kind: string; maxWeightKg?: number | null; quantity: number }[] | null;
@@ -196,7 +206,7 @@ export function docRoomsText(rooms: DocRoomGuest[] | null | undefined): string |
   if (!Array.isArray(rooms) || rooms.length < 2) return null;
   const one = (r: DocRoomGuest) => {
     const ages = (r.childrenAges ?? []).filter((n) => Number.isFinite(n));
-    return `${T('{count} yetişkin', { count: r.adults })}${ages.length > 0 ? `, ${T('{count} çocuk ({ages} yaş)', { count: ages.length, ages: ages.join(', ') })}` : ''}`;
+    return partyLine(r.adults, ages, T); // i2: babies (under 2) apart, like every screen
   };
   return rooms.map((r, k) => `${T('{number}. oda', { number: k + 1 })}: ${one(r)}`).join(', ');
 }

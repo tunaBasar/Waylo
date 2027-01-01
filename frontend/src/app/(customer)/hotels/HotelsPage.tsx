@@ -1,6 +1,7 @@
 'use client';
 
 import { FormError } from '@/lib/form-errors';
+import { resizeParty, splitAges } from '@/lib/party-text';
 import { listRoomsEmptyText, moreRoomsOf, nightlyForText, planRoomsEmptyButton, roomsForParty } from '@/lib/rooms';
 import { DateField } from '@/components/calendar/DateField';
 
@@ -94,7 +95,6 @@ function HotelsContent() {
   const [formCheckOut, setFormCheckOut] = useState(() => addDaysIso(todayIso(), 1));
   const [formRooms, setFormRooms] = useState(1);
   const [formAdults, setFormAdults] = useState(1);
-  const [formChildren, setFormChildren] = useState(0);
   const [formChildrenAges, setFormChildrenAges] = useState<number[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   // i5: every refused search counts, so the same message twice is announced and focused twice (FormError)
@@ -156,7 +156,7 @@ function HotelsContent() {
       if (p.city) { setFormCity(p.city); setCitySel(cityOption(p.city)); }
       if (p.checkIn && p.checkOut) { setFormCheckIn(p.checkIn); setFormCheckOut(p.checkOut); }
       if (p.adults) setFormAdults(p.adults);
-      if (p.childrenAges) { setFormChildren(p.childrenAges.length); setFormChildrenAges(p.childrenAges); }
+      if (p.childrenAges) { setFormChildrenAges(p.childrenAges); }
     };
   });
   const touch = trip.touch;
@@ -164,7 +164,7 @@ function HotelsContent() {
     touch();
     setFormCity(''); setCitySel(null);
     setFormCheckIn(todayIso()); setFormCheckOut(addDaysIso(todayIso(), 1));
-    setFormRooms(1); setFormAdults(1); setFormChildren(0); setFormChildrenAges([]);
+    setFormRooms(1); setFormAdults(1); setFormChildrenAges([]);
   };
   // Sort and filters live in the URL next to the search (section 28); they are not part of ranKey, so no new request.
   const filters = useMemo(() => decodeHotelFilters(new URLSearchParams(paramsText)), [paramsText]);
@@ -188,7 +188,7 @@ function HotelsContent() {
         const party = urlParty(p);
         setFormRooms(party.rooms ?? roomsForParty(party.adults ?? 1, party.childrenAges?.length ?? 0));
         if (party.adults) setFormAdults(party.adults);
-        if (party.childrenAges) { setFormChildren(party.childrenAges.length); setFormChildrenAges(party.childrenAges); }
+        if (party.childrenAges) { setFormChildrenAges(party.childrenAges); }
         // i4-cift: no red error before the customer had a chance; the empty Çıkış field asks, the search says it
       });
       return;
@@ -206,7 +206,6 @@ function HotelsContent() {
       setFormCheckOut(query.checkOut);
       setFormRooms(query.rooms);
       setFormAdults(query.adults);
-      setFormChildren(query.childrenAges.length);
       setFormChildrenAges(query.childrenAges);
       setFormError(null);
       setSearchError(null);
@@ -234,7 +233,6 @@ function HotelsContent() {
     setFormCheckOut(e.checkOut);
     setFormRooms(e.rooms);
     setFormAdults(e.adults);
-    setFormChildren(e.childrenAges.length);
     setFormChildrenAges(e.childrenAges);
     void doSearch(e);
   };
@@ -338,8 +336,9 @@ function HotelsContent() {
     if (id && desktop) document.getElementById(`hotel-card-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
   };
 
-  // Build children age selects - ensure array length matches formChildren
-  const displayChildrenAges: number[] = formChildrenAges.slice(0, formChildren);
+  // i2: children (2-17) and babies (0-1) asked apart, one childrenAges list sent as before (the hotel counts every entry)
+  const formKids = splitAges(formChildrenAges).childAges.length;
+  const formBabies = splitAges(formChildrenAges).infants;
 
   const handleChildAgeChange = (idx: number, val: string) => {
     setFormChildrenAges(prev => {
@@ -399,8 +398,13 @@ function HotelsContent() {
               className={SEARCH_FIELD} />
           </div>
           <div>
-            <label htmlFor={`${uid}-ch`} className={SEARCH_LABEL}>{t('Çocuk')}</label>
-            <input type="number" min={0} max={10} id={`${uid}-ch`} value={formChildren} onChange={e => setFormChildren(Number(e.target.value))}
+            <label htmlFor={`${uid}-ch`} className={SEARCH_LABEL}>{t('Çocuk (2-17)')}</label>
+            <input type="number" min={0} max={10} id={`${uid}-ch`} value={formKids} onChange={e => setFormChildrenAges(a => resizeParty(a, Number(e.target.value), splitAges(a).infants))}
+              className={SEARCH_FIELD} />
+          </div>
+          <div>
+            <label htmlFor={`${uid}-bb`} className={SEARCH_LABEL}>{t('Bebek (0-1)')}</label>
+            <input type="number" min={0} max={10} id={`${uid}-bb`} value={formBabies} onChange={e => setFormChildrenAges(a => resizeParty(a, splitAges(a).childAges.length, Number(e.target.value)))}
               className={SEARCH_FIELD} />
           </div>
           {trip.filled && <TripPrefillHint onClear={clearTrip} className="sm:col-span-2 lg:col-span-4" />}
@@ -417,19 +421,23 @@ function HotelsContent() {
         </div>
 
         {/* Children age selects */}
-        {formChildren > 0 && (
+        {formChildrenAges.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
-            {displayChildrenAges.map((age, idx) => (
+            {formChildrenAges.map((age, idx) => {
+              const baby = age <= 1;
+              const n = baby ? idx + 1 - formKids : idx + 1;
+              return (
               <div key={idx} className="flex items-center gap-1">
-                <span className="text-xs text-on-surface-variant">{t('Çocuk {index}:', { index: idx + 1 })}</span>
-                <select aria-label={t('Çocuk {index} yaş', { index: idx + 1 })} value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
+                <span className="text-xs text-on-surface-variant">{baby ? t('Bebek {index}:', { index: n }) : t('Çocuk {index}:', { index: n })}</span>
+                <select aria-label={baby ? t('Bebek {index} yaş', { index: n }) : t('Çocuk {index} yaş', { index: n })} value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
                   className="min-h-11 rounded-lg border border-outline-variant bg-surface-container-lowest px-2 text-sm text-on-surface outline-none focus:border-primary">
-                  {Array.from({ length: 18 }, (_, i) => (
+                  {(baby ? [0, 1] : Array.from({ length: 16 }, (_, i) => i + 2)).map(i => (
                     <option key={i} value={i}>{t('{count} yaş', { count: i })}</option>
                   ))}
                 </select>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

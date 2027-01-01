@@ -1,5 +1,6 @@
 import { countryLabel } from '@/features/places/country';
 import { useState } from 'react';
+import { partyText, resizeParty, splitAges } from '@/features/partyText';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
@@ -33,7 +34,7 @@ import { DateField } from '@/components/DateField';
 import { Stepper } from '@/components/Stepper';
 import { addDays, fmtDate, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate, validateStayDates } from '@/features/dates';
 import { hotelsNoRoomsText, nextRooms, searchWithRoomsText } from '@/features/hotels/roomsParty';
-import { MAX_ADULTS_PER_ROOM, MAX_CHILD_AGE, MAX_CHILDREN, MAX_ROOMS, clampInt, maxAdultsFor, resizeChildren } from '@/features/hotels/guests';
+import { MAX_ADULTS_PER_ROOM, MAX_CHILD_AGE, MAX_CHILDREN, MAX_ROOMS, clampInt, maxAdultsFor } from '@/features/hotels/guests';
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type HotelRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
@@ -156,8 +157,8 @@ export default function Hotels() {
   const showForm = !(query && collapsed);
   useBackToForm(!showForm, () => setCollapsed(false));
   const moreRooms = query ? nextRooms(query.rooms, query.adults, query.childrenAges.length) : null;
-  const guestsBase = [t('{count} oda', { count: rooms }), t('{count} yetişkin', { count: adults }), t('{count} çocuk', { count: ages.length })].join(' · ');
-  const guestsText = ages.length ? t('{guests} ({ages} yaş)', { guests: guestsBase, ages: ages.join(', ') }) : guestsBase;
+  // i2: one way to count people, babies (under 2) apart
+  const guestsText = `${t('{count} oda', { count: rooms })} · ${partyText(adults, ages, 0, t)}`;
 
   // Harita (HOTEL-MAP-CONTRACT 4): the switch shows when at least one result can be pinned; the map shows the filtered set.
   const results = query && !showForm && !state.loading && !state.error ? state.data ?? [] : [];
@@ -188,10 +189,7 @@ export default function Hotels() {
       ) : (
         <AppHeader
           title={searchCity ? t('{city} otelleri', { city: searchCity }) : t('Oteller')}
-          subtitle={`${stayDate(query.checkIn)} - ${stayDate(query.checkOut)} · ${[
-            t('{count} oda', { count: query.rooms }), t('{count} yetişkin', { count: query.adults }),
-            ...(query.childrenAges.length ? [t('{count} çocuk', { count: query.childrenAges.length })] : []),
-          ].join(', ')}`}
+          subtitle={`${stayDate(query.checkIn)} - ${stayDate(query.checkOut)} · ${[t('{count} oda', { count: query.rooms }), partyText(query.adults, query.childrenAges, 0, t)].join(', ')}`}
           onBack={() => setCollapsed(false)}
         />
       )}
@@ -241,9 +239,13 @@ export default function Hotels() {
                   <Stepper label={t('Oda')} value={rooms} min={1} max={MAX_ROOMS} onChange={(n) => { edit(); setRooms(n); setAdults((a) => Math.min(maxAdultsFor(n), Math.max(a, n))); }} />
                   {rooms >= MAX_ROOMS ? <GroupLimitLink /> : null}
                   <Stepper label={t('Yetişkin')} value={adults} min={rooms} max={maxAdultsFor(rooms)} onChange={(n) => { edit(); setAdults(n); }} />
-                  <Stepper label={t('Çocuk')} value={ages.length} min={0} max={MAX_CHILDREN} onChange={(n) => { edit(); setAges((a) => resizeChildren(a, n)); }} />
+                  {/* i2: children (2-17) and babies (0-1) apart, one ages list sent as before */}
+                  <Stepper label={t('Çocuk (2-17)')} value={splitAges(ages).childAges.length} min={0} max={MAX_CHILDREN} onChange={(n) => { edit(); setAges((a) => resizeParty(a, n, splitAges(a).infants, MAX_CHILDREN)); }} />
+                  <Stepper label={t('Bebek (0-1)')} value={splitAges(ages).infants} min={0} max={MAX_CHILDREN} onChange={(n) => { edit(); setAges((a) => resizeParty(a, splitAges(a).childAges.length, n, MAX_CHILDREN)); }} />
                   {ages.map((a, i) => (
-                    <Stepper key={i} label={t('Çocuk {index} yaşı', { index: i + 1 })} value={a} min={0} max={MAX_CHILD_AGE} onChange={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 0, MAX_CHILD_AGE) : x))); }} />
+                    a <= 1
+                      ? <Stepper key={i} label={t('Bebek {index} yaşı', { index: i + 1 - splitAges(ages).childAges.length })} value={a} min={0} max={1} onChange={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 0, 1) : x))); }} />
+                      : <Stepper key={i} label={t('Çocuk {index} yaşı', { index: i + 1 })} value={a} min={2} max={MAX_CHILD_AGE} onChange={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 2, MAX_CHILD_AGE) : x))); }} />
                   ))}
                 </View>
               ) : null}

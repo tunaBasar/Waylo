@@ -26,7 +26,7 @@ describe('room groups (APP-HOME-CONTRACT 2.2)', () => {
     expect(roomCancelLine(offer({}), '2026-12-03', now)).toEqual({ free: false, text: 'İade edilmez' });
   });
   it('writes capacity and nightly price', () => {
-    expect(capacityText({ maxAdults: 2, maxChildren: 1 })).toBe('En fazla 2 yetişkin, 1 çocuk');
+    expect(capacityText({ maxAdults: 2, maxChildren: 1 })).toBe('En fazla 2 yetişkin, 1 çocuk (bebek dahil)');
     expect(capacityText({ maxAdults: 2, maxChildren: 0 })).toBe('En fazla 2 yetişkin');
     expect(capacityText({})).toBeNull();
     expect(nightlyAmount(offer({}))).toBe(5000);

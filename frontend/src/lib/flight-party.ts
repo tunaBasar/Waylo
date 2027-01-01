@@ -31,7 +31,7 @@ export const INFANT_AGE_OPTIONS: number[] = [0, 1];
 
 export const ADULT_STEPPER_LABEL = 'Yetişkin (18 yaş ve üzeri)';
 export const CHILD_STEPPER_LABEL = 'Çocuk (2-17 yaş)';
-export const INFANT_STEPPER_LABEL = 'Bebek (0-2 yaş, kucakta)';
+export const INFANT_STEPPER_LABEL = 'Bebek (0-1 yaş, kucakta)';
 export const LAP_ADULT_LABEL = 'Kucağında seyahat edeceği yetişkin';
 
 export const INVALID_PASSENGERS_TEXT = 'Yolcu sayısı veya yaşları geçersiz.';

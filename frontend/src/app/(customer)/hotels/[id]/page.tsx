@@ -3,6 +3,7 @@
 import { SourceLanguageNote } from '@/components/i18n/SourceLanguageNote';
 import { usePageTitle } from '@/lib/use-page-title';
 import { usePageShown } from '@/lib/use-page-shown';
+import { kidsText, resizeParty, splitAges } from '@/lib/party-text';
 import { DateField } from '@/components/calendar/DateField';
 
 import { cityCountryLine } from '@/lib/country';
@@ -128,8 +129,12 @@ function StayForm({ initial, onValidSubmit, onDraft }: StayFormProps) {
     onDraft({ checkIn, checkOut, rooms: parseInt(rooms, 10), adults: parseInt(adults, 10), childrenAges });
   }, [checkIn, checkOut, rooms, adults, childrenAges, onDraft]);
 
+  // i2: a child starts at 5 (it started at 0, a baby); babies (0-1) are added apart
   const addChild = () => {
-    setChildrenAges(prev => [...prev, 0]);
+    setChildrenAges(prev => resizeParty(prev, splitAges(prev).childAges.length + 1, splitAges(prev).infants));
+  };
+  const addBaby = () => {
+    setChildrenAges(prev => resizeParty(prev, splitAges(prev).childAges.length, splitAges(prev).infants + 1));
   };
 
   const removeChild = (index: number) => {
@@ -182,7 +187,16 @@ function StayForm({ initial, onValidSubmit, onDraft }: StayFormProps) {
 
       <div className="mb-3">
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs text-on-surface-variant">{t('Çocuklar ({count})', { count: childrenAges.length })}</label>
+            <label className="text-xs text-on-surface-variant">{childrenAges.length ? kidsText(childrenAges, t) : t('Çocuk veya bebek yok')}</label>
+            <span className="flex gap-1">
+            <button
+              type="button"
+              onClick={addBaby}
+              disabled={childrenAges.length >= 10}
+              className="min-h-11 px-2 text-xs text-primary font-medium rounded-lg hover:underline disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              {t('+ Bebek (0-1) ekle')}
+            </button>
             <button
               type="button"
               onClick={addChild}
@@ -191,16 +205,17 @@ function StayForm({ initial, onValidSubmit, onDraft }: StayFormProps) {
             >
               {t('+ Çocuk ekle')}
             </button>
+            </span>
           </div>
           <div className="flex flex-wrap gap-2">
             {childrenAges.map((age, index) => (
               <div key={index} className="flex items-center gap-1">
-                <span className="text-xs text-on-surface-variant">{t('Çocuk {index}:', { index: index + 1 })}</span>
+                <span className="text-xs text-on-surface-variant">{age <= 1 ? t('Bebek {index}:', { index: index + 1 - splitAges(childrenAges).childAges.length }) : t('Çocuk {index}:', { index: index + 1 })}</span>
                 <input
-                  aria-label={t('Çocuk {index} yaş', { index: index + 1 })}
+                  aria-label={age <= 1 ? t('Bebek {index} yaş', { index: index + 1 - splitAges(childrenAges).childAges.length }) : t('Çocuk {index} yaş', { index: index + 1 })}
                   type="number"
-                  min={0}
-                  max={17}
+                  min={age <= 1 ? 0 : 2}
+                  max={age <= 1 ? 1 : 17}
                   value={age}
                   onChange={e => setChildAge(index, parseInt(e.target.value, 10) || 0)}
                   className="w-16 bg-surface-container-lowest text-on-surface text-sm rounded-lg px-2 py-1 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"

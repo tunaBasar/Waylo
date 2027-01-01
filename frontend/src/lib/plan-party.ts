@@ -12,7 +12,7 @@ const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k i
 
 export const PLAN_ADULT_LABEL = 'Yetişkin';
 export const PLAN_CHILD_LABEL = 'Çocuk (2-17 yaş)';
-export const PLAN_INFANT_LABEL = 'Bebek (0-2 yaş, kucakta)';
+export const PLAN_INFANT_LABEL = 'Bebek (0-1 yaş, kucakta)';
 export const childAgeLabel = (i: number, t: TFn = trT): string => t('{number}. çocuğun yaşı', { number: i + 1 });
 export const infantAgeLabel = (i: number, t: TFn = trT): string => t('{number}. bebeğin yaşı', { number: i + 1 });
 /** New children start at 2 and infants at 0; the traveller sets the real age. */
