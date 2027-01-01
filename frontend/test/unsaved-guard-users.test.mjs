@@ -30,6 +30,7 @@ test('every guard user that navigates in code waits for the guard', async () => 
   assert.deepEqual(raisers.sort(), [
     'app/partner/calendar/page.tsx',
     'app/partner/car/vehicles/page.tsx',
+    'components/partner/car-rates/CarRatesScreen.tsx', // D125: the rates page moved here, it never navigates in code
     'components/tours/TourEditor.tsx',
   ], 'a new guard user: check its navigation and add it here');
   assert.deepEqual(bad, []);

@@ -77,7 +77,7 @@ export default function CarRatesScreen() {
     if (next) setNotice(null);
   }, [setHasUnsavedChanges]);
   useEffect(() => () => setHasUnsavedChanges(false), [setHasUnsavedChanges]);
-  const onDirty = setHasUnsavedChanges;
+  const onDirty = useCallback((dirty: boolean) => setHasUnsavedChanges(dirty), [setHasUnsavedChanges]);
 
   const reloadSeasons = useCallback(async () => {
     if (!organizationId) return;

@@ -72,12 +72,21 @@ export function seasonLabel(s: Pick<RateSeason, 'name' | 'validFrom' | 'validTo'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Money as typed: "1500", "1500,50" or "1.500,50" to a number, else null. */
+/** Shown when a price cannot be read at all. */
+export const AMOUNT_FORMAT_TEXT = 'Fiyatı 1500 ya da 1500,50 gibi yazın.';
+
+/**
+ * Money as typed the Turkish way: "1500", "1500,50", "1.500", "12.500", "1.500,50" (a dot before exactly three digits
+ * separates thousands), also "1500.50"; else null.
+ */
 export function parseAmount(raw: string): number | null {
   const s = raw.trim().replace(/\s/g, '');
   if (!s) return null;
-  const normal = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
-  if (!/^-?\d+(\.\d{1,2})?$/.test(normal)) return null;
+  let normal: string;
+  if (/^-?\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) normal = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d+(,\d{1,2})?$/.test(s)) normal = s.replace(',', '.');
+  else if (/^-?\d+(\.\d{1,2})?$/.test(s)) normal = s;
+  else return null;
   return Number(normal);
 }
 
@@ -90,7 +99,8 @@ export function validateSeason(f: SeasonInput, today: string): Partial<Record<ke
   else if (DATE.test(f.validFrom) && f.validTo < f.validFrom) e.validTo = 'Bitiş, başlangıçtan önce olamaz.';
   else if (f.validTo < today) e.validTo = 'Bitiş tarihi geçmişte olamaz.';
   const price = parseAmount(f.dailyRate);
-  if (price === null || price <= 0) e.dailyRate = 'Günlük fiyatı 0\'dan büyük girin.';
+  if (price === null) e.dailyRate = AMOUNT_FORMAT_TEXT;
+  else if (price <= 0) e.dailyRate = 'Günlük fiyatı 0\'dan büyük girin.';
   return e;
 }
 
@@ -103,7 +113,9 @@ export function validateBulk(f: BulkSeasonInput, today: string): Partial<Record<
   const v = parseAmount(f.value);
   if (f.action === 'PERCENT') {
     if (v === null || v < -90 || v > 300) e.value = 'Yüzde -90 ile 300 arasında olmalıdır.';
-  } else if (v === null || v <= 0) {
+  } else if (v === null) {
+    e.value = AMOUNT_FORMAT_TEXT;
+  } else if (v <= 0) {
     e.value = 'Günlük fiyatı 0\'dan büyük girin.';
   }
   return e;

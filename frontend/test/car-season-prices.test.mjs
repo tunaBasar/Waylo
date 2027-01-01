@@ -64,6 +64,12 @@ test('season form: range, past end, price and name', () => {
   assert.equal(s.parseAmount('1.500,50'), 1500.5);
   assert.equal(s.parseAmount('1500'), 1500);
   assert.equal(s.parseAmount('abc'), null);
+  for (const [raw, v] of [['1.500', 1500], ['12.500', 12500], ['1.250.000', 1250000], ['1.500,50', 1500.5], ['1500,5', 1500.5], ['1500.50', 1500.5], ['150.5', 150.5]]) {
+    assert.equal(s.parseAmount(raw), v, raw);
+  }
+  for (const raw of ['1.50.0', '1,500.50', '15.00,5', '1,2,3']) assert.equal(s.parseAmount(raw), null, raw);
+  assert.equal(s.validateSeason({ ...ok, dailyRate: '1.500' }, '2027-01-01').dailyRate, undefined);
+  assert.equal(s.validateSeason({ ...ok, dailyRate: 'on bin' }, '2027-01-01').dailyRate, 'Fiyatı 1500 ya da 1500,50 gibi yazın.');
   assert.ok(s.validateSeason({ ...ok, validTo: '2027-05-01' }, '2027-01-01').validTo);
   assert.ok(s.validateSeason({ ...ok, validFrom: '2026-12-01', validTo: '2026-12-31' }, '2027-01-01').validTo);
   assert.equal(s.validateSeason({ ...ok, validFrom: '2026-12-01', validTo: '2027-01-01' }, '2027-01-01').validTo, undefined);
