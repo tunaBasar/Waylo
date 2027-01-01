@@ -9,6 +9,7 @@ import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { usePartner } from '@/lib/partner-context';
 import { isVersionConflict, partnerApi, partnerErrorMessage, sectionErrorMessage, type RoomType } from '@/lib/partner';
 import { Button, DataTable, EmptyState, Field, LoadingRows, NeedsHotel, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
+import { QuickRoomAdd } from '@/components/partner/QuickRoomAdd';
 
 function RoomTypeForm({
   roomType,
@@ -269,6 +270,7 @@ export default function RoomTypesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ err: unknown } | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [quick, setQuick] = useState(false);
   const [editing, setEditing] = useState<RoomType | null>(null);
 
   const load = useCallback(async (id: string) => {
@@ -300,10 +302,15 @@ export default function RoomTypesPage() {
       <PageHeader
         title="Oda tipleri"
         subtitle="Seçili otelin satılan oda tipleri"
-        actions={!showForm && !editing && (
-          <Button icon="add" onClick={() => setShowForm(true)}>Yeni oda tipi</Button>
+        actions={!showForm && !editing && !quick && (
+          <div className="flex flex-wrap gap-2">
+            <Button icon="add" className="min-h-11" onClick={() => setQuick(true)}>Oda ekle</Button>
+            <Button variant="secondary" className="min-h-11" onClick={() => setShowForm(true)}>Gelişmiş: yalnız oda tipi</Button>
+          </div>
         )}
       />
+
+      {quick && <QuickRoomAdd hotelId={hotelId} onDone={saved => { setQuick(false); if (saved) void load(hotelId); }} />}
 
       {showForm && (
         <RoomTypeForm
@@ -328,12 +335,12 @@ export default function RoomTypesPage() {
       )}
 
       {items.length === 0 ? (
-        !showForm && !editing && (
+        !showForm && !editing && !quick && (
           <EmptyState
             icon="bed"
             title="Bu otelde oda tipi yok"
             description="Satış yapabilmek için önce oda tiplerini tanımlayın."
-            action={<Button icon="add" onClick={() => setShowForm(true)}>Oda tipi ekle</Button>}
+            action={<Button icon="add" onClick={() => setQuick(true)}>Oda ekle</Button>}
           />
         )
       ) : (
