@@ -178,6 +178,14 @@ function FlightsContent() {
   const [missing, setMissing] = useState<{ from?: boolean; to?: boolean; date?: boolean }>({});
   const formRef = useRef<HTMLFormElement>(null);
   const resultsRef = useRef<HTMLHeadingElement>(null);
+  // i5-3: the heading exists only after loading ends (the list replaces the spinner), so the focus waits for that render;
+  // a timeout right after setOffers ran while `loading` was still true and found no heading (35-a11y-round2)
+  const focusResults = useRef(false);
+  useEffect(() => {
+    if (loading || !focusResults.current || !resultsRef.current) return;
+    focusResults.current = false;
+    resultsRef.current.focus();
+  }, [loading, offers]);
   const errorId = useId();
   const [fares, setFares] = useState<FareDay[] | null>(null);
   const [faresLoading, setFaresLoading] = useState(false);
@@ -229,7 +237,7 @@ function FlightsContent() {
       const res = await searchFlightOffers({ from: f, to, date: d, adults: n, cabin: c, ...ages });
       setOffers(res.data);
       setPartial(res.partial);
-      setTimeout(() => resultsRef.current?.focus(), 0);
+      focusResults.current = true;
     } catch (cause) {
       setOffers(null);
       setPartial(false);

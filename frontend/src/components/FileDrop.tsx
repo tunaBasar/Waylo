@@ -26,6 +26,8 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
   const { t } = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
+  const titleId = useId();
+  const labelId = useId();
   const [dragging, setDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -78,7 +80,10 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
             className="min-h-11 rounded-lg px-3 text-sm font-semibold text-on-surface-variant hover:bg-surface-container disabled:opacity-50">{t('Kaldır')}</button>
         </div>
       ) : (
-        <div role="button" tabIndex={disabled ? -1 : 0} aria-label={`${t('Dosya seçin ya da buraya sürükleyin')}, ${hint ?? dropHint(accept, maxBytes, t)}: ${label}`} aria-disabled={disabled}
+        <div role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled}
+          // WCAG 2.5.3 (axe label-content-name-mismatch): the name is built from the visible lines themselves, then the
+          // field it is for; a hand-made aria-label never matched the shown text exactly (punctuation between the lines)
+          aria-labelledby={`${titleId} ${hintId} ${labelId}`}
           onClick={open}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
           onDragOver={e => { e.preventDefault(); if (!disabled) setDragging(true); }}
@@ -91,8 +96,9 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
           )}>
           <span className="material-symbols-outlined text-3xl text-secondary" aria-hidden="true">upload_file</span>
           <div>
-            <p className="text-sm font-semibold text-on-surface">{t('Dosya seçin ya da buraya sürükleyin')}</p>
+            <p id={titleId} className="text-sm font-semibold text-on-surface">{t('Dosya seçin ya da buraya sürükleyin')}</p>
             <p id={hintId} className="text-xs text-on-surface-variant">{hint ?? dropHint(accept, maxBytes, t)}</p>
+            <span id={labelId} className="sr-only">{label}</span>
           </div>
         </div>
       )}
