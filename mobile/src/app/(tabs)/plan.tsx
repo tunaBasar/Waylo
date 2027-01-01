@@ -226,7 +226,11 @@ export default function Plan() {
               <TripHint visible={prefill.filled} onClear={clearPrefill} />
               <Button title={t('Tatil planla')} onPress={() => show()} />
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{t('Otel, ulaşım ve araç tek sepette')}</Text>
-              <TripIdeasPanel adults={adults} childAges={childAges} infantAges={infantAges} />
+              <TripIdeasPanel adults={adults} childAges={childAges} infantAges={infantAges} onAdultsChange={(n) => {
+                edit(); setAdults(n);
+                const lim = planPartyLimits(n);
+                setChildAges((a) => a.slice(0, lim.children)); setInfantAges((a) => a.slice(0, lim.infants));
+              }} />
               </View>
               <PopularCities cards={cities} onPick={pickCity} />
             </View>

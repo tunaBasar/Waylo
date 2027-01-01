@@ -42,6 +42,6 @@ test('request bounds and query', () => {
 test('a line opens the plan with hotel, exact dates, party and transport', () => {
   const p = m.planFromIdea({ city: 'Trabzon', stay, bus, flight, known: 'STAY_AND_BUS', sum: 6700, fitsBudget: false, origin: false }, { ...input, childAges: [8] });
   assert.deepEqual(p, { city: 'Trabzon', adults: 1, from: '2027-02-08', hotel: { id: 'h1', name: 'Deniz Otel', city: 'Trabzon' },
-    checkIn: '2027-02-08', checkOut: '2027-02-12', transport: 'BUS', origin: { mode: 'BUS', value: 'Kayseri', text: 'Kayseri' }, childAges: [8] });
+    checkIn: '2027-02-08', checkOut: '2027-02-12', transport: 'BUS', origin: { mode: 'BUS', value: 'Kayseri', text: 'Kayseri' }, childAges: [8], budget: 6000 });
   assert.equal(m.tripPlanPath({ stay }), '/plan/hotel/h1');
 });

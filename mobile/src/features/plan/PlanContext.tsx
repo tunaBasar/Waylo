@@ -26,6 +26,8 @@ export interface Plan {
   infantAges?: number[];
   /** PERSONA-FIXES 13.5: rooms the traveller changed; absent = follow the party (features/hotels/roomsParty). */
   rooms?: number;
+  /** z4: total budget (TL) of "Tarihim ve bütçem belli"; the cart and the Bütçe tab compare it, never a block */
+  budget?: number;
 }
 /** Everything "Paketi planla" writes at once (CURATED-PACKAGES-CONTRACT 7). */
 export interface PackagePlanStart { hotel: PlanHotel; checkIn: string; checkOut: string; adults: number; preset: PackagePreset }
@@ -45,11 +47,13 @@ interface PlanState {
   startPackagePlan(s: PackagePlanStart): void;
   /** Drops only the package preset (the plan itself stays). */
   clearPackage(): void;
+  /** z4: sets or (null) removes the plan's total budget */
+  setBudget(b: number | null): void;
 }
 
 const noop = () => {};
 /** Without a provider (unit tests of single screens) there is simply no active plan. */
-const Ctx = createContext<PlanState>({ plan: null, startPlan: noop, setStay: noop, setTransport: noop, setLeg: noop, setRoute: noop, clearPlan: noop, startPackagePlan: noop, clearPackage: noop });
+const Ctx = createContext<PlanState>({ plan: null, startPlan: noop, setStay: noop, setTransport: noop, setLeg: noop, setRoute: noop, clearPlan: noop, startPackagePlan: noop, clearPackage: noop, setBudget: noop });
 
 /** In-memory only (never persisted): survives the login detour (SessionScope keeps it for guest to user), not a logout or an app restart. */
 export function PlanProvider({ children }: { children: ReactNode }) {
@@ -95,7 +99,12 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     });
   }, [writeTrip]);
   const clearPackage = useCallback(() => setPlan((cur) => (cur && cur.curatedPackage ? { ...cur, curatedPackage: undefined } : cur)), []);
-  const value = useMemo(() => ({ plan, startPlan, setStay, setTransport, setLeg, setRoute, clearPlan, startPackagePlan, clearPackage }), [plan, startPlan, setStay, setTransport, setLeg, setRoute, clearPlan, startPackagePlan, clearPackage]);
+  const setBudget = useCallback((b: number | null) => setPlan((cur) => {
+    if (!cur) return cur;
+    const { budget: _b, ...rest } = cur; void _b;
+    return b ? { ...rest, budget: b } : rest;
+  }), []);
+  const value = useMemo(() => ({ plan, startPlan, setStay, setTransport, setLeg, setRoute, clearPlan, startPackagePlan, clearPackage, setBudget }), [plan, startPlan, setStay, setTransport, setLeg, setRoute, clearPlan, startPackagePlan, clearPackage, setBudget]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

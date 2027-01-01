@@ -259,6 +259,11 @@ export default function CustomerHome() {
   );
 
   // One row: Yetişkin, Çocuk, Bebek, Oda (two by two on a phone); the age selects follow directly under it.
+  // z4: the adults stepper of the trip ideas box changes the same party
+  const changePlanAdults = (want: number) => {
+    touch(); const n = Math.min(PLAN_MAX_ADULTS, Math.max(PLAN_MIN_ADULTS, planInfantAges.length, want)); const lim = planPartyLimits(n);
+    setPlanAdults(n); setPlanChildAges(a => a.slice(0, lim.children)); setPlanInfantAges(a => a.slice(0, lim.infants));
+  };
   const partyFields = (
     <div className="col-span-full space-y-3">
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -368,7 +373,7 @@ export default function CustomerHome() {
             </div>
           </form>
           {/* D141: exact dates and a total budget, no matter where */}
-          <TripIdeasPanel adults={planAdults} childAges={planChildAges} infantAges={planInfantAges} />
+          <TripIdeasPanel adults={planAdults} childAges={planChildAges} infantAges={planInfantAges} onAdultsChange={changePlanAdults} />
           </>
         )}
 

@@ -3727,5 +3727,20 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Bütçe ekle": "Add a budget",
+  "Bütçeniz {budget}, {amount} kaldı.": "Your budget is {budget}. {amount} is left.",
+  "Bütçeniz {budget}, {amount} üstündesiniz.": "Your budget is {budget}. You are {amount} over it.",
+  "Bütçeniz {budget}.": "Your budget is {budget}.",
+  "Bütçeyi değiştir": "Change the budget",
+  "Bütçeyi kaldır": "Remove the budget",
+  "Dönüş otobüsü seçilmedi": "No return bus chosen",
+  "Dönüş seferini ara": "Search for a return bus",
+  "Dönüş: {from} - {to}, {date}": "Return: {from} - {to}, {date}",
+  "Gidişte {count} yolcu var, her yolcu için bir koltuk seçin.": {
+    "one": "The outbound trip has {count} passenger, choose a seat for them.",
+    "other": "The outbound trip has {count} passengers, choose a seat for each of them."
+  },
+  "Gidişteki yolcuları kullan": "Use the outbound passengers",
+  "Çocuklar yukarıdaki kişi seçiminden gelir.": "Children come from the party chosen above."
 }

@@ -10,6 +10,8 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
 import { CartIdentity } from '@/features/cart/CartIdentity';
 import { CartPassport } from '@/features/cart/CartPassport';
+import { BudgetLine } from '@/components/plan/BudgetLine';
+import { busReturnParams, missingBusReturns, missingBusReturnText, SEARCH_RETURN_BUS_TEXT } from '@/features/plan/busRound';
 import { KEEP_ONE_WAY_TEXT, missingReturns, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/features/flights/roundTrip';
 import { announceLegalMissing } from '@/features/legal/payGate';
 import { IDENTITY_NOTE, identitiesReady, identityNeed, identityReason, itemIdentitiesOk } from '@/features/cart/identity';
@@ -216,6 +218,13 @@ export default function CartScreen() {
             <Button kind="secondary" title={t(KEEP_ONE_WAY_TEXT)} onPress={() => cart.items.filter((x) => x.round?.returnDate === d).forEach((x) => { const { id, round: _r, ...rest } = x; void _r; cart.replace(id, rest); })} />
           </View>
         ))}
+        {missingBusReturns(cart.items).map((r) => (
+          <View key={`${r.from}-${r.to}-${r.returnDate}`} style={{ gap: space.xs }} accessibilityLiveRegion="polite">
+            <Muted>{missingBusReturnText(r, t)}</Muted>
+            <Button kind="secondary" title={t(SEARCH_RETURN_BUS_TEXT)} onPress={() => router.navigate({ pathname: '/bus', params: busReturnParams(r) } as Href)} />
+            <Button kind="secondary" title={t(KEEP_ONE_WAY_TEXT)} onPress={() => cart.items.filter((x) => x.busRound && x.busRound.returnDate === r.returnDate && x.busRound.from === r.from && x.busRound.to === r.to).forEach((x) => { const { id, busRound: _b, ...rest } = x; void _b; cart.replace(id, rest); })} />
+          </View>
+        ))}
         {cart.items.map((i) => (
           <Card key={i.id}>
             <View style={s.row}>
@@ -287,6 +296,7 @@ export default function CartScreen() {
           </View>
         ) : fee > 0 ? <Muted>{`${feeLineLabel(feePerPax, feeLegs, t, locale, feeLegsText(cart.items, t))}: ${fmt(fee, 'TRY')}`}</Muted> : null}
         {sum != null && currency === 'TRY' ? <ApproxForeign amount={sum} /> : null}
+        <BudgetLine total={fareSum != null && currency === 'TRY' ? { amount: fareSum + fee, currency: 'TRY' } : null} />
         <View style={s.info}>
           <MaterialCommunityIcons name="information-outline" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{t('Nihai fiyat sipariş oluşturulduğunda kesinleşir.')}</Text>

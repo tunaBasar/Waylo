@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useBackToForm } from '@/features/nav/useBackToForm';
+import { busRoundOf, outboundBusTravellers, USE_OUTBOUND_TRAVELLERS_TEXT } from '@/features/plan/busRound';
 import type { Gender, SeatMap, TripOffer } from '@/api';
 import { busApi } from '@/features/bus/api';
 import { busCartRequest, busErrorMessage, conflictSeats, contactErrors, contactReady, nameComplete, GENDER_LABEL, MAX_SEATS, newPassenger, NO_WITHDRAWAL_NOTE, passengersReady, saleInfoLines, SEAT_GENDER_CONFLICT_TEXT, seatPlaceText, seatRows, seatRuleText, type BusContact, type Picked } from '@/features/bus/seats';
@@ -214,6 +215,16 @@ function SeatPicker({ offer, search, onBar, register, scrollToView }: {
     if (back) Object.assign(fresh, { firstName: back.firstName, lastName: back.lastName, identityType: back.identityType, identityNumber: back.identityNumber, nationality: back.nationality }, back.gender === 'MALE' || back.gender === 'FEMALE' ? { gender: back.gender } : {});
     setPicked([...picked, fresh]);
   }
+  // z4: the return seat page takes the outbound travellers (names, gender, birth dates; identity numbers only while
+  // this visit's cart memory has them, never from storage)
+  const outbound = outboundBusTravellers(cart.items, offer.fromCity, offer.toCity);
+  const fillFromOutbound = () => setPicked(picked.map((x, i) => {
+    const o = outbound[i];
+    if (!o) return x;
+    return { ...x, firstName: o.firstName, lastName: o.lastName, ...(o.gender === 'MALE' || o.gender === 'FEMALE' ? { gender: o.gender } : {}),
+      birthDate: o.birthDate ?? x.birthDate, identityType: o.identityType, identityNumber: o.identityNumber || x.identityNumber,
+      nationality: o.nationality || x.nationality };
+  }));
   const patch = (seatNo: number, d: Partial<Picked>) => setPicked(picked.map((p) => (p.seatNo === seatNo ? { ...p, ...d } : p)));
 
   function addToCart() {
@@ -244,6 +255,13 @@ function SeatPicker({ offer, search, onBar, register, scrollToView }: {
       amount: total, currency: offer.currency, request: busCartRequest(offer, picked, contact),
       // parity with the web seat page: the special request typed here travels with the cart item (D129)
       ...(special.text.trim() ? { special: { text: special.text.trim() } } : {}),
+      // z4: the outbound bus of a round trip plan keeps its return, the cart names it until a bus back is there
+      ...(() => {
+        const r = inPlan && plan?.leg !== 'RETURN'
+          ? busRoundOf(plan, { departureDay: offer.departureAt.slice(0, 10), from: offer.fromCity, to: offer.toCity }, { adults: plan?.adults ?? picked.length, infants: plan?.infantAges?.length ?? 0, children: plan?.childAges?.length ?? 0 })
+          : null;
+        return r ? { busRound: r } : {};
+      })(),
     });
     if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
     dropBusDraft(busTripKey(offer));
@@ -342,6 +360,12 @@ function SeatPicker({ offer, search, onBar, register, scrollToView }: {
           </View>
           <Text {...subHeading} style={s.section}>{tx('Yolcu bilgileri ({count} / {max} koltuk)', { count: picked.length, max: MAX_SEATS })}</Text>
           {picked.length === 0 ? <Muted>{tx('Haritadan koltuk seçin.')}</Muted> : null}
+          {picked.length > 0 && outbound.length > 0 ? (
+            <View style={{ gap: space.xs }}>
+              <Button kind="secondary" title={tx(USE_OUTBOUND_TRAVELLERS_TEXT)} onPress={fillFromOutbound} />
+              {outbound.length > picked.length ? <Muted>{tx('Gidişte {count} yolcu var, her yolcu için bir koltuk seçin.', { count: outbound.length })}</Muted> : null}
+            </View>
+          ) : null}
           {picked.map((p, idx) => (
             <View key={p.seatNo} ref={(v) => { cardRefs.current[p.seatNo] = v; }} style={[s.card, badSeat === p.seatNo && msg ? { borderColor: color.error, borderWidth: 2 } : null]}>
               {badSeat === p.seatNo && msg ? <Text accessibilityRole="alert" style={s.conflict}>{msg}</Text> : null}

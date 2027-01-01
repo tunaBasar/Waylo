@@ -609,6 +609,8 @@ export interface PlanState {
   /** FLIGHT-CHILDREN-CONTRACT 5: children (2-17) and lap infants (0-1) travelling with the adults. */
   childAges?: number[];
   infantAges?: number[];
+  /** z4: total budget (TL) of "Tarihim ve bütçem belli"; the cart and the Bütçe tab compare it, never a block */
+  budget?: number;
 }
 
 const ostr = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
@@ -659,6 +661,7 @@ export function parsePlan(raw: string | null): PlanState | null {
   const babies = ages(o.infantAges, 0, 1).slice(0, plan.adults);
   if (kids.length) plan.childAges = kids;
   if (babies.length) plan.infantAges = babies;
+  if (Number.isInteger(o.budget) && (o.budget as number) >= 1 && (o.budget as number) <= 10_000_000) plan.budget = o.budget as number;
   return plan;
 }
 

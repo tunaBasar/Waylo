@@ -93,6 +93,8 @@ export function missingText(missing: TripIdeasAnswer['missing'], t: TFn): string
 export interface TripPlanStart {
   city: string; adults: number; from: string; hotel: { id: string; name: string; city: string }; checkIn: string; checkOut: string;
   transport?: 'BUS' | 'FLIGHT' | 'SELF'; origin?: { mode: 'BUS'; value: string; text: string }; childAges?: number[]; infantAges?: number[];
+  /** z4: the total budget of the question travels with the plan (cart and Bütçe tab compare it) */
+  budget?: number;
 }
 
 export function planFromIdea(i: TripIdea, p: TripIdeasInput): TripPlanStart {
@@ -108,6 +110,7 @@ export function planFromIdea(i: TripIdea, p: TripIdeasInput): TripPlanStart {
     ...(mode === 'BUS' ? { origin: { mode: 'BUS' as const, value: p.origin.trim(), text: p.origin.trim() } } : {}),
     ...(p.childAges.length ? { childAges: p.childAges } : {}),
     ...(p.infantAges.length ? { infantAges: p.infantAges } : {}),
+    ...(p.budget ? { budget: p.budget } : {}),
   };
 }
 

@@ -48,6 +48,8 @@ test('nextAfterAdd: outbound returns to transport, return goes on to the car', a
   assert.equal(nextAfterAdd({ ...plan, hotel: undefined }, 'FLIGHT', out('2026-12-10')), '/cart');
   assert.equal(nextAfterAdd(null, 'BUS', out('2026-12-10')), '/cart');
   assert.equal(nextAfterAdd({ ...plan, transport: 'BUS' }, 'BUS', { departureDay: '2026-12-09', arrivalDay: '2026-12-10' }), '/plan/transport');
+  // z4: an overnight bus leaves on the check-in day and arrives the next morning: still the outbound leg
+  assert.equal(nextAfterAdd({ ...plan, transport: 'BUS' }, 'BUS', { departureDay: '2026-12-10', arrivalDay: '2026-12-11' }), '/plan/transport');
   assert.equal(nextAfterAdd(plan, 'FLIGHT', {}), '/cart');
 });
 

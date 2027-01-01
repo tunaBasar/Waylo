@@ -1,5 +1,6 @@
 'use client';
 
+import { BudgetLine } from '@/components/trip/BudgetLine';
 import { useRef, type KeyboardEvent } from 'react';
 import { FEE_INCLUDED_TEXT, FREE_DAY_TEXT, type RowKind, type Timeline, type TimelineRow } from '@/lib/trip-timeline';
 import { useT } from '@/lib/i18n-context';
@@ -151,6 +152,7 @@ export function TripBudget({ t }: { t: Timeline }) {
           <span className="num-strong text-lg text-on-surface">{money(t.total.amount, t.total.currency, locale)}</span>
         </div>
       )}
+      <BudgetLine total={t.total} />
     </div>
   );
 }

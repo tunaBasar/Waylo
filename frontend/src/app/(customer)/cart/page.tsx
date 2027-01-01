@@ -18,6 +18,8 @@ import {
   duffelPassportNumbers, duffelPassportsOk, identityNeed, withPassportNumbers,
 } from '@/lib/cart';
 import { flightErrorMessage } from '@/lib/flight';
+import { BudgetLine } from '@/components/trip/BudgetLine';
+import { busReturnParams, missingBusReturns, missingBusReturnText, SEARCH_RETURN_BUS_TEXT } from '@/lib/bus-round';
 import { KEEP_ONE_WAY_TEXT, missingReturns, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/lib/flight-round';
 import {
   NATIONALITIES, duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType,
@@ -399,6 +401,13 @@ export default function CartPage() {
             onClick={() => saveCart(items.map(x => (x.round?.returnDate === r.returnDate ? { ...x, round: undefined } : x)))}>{t(KEEP_ONE_WAY_TEXT)}</button>
         </p>
       ))}
+      {missingBusReturns(items).map(r => (
+        <p key={`${r.from}-${r.to}-${r.returnDate}`} role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="cart-bus-return-missing">
+          {missingBusReturnText(r, t)} <Link href={`/bus?${new URLSearchParams(busReturnParams(r))}`} className="font-medium underline">{t(SEARCH_RETURN_BUS_TEXT)}</Link>{' '}
+          <button type="button" className="font-medium underline" data-testid="cart-bus-keep-one-way"
+            onClick={() => saveCart(items.map(x => (x.busRound && x.busRound.returnDate === r.returnDate && x.busRound.from === r.from && x.busRound.to === r.to ? (({ busRound: _b, ...rest }) => { void _b; return rest; })(x) : x)))}>{t(KEEP_ONE_WAY_TEXT)}</button>
+        </p>
+      ))}
       {packageNote && <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="cart-package-unavailable">{packageNote}</p>}
       {tag && items.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2" data-testid="cart-package-tag">
@@ -498,6 +507,7 @@ export default function CartPage() {
             {totals.map(([cur, amt]) => (
               <p key={cur} className="text-sm text-on-surface">{fee > 0 && cur === 'TRY' ? `${t(SERVICE_FEE_TOTAL_LABEL)} ${t('(indirim öncesi)')}` : t('Toplam (indirim öncesi)')}: <span className="num-strong">{money(cur === 'TRY' ? amt + fee : amt, cur)}</span>{cur === 'TRY' && <> <ApproxForeign amount={amt + fee} /></>}</p>
             ))}
+            <BudgetLine total={totals.length === 1 && totals[0][0] === 'TRY' ? { amount: totals[0][1] + fee, currency: 'TRY' } : null} />
             <p className="text-sm text-on-surface-variant">{t('Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.')}</p>
             <CarLicenceOrderNote pickups={items.filter(i => i.vertical === 'CAR').map(i => String(i.request.pickupAt ?? ''))} />
             <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_FROM_CART_PATH} className="font-medium underline" data-testid="cart-upload-licence">{t(UPLOAD_LICENCE_TEXT)}</Link></>}{openOrdersErr && <> <Link href="/orders" className="font-medium underline" data-testid="open-orders-link">{t(OPEN_ORDERS_LINK_TEXT)}</Link></>}</FormError>

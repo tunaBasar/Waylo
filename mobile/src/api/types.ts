@@ -411,6 +411,8 @@ export interface CartItem {
   carPrice?: { dailyRate: number; priceLines: { days: number; dailyRate: number }[] };
   /** Display-only (PERSONA-FIXES-CONTRACT 7.9): outbound leg of a round trip search, its return day (never sent). */
   round?: { returnDate: string };
+  /** z4: bus leg of a round trip plan: its return (lib/bus-round), display only, never sent */
+  busRound?: { returnDate: string; from: string; to: string; adults: number; children?: number; infants?: number };
   /** Bus item restored from storage without identity numbers: the cart asks for them again (memory only). */
   identityPending?: boolean;
   /** Display-only second line (Turkish dates, nights, branch); old items lack it and are rebuilt for display. */

@@ -1,4 +1,5 @@
 /** Seyahat planı (PHOTO-LED-DESIGN-CONTRACT 2.3): the cart's plan items as a day-by-day timeline. No backend change. */
+import { BudgetLine } from '@/components/plan/BudgetLine';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
@@ -127,6 +128,7 @@ export default function TripPlanScreen() {
                 <Price amount={tl.total.amount} currency={tl.total.currency} />
               </View>
             ) : null}
+            <BudgetLine total={tl.total} />
           </View>
         ) : (
           <>

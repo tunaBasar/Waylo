@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Pressable } from '@/components/Tap';
+import { Stepper } from '@/components/Stepper';
+import { PLAN_MAX_ADULTS, PLAN_MIN_ADULTS } from '@/features/plan/plan';
 import { PlaceField } from '@/components/PlaceField';
 import { DateField } from '@/components/DateField';
 import { Button, ErrorBanner } from '@/components/ui';
@@ -17,7 +19,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { MIN_TOUCH, space } from '@/theme/theme';
 
-export function TripIdeasPanel({ adults, childAges, infantAges }: { adults: number; childAges: number[]; infantAges: number[] }) {
+export function TripIdeasPanel({ adults, childAges, infantAges, onAdultsChange }: { adults: number; childAges: number[]; infantAges: number[]; onAdultsChange: (n: number) => void }) {
   const { t, lang } = useT();
   const { color, type } = useTheme();
   const router = useRouter();
@@ -52,6 +54,7 @@ export function TripIdeasPanel({ adults, childAges, infantAges }: { adults: numb
     plan.startPlan(p.city, p.adults, p.from, null, { childAges: p.childAges, infantAges: p.infantAges });
     plan.setStay({ hotel: p.hotel, checkIn: p.checkIn, checkOut: p.checkOut, adults: p.adults, childAges: p.childAges, infantAges: p.infantAges });
     if (p.transport) plan.setTransport(p.transport);
+    plan.setBudget(p.budget ?? null);
     router.push(tripPlanPath(i) as Href);
   }
 
@@ -64,6 +67,9 @@ export function TripIdeasPanel({ adults, childAges, infantAges }: { adults: numb
         onChangeText={(text) => { setOrigin(text); setOriginSel(null); }} onSelect={(s) => { setOriginSel(s); setOrigin(s.title); }} />
       <DateField label={t('Giriş')} value={checkIn} minimumDate={istanbulToday()} onChange={(d) => { setCheckIn(d); if (d >= checkOut) setCheckOut(addDays(d, 1)); }} />
       <DateField label={t('Çıkış')} value={checkOut} minimumDate={addDays(checkIn, 1)} onChange={setCheckOut} />
+      {/* z4: the party is asked here too (shared with the form above), a lone traveller sees it next to the budget */}
+      <Stepper label={t('Yetişkin')} value={adults} min={Math.max(PLAN_MIN_ADULTS, infantAges.length)} max={PLAN_MAX_ADULTS} onChange={onAdultsChange} />
+      {childAges.length + infantAges.length > 0 ? <Text style={muted}>{t('Çocuklar yukarıdaki kişi seçiminden gelir.')}</Text> : null}
       <View>
         <Text style={muted}>{t('Toplam bütçe (TL, herkes için, vergiler dahil)')}</Text>
         <TextInput keyboardType="number-pad" value={budget} onChangeText={setBudget} placeholder="6000" placeholderTextColor={color.onSurfaceVariant}
@@ -80,7 +86,7 @@ export function TripIdeasPanel({ adults, childAges, infantAges }: { adults: numb
             const l = ideaLines(i, t, lang === 'tr' ? 'tr' : 'en');
             return (
               <Pressable key={i.city} accessibilityRole="button" onPress={() => open(i)}
-                style={{ minHeight: MIN_TOUCH, borderWidth: 1, borderColor: color.outlineVariant, borderRadius: 12, padding: space.md, gap: 2 }}>
+                style={{ minHeight: MIN_TOUCH, borderWidth: 1, borderColor: color.outlineVariant, borderRadius: 12, padding: space.md, gap: 2, alignItems: 'stretch' }}>
                 <Text style={[type.bodyMd, { color: color.onSurface, fontWeight: '600' }]}>{l.main}</Text>
                 {l.other ? <Text style={muted}>{l.other}</Text> : null}
                 {l.late ? <Text style={muted}>{l.late}</Text> : null}

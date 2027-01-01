@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils';
 import { DateField } from '@/components/calendar/DateField';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { fetchCityOptions, resolvePlace, type PlaceOption } from '@/lib/places';
-import { savePlan } from '@/lib/plan';
+import { PLAN_MAX_ADULTS, PLAN_MIN_ADULTS, savePlan } from '@/lib/plan';
+import { PLAN_ADULT_LABEL } from '@/lib/plan-party';
 import { todayIso } from '@/lib/hotel-stay';
 import { useT } from '@/lib/i18n-context';
 import { ideaLines, missingText, planFromIdea, tripIdeasError, tripIdeasQuery, tripPlanPath, type TripIdea, type TripIdeasAnswer, type TripIdeasInput } from '@/lib/trip-ideas';
@@ -17,8 +18,9 @@ import { ideaLines, missingText, planFromIdea, tripIdeasError, tripIdeasQuery, t
 const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
 const field = 'w-full min-h-11 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40';
 const label = 'mb-1 block text-xs font-medium text-on-surface-variant';
+const stepper = cn('flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest text-primary transition-colors hover:border-primary active:scale-95 disabled:opacity-40', ring);
 
-export function TripIdeasPanel({ adults, childAges, infantAges }: { adults: number; childAges: number[]; infantAges: number[] }) {
+export function TripIdeasPanel({ adults, childAges, infantAges, onAdultsChange }: { adults: number; childAges: number[]; infantAges: number[]; onAdultsChange: (n: number) => void }) {
   const { t, locale } = useT();
   const router = useRouter();
   const [origin, setOrigin] = useState('');
@@ -64,7 +66,20 @@ export function TripIdeasPanel({ adults, childAges, infantAges }: { adults: numb
         </div>
         <DateField kind="travel" label={t('Giriş')} value={checkIn} onChange={setCheckIn} />
         <DateField kind="travel" label={t('Çıkış')} value={checkOut} onChange={setCheckOut} min={checkIn || undefined} />
-        <label className="sm:col-span-2"><span className={label}>{t('Toplam bütçe (TL, herkes için, vergiler dahil)')}</span>
+        {/* z4: the party is asked here too (shared with the Tatil form above), a lone traveller sees it next to the budget */}
+        <div><span className={label} id="trip-ideas-adults">{t(PLAN_ADULT_LABEL)}</span>
+          <div className="flex items-center gap-1" role="group" aria-labelledby="trip-ideas-adults">
+            <button type="button" aria-label={t('Yetişkin azalt')} disabled={adults <= Math.max(PLAN_MIN_ADULTS, infantAges.length)} onClick={() => onAdultsChange(adults - 1)} className={stepper}>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+            </button>
+            <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite">{adults}</span>
+            <button type="button" aria-label={t('Yetişkin artır')} disabled={adults >= PLAN_MAX_ADULTS} onClick={() => onAdultsChange(adults + 1)} className={stepper}>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+          {childAges.length + infantAges.length > 0 && <p className="mt-1 text-xs text-on-surface-variant">{t('Çocuklar yukarıdaki kişi seçiminden gelir.')}</p>}
+        </div>
+        <label><span className={label}>{t('Toplam bütçe (TL, herkes için, vergiler dahil)')}</span>
           <input inputMode="numeric" className={field} value={budget} onChange={e => setBudget(e.target.value)} placeholder="6000" />
         </label>
         {error && <p role="alert" className="text-sm text-error sm:col-span-2">{error}</p>}
@@ -86,7 +101,7 @@ export function TripIdeasPanel({ adults, childAges, infantAges }: { adults: numb
               return (
                 <li key={i.city}>
                   <button type="button" onClick={() => open(i)}
-                    className={cn('w-full rounded-xl border border-outline-variant px-3 py-2 text-left text-sm hover:bg-surface-container-low', ring)}>
+                    className={cn('w-full whitespace-normal break-words rounded-xl border border-outline-variant px-3 py-2 text-left text-sm hover:bg-surface-container-low', ring)}>
                     <span className="block font-medium text-on-surface">{l.main}</span>
                     {l.other && <span className="block text-on-surface-variant">{l.other}</span>}
                     {l.late && <span className="block text-on-surface-variant">{l.late}</span>}

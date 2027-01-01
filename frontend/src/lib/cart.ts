@@ -34,6 +34,8 @@ export interface CartItem {
   testMode?: boolean;
   /** flight items: outbound leg of a round trip search (PERSONA-FIXES-CONTRACT 7.9, display only, never sent) */
   round?: { returnDate: string; returnList: string };
+  /** z4: bus leg of a round trip plan: its return (lib/bus-round), display only, never sent */
+  busRound?: { returnDate: string; from: string; to: string; adults: number; children?: number; infants?: number };
   /** hotel items: the stay (display only, never sent) */
   stay?: { checkIn: string; checkOut: string };
   /** i1-3: guests of a hotel item, for the price per person in the cart */

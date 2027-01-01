@@ -48,7 +48,8 @@ export function nextAfterAdd(
 ): string {
   if (!plan?.hotel || plan.transport !== transport) return '/cart';
   const inbound = dayNumber(plan.checkIn) - dayNumber(trip.arrivalDay);
-  if (inbound === 0 || inbound === 1) return '/plan/transport'; // outbound: pick the return leg next
+  // z4: an overnight bus leaves before the check-in day and arrives after it: still the outbound leg
+  if (inbound === 0 || inbound === 1 || (inbound === -1 && !!trip.departureDay && dayNumber(trip.departureDay) <= dayNumber(plan.checkIn))) return '/plan/transport'; // outbound: pick the return leg next
   const back = dayNumber(trip.departureDay) - dayNumber(plan.checkOut);
   if (back === 0 || back === 1) return '/plan/car'; // return leg: on to the car
   return '/cart';

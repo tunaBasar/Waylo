@@ -16,6 +16,7 @@ import { arrivesAfterCheckIn, busDateLabel, busPlanHint, BUS_NEXT_DAY_TEXT, outb
 import { cartWhen } from '@/lib/trip-timeline';
 import { useAuth } from '@/lib/auth';
 import { passengerPrefill, planGuestNames } from '@/lib/passenger-prefill';
+import { busRoundOf, outboundBusTravellers, USE_OUTBOUND_TRAVELLERS_TEXT } from '@/lib/bus-round';
 import { ApiError } from '@/lib/api';
 import { todayIso } from '@/lib/hotel-stay';
 import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
@@ -364,6 +365,16 @@ function BusContent() {
   const cart = useCartItems();
   const contactPhone = contactPhoneTyped ?? (params.get('leg') === 'return' ? outboundBusPhone(cart, plan) : '');
   const contactErr = contactErrors(contactPhone, email);
+  // z4: the return seat page takes the outbound travellers (names, gender, birth dates; identity numbers only while
+  // this visit's cart memory has them, never from storage)
+  const outbound = selected ? outboundBusTravellers(cart, selected.fromCity ?? '', selected.toCity ?? '') : [];
+  const fillFromOutbound = () => setPicked(list => list.map((x, i) => {
+    const o = outbound[i];
+    if (!o) return x;
+    return { ...x, firstName: o.firstName, lastName: o.lastName, ...(o.gender === 'MALE' || o.gender === 'FEMALE' ? { gender: o.gender } : {}),
+      birthDate: o.birthDate ?? x.birthDate, identityType: o.identityType, identityNumber: o.identityNumber || x.identityNumber,
+      nationality: o.nationality || x.nationality };
+  }));
   const tripDay = departureDay(selected?.departureAt);
   const identities = picked.map(p => ({ identityType: p.identityType, identityNumber: p.identityNumber, nationality: p.nationality }));
   const duplicateAt = duplicateIdentityIndex(identities);
@@ -572,6 +583,13 @@ function BusContent() {
           <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-3">
             <h2 className="font-semibold text-on-surface">{t('Yolcular')}</h2>
             {picked.length === 0 && <p className="text-sm text-on-surface-variant">{t('Haritadan koltuk seçin.')}</p>}
+            {picked.length > 0 && outbound.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={fillFromOutbound} data-testid="bus-use-outbound"
+                  className="min-h-11 rounded-xl border border-outline-variant px-3 text-sm font-medium text-primary">{t(USE_OUTBOUND_TRAVELLERS_TEXT)}</button>
+                {outbound.length > picked.length && <span className="text-xs text-on-surface-variant">{t('Gidişte {count} yolcu var, her yolcu için bir koltuk seçin.', { count: outbound.length })}</span>}
+              </div>
+            )}
             {picked.map((p, idx) => {
               const idErr = p.identityNumber.trim() ? identityError(p) : null;
               return (
@@ -700,6 +718,12 @@ function BusContent() {
                 ...(selected.companyName ? { place: selected.companyName } : {}),
                 when: cartWhen(selected.departureAt, selected.arrivalAt, selected.fromCity, selected.toCity),
                 ...(cleanDraft(special) ? { special: cleanDraft(special)! } : {}),
+                ...(() => {
+                  const party = parseBusParty(k => params.get(k)) ?? { adults: picked.length, children: 0, infants: 0 };
+                  const r = params.get('leg') === 'return' ? null
+                    : busRoundOf(plan, { departureDay: selected.departureAt.slice(0, 10), from: selected.fromCity ?? '', to: selected.toCity ?? '' }, party);
+                  return r ? { busRound: r } : {};
+                })(),
                 request: {
                   tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq,
                   passengers: passengersPayload(), ...contactPayload(),

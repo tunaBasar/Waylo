@@ -4129,5 +4129,20 @@
   "Kuralı otele sorun: oda seçin, istek hazır olacak": "Ask the hotel: choose a room, the request will be ready",
   "Kuralı otele sorun: teklifte özel isteğe \"Evcil hayvanla geliyorum\" ekleyin.": "Ask the hotel: in the offer, add \"I am coming with a pet\" to the special request.",
   "Sorunuz için siparişte \"Destek talebi aç\" ile bize yazın.": "For questions, write to us with \"Open a support request\" on the order.",
-  "{date} tarihine kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {date}."
+  "{date} tarihine kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {date}.",
+  "Bütçe ekle": "Add a budget",
+  "Bütçeniz {budget}, {amount} kaldı.": "Your budget is {budget}. {amount} is left.",
+  "Bütçeniz {budget}, {amount} üstündesiniz.": "Your budget is {budget}. You are {amount} over it.",
+  "Bütçeniz {budget}.": "Your budget is {budget}.",
+  "Bütçeyi değiştir": "Change the budget",
+  "Bütçeyi kaldır": "Remove the budget",
+  "Dönüş otobüsü seçilmedi": "No return bus chosen",
+  "Dönüş seferini ara": "Search for a return bus",
+  "Dönüş: {from} - {to}, {date}": "Return: {from} - {to}, {date}",
+  "Gidişte {count} yolcu var, her yolcu için bir koltuk seçin.": {
+    "one": "The outbound trip has {count} passenger, choose a seat for them.",
+    "other": "The outbound trip has {count} passengers, choose a seat for each of them."
+  },
+  "Gidişteki yolcuları kullan": "Use the outbound passengers",
+  "Çocuklar yukarıdaki kişi seçiminden gelir.": "Children come from the party chosen above."
 }
