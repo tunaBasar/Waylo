@@ -22,6 +22,8 @@ import { runAfterOrder } from '@/lib/travellers-api';
 import { NATIONALITIES, filterNationalities } from '@/lib/identity';
 import { ApiError, connectionErrorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { planGuestNames } from '@/lib/passenger-prefill';
+import { useCartItems } from '../../plan/usePlan';
 import { useT } from '@/lib/i18n-context';
 import { usePageTitle } from '@/lib/use-page-title';
 import { creditText } from '@/lib/hotel-media';
@@ -171,6 +173,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   const [loadError, setLoadError] = useState<string | null>(null);
   const [departureId, setDepartureId] = useState<string | null>(null);
   const [travellers, setTravellers] = useState<Traveller[]>([{ ...EMPTY_TRAVELLER }]);
+  const cartNow = useCartItems();
   // TOUR-TRUST-CONTRACT 3: the single rooms are the adults ticked for one, so the names and the number never differ
   const singleRooms = travellers.filter(x => x.singleRoom).length;
   const [phone, setPhone] = useState('');
@@ -420,7 +423,11 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                   ))}
                   <div className="flex flex-wrap gap-2">
                     <button type="button" disabled={travellers.length >= Math.min(20, departure.free)}
-                      onClick={() => setTravellers(l => [...l, { ...EMPTY_TRAVELLER }])}
+                      onClick={() => setTravellers(l => {
+                        // i2: participant 2.. take the further guests typed on the hotel page of the same plan (names only)
+                        const g = planGuestNames(cartNow, user)[l.length - 1];
+                        return [...l, { ...EMPTY_TRAVELLER, ...(g ? { firstName: g.firstName, lastName: g.lastName } : {}) }];
+                      })}
                       className="min-h-11 rounded-lg border border-outline-variant px-4 text-sm font-medium text-on-surface hover:bg-surface-container-low active:bg-surface-container disabled:opacity-50">
                       {t('Katılımcı ekle')}
                     </button>
