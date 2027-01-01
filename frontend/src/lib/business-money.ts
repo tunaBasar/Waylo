@@ -114,3 +114,44 @@ export function payoutPromise(pricing: PublicPricing | null): string | null {
   const days = validPayoutDays(pricing?.payoutBusinessDays);
   return days === null ? null : `Ödeme talebiniz ${days} iş günü içinde hesabınıza geçer.`;
 }
+
+/**
+ * D137 item 4, one sentence for /isletme and Kazançlar, what the code does: the hotel's share opens when the code is
+ * scanned at check-in (package-booking VoucherService; NoShowService opens it at 12:00 of the check-out day when the guest
+ * does not come); iyzico pays the opened share to the bank account itself, what it does not pay stays as "çekilebilir
+ * bakiye" and goes out on request after the admin's number of business days (D124). No days number, no day promise.
+ */
+export function hotelMoneySentence(payoutBusinessDays: number | null | undefined): string {
+  const days = validPayoutDays(payoutBusinessDays);
+  return 'Misafirin kodu girişte okutulunca (misafir gelmezse çıkış günü 12:00\'de) payınız açılır; ödeme kuruluşu iyzico bu tutarı '
+    + 'banka hesabınıza kendisi gönderir, göndermediği kısım Kazançlar sayfasında çekilebilir bakiye olarak bekler ve '
+    + (days === null ? 'talep ettiğinizde Waylo onaylayıp havaleyle gönderir.' : `talep ettiğinizde ${days} iş günü içinde hesabınıza geçer.`);
+}
+
+/** The tax rates the example assumes (hotel night in 2027: KDV %10, konaklama vergisi %2); the order uses its own tax lines. */
+export const EXAMPLE_TAXES = { kdv: 0.10, konaklama: 0.02 } as const;
+export const EXAMPLE_NIGHT = 1500;
+export const WITHHOLDING_RATE = 0.01;
+
+const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/**
+ * 1.500 TL night with the commission rate: the same steps as the code. Commission on the sale price (CommissionService);
+ * stopaj base = price without KDV and konaklama vergisi (WithholdingBase: B = price / (1 + rates), taxes = B x rate each,
+ * base = price - taxes); stopaj = 1 % of the base, half up (WithholdingTaxService); exempt profiles have none.
+ */
+export function hotelNightExample(rate: number) {
+  const price = EXAMPLE_NIGHT;
+  const commission = r2(roundHalfEven(price * rate * 100) / 100);
+  const b = price / (1 + EXAMPLE_TAXES.kdv + EXAMPLE_TAXES.konaklama);
+  const base = r2(price - r2(b * EXAMPLE_TAXES.kdv) - r2(b * EXAMPLE_TAXES.konaklama));
+  const withheld = r2(base * WITHHOLDING_RATE);
+  return { price, commission, base, withheld, arrives: r2(price - commission - withheld), arrivesExempt: r2(price - commission) };
+}
+
+export function hotelNightExampleText(rate: number): string {
+  const e = hotelNightExample(rate);
+  return `Örnek: ${TL(e.price)} bir gecede Waylo'nun payı ${percentText(rate)} ile ${TL(e.commission)}; stopaj, KDV (%10) ve konaklama vergisi (%2) `
+    + `dışındaki ${TL(e.base)} üzerinden %1 yani ${TL(e.withheld)}; size ${TL(e.arrives)} gelir, stopaj muafiyetiniz varsa ${TL(e.arrivesExempt)}. `
+    + 'KDV ve konaklama vergisini siz beyan edersiniz.';
+}

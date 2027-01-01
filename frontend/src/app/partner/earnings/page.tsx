@@ -17,6 +17,7 @@ import { formatDate } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, Section, StatCard, StatusChip, Toolbar } from '@/components/partner/ui';
 import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection';
+import { HotelMoneyNote } from '@/components/partner/HotelMoneyNote';
 import { BUSINESS_VERTICAL, MONEY_ARRIVAL_NOTE, REFUNDED_COMMISSION_TEXT, REFUNDED_ROW_NOTE, REFUNDED_TOTAL_LABEL, REFUNDED_TOTAL_NOTE, commissionNote, commissionRateApi, percentText, settlementLines, type EffectiveCommissionRate } from '@/lib/payout-profile';
 import { WITHHOLDING_EXPLAIN, withholdingLine, withholdingTotalLine } from '@/lib/withholding';
 import { deductionsLine, earningsCsv, earningsCsvName, netFormula } from '@/lib/earnings-csv';
@@ -168,7 +169,7 @@ function PartnerEarningsPage() {
               )}
             </div>
           )}
-          <p className="text-xs text-on-surface-variant" data-testid="money-arrival-note">{MONEY_ARRIVAL_NOTE}</p>
+          {businessType === 'HOTEL' ? <HotelMoneyNote /> : <p className="text-xs text-on-surface-variant" data-testid="money-arrival-note">{MONEY_ARRIVAL_NOTE}</p>}
 
           <PayoutProfileSection key={organizationId} orgId={organizationId!} owner={isOwner} />
 
