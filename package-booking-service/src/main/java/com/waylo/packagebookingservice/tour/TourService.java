@@ -83,6 +83,15 @@ public class TourService {
 
     // ---- public ----
 
+
+    /** ORG-SUSPEND: a suspended agency sells nothing new (setter, the one constructor stays). */
+    private com.waylo.packagebookingservice.client.ActiveOrganizations activeOrganizations;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false) // slice tests without the client
+    public void setActiveOrganizations(com.waylo.packagebookingservice.client.ActiveOrganizations a) { this.activeOrganizations = a; }
+
+    boolean agencyActive(UUID orgId) { return activeOrganizations == null || activeOrganizations.isActive(orgId); }
+
     @Transactional(readOnly = true)
     public PublicPage publicList(String city, int page, int size) {
         return publicList(TourSearch.Query.of(city, null, null, null, null, null, null, null), page, size);
@@ -136,7 +145,9 @@ public class TourService {
         Map<UUID, List<TourDeparture>> sale = departures.findSellableIn(published.stream().map(t -> t.id).toList(), today).stream()
                 .filter(d -> onSale(d, now, salesClose(byId.get(d.tourId)))).collect(Collectors.groupingBy(d -> d.tourId));
         List<TourSearch.Candidate> out = new ArrayList<>();
+        java.util.Set<UUID> activeOrgs = activeOrganizations == null ? null : activeOrganizations.ids();
         for (Tour t : published) {
+            if (activeOrgs != null && !activeOrgs.contains(t.organizationId)) continue; // ORG-SUSPEND
             if (validTursab(docs.getOrDefault(t.organizationId, List.of()), today) == null) continue; // rejected or ran out
             if (!TourRules.insuranceAllowsSale(validInsurance(docs.getOrDefault(t.organizationId, List.of()), today) != null, today)) continue;
             out.add(new TourSearch.Candidate(t, sale.getOrDefault(t.id, List.of())));
@@ -153,6 +164,7 @@ public class TourService {
     @Transactional(readOnly = true)
     public PublicTour publicGet(UUID id) {
         Tour t = tours.findById(id).filter(x -> x.status == Tour.Status.PUBLISHED).orElseThrow(TourException::notFound);
+        if (!agencyActive(t.organizationId)) throw TourException.notFound(); // ORG-SUSPEND
         List<AgencyDocument> agencyDocs = documents.findByOrganizationIdOrderByCreatedAtDesc(t.organizationId);
         String tursab = validTursab(agencyDocs, today());
         if (tursab == null) throw TourException.notFound();

@@ -136,6 +136,18 @@ class AdminOrganizationServiceTest {
     }
 
     @Test
+    void reinstate_suspendedOrg_active_again_activeOrg_409() {
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(activeOrg));
+        when(organizationRepository.save(any(Organization.class))).thenReturn(activeOrg);
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> adminOrganizationService.reinstate(ORG_ID, ADMIN_ID, "x"));
+        adminOrganizationService.suspend(ORG_ID, ADMIN_ID, "Dolandırıcılık şüphesi");
+        adminOrganizationService.reinstate(ORG_ID, ADMIN_ID, "İnceleme bitti");
+        assertEquals(OrganizationStatus.ACTIVE, activeOrg.getStatus());
+        assertEquals("İnceleme bitti", activeOrg.getStatusReason());
+    }
+
+    @Test
     void return_submittedApplication_clearsSubmittedAt_andKeepsReason() {
         pendingOrg.setSubmittedAt(java.time.Instant.parse("2026-12-30T10:00:00Z"));
         when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(pendingOrg));

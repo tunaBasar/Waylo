@@ -72,6 +72,12 @@ public class TourHoldService {
      * answer the caller handles (a package refunds just the tour), so it must not mark that transaction rollback-only:
      * noRollbackFor. Nothing is written before the checks that throw. TourHoldTransactionIntegrationTest proves it.
      */
+    /** ORG-SUSPEND: a suspended agency takes no new booking (setter, the one constructor stays). */
+    private com.waylo.packagebookingservice.client.ActiveOrganizations activeOrganizations;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false) // slice tests without the client
+    public void setActiveOrganizations(com.waylo.packagebookingservice.client.ActiveOrganizations a) { this.activeOrganizations = a; }
+
     @Transactional(noRollbackFor = TourException.class)
     public Held hold(HoldRequest r) {
         TourHold existing = holds.findByIdempotencyKey(r.idempotencyKey()).orElse(null);
@@ -80,6 +86,9 @@ public class TourHoldService {
                 .orElseThrow(() -> new TourException(404, "DEPARTURE_NOT_FOUND", "Departure not found"));
         Tour t = tours.findById(d.tourId).orElseThrow(TourException::notFound);
         Instant now = Instant.now(clock);
+        if (activeOrganizations != null && !activeOrganizations.isActive(t.organizationId)) {
+            throw new TourException(409, "DEPARTURE_NOT_ON_SALE", "This departure is not on sale");
+        }
         if (t.status != Tour.Status.PUBLISHED || !TourService.onSale(d, now, TourService.salesClose(t))
                 || TourService.validTursab(documents, t.organizationId, LocalDate.now(clock.withZone(TourService.ISTANBUL))) == null
                 || !TourRules.insuranceAllowsSale(TourService.validInsurance(documents, t.organizationId,

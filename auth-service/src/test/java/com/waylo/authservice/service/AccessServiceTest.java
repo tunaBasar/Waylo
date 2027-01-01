@@ -58,6 +58,18 @@ class AccessServiceTest {
         }
 
         @Test
+        @DisplayName("ORG-SUSPEND: a suspended company reads its bookings, nothing else")
+        void suspendedOrg_readOnly() {
+            var grant = makeGrant(Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION, ORG_ID);
+            when(accessQueryRepository.findActiveGrants(USER_ID, ORG_ID)).thenReturn(List.of());
+            when(accessQueryRepository.findSuspendedGrants(USER_ID, ORG_ID)).thenReturn(List.of(grant));
+            assertTrue(accessService.check(USER_ID, ORG_ID, null, Permission.RESERVATION_READ).allowed());
+            assertFalse(accessService.check(USER_ID, ORG_ID, null, Permission.RESERVATION_REDEEM).allowed());
+            assertFalse(accessService.check(USER_ID, ORG_ID, null, Permission.FINANCE_READ).allowed());
+            assertFalse(accessService.check(USER_ID, ORG_ID, null, Permission.HOTEL_CREATE).allowed());
+        }
+
+        @Test
         @DisplayName("null hotelId with ORGANIZATION_OWNER -> allowed")
         void nullHotelId_orgOwner_allowed() {
             var grant = makeGrant(Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION, ORG_ID);

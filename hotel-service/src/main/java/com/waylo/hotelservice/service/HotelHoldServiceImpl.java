@@ -50,6 +50,12 @@ public class HotelHoldServiceImpl implements HotelHoldService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setRoomTypeRepository(com.waylo.hotelservice.repository.HotelRoomTypeRepository r) { this.roomTypeRepository = r; }
 
+    /** ORG-SUSPEND (setter, the one constructor stays). */
+    private com.waylo.hotelservice.client.ActiveOrganizationIdsCache activeOrganizations;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false) // slice tests without it
+    public void setActiveOrganizations(com.waylo.hotelservice.client.ActiveOrganizationIdsCache a) { this.activeOrganizations = a; }
+
     public HotelHoldServiceImpl(HotelQuoteRepository quoteRepository,
                                 HotelHoldRepository holdRepository,
                                 DailyInventoryRepository inventoryRepository,
@@ -111,6 +117,18 @@ public class HotelHoldServiceImpl implements HotelHoldService {
         if (!quotedHotel.isActive()
                 || quotedHotel.getPublicationStatus() != com.waylo.hotelservice.domain.PublicationStatus.PUBLISHED) {
             throw new BusinessRuleException("HOTEL_NOT_BOOKABLE", "Hotel is not bookable");
+        }
+        // 5c. ORG-SUSPEND: nor a quote of a company suspended since (status cached at most 30 s, auth down = not bookable)
+        if (activeOrganizations != null) {
+            java.util.List<UUID> active;
+            try {
+                active = activeOrganizations.get();
+            } catch (RuntimeException e) {
+                active = null;
+            }
+            if (active == null || !active.contains(quotedHotel.getOrganizationId())) {
+                throw new BusinessRuleException("HOTEL_NOT_BOOKABLE", "Hotel's organization is not active");
+            }
         }
 
         // 6. Recheck idempotency after quote lock (only HELD can be returned/rejected here)

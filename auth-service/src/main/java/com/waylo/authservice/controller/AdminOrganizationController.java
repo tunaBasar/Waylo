@@ -71,6 +71,19 @@ public class AdminOrganizationController {
                 adminOrganizationService.returnApplication(id, userId, req == null ? null : req.reason())));
     }
 
+    @PostMapping("/{id}/reinstate")
+    public ResponseEntity<ApiResponse<Void>> reinstate(
+            @PathVariable UUID id,
+            @Valid @RequestBody SuspendOrganizationRequest req,
+            @RequestHeader("X-User-Id") UUID userId,
+            @RequestHeader("X-User-Role") String userRole) {
+        if (!"ADMIN".equals(userRole)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Platform admin required");
+        }
+        adminOrganizationService.reinstate(id, userId, req.reason());
+        return ResponseEntity.ok(ApiResponse.success("Organization reinstated"));
+    }
+
     @PostMapping("/{id}/suspend")
     public ResponseEntity<ApiResponse<Void>> suspend(
             @PathVariable UUID id,

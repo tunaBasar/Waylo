@@ -16,5 +16,9 @@ public interface AuthOrganizationClient {
     @GetMapping("/{id}")
     OrganizationDetail getOrganization(@PathVariable("id") UUID id);
 
+    /** ORG-SUSPEND: ids of the organizations in ACTIVE status (the one source of "may sell"). */
+    @GetMapping("/active-ids")
+    java.util.List<UUID> activeIds();
+
     record OrganizationDetail(UUID id, String name, String status, String businessType) {}
 }

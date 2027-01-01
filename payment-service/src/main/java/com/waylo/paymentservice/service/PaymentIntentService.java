@@ -84,6 +84,16 @@ public class PaymentIntentService {
 
     private final WithholdingTaxService withholdingTax;
 
+    /** ORG-SUSPEND: no money for an item of a suspended company. Setter, so the one constructor stays as it is. */
+    private SupplierStatus supplierStatus;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false) // slice tests without it
+    public void setSupplierStatus(SupplierStatus supplierStatus) { this.supplierStatus = supplierStatus; }
+
+    private void requireSuppliersActive(OrderClient.OrderDto order) {
+        if (supplierStatus != null) supplierStatus.requireActive(order);
+    }
+
     @Transactional
     public IntentResponse createIntent(UUID userId, String role, UUID orderId) {
         requireCustomer(userId, role);
@@ -101,6 +111,7 @@ public class PaymentIntentService {
         if (order.isSplit() || !intentRepository.findByOrderIdAndShareIdIsNotNull(orderId).isEmpty()) {
             throw new OrderIsSplitException();
         }
+        requireSuppliersActive(order); // ORG-SUSPEND: no new money for a suspended company
         List<Plan> plans = plan(order);
 
         PaymentIntent intent = new PaymentIntent();
@@ -152,6 +163,7 @@ public class PaymentIntentService {
             intentRepository.saveAndFlush(intent);
             throw new OrderIsSplitException();
         }
+        requireSuppliersActive(order); // ORG-SUSPEND: no new money for a suspended company
         List<Plan> plans = plan(order);
         intent.setAmount(order.totalAmount());
         intent.setCurrency(order.currency());
@@ -420,6 +432,7 @@ public class PaymentIntentService {
         if (r.amount().compareTo(order.totalAmount()) > 0) {
             throw new BusinessRuleException("SHARE_AMOUNT_INVALID", "Share amount exceeds the order total");
         }
+        requireSuppliersActive(order); // ORG-SUSPEND: no new money for a suspended company
         plan(order); // same validation as a single payment (commission rates, pricing), before any money moves
 
         for (PaymentIntent other : ofShare) {
@@ -460,6 +473,7 @@ public class PaymentIntentService {
         boolean paidByOther = intentRepository.findByShareId(intent.getShareId()).stream()
                 .anyMatch(p -> !p.getId().equals(intent.getId()) && SplitShares.captured(p));
         if (paidByOther) throw new ConflictException("SHARE_ALREADY_PAID", "This share is already paid");
+        requireSuppliersActive(order); // ORG-SUSPEND: no new money for a suspended company
         List<Plan> plans = plan(order);
 
         List<PaymentProvider.ItemAllocation> allocations = new ArrayList<>();
@@ -691,6 +705,7 @@ public class PaymentIntentService {
             if (order.isSplit() || !intentRepository.findByOrderIdAndShareIdIsNotNull(intent.getOrderId()).isEmpty()) {
                 throw new OrderIsSplitException();
             }
+            requireSuppliersActive(order); // ORG-SUSPEND: no new money for a suspended company
             List<Plan> plans = plan(order);
             intent.setAmount(order.totalAmount());
             intent.setCurrency(order.currency());
@@ -704,6 +719,7 @@ public class PaymentIntentService {
         boolean paidByOther = intentRepository.findByShareId(intent.getShareId()).stream()
                 .anyMatch(p -> !p.getId().equals(intent.getId()) && SplitShares.captured(p));
         if (paidByOther) throw new ConflictException("SHARE_ALREADY_PAID", "This share is already paid");
+        requireSuppliersActive(order); // ORG-SUSPEND: no new money for a suspended company
         List<Plan> plans = plan(order);
         if (intent.getShareOffset() != null) {
             for (ShareAllocation.Part part : exactAllocation(intent, order, plans)) {

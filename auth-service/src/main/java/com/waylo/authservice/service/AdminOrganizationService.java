@@ -127,6 +127,22 @@ public class AdminOrganizationService {
         log.info("Organization {} suspended by admin {}", organizationId, adminId);
     }
 
+    /**
+     * ORG-SUSPEND: operations lifts a suspension (SUSPENDED -> ACTIVE). Offers come back by themselves: every service reads
+     * the status from /internal/organizations (cached at most a minute). No partner e-mail here (no decision event value).
+     */
+    @Transactional
+    public void reinstate(UUID organizationId, UUID adminId, String reason) {
+        Organization org = find(organizationId);
+        if (org.getStatus() != OrganizationStatus.SUSPENDED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Organization is not suspended");
+        }
+        org.setStatus(OrganizationStatus.ACTIVE);
+        org.recordDecision(reason == null ? null : reason.trim(), adminId, now());
+        organizationRepository.save(org);
+        log.info("Organization {} reinstated by admin {}", organizationId, adminId);
+    }
+
     private Organization find(UUID organizationId) {
         return organizationRepository.findById(organizationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found"));

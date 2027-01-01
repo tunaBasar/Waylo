@@ -27,6 +27,13 @@ public class AccessService {
 
     private final AccessQueryRepository accessQueryRepository;
 
+    /**
+     * ORG-SUSPEND: what the staff of a SUSPENDED organization may still do: see what is already booked (orders, arrivals,
+     * guest requests) to serve the guests. Not REDEEM: it also records own sales and releases escrow money; operations
+     * decides per order while the company is suspended.
+     */
+    static final java.util.Set<Permission> SUSPENDED_PERMISSIONS = java.util.EnumSet.of(Permission.RESERVATION_READ);
+
     public AccessService(AccessQueryRepository accessQueryRepository) {
         this.accessQueryRepository = accessQueryRepository;
     }
@@ -54,6 +61,10 @@ public class AccessService {
 
         try {
             List<RoleAssignment> grants = accessQueryRepository.findActiveGrants(userId, organizationId);
+            if (grants.isEmpty() && SUSPENDED_PERMISSIONS.contains(permission)) {
+                // ORG-SUSPEND: a suspended company still sees its paid bookings
+                grants = accessQueryRepository.findSuspendedGrants(userId, organizationId);
+            }
 
             if (grants.isEmpty()) {
                 return new AccessDecision(false, EMPTY_ROLES);
