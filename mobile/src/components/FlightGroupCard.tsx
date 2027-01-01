@@ -53,6 +53,8 @@ export function FlightCardBody({ o, multi, footer, options, partyLine, feePerPax
           <Text style={[type.titleMd, s.tab, { color: color.onSurface }]} numberOfLines={1}>{partyLine ? groupFromPrice(o, multi, feePerPax, t) : fromPrice(o, multi, feePerPax, t)}</Text>
           {o.currency === 'TRY' ? <ApproxForeign amount={partyLine ? groupAmount(o, feePerPax) : withServiceFee(o.totalAmount, feePerPax, 1, o.currency)} /> : null}
           <Text style={[muted, { textAlign: 'right' }]} numberOfLines={2}>{priceNoteText(partyLine ?? t('kişi başı'), feePerPax, o.currency, t)}</Text>
+          {/* i2-4 point 2: a family price says it is everyone's total and what it is per person */}
+          {partyLine ? <Text testID="flight-per-person" style={[muted, { textAlign: 'right' }]} numberOfLines={2}>{t('Toplam fiyat. Kişi başı yaklaşık {amount}', { amount: money(Math.round(groupAmount(o, feePerPax) / Math.max(1, (o.adults ?? 1) + (o.children ?? 0) + (o.infants ?? 0))), o.currency) })}</Text> : null}
           {options && options.count > 1 ? (
             <Text style={[type.labelSm, { color: color.primary }]} numberOfLines={1}>
               {options.open ? t('Seçenekleri gizle ▴') : t('{count} seçenek ▾', { count: options.count })}

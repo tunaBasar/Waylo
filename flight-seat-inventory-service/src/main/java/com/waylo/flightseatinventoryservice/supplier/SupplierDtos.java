@@ -164,6 +164,14 @@ public final class SupplierDtos {
 
         public static final List<String> PASSENGER_TYPES = List.of("ADULT", "CHILD", "INFANT");
 
+        /** i2-4: the same hold on another offer (the same flight found again at the same price). */
+        public HoldCommand withOffer(String newOfferId) {
+            return new HoldCommand(newOfferId, seatNumber, passengerFirstName, passengerLastName, principalUserId, idempotencyKey,
+                    orderCorrelationId, identityType, identityNumber, nationality, passengerGender, passengerBirthDate,
+                    passengerEmail, passengerPhone, passportNumber, passportCountry, passportExpiry, seats, passengers, bags,
+                    passengerType);
+        }
+
         /** FLIGHT-CHILDREN-CONTRACT.md 8: null = ADULT (an old caller); an unknown type is 422, never a child. */
         public HoldCommand {
             if (passengerType == null || passengerType.isBlank()) {

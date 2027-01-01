@@ -48,6 +48,10 @@ public final class DuffelOfferCodec {
 
     /** INVALID_OFFER when unreadable or tampered, OFFER_EXPIRED when past its expiry. */
     public Token decode(String offerId, Instant now) {
+        return decode(offerId, now, true);
+    }
+
+    private Token decode(String offerId, Instant now, boolean checkExpiry) {
         if (!isDuffel(offerId)) throw invalid();
         String rest = offerId.substring(PREFIX.length());
         int dot = rest.indexOf('.');
@@ -70,10 +74,15 @@ public final class DuffelOfferCodec {
         } catch (RuntimeException e) {
             throw invalid();
         }
-        if (!t.expiresAt().isAfter(now)) {
+        if (checkExpiry && !t.expiresAt().isAfter(now)) {
             throw new ConflictException("OFFER_EXPIRED", "Offer expired, search again");
         }
         return t;
+    }
+
+    /** i2-4: the signed token even after its expiry, to search the same flight again (the signature is still checked). */
+    public Token decodeIgnoringExpiry(String offerId) {
+        return decode(offerId, Instant.EPOCH, false);
     }
 
     private byte[] sign(String payload) {

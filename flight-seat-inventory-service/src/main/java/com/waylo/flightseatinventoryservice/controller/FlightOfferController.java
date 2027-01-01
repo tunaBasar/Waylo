@@ -71,6 +71,15 @@ public class FlightOfferController {
                 infantAges == null ? List.of() : infantAges));
     }
 
+    /**
+     * i2-4 (3): the same flight searched again for a dead, used or expired offer. kind SAME: go on silently with offer;
+     * CHANGED: the same flight at newTotal instead of oldTotal (ask); GONE: the flight is no longer sold.
+     */
+    @GetMapping("/{offerId}/again")
+    public ApiResponse<com.waylo.flightseatinventoryservice.supplier.duffel.DuffelFlightSupplier.Refind> again(@PathVariable String offerId) {
+        return ApiResponse.of(supplier.refind(offerId));
+    }
+
     /** Duffel seat map in TRY (SEAT-MAP-CONTRACT.md 6.2); INTERNAL offers 404 SEAT_MAP_NOT_AVAILABLE. */
     @GetMapping("/{offerId}/seat-map")
     public ApiResponse<SeatMap> seatMap(@PathVariable String offerId) {

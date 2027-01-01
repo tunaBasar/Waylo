@@ -253,7 +253,10 @@ public class DuffelClient {
         String type = first.path("type").asString("");
         String code = first.path("code").asString("");
         String message = first.path("message").asString(first.path("title").asString("HTTP " + status));
-        return new DuffelApiException(status, type, code, message, null);
+        JsonNode source = first.path("source");
+        String pointer = source.path("pointer").asString("");
+        if (pointer.isEmpty()) pointer = source.path("field").asString("");
+        return new DuffelApiException(status, type, code, message, null, pointer.isEmpty() ? null : pointer);
     }
 
     private static JsonNode parse(String body) {

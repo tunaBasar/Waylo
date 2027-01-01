@@ -68,6 +68,8 @@ export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0, same
           {o.currency === 'TRY' && <ApproxForeign amount={shownPrice(o, feePerPax)} className="block" />}
           <p className="text-xs text-on-surface-variant" data-testid={partyLine ? 'flight-party-line' : undefined}>{priceNoteText(partyLine ?? t('kişi başı'), feePerPax, o.currency, t)}</p>
           {!partyLine && !multi && o.adults > 1 && <p className="num text-xs text-on-surface">{groupTotalText(o.adults, o.groupTotal, o.currency, feePerPax, t)}</p>}
+          {/* i2-4 point 2: a family price says it is everyone's total and what it is per person */}
+          {partyLine && <p className="num text-xs text-on-surface" data-testid="flight-per-person">{t('Toplam fiyat. Kişi başı yaklaşık {amount}', { amount: money(Math.round(shownPrice(o, feePerPax) / Math.max(1, o.adults + (o.children ?? 0) + (o.infants ?? 0))), o.currency, locale) })}</p>}
         </div>
       </div>
       <DuffelCardHead o={o} />

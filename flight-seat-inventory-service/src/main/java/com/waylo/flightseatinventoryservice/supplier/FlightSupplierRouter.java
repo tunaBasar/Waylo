@@ -98,6 +98,11 @@ public class FlightSupplierRouter {
                 s.infantAges());
         Instant now = clock.instant();
         CacheEntry hit = cache.get(key);
+        // i2-4 (1): an entry with an offer whose request somebody booked is dropped: all its offers are dead for everyone
+        if (hit != null && hit.offers().stream().anyMatch(o -> duffel.orElseThrow().isDead(o.offerId()))) {
+            cache.remove(key, hit);
+            hit = null;
+        }
         if (hit != null && hit.at().plus(CACHE_TTL).isAfter(now)) {
             return hit.offers().stream().filter(o -> o.expiresAt().isAfter(now)).toList();
         }
@@ -105,6 +110,12 @@ public class FlightSupplierRouter {
         cache.entrySet().removeIf(e -> !e.getValue().at().plus(CACHE_TTL).isAfter(now));
         cache.put(key, new CacheEntry(now, offers));
         return offers;
+    }
+
+    /** i2-4 (3): the same flight searched again for a dead, used or expired offer (DUFFEL only; INTERNAL is GONE). */
+    public DuffelFlightSupplier.Refind refind(String offerId) {
+        if (!DuffelOfferCodec.isDuffel(offerId)) return new DuffelFlightSupplier.Refind(DuffelFlightSupplier.RefindKind.GONE, null, null, null);
+        return requireDuffel().refind(offerId);
     }
 
     public FlightOffer getOffer(String offerId, int adults) {

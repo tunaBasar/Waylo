@@ -13,7 +13,7 @@ import { passengerPrefill, planGuestNames, shownValue } from '@/lib/passenger-pr
 import { ApiError } from '@/lib/api';
 import {
   DUPLICATE_IDENTITY_MESSAGE, flightCartLabel, flightErrorMessage, formatCountdown, getAllSeats, getFlightOffer, getOfferExtras, getOfferSeatMap,
-  groupTotalText, isValidPassengerName, mustSearchAgain, parseAdults, postDuffelGroupOrder, postFlightGroupOrder, postFlightOrder, secondsLeft,
+  findFlightAgain, groupTotalText, isValidPassengerName, mustSearchAgain, type FlightAgain, parseAdults, postDuffelGroupOrder, postFlightGroupOrder, postFlightOrder, secondsLeft,
   seatsForCabin, seatsUpToPrice, orderFailText, priceNoteText, withServiceFee,
 } from '@/lib/flight';
 import type { AvailableSeat, FlightOffer, FlightPassengerInput } from '@/lib/flight';
@@ -107,6 +107,9 @@ interface Pax {
 }
 const EMPTY_PAX: Pax = { first: null, last: null, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '', seat: '', birth: '' };
 
+/** i2-4 point 7: Waylo Air issues its tickets with the passenger's identity number; airlines sold through Duffel ask for what they need. */
+const IDENTITY_WHY_TEXT = 'Waylo Air biletini yolcunun kimlik numarasıyla düzenler: T.C. vatandaşları T.C. kimlik numarasını, diğer yolcular pasaport numarasını yazar. Başka havayolları yalnız kendi istediği bilgileri sorar, bu yüzden bir uçuşta istenip diğerinde istenmeyebilir.';
+
 function PassengerCard({ index, pax, firstName, lastName, onChange, title, type, departureDay, lap, submitted, age }: {
   /** The form failed to submit: empty or wrong fields are marked aria-invalid so the error can move the focus there. */
   submitted?: boolean;
@@ -127,6 +130,8 @@ function PassengerCard({ index, pax, firstName, lastName, onChange, title, type,
   return (
     <fieldset className="grid gap-3 rounded-lg border border-outline-variant p-3 md:grid-cols-2">
       <legend className="px-1 text-sm font-semibold text-on-surface">{title}</legend>
+      {/* i2-4 point 7: why this flight asks for an identity number and another may not */}
+      {index === 0 && <p className="md:col-span-2 text-xs text-on-surface-variant" data-testid="identity-why">{t(IDENTITY_WHY_TEXT)}</p>}
       <div>
         <label htmlFor={`${uid}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Ad (kimlikteki gibi)')}</label>
         <input id={`${uid}-first`} value={firstName} onChange={e => onChange({ first: e.target.value })} maxLength={80} required aria-invalid={firstBad} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
@@ -317,6 +322,22 @@ function OfferContent() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const offerId = params.get('id') ?? '';
+  // i2-4 (3): a dead, used or expired offer is searched again by us: same price goes on, another price asks, gone says so
+  const [again, setAgain] = useState<FlightAgain | null>(null);
+  const switchOffer = (id: string) => {
+    const next = new URLSearchParams(params.toString());
+    next.set('id', id);
+    setAgain(null); setExpired(false); setError('');
+    router.replace(`/flights/offer?${next.toString()}`, { scroll: false });
+  };
+  const onOfferGone = (code: string | null | undefined) => {
+    setExpired(mustSearchAgain(code));
+    if (!mustSearchAgain(code) || !offerId.startsWith('DFL.')) return;
+    void findFlightAgain(offerId).then(r => {
+      if (r.data.kind === 'SAME' && r.data.offer) switchOffer(r.data.offer.offerId);
+      else setAgain(r.data);
+    }).catch(() => { /* the plain "search again" stays */ });
+  };
   const adults = parseAdults(params.get('adults'));
   // FLIGHT-CHILDREN-CONTRACT 5: the party of the search; passengers are adults, then children, then lap infants.
   const party = partyFromParams(adults, params.get('childAges'), params.get('infantAges'));
@@ -487,7 +508,7 @@ function OfferContent() {
       .catch(cause => {
         if (!alive) return;
         const code = (cause as ApiError).code;
-        setExpired(mustSearchAgain(code));
+        onOfferGone(code);
         setError(flightErrorMessage(cause, t('Teklif yüklenemedi.'), t));
       });
     return () => { alive = false; };
@@ -625,7 +646,7 @@ function OfferContent() {
           setExtrasTick(t => t + 1);
           return;
         }
-        setExpired(mustSearchAgain(code));
+        onOfferGone(code);
         setError(promoErrorMessage(code) ? t(promoErrorMessage(code) ?? '') : orderFailText(code, (cause as ApiError).status, `${offer.flightNumber} ${offer.departureAirport} → ${offer.arrivalAirport}`, t));
       } finally {
         setBusy(false);
@@ -655,7 +676,7 @@ function OfferContent() {
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (cause) {
       const code = (cause as ApiError).code;
-      setExpired(mustSearchAgain(code));
+      onOfferGone(code);
       const openText = openOrdersText(code, ((cause as ApiError).body as { details?: unknown } | null)?.details, t);
       setOpenOrdersErr(openText !== null);
       if (openText) { setError(openText); return; }
@@ -671,6 +692,13 @@ function OfferContent() {
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Yolcu Bilgileri')}</h2>
       <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{openOrdersErr && <> <Link href="/orders" className="font-medium underline" data-testid="open-orders-link">{t(OPEN_ORDERS_LINK_TEXT)}</Link></>}</FormError>
+      {again?.kind === 'CHANGED' && again.offer && (
+        <div role="alert" className="space-y-2 rounded-xl bg-tertiary-container p-3 text-sm text-on-tertiary-container" data-testid="flight-again-changed">
+          <p>{t('Aynı uçuşu yeniden bulduk, fiyatı değişti: {old} yerine {new}. Yazdığınız bilgiler duruyor.', { old: moneyIn(locale)(again.oldTotal ?? 0, 'TRY'), new: moneyIn(locale)(again.newTotal ?? 0, 'TRY') })}</p>
+          <button type="button" onClick={() => switchOffer(again.offer!.offerId)} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">{t('Yeni fiyatla devam et')}</button>
+        </div>
+      )}
+      {again?.kind === 'GONE' && <p role="alert" className="text-sm text-error" data-testid="flight-again-gone">{t('Bu uçuş artık satışta değil. Yazdığınız bilgiler duruyor, başka bir uçuş seçebilirsiniz.')}</p>}
       {expired && <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">{t('Yeniden ara')}</Link>}
       {offer && (
         <>

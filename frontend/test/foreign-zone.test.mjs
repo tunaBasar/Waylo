@@ -84,3 +84,15 @@ test('i6-2 branches: one line per place with the number of companies, all desks 
   const one = new URLSearchParams(m.placeQuery({ pickupBranchId: 'a2', returnBranchId: 'a2', pickupAt: 'x', returnAt: 'y', driverAge: 30 }));
   assert.deepEqual(one.getAll('pickupBranchId'), ['a2']);
 });
+
+test('i2-4: a refused passenger field is named in Turkish and English', async () => {
+  const en = JSON.parse(await readFile(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
+  const tEn = (s, v) => (en[s] ?? s.split('||')[0]).replace(/\{(\w+)\}/g, (all, k) => (v && k in v ? String(v[k]) : all));
+  const src = await read('flight.ts');
+  const part = src.slice(src.indexOf('const PAX_TYPE'), src.indexOf('/** Offer codes after which'));
+  const m = await loadSrc(`type TFn = (s: string, v?: Record<string, string | number>) => string;\nconst trT: TFn = (s, v) => s.split('||')[0].replace(/\\{(\\w+)\\}/g, (a, k) => (v && k in v ? String(v[k]) : a));\n${part}`);
+  const msg = 'Havayolu bu bilgiyi kabul etmedi: Yolcu 3 (bebek): doğum tarihi. Lütfen kontrol edin.';
+  assert.equal(m.passengerFieldText(msg), msg);
+  assert.equal(m.passengerFieldText(msg, tEn), 'The airline did not accept this: Passenger 3 (infant): date of birth. Please check it.');
+  assert.equal(m.passengerFieldText('Yolcu bilgileri havayolu tarafından kabul edilmedi.'), null);
+});

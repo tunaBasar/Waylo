@@ -80,6 +80,57 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         this.offerTtl = Duration.ofMinutes(offerTtlMinutes);
         this.holdTtl = Duration.ofMinutes(holdTtlMinutes);
         this.salesCutoff = Duration.ofMinutes(salesCutoffMinutes);
+        this.lineage = new OfferLineage(clock);
+    }
+
+    /** i2-4: where each offer came from and which offer requests are already booked. */
+    final OfferLineage lineage; // package-private: tests mark a request as booked
+
+    /** True when the offer's request was booked by anybody: the offer is dead for everyone (router cache, detail). */
+    public boolean isDead(String wayloOfferId) {
+        if (!DuffelOfferCodec.isDuffel(wayloOfferId)) return false;
+        try {
+            return lineage.isDead(codec.decodeIgnoringExpiry(wayloOfferId).duffelOfferId());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** SAME: the same flight and conditions at the same price; CHANGED: the same flight at another price; GONE: not found. */
+    public enum RefindKind { SAME, CHANGED, GONE }
+
+    public record Refind(RefindKind kind, FlightOffer offer, BigDecimal oldTotal, BigDecimal newTotal) {}
+
+    /**
+     * i2-4 (3): a dead, used or expired offer is searched again with the search that found it (same route, date, cabin and
+     * party) and the same flight is looked for: every segment's number and departure, the cabin; then the fare rules
+     * (bags, refund, change) and the TRY total decide SAME or CHANGED. An unknown origin (restart) or no match is GONE.
+     */
+    public Refind refind(String wayloOfferId) {
+        DuffelOfferCodec.Token t = codec.decodeIgnoringExpiry(wayloOfferId);
+        Optional<OfferLineage.Origin> origin = lineage.originOf(t.duffelOfferId());
+        if (origin.isEmpty()) return new Refind(RefindKind.GONE, null, t.tryTotal(), null);
+        List<FlightOffer> fresh;
+        try {
+            fresh = searchOffers(origin.get().search());
+        } catch (RuntimeException e) {
+            log.warn("Refind search failed for an offer of request {}: {}", origin.get().requestId(), e.getClass().getSimpleName());
+            throw e;
+        }
+        OfferLineage.Signature want = origin.get().signature();
+        FlightOffer best = null;
+        for (FlightOffer f : fresh) {
+            OfferLineage.Signature sig = OfferLineage.Signature.of(f);
+            if (!want.sameFlight(sig)) continue;
+            boolean better = best == null
+                    || (want.sameConditions(sig) && !want.sameConditions(OfferLineage.Signature.of(best)))
+                    || (want.sameConditions(sig) == want.sameConditions(OfferLineage.Signature.of(best))
+                        && f.groupTotal().subtract(t.tryTotal()).abs().compareTo(best.groupTotal().subtract(t.tryTotal()).abs()) < 0);
+            if (better) best = f;
+        }
+        if (best == null) return new Refind(RefindKind.GONE, null, t.tryTotal(), null);
+        boolean same = want.sameConditions(OfferLineage.Signature.of(best)) && best.groupTotal().compareTo(t.tryTotal()) == 0;
+        return new Refind(same ? RefindKind.SAME : RefindKind.CHANGED, best, t.tryTotal(), best.groupTotal());
     }
 
     @Override
@@ -105,6 +156,7 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         }
         Instant now = clock.instant();
         List<FlightOffer> out = new ArrayList<>();
+        String requestId = request.path("id").asString("");
         for (JsonNode o : request.path("offers")) {
             Optional<TcmbFxService.Rate> rate = fx.rate(o.path("total_currency").asString());
             if (rate.isEmpty()) return List.of(); // no rate is never invented: hide every Duffel offer
@@ -117,6 +169,7 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
             }
             if (!offer.expiresAt().isAfter(now)) continue;
             if (!offer.departureTime().isAfter(now.plus(salesCutoff))) continue;
+            lineage.remember(requestId, s, o.path("id").asString(""), offer);
             out.add(offer);
         }
         out.sort(Comparator.comparing(FlightOffer::totalAmount));
@@ -138,6 +191,7 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
     public FlightOffer getOffer(String offerId, Integer adults, int children, int infants) {
         Instant now = clock.instant();
         DuffelOfferCodec.Token t = codec.decode(offerId, now);
+        if (lineage.isDead(t.duffelOfferId())) throw new ConflictException("OFFER_EXPIRED", "Offer request already booked, search again");
         JsonNode offer = latestOffer(t.duffelOfferId(), now);
         TcmbFxService.Rate rate = new TcmbFxService.Rate(t.supplierCurrency(), t.fxRate(), t.fxDate());
         FlightOffer fresh = DuffelOfferMapper.toOffer(offer, rate, bufferPercent, codec, now, offerTtl, duffel.testMode());
@@ -586,8 +640,31 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         Optional<SupplierHold> existing = holds.findByIdempotencyKey(c.idempotencyKey());
         if (existing.isPresent()) return toHold(existing.get());
 
+        try {
+            return holdOnce(c);
+        } catch (ConflictException e) {
+            if (!"OFFER_EXPIRED".equals(e.getCode())) throw e;
+            // seats and bags are services of the old offer: they are chosen again by the customer, never carried over
+            if (!c.seatsOrEmpty().isEmpty() || !c.bagsOrEmpty().isEmpty()) throw e;
+            // i2-4 (3): the offer died (its request was booked by somebody, or it expired): the same flight once more
+            Refind r = refind(c.offerId());
+            if (r.kind() == RefindKind.SAME) {
+                log.info("Offer replaced by the same flight at the same price before the hold");
+                return holdOnce(c.withOffer(r.offer().offerId()));
+            }
+            if (r.kind() == RefindKind.CHANGED) {
+                throw new ConflictException("FARE_CHANGED", "Fare changed from " + r.oldTotal() + " to " + r.newTotal() + " TRY");
+            }
+            throw new ConflictException("OFFER_EXPIRED", "Bu uçuş artık satışta değil. Lütfen yeniden arama yapın.");
+        }
+    }
+
+    private FlightHold holdOnce(HoldCommand c) {
         Instant now = clock.instant();
         DuffelOfferCodec.Token t = codec.decode(c.offerId(), now);
+        if (lineage.isDead(t.duffelOfferId())) {
+            throw new ConflictException("OFFER_EXPIRED", "Offer request already booked, search again");
+        }
         JsonNode offer = latestOffer(t.duffelOfferId(), now, !c.bagsOrEmpty().isEmpty());
         TcmbFxService.Rate rate = new TcmbFxService.Rate(t.supplierCurrency(), t.fxRate(), t.fxDate());
         BigDecimal supplierTotal = new BigDecimal(offer.path("total_amount").asString());
@@ -620,11 +697,13 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
                         ? duffel.createHoldOrder(t.duffelOfferId(), passenger(passengerId, p))
                         : duffel.createHoldOrder(t.duffelOfferId(), toDuffel(passengers));
                 orderId = order.path("id").asString();
+                lineage.markUsed(t.duffelOfferId()); // i2-4: every other offer of this request is dead now
                 String payBy = DuffelOfferMapper.text(order.path("payment_status"), "payment_required_by");
                 if (payBy == null) payBy = DuffelOfferMapper.text(requirements, "payment_required_by");
                 if (payBy != null) expires = min(expires, Instant.parse(payBy));
             } catch (DuffelApiException e) {
-                throw DuffelErrors.map(e);
+                if (DuffelErrors.requestBooked(e)) lineage.markUsed(t.duffelOfferId());
+                throw DuffelErrors.map(e, passengers.stream().map(StoredPassenger::type).toList());
             }
         }
 
@@ -744,11 +823,13 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
                 return toHold(saved);
             }
             creditSupplier(h);
-            throw DuffelErrors.map(e);
+            if (DuffelErrors.requestBooked(e)) lineage.markUsed(h.getDuffelOfferId());
+            throw DuffelErrors.map(e, storedPassengers(h).stream().map(StoredPassenger::type).toList());
         } catch (ConflictException e) {
             creditSupplier(h);
             throw e;
         }
+        lineage.markUsed(h.getDuffelOfferId()); // i2-4: the request is booked, its other offers are dead
         return confirm(h, order, paid);
     }
 

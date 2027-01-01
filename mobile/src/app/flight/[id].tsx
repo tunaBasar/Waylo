@@ -186,6 +186,17 @@ export default function FlightOfferScreen() {
   const { user } = useAuth();
   const state = useAsync(() => flightsApi.offer(id, adults, { childAges: party.childAges as number[], infantAges: party.infantAges as number[] }), [id, adults, agesKey]);
   const feeState = useAsync(() => flightsApi.serviceFee(), []);
+  // i2-4 (3): a dead, used or expired Duffel offer is searched again by us: same price goes on, another price asks
+  const [again, setAgain] = useState<Awaited<ReturnType<typeof flightsApi.again>> | null>(null);
+  useEffect(() => {
+    if (!state.error || !id.startsWith('DFL.')) return;
+    let live = true;
+    flightsApi.again(id).then((r) => {
+      if (!live) return;
+      if (r.kind === 'SAME' && r.offer) router.setParams({ id: r.offer.offerId }); else setAgain(r);
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [state.error, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const feePerPax = effectiveFee(feeState.data);
   const offerFlight = state.data && !isDuffelOffer(state.data) ? state.data.flightNumber : '';
   // Seats load once after the offer; a failure just means no seat choice (no error banner).
@@ -368,6 +379,13 @@ export default function FlightOfferScreen() {
         <AppHeader title={state.data.flightNumber} subtitle={`${state.data.departureAirport} → ${state.data.arrivalAirport} · ${fmtLocal(state.data.departureTime)}`} onBack={back} />
       ) : <AppHeader title={t('Uçuş')} onBack={back} />}
       <Screen>
+      {again?.kind === 'CHANGED' && again.offer ? (
+        <Card>
+          <Text style={{ color: color.onSurface }}>{t('Aynı uçuşu yeniden bulduk, fiyatı değişti: {old} yerine {new}. Yazdığınız bilgiler duruyor.', { old: money(again.oldTotal ?? 0, 'TRY'), new: money(again.newTotal ?? 0, 'TRY') })}</Text>
+          <Button title={t('Yeni fiyatla devam et')} onPress={() => { const next = again.offer!.offerId; setAgain(null); router.setParams({ id: next }); }} />
+        </Card>
+      ) : null}
+      {again?.kind === 'GONE' ? <Card><Text style={{ color: color.error }}>{t('Bu uçuş artık satışta değil. Yazdığınız bilgiler duruyor, başka bir uçuş seçebilirsiniz.')}</Text></Card> : null}
       <AsyncView<FlightOffer> state={state} emptyText={t('Teklif bulunamadı veya süresi doldu.')}>
         {(o) => (
           <>
@@ -417,6 +435,7 @@ export default function FlightOfferScreen() {
                 <Text accessibilityRole="header" style={s.title}>{who}</Text>
                 <Field label={t('Yolcu adı')} accessibilityLabel={forms.length > 1 ? t('{number}. yolcu adı', { number: idx + 1 }) : t('Yolcu adı')} value={p.firstName} onChangeText={(v) => update(idx, { first: v })} autoCapitalize="words" />
                 <Field label={t('Yolcu soyadı')} accessibilityLabel={forms.length > 1 ? t('{number}. yolcu soyadı', { number: idx + 1 }) : t('Yolcu soyadı')} value={p.lastName} onChangeText={(v) => update(idx, { last: v })} autoCapitalize="words" />
+                {idx === 0 ? <Muted>{t('Waylo Air biletini yolcunun kimlik numarasıyla düzenler: T.C. vatandaşları T.C. kimlik numarasını, diğer yolcular pasaport numarasını yazar. Başka havayolları yalnız kendi istediği bilgileri sorar, bu yüzden bir uçuşta istenip diğerinde istenmeyebilir.')}</Muted> : null}
                 <IdentityFields a11yPrefix={forms.length > 1 ? t('{number}. yolcu', { number: idx + 1 }) : undefined} value={drafts[idx].identity} duplicate={dupIdx === idx}
                   onChange={(patch) => update(idx, { identity: { ...drafts[idx].identity, ...patch } })} />
                 {types[idx] !== 'ADULT' ? (

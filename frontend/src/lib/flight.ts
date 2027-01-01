@@ -182,6 +182,13 @@ export function getFlightOffer(offerId: string, adults = 1, ages?: PartyAges): P
   return api.get<FlightOffer>(`/api/flight-offers/${enc(offerId)}?${new URLSearchParams({ adults: String(parseAdults(adults)), ...agesQuery(ages) }).toString()}`);
 }
 
+/** i2-4: the same flight searched again for a dead, used or expired offer (GET /api/flight-offers/{id}/again). */
+export interface FlightAgain { kind: 'SAME' | 'CHANGED' | 'GONE'; offer: FlightOffer | null; oldTotal: number | null; newTotal: number | null }
+
+export function findFlightAgain(offerId: string): Promise<{ data: FlightAgain }> {
+  return api.get<FlightAgain>(`/api/flight-offers/${enc(offerId)}/again`);
+}
+
 export function getAvailableSeats(flightNumber: string): Promise<{ data: AvailableSeat[] }> {
   return api.get<AvailableSeat[]>(`/api/seat-inventory/seats/${enc(flightNumber)}/available`);
 }
@@ -308,7 +315,21 @@ export function flightErrorMessage(err: unknown, fallback: string, t: TFn = trT)
   const conn = connectionErrorText(err);
   if (conn) return t(conn);
   const code = typeof err === 'string' ? err : (err as { code?: string | null } | null)?.code;
+  // i2-4 (4): the airline named the passenger and the field ("Yolcu 3 (bebek): doğum tarihi"), in the reader's language
+  const named = code === 'PASSENGER_DATA_INVALID' && typeof err === 'object' && err ? passengerFieldText((err as { message?: string }).message, t) : null;
+  if (named) return named;
   return (code && ERROR_MESSAGES[code] && t(ERROR_MESSAGES[code])) || fallback;
+}
+
+const PAX_TYPE: Record<string, string> = { yetişkin: 'yetişkin||yolcu türü', çocuk: 'çocuk||yolcu türü', bebek: 'bebek||yolcu türü' };
+
+/** "Havayolu bu bilgiyi kabul etmedi: Yolcu 3 (bebek): doğum tarihi." -> the same in the reader's language; null when not named. */
+export function passengerFieldText(message: string | null | undefined, t: TFn = trT): string | null {
+  const m = /Havayolu bu bilgiyi kabul etmedi: Yolcu (\d+)(?: \(([^)]+)\))?(?:: ([^.]+))?\./.exec(message ?? '');
+  if (!m) return null;
+  const who = m[2] && PAX_TYPE[m[2]] ? t('Yolcu {n} ({type})', { n: m[1], type: t(PAX_TYPE[m[2]]) }) : t('Yolcu {n}', { n: m[1] });
+  const what = m[3] ? `${who}: ${t(m[3].trim())}` : who;
+  return t('Havayolu bu bilgiyi kabul etmedi: {what}. Lütfen kontrol edin.', { what });
 }
 
 /** Offer codes after which the customer must search again. */
