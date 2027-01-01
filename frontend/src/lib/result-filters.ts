@@ -115,6 +115,8 @@ export function cabinOptions<T>(items: T[], row: (t: T) => ResultRow): { key: st
 /** "7 uçuştan 3 tanesi gösteriliyor" / "5 seferden 2 tanesi gösteriliyor"; "Bu filtrelerle sonuç yok." when none shown. */
 export function summaryText(kind: ResultKind, total: number, shown: number, t: TFn = trT): string {
   if (total > 0 && shown === 0) return t('Bu filtrelerle sonuç yok.');
+  // y5: all shown = "2 sefer", not "2 seferden 2 tanesi gösteriliyor"
+  if (total > 0 && shown >= total) return kind === 'flight' ? t('{count} uçuş', { count: total }) : t('{count} sefer', { count: total });
   return kind === 'flight' ? t('{total} uçuştan {shown} tanesi gösteriliyor', { total, shown }) : t('{total} seferden {shown} tanesi gösteriliyor', { total, shown });
 }
 

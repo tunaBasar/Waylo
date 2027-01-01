@@ -133,6 +133,10 @@ export const NO_MATCH_TEXT = translate(null, 'tr', 'Bu filtrelerle sonuç yok.')
 export function summaryText(kind: ResultKind, total: number, shown: number, t: TFn = trT): string {
   if (total > 0 && shown === 0) return t(NO_MATCH_TEXT);
   const v = { count: total, shown };
+  // y5: all shown = "2 sefer", not "2 seferden 2 tanesi gösteriliyor"
+  if (total > 0 && shown >= total) {
+    return kind === 'flight' ? t('{count} uçuş', v) : kind === 'car' ? t('{count} araç', v) : kind === 'hotel' ? t('{count} otel', v) : t('{count} sefer', v);
+  }
   return kind === 'flight' ? t('{count} uçuştan {shown} tanesi gösteriliyor', v) : kind === 'car' ? t('{count} araçtan {shown} tanesi gösteriliyor', v)
     : kind === 'hotel' ? t('{count} otelden {shown} tanesi gösteriliyor', v) : t('{count} seferden {shown} tanesi gösteriliyor', v);
 }

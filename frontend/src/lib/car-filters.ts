@@ -80,6 +80,7 @@ export const optionLabel = (o: { label?: string; name?: string; count: number })
 /** "16 araçtan 5 tanesi gösteriliyor"; "Bu filtrelerle sonuç yok." when filters hide everything. */
 export function carSummaryText(total: number, shown: number, t: TFn = trT): string {
   if (total > 0 && shown === 0) return t('Bu filtrelerle sonuç yok.');
+  if (total > 0 && shown >= total) return t('{count} araç', { count: total }); // y5: all shown
   return t('{total} araçtan {shown} tanesi gösteriliyor', { total, shown });
 }
 

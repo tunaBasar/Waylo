@@ -93,6 +93,7 @@ export function hotelCounts(items: HotelRow[]): HotelCounts {
 /** "9 otelden 3 tanesi gösteriliyor"; "Bu filtrelerle sonuç yok." when filters hide everything. */
 export function hotelSummaryText(total: number, shown: number, t: HotelFilterT = trT): string {
   if (total > 0 && shown === 0) return t('Bu filtrelerle sonuç yok.');
+  if (total > 0 && shown >= total) return t('{count} otel', { count: total }); // y5: all shown
   return t('{count} otelden {shown} tanesi gösteriliyor', { count: total, shown });
 }
 
