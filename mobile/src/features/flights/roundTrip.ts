@@ -51,6 +51,8 @@ export function bothInCartText(items: CartItem[], outOffers: LegOffer[], backOff
 export const ONLY_OUTBOUND_BUY_TEXT = t('Yalnız gidişi al');
 export const ADD_AND_PICK_RETURN_TEXT = t('Sepete ekle ve dönüşü seç');
 export const RETURN_MISSING_TEXT = t('Dönüş uçuşu seçilmedi');
+/** s5: the customer keeps the trip one way: the notice goes (the item's round is dropped) */
+export const KEEP_ONE_WAY_TEXT = t('Tek yön kalsın');
 export const PICK_RETURN_LINK_TEXT = t('Dönüşü seç');
 
 /** "Bu yalnız gidiş uçuşu. Dönüş: 20.02.2027" */
@@ -61,12 +63,13 @@ export const onlyOutboundText = (returnDate: string, t: TFn = trT): string =>
 export const returnDateParam = (raw: unknown): string | null => (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null);
 
 /** True when a FLIGHT item of the cart leaves on the return day (the return leg is chosen). */
-export function returnLegInCart(items: Pick<CartItem, 'vertical' | 'trip'>[], returnDate: string): boolean {
-  return items.some((i) => i.vertical === 'FLIGHT' && i.trip?.departureDate === returnDate);
+export function returnLegInCart(items: Pick<CartItem, 'vertical' | 'trip' | 'when'>[], returnDate: string): boolean {
+  // s5: a leg without trip facts (Duffel, older items) still counts by its departure day
+  return items.some((i) => i.vertical === 'FLIGHT' && (i.trip?.departureDate === returnDate || i.when?.departAt?.slice(0, 10) === returnDate));
 }
 
 /** Return days of round trip items whose return leg is not in the cart yet. */
-export function missingReturns(items: Pick<CartItem, 'vertical' | 'trip' | 'round'>[]): string[] {
+export function missingReturns(items: Pick<CartItem, 'vertical' | 'trip' | 'round' | 'when'>[]): string[] {
   const out: string[] = [];
   for (const i of items) {
     if (i.vertical !== 'FLIGHT' || !i.round || returnLegInCart(items, i.round.returnDate)) continue;

@@ -3630,5 +3630,12 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Bilgiler otellerin beyanıdır. Filtreyi kaldırıp bir otelin sayfasından özel istekle sorabilirsiniz.": "The facts are the hotels' own statements. Remove the filter and ask a hotel with a special request on its page.",
+  "Bu aramada hiçbir otel şu olanakların hepsini belirtmedi: {names}.": "No hotel in this search states all of these amenities: {names}.",
+  "Bu aramada hiçbir otel şu olanağı belirtmedi: {names}.": "No hotel in this search states this amenity: {names}.",
+  "Bu otel için henüz değerlendirme yok. Değerlendirmeyi yalnız bu otelde konaklamış misafirler, konaklamadan sonra yazabilir.": "This hotel has no reviews yet. Only guests who stayed at this hotel can write one, after their stay.",
+  "Tek yön kalsın": "Keep it one way",
+  "{name} için kayıtlı T.C. kimlik numarası yok. Numarayı aşağıdaki alana yazın.": "{name} has no saved Turkish ID number. Enter the number in the field below.",
+  "İade edilebilir, havayolu kuralına göre ceza en çok {amount}. Kesin iade tutarını iptal ekranı havayolundan alır.": "Refundable, the airline's rule allows a penalty of at most {amount}. The cancel screen gets the exact refund from the airline."
 }

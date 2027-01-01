@@ -18,6 +18,8 @@ const DIFFERENT_ON_PURPOSE: Record<string, string> = {
   'frontend/src/lib/rebook.ts|mobile/src/features/orders/rebook.ts': 'platform routes (/hotels/{id}, /vehicles vs /hotel/{id}, /cars)',
   'frontend/src/lib/use-pay-watch.ts|mobile/src/features/orders/usePayWatch.ts': 'platform hook (browser online event vs app online state)',
   'frontend/src/lib/flight-child-fare.ts|mobile/src/features/flights/childFare.ts': 'the app wraps the hint in t0() for its text extractor',
+  'frontend/src/components/DateChangeFlow.tsx|mobile/src/features/orders/DateChangeFlow.tsx': 'screen components (DOM vs React Native)',
+  'frontend/src/lib/date-change-flow.ts|mobile/src/features/orders/dateChangeFlow.ts': 'platform storage (tab sessionStorage vs app memory) and routes',
   'frontend/src/lib/car-return.ts|mobile/src/features/orders/car-return.ts': 'web adds the company desk helpers (cancelled tab, deposit after return), the app has no company screens',
 };
 

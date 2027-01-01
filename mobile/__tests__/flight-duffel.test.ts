@@ -46,7 +46,7 @@ describe('conditions and notes', () => {
     expect(baggageText({ carryOn: 0, checked: 0 })).toBe('Bagaj dahil değil');
   });
   it('refund and change', () => {
-    expect(refundText({ allowed: true, penaltyTry: 1250 })).toBe('İade edilebilir (ceza 1.250,00 TL)');
+    expect(refundText({ allowed: true, penaltyTry: 1250 })).toBe('İade edilebilir, havayolu kuralına göre ceza en çok 1.250,00 TL. Kesin iade tutarını iptal ekranı havayolundan alır.');
     expect(refundText({ allowed: false, penaltyTry: null })).toBe('İade edilemez');
     expect(refundText(null)).toBeNull();
     expect(changeText({ allowed: false, penaltyTry: null })).toBe('Değişiklik yapılamaz');

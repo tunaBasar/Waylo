@@ -3985,5 +3985,12 @@
   "Henüz fiyat alarmınız yok. Uçuş, otobüs veya otel aramasının altından kurabilirsiniz.": "You have no price alerts yet. You can set one below a flight, bus or hotel search.",
   "Konaklamanın en düşük toplamı şimdiki fiyatın ya da istediğiniz fiyatın altına inerse haber veririz, günde en çok bir kez.": "We let you know when the lowest total for the stay falls below today's price or your wished price, at most once a day.",
   "{city}, tüm oteller": "{city}, all hotels",
-  "İstediğim toplam fiyat (isteğe bağlı)": "My wished total price (optional)"
+  "İstediğim toplam fiyat (isteğe bağlı)": "My wished total price (optional)",
+  "Bilgiler otellerin beyanıdır. Filtreyi kaldırıp bir otelin sayfasından özel istekle sorabilirsiniz.": "The facts are the hotels' own statements. Remove the filter and ask a hotel with a special request on its page.",
+  "Bu aramada hiçbir otel şu olanakların hepsini belirtmedi: {names}.": "No hotel in this search states all of these amenities: {names}.",
+  "Bu aramada hiçbir otel şu olanağı belirtmedi: {names}.": "No hotel in this search states this amenity: {names}.",
+  "Bu otel için henüz değerlendirme yok. Değerlendirmeyi yalnız bu otelde konaklamış misafirler, konaklamadan sonra yazabilir.": "This hotel has no reviews yet. Only guests who stayed at this hotel can write one, after their stay.",
+  "Tek yön kalsın": "Keep it one way",
+  "{name} için kayıtlı T.C. kimlik numarası yok. Numarayı aşağıdaki alana yazın.": "{name} has no saved Turkish ID number. Enter the number in the field below.",
+  "İade edilebilir, havayolu kuralına göre ceza en çok {amount}. Kesin iade tutarını iptal ekranı havayolundan alır.": "Refundable, the airline's rule allows a penalty of at most {amount}. The cancel screen gets the exact refund from the airline."
 }

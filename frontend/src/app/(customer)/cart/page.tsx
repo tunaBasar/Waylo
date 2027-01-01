@@ -18,7 +18,7 @@ import {
   duffelPassportNumbers, duffelPassportsOk, identityNeed, withPassportNumbers,
 } from '@/lib/cart';
 import { flightErrorMessage } from '@/lib/flight';
-import { missingReturns, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/lib/flight-round';
+import { KEEP_ONE_WAY_TEXT, missingReturns, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/lib/flight-round';
 import {
   NATIONALITIES, duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType,
 } from '@/lib/identity';
@@ -394,7 +394,9 @@ export default function CartPage() {
       <TripPlanLink />
       {missingReturns(items).map(r => (
         <p key={r.returnDate} role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="cart-return-missing">
-          {t(RETURN_MISSING_TEXT)}. <Link href={r.returnList} className="font-medium underline">{t(PICK_RETURN_LINK_TEXT)}</Link>
+          {t(RETURN_MISSING_TEXT)}. <Link href={r.returnList} className="font-medium underline">{t(PICK_RETURN_LINK_TEXT)}</Link>{' '}
+          <button type="button" className="font-medium underline" data-testid="cart-keep-one-way"
+            onClick={() => saveCart(items.map(x => (x.round?.returnDate === r.returnDate ? { ...x, round: undefined } : x)))}>{t(KEEP_ONE_WAY_TEXT)}</button>
         </p>
       ))}
       {packageNote && <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="cart-package-unavailable">{packageNote}</p>}

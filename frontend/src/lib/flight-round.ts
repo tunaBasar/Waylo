@@ -83,6 +83,8 @@ export interface PendingReturn { returnDate: string; returnList: string }
 export const ONLY_OUTBOUND_BUY_TEXT = 'Yalnız gidişi al';
 export const ADD_AND_PICK_RETURN_TEXT = 'Sepete ekle ve dönüşü seç';
 export const RETURN_MISSING_TEXT = 'Dönüş uçuşu seçilmedi';
+/** s5: the customer keeps the trip one way: the notice goes (the item's round is dropped) */
+export const KEEP_ONE_WAY_TEXT = 'Tek yön kalsın';
 export const PICK_RETURN_LINK_TEXT = 'Dönüşü seç';
 
 /** "20.02.2027" for yyyy-MM-dd. */
@@ -106,12 +108,13 @@ export function pendingReturnOf(back: string | null | undefined, offerDepartureD
 }
 
 /** True when a FLIGHT item of the cart leaves on the return day (the return leg is chosen). */
-export function returnLegInCart(items: Pick<CartItem, 'vertical' | 'trip'>[], returnDate: string): boolean {
-  return items.some(i => i.vertical === 'FLIGHT' && i.trip?.departureDate === returnDate);
+export function returnLegInCart(items: Pick<CartItem, 'vertical' | 'trip' | 'when'>[], returnDate: string): boolean {
+  // s5: a leg without trip facts (Duffel, older items) still counts by its departure day
+  return items.some(i => i.vertical === 'FLIGHT' && (i.trip?.departureDate === returnDate || i.when?.departAt?.slice(0, 10) === returnDate));
 }
 
 /** Cart items of a round trip whose return leg is not in the cart yet (one notice per missing return). */
-export function missingReturns(items: Pick<CartItem, 'vertical' | 'trip' | 'round'>[]): PendingReturn[] {
+export function missingReturns(items: Pick<CartItem, 'vertical' | 'trip' | 'round' | 'when'>[]): PendingReturn[] {
   const out: PendingReturn[] = [];
   for (const i of items) {
     if (i.vertical !== 'FLIGHT' || !i.round || returnLegInCart(items, i.round.returnDate)) continue;

@@ -64,6 +64,9 @@ export function TravellerChips({ travellers, selectedId, disabledIds, onPick, la
           );
         })}
       </div>
+      {/* y1: a saved traveller without a T.C. number leaves that field empty; say it next to the field */}
+      {(() => { const sel = travellers.find(x => x.id === selectedId); return sel && sel.identityType !== 'PASSPORT' && !sel.identityNumber
+        ? <p role="status" className="text-xs font-medium text-on-surface" data-testid="traveller-no-tckn">{t('{name} için kayıtlı T.C. kimlik numarası yok. Numarayı aşağıdaki alana yazın.', { name: fullName(sel) })}</p> : null; })()}
     </div>
   );
 }

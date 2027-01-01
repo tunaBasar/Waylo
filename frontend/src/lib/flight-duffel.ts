@@ -143,11 +143,15 @@ export function tlText(v: number): string {
   return `${v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
 }
 
-/** "İade edilebilir (ceza 1.250,00 TL)", "İade edilemez", null when the fare has no rule. */
+/**
+ * "İade edilebilir, havayolu kuralına göre ceza en çok 1.250,00 TL. …", "İade edilemez", null when the fare has no rule.
+ * y9 (01.01.2027): the offer's penalty is the airline's stated rule at search; the cancel screen asks Duffel for the real
+ * refund (a Duffel test order refunds in full), so the list names the rule as a maximum and points to the cancel screen.
+ */
 export function refundText(c: FareCondition | null | undefined, t: TFn = trT): string | null {
   if (!c || c.allowed == null) return null;
   if (!c.allowed) return t('İade edilemez');
-  return c.penaltyTry != null && c.penaltyTry > 0 ? t('İade edilebilir (ceza {amount})', { amount: tlText(c.penaltyTry) }) : t('İade edilebilir');
+  return c.penaltyTry != null && c.penaltyTry > 0 ? t('İade edilebilir, havayolu kuralına göre ceza en çok {amount}. Kesin iade tutarını iptal ekranı havayolundan alır.', { amount: tlText(c.penaltyTry) }) : t('İade edilebilir');
 }
 
 /** "Değişiklik yapılabilir (ceza 500,00 TL)", "Değişiklik yapılamaz", null when unknown. */

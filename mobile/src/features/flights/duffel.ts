@@ -140,11 +140,14 @@ export function tlText(v: number, locale = 'tr-TR'): string {
   return locale.startsWith('tr') ? `${n} TL` : `₺${n}`;
 }
 
-/** "İade edilebilir (ceza 1.250,00 TL)", "İade edilemez", null when the fare has no rule. */
+/**
+ * y9 (01.01.2027): the offer's penalty is the airline's rule at search, a maximum; the cancel screen asks Duffel for the
+ * real refund (a Duffel test order refunds in full). "İade edilemez", null when the fare has no rule.
+ */
 export function refundText(c: FareCondition | null | undefined, t: TFn = trT, locale = 'tr-TR'): string | null {
   if (!c || c.allowed == null) return null;
   if (!c.allowed) return t('İade edilemez');
-  return c.penaltyTry != null && c.penaltyTry > 0 ? t('İade edilebilir (ceza {amount})', { amount: tlText(c.penaltyTry, locale) }) : t('İade edilebilir');
+  return c.penaltyTry != null && c.penaltyTry > 0 ? t('İade edilebilir, havayolu kuralına göre ceza en çok {amount}. Kesin iade tutarını iptal ekranı havayolundan alır.', { amount: tlText(c.penaltyTry, locale) }) : t('İade edilebilir');
 }
 
 /** "Değişiklik yapılabilir (ceza 500,00 TL)", "Değişiklik yapılamaz", null when unknown. */

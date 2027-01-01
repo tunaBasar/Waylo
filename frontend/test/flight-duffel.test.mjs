@@ -45,7 +45,7 @@ test('baggage text', () => {
 });
 
 test('refund and change condition texts', () => {
-  assert.equal(h.refundText({ allowed: true, penaltyTry: 1250 }), 'İade edilebilir (ceza 1.250,00 TL)');
+  assert.equal(h.refundText({ allowed: true, penaltyTry: 1250 }), 'İade edilebilir, havayolu kuralına göre ceza en çok 1.250,00 TL. Kesin iade tutarını iptal ekranı havayolundan alır.');
   assert.equal(h.refundText({ allowed: true, penaltyTry: 0 }), 'İade edilebilir');
   assert.equal(h.refundText({ allowed: false, penaltyTry: null }), 'İade edilemez');
   assert.equal(h.refundText(null), null);
