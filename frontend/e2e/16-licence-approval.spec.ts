@@ -83,7 +83,7 @@ test('licence: a customer without a licence gets the DRIVER_LICENCE_REQUIRED tex
   await page.getByRole('button', { name: 'Sepeti satın al' }).click();
 
   // cart/page.tsx renders licenceErrorMessage(code) plus the "Ehliyetime git" link
-  await expect(page.getByText(REQUIRED_TEXT)).toBeVisible();
+  await expect(page.getByText(REQUIRED_TEXT).first()).toBeVisible(); // the error and the car licence note say it both
   const link = page.getByRole('link', { name: 'Ehliyetime git' });
   await expect(link).toBeVisible();
   await link.click();

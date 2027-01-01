@@ -124,7 +124,7 @@ test.describe.serial('partner payouts and hotel photos', () => {
 
     // text pretending to be a jpg: passes the client type check, the server must refuse it
     await input.setInputFiles({ name: 'sahte.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('bu bir fotograf degil, duz metin\n'.repeat(40)) });
-    await expect(page.locator('div.fixed.bottom-4 p').filter({ hasNotText: 'Fotoğraf yüklendi' }).first()).toBeVisible();
+    await expect(page.locator('div.fixed.z-\\[100\\] p').filter({ hasNotText: 'Fotoğraf yüklendi' }).first() /* toast list, top on phones, bottom right on wide screens */).toBeVisible();
     const final = await api<unknown[]>('GET', `/api/hotels/${s.hotelId}/media/mine`, undefined, token);
     expect(final.data.length, 'the fake jpg was not stored').toBe(count + 1);
   });

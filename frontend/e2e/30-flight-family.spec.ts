@@ -81,7 +81,7 @@ async function pickFamily(page: Page) {
   await page.getByRole('button', { name: 'Çocuk (2-17 yaş), sayıyı artırın' }).click();
   await page.getByLabel('1. çocuğun yaşı').selectOption('8');
   await page.getByLabel('2. çocuğun yaşı').selectOption('15');
-  await page.getByRole('button', { name: 'Bebek (0-2 yaş, kucakta), sayıyı artırın' }).click();
+  await page.getByRole('button', { name: 'Bebek (0-1 yaş, kucakta), sayıyı artırın' }).click();
   await page.getByLabel('1. bebeğin yaşı').selectOption('1');
   await page.getByRole('button', { name: 'Tamam' }).click();
 }

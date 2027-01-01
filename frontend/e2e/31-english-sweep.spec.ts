@@ -141,7 +141,7 @@ test.describe('english sweep', () => {
     await page.getByRole('button', { name: /^Choose: / }).first().click();
     await page.waitForURL(/\/quotes\//);
     await s.snap('/quotes/[id]');
-    await page.getByRole('button', { name: 'Choose transport' }).click();
+    await page.getByRole('button', { name: 'Add transport' }).click();
     await page.waitForURL(/\/plan\/transport/);
     await s.snap('/plan/transport after the quote');
     await page.getByRole('button', { name: OWN_TRANSPORT }).click();

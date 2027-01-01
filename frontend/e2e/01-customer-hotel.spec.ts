@@ -53,8 +53,10 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   await payTestOrder(card);
   await expect(card).toContainText('Onaylandı');
   await expect(card.getByAltText(/^Karekod: /)).toBeVisible();
-  const code = await card.locator('code').first().textContent();
+  // D140: with a short code the long code is only in the QR (its alt text), the card says "Kısa kod: ABCD-EFGH"
+  const code = (await card.getByAltText(/^Karekod: /).first().getAttribute('alt'))?.replace(/^Karekod: /, '');
   expect(code).toMatch(/^WAYLO1:/);
+  await expect(card.getByTestId('short-code')).toContainText(/Kısa kod: [2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}/);
   await expectNoRawIcons(page);
 
   // backend agrees
