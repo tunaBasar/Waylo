@@ -257,7 +257,9 @@ export const partnerBusApi = {
   downloadDocument: (orgId: string, id: string) => api.getBlob(`${P(orgId)}/documents/${enc(id)}/file`),
   settings: (orgId: string) => api.get<BusCompanySettings>(`${P(orgId)}/settings`),
   saveSettings: (orgId: string, body: BusCompanySettings) => api.put<BusCompanySettings>(`${P(orgId)}/settings`, body),
-  bookings: (orgId: string) => api.get<BusBooking[]>(`${P(orgId)}/bookings`),
+  /** One page of sold and cancelled bookings (query from lib/bus-trip-list.ts bookingQueryString). */
+  bookingPage: (orgId: string, query: string) =>
+    api.get<{ items: BusBooking[]; page: number; size: number; total: number }>(`${P(orgId)}/bookings?${query}`),
   manifest: (orgId: string, tripId: string) => api.get<TripManifest>(`${P(orgId)}/trips/${enc(tripId)}/manifest`),
 };
 

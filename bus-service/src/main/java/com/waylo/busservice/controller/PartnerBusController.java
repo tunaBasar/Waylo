@@ -29,13 +29,16 @@ public class PartnerBusController {
     private final com.waylo.busservice.service.ManifestService manifests;
     private final com.waylo.busservice.service.TripCancellationService tripCancellation;
     private final com.waylo.busservice.service.TripListService tripList;
+    private final com.waylo.busservice.service.BookingListService bookingList;
 
     public PartnerBusController(BusService service, DocumentService documents,
                                 com.waylo.busservice.service.CompanySettingsService companySettings,
                                 com.waylo.busservice.service.ManifestService manifests,
                                 com.waylo.busservice.service.TripCancellationService tripCancellation,
-                                com.waylo.busservice.service.TripListService tripList) {
+                                com.waylo.busservice.service.TripListService tripList,
+                                com.waylo.busservice.service.BookingListService bookingList) {
         this.tripList = tripList;
+        this.bookingList = bookingList;
         this.service = service;
         this.documents = documents;
         this.companySettings = companySettings;
@@ -170,9 +173,17 @@ public class PartnerBusController {
         return attachment(documents.partnerFile(user, orgId, id));
     }
 
+    /** One page of sold and cancelled bookings by boarding time (from/to Istanbul days, default today + 13), status, q. */
     @GetMapping("/bookings")
-    public ApiResponse<List<BookingResponse>> bookings(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId) {
-        return ApiResponse.of(service.partnerBookings(user, orgId));
+    public ApiResponse<com.waylo.busservice.service.BookingListService.BookingPage> bookings(
+            @RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) com.waylo.busservice.domain.BookingStatus status,
+            @RequestParam(required = false) String q, @RequestParam(required = false) String order,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+        return ApiResponse.of(bookingList.list(user, orgId, new com.waylo.busservice.service.BookingListService.Filter(
+                from, to, status, q, "desc".equalsIgnoreCase(order), page, size)));
     }
 
     @GetMapping("/status")

@@ -40,13 +40,27 @@ test('page query, count text and appending a page', () => {
   assert.deepEqual(L.appendPage([{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'c' }]).map(t => t.id), ['a', 'b', 'c']);
 });
 
+test('Biletler: Bugün first, status and search in the URL and in the server query', () => {
+  const p = L.readBookingParams(k => new URLSearchParams('').get(k));
+  assert.equal(p.view, 'today');
+  assert.equal(L.bookingQueryString(p, TODAY, 0), 'from=2027-01-01&to=2027-01-01&order=asc&page=0&size=50');
+  const q = L.readBookingParams(k => new URLSearchParams('view=past&status=CANCELLED&q=%23ABCD').get(k));
+  assert.equal(L.bookingQueryString(q, TODAY, 1), 'from=2026-12-02&to=2026-12-31&order=desc&page=1&size=50&status=CANCELLED&q=%23ABCD');
+  assert.equal(L.writeBookingParams(q), '?view=past&status=CANCELLED&q=%23ABCD');
+  assert.deepEqual(L.readBookingParams(k => new URLSearchParams(L.writeBookingParams(q)).get(k)), q);
+  assert.equal(L.bookingQueryString({ ...p, q: 'a' }, TODAY, 0).includes('q='), false);
+  assert.deepEqual(L.countText(50, 80, 'bilet'), { text: '80 biletin 50 tanesi gösteriliyor', more: true });
+});
+
 test('users of the endpoint: the trips page asks one page, the bookings page only the trips of its bookings', async () => {
   const page = await read('app/partner/bus/trips/page.tsx');
   assert.match(page, /partnerBusApi\.tripPage\(organizationId, tripQueryString\(q, 0\)\)/);
   assert.match(page, /Daha fazla göster/);
   assert.doesNotMatch(page, /partnerBusApi\.trips\(/);
   const bookings = await read('app/partner/bus/bookings/page.tsx');
-  assert.match(bookings, /partnerBusApi\.tripsByIds\(organizationId, c\)/);
+  assert.match(bookings, /partnerBusApi\.tripsByIds\(orgId, c\)/);
+  assert.match(bookings, /partnerBusApi\.bookingPage\(organizationId, bookingQueryString\(p, /);
+  assert.match(bookings, /Daha fazla göster/);
   const bus = await read('lib/bus.ts');
   assert.doesNotMatch(bus, /\n  trips: \(orgId: string\)/);
 });

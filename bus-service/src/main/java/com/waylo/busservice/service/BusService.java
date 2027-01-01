@@ -301,14 +301,6 @@ public class BusService {
         return new PartnerStatus(org.active() && missing.isEmpty(), missing, gate.open());
     }
 
-    /** Partner "Biletler" list: identities masked (section 3.3); full numbers only in the trip manifest (section 7). */
-    @Transactional(readOnly = true)
-    public List<BookingResponse> partnerBookings(UUID userId, UUID orgId) {
-        auth.requireBusManager(userId, orgId);
-        return toBookingResponses(bookings.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(orgId,
-                List.of(BookingStatus.CONFIRMED, BookingStatus.CANCELLED)), false);
-    }
-
     @Transactional(readOnly = true)
     public List<AdminBusResponse> adminBuses() {
         LocalDate today = today();

@@ -63,12 +63,48 @@ export function tripQueryString(q: TripQuery, page: number, size = TRIP_PAGE_SIZ
 }
 
 /** "128 sefer", "1 sefer", and whether "Daha fazla göster" has more to load. */
-export function countText(shown: number, total: number): { text: string; more: boolean } {
-  return { text: shown < total ? `${total} seferin ${shown} tanesi gösteriliyor` : `${total} sefer`, more: shown < total };
+export function countText(shown: number, total: number, noun = 'sefer'): { text: string; more: boolean } {
+  return { text: shown < total ? `${total} ${noun}in ${shown} tanesi gösteriliyor` : `${total} ${noun}`, more: shown < total };
 }
 
 /** Next page appended, a trip that moved between pages (a change meanwhile) shown once. */
 export function appendPage<T extends { id: string }>(shown: T[], next: T[]): T[] {
   const seen = new Set(shown.map(t => t.id));
   return [...shown, ...next.filter(t => !seen.has(t.id))];
+}
+
+// ---- partner "Biletler": the same windows, status and search ----
+
+export type BookingStatusFilter = '' | 'CONFIRMED' | 'CANCELLED';
+export const BOOKING_STATUS_FILTERS: { key: BookingStatusFilter; label: string }[] = [
+  { key: '', label: 'Tümü' }, { key: 'CONFIRMED', label: 'Satılan' }, { key: 'CANCELLED', label: 'İptal' },
+];
+
+export interface BookingListParams extends TripListParams { status: BookingStatusFilter; q: string }
+
+/** Default "Bugün": the day's boardings first (daily work), then Yaklaşan and Geçmiş. */
+export function readBookingParams(get: (k: string) => string | null): BookingListParams {
+  const base = readParams(get);
+  const raw = get('view');
+  const view: TripView = base.view === 'day' ? 'day' : raw === 'upcoming' || raw === 'past' ? raw : 'today';
+  const s = get('status');
+  return { ...base, view, status: s === 'CONFIRMED' || s === 'CANCELLED' ? s : '', q: get('q') ?? '' };
+}
+
+export function writeBookingParams(p: BookingListParams): string {
+  const q = new URLSearchParams();
+  if (p.view === 'day' && p.date) q.set('date', p.date);
+  else if (p.view !== 'today') q.set('view', p.view);
+  if (p.status) q.set('status', p.status);
+  if (p.q.trim()) q.set('q', p.q.trim());
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}
+
+export function bookingQueryString(p: BookingListParams, today: string, page: number, size = TRIP_PAGE_SIZE): string {
+  const w = tripQuery({ ...p, line: null }, today);
+  const s = new URLSearchParams({ from: w.from, to: w.to, order: w.order, page: String(page), size: String(size) });
+  if (p.status) s.set('status', p.status);
+  if (p.q.trim().length >= 2) s.set('q', p.q.trim());
+  return s.toString();
 }
