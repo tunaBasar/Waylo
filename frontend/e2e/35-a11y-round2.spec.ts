@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { loadState, signIn } from './helpers';
+import { deleteOrders, loadState, login, must, patchState, payTestOrder, psql, signIn } from './helpers';
+
+const ownOrders: string[] = [];
+test.afterAll(() => { deleteOrders(ownOrders); });
 
 // a11y round 2 (01.01.2027, hog): the screens of the night that were never checked with a keyboard or a screen reader.
 // axe (WCAG 2.0/2.1 A and AA, 2.2 AA) finds no serious or critical violation in light and dark, no horizontal scroll at
@@ -69,9 +72,16 @@ test('F1: the account button name contains what it shows', async ({ page, contex
 test('F6: opening the special request field moves the focus into it', async ({ page, context }) => {
   const s = loadState();
   await signIn(context, s.customer);
-  await page.goto(`/hotels/${s.hotelId}?checkIn=${s.checkIn}&checkOut=${s.checkOut}&adults=2`);
+  // the compact special request field (a chip that opens the field) sits on the quote page: make a quote of the fixture room
+  const token = (await login(s.customer)).token;
+  const [roomTypeId, ratePlanId] = psql('hotel_db', `SELECT r.id || '|' || p.id FROM room_types r JOIN rate_plans p ON p.hotel_id = r.hotel_id WHERE r.hotel_id='${s.hotelId}' LIMIT 1`).split('|');
+  const quote = await must<{ quoteId: string }>('POST', '/api/quotes', { hotelId: s.hotelId, roomTypeId, ratePlanId, checkIn: s.checkIn, checkOut: s.checkOut,
+    rooms: 1, adults: 2, childrenAges: [] }, token);
+  await page.goto(`/quotes/${quote.quoteId}`);
   const chip = page.getByTestId('special-request-open').first();
-  test.skip(!(await chip.count()), 'no compact special request field on this page');
+  // skip only when the page truly has no chip once it has loaded
+  const present = await chip.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false);
+  test.skip(!present, 'no compact special request field on the quote page');
   await chip.press('Enter');
   const field = page.getByTestId('special-request-field').first();
   await expect(field.locator('input, textarea').first()).toBeFocused();
@@ -91,13 +101,25 @@ test('car desk screens: rentals with the hand over by code', async ({ page, cont
 
 // i5-3 (Can, third visit): the focus follows the action, never falls to the body.
 test('order cancel: focus into the refund sentence, Vazgeç back to the button', async ({ page, context }) => {
+  test.setTimeout(150_000);
   const s = loadState();
-  test.skip(!s.hotelOrderId, 'no paid hotel order in the fixture');
+  // its own paid one-room order: the fixture order of spec 1 is scanned and checked out by specs 3 and 4 in a full run
+  const token = (await login(s.customer)).token;
+  const [roomTypeId, ratePlanId] = psql('hotel_db', `SELECT r.id || '|' || p.id FROM room_types r JOIN rate_plans p ON p.hotel_id = r.hotel_id WHERE r.hotel_id='${s.hotelId}' LIMIT 1`).split('|');
+  const quote = await must<{ quoteId: string }>('POST', '/api/quotes', { hotelId: s.hotelId, roomTypeId, ratePlanId, checkIn: s.checkIn, checkOut: s.checkOut,
+    rooms: 1, adults: 2, childrenAges: [] }, token);
+  const order = await must<{ id: string }>('POST', '/api/orders/package', { items: [{ vertical: 'HOTEL', quoteId: quote.quoteId }] }, token);
+  ownOrders.push(order.id);
+  patchState({ orderIds: [...loadState().orderIds, order.id] });
   await signIn(context, s.customer);
-  await page.goto(`/orders#order-${s.hotelOrderId}`);
-  const card = page.locator(`[data-order-id="${s.hotelOrderId}"]`);
+  await page.goto(`/orders#order-${order.id}`);
+  const card = page.locator(`[data-testid="order-card"][data-order-id="${order.id}"]`);
+  await payTestOrder(card);
+  await expect(card).toContainText('Onaylandı');
+  // the cancel button appears only once the order's vouchers are known (c77048d3): wait for it, skip only when it never comes
   const open = card.getByTestId('cancel-button');
-  test.skip(!(await open.count()), 'order not cancellable');
+  const present = await open.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false);
+  test.skip(!present, 'order not cancellable');
   await open.press('Enter');
   await expect(card.getByTestId('refund-preview')).toBeFocused();
   await card.getByRole('button', { name: 'Vazgeç' }).press('Enter');
