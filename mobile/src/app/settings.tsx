@@ -1,4 +1,7 @@
 import { usePathname, useRouter } from 'expo-router';
+import { ClosingOverview } from '@/features/account/ClosingOverview';
+import { CLOSING_PATH, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/features/account/closing';
+import { loyaltyApi } from '@/features/loyalty/api';
 import { useRef, useState } from 'react';
 import { announceLegalMissing } from '@/features/legal/payGate';
 import { StyleSheet, Text, View } from 'react-native';
@@ -72,11 +75,25 @@ export default function Settings() {
     } finally { setEmailBusy(false); }
   }
 
+  // D144 1: what is still open (server) before the password is asked; the password only when nothing blocks
+  const [open, setOpen] = useState<OpenBusiness | null>(null);
+  const [points, setPoints] = useState(0);
+  async function startClosing() {
+    setBusy(true); setError(null);
+    try {
+      const [b, l] = await Promise.all([api.get<OpenBusiness>(CLOSING_PATH), loyaltyApi.mine(1).catch(() => null)]);
+      setOpen(b); setPoints(l?.points ?? 0); setConfirming(true);
+    } catch (e) {
+      setError(e instanceof Error ? t(e.message) : t('Açık siparişleriniz şu an kontrol edilemiyor. Lütfen biraz sonra tekrar deneyin.'));
+    } finally { setBusy(false); }
+  }
+
   async function deleteAccount() {
     setBusy(true); setError(null);
     try { await api.del('/api/me', { password }); await clearSession(); }
     catch (e) {
-      if (e instanceof ApiError && e.status === 400) setError(t('Şifre hatalı'));
+      if (e instanceof ApiError && e.status === 409) { setPassword(''); setOpen(await api.get<OpenBusiness>(CLOSING_PATH).catch(() => null)); }
+      else if (e instanceof ApiError && e.status === 400) setError(t('Şifre hatalı'));
       else if (e instanceof ApiError && e.status === 422 && e.message.startsWith('SOLE_OWNER')) setError(t('Hesabınızı silmeden önce organizasyonunuzun sahipliğini devretmelisiniz.'));
       else setError(e instanceof Error ? t(e.message) : t('Hesap silinemedi'));
     } finally { setBusy(false); }
@@ -122,9 +139,12 @@ export default function Settings() {
         )}
       </Section>
       <Section>
-        <Hint>{t('Tehlikeli bölge: hesabı silmek geri alınamaz.')}</Hint>
-        {!confirming ? <Button kind="danger" title={t('Hesabımı sil')} onPress={() => setConfirming(true)} /> : (
+        <Hint>{t(WHAT_IS_DELETED_TEXT)}</Hint>
+        <Hint>{t(WHAT_STAYS_TEXT)}</Hint>
+        {!confirming ? <><Button kind="danger" title={t('Hesabımı sil')} disabled={busy} onPress={() => void startClosing()} /><ErrorBanner message={error} /></>
+          : open?.blocking ? <ClosingOverview business={open} points={points} onLater={() => { setConfirming(false); setOpen(null); }} /> : (
           <>
+            {open ? <ClosingOverview business={open} points={points} onLater={() => { setConfirming(false); setOpen(null); }} /> : null}
             <Field label={t('Şifreniz')} value={password} onChangeText={setPassword} secureTextEntry />
             <ErrorBanner message={error} />
             <Button kind="danger" title={t('Hesabı kalıcı olarak sil')} disabled={busy || !password} onPress={deleteAccount} />

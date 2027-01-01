@@ -9,6 +9,8 @@ import { GoogleLinkSection } from '@/components/GoogleLinkSection';
 import { applyThemePreference, readThemePreference, type ThemePreference } from '@/lib/theme';
 import { useT } from '@/lib/i18n-context';
 import { LanguageSettings } from '@/components/i18n/LanguageChoice';
+import { ClosingOverview } from '@/components/account/ClosingOverview';
+import { CLOSING_PATH, isOpenBusiness, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/lib/account-closing';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] = [
   { value: 'light', label: 'Açık', hint: 'Varsayılan' },
@@ -64,6 +66,24 @@ export default function SettingsPage() {
   const { logout } = useAuth();
   const { t } = useT();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // D144 1: what is still open (server), loaded when "Hesabı Sil" is pressed; the password only when nothing blocks
+  const [open, setOpen] = useState<OpenBusiness | null>(null);
+  const [points, setPoints] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const startClosing = async () => {
+    setDeleteError(null);
+    setChecking(true);
+    try {
+      const [b, l] = await Promise.all([api.get<OpenBusiness>(CLOSING_PATH), api.get<{ points: number }>('/api/customers/me/loyalty?size=1').catch(() => null)]);
+      setOpen(b.data);
+      setPoints(l?.data?.points ?? 0);
+      setConfirmingDelete(true);
+    } catch (error) {
+      setDeleteError(error instanceof ApiError ? t(error.message) : t('Açık siparişleriniz şu an kontrol edilemiyor. Lütfen biraz sonra tekrar deneyin.'));
+    } finally {
+      setChecking(false);
+    }
+  };
   const [password, setPassword] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -120,7 +140,10 @@ export default function SettingsPage() {
       logout('/login?message=Hesabiniz%20silindi');
     } catch (error) {
       if (error instanceof ApiError) {
-        if (error.status === 400) {
+        if (error.status === 409 && isOpenBusiness(error.body?.data)) {
+          setOpen(error.body.data as OpenBusiness);
+          setPassword('');
+        } else if (error.status === 400) {
           setDeleteError(t('Şifre hatalı'));
         } else if (error.status === 422 && error.message.startsWith('SOLE_OWNER')) {
           setDeleteError(t('Hesabınızı silmeden önce organizasyonunuzun sahipliğini devretmeli veya organizasyonunuza başka bir sahip eklemelisiniz.'));
@@ -195,13 +218,20 @@ export default function SettingsPage() {
           <span aria-hidden="true" className="material-symbols-outlined text-error text-lg">warning</span>
           <h4 className="text-sm font-semibold text-error">{t('Tehlikeli Bölge')}</h4>
         </div>
-        <p className="text-xs text-on-surface-variant mb-3">{t('Hesabınızı silmek geri alınamaz bir işlemdir.')}</p>
+        <p className="text-xs text-on-surface-variant mb-1" data-testid="closing-deleted">{t(WHAT_IS_DELETED_TEXT)}</p>
+        <p className="text-xs text-on-surface-variant mb-3" data-testid="closing-stays">{t(WHAT_STAYS_TEXT)}</p>
         {!confirmingDelete ? (
-          <button onClick={() => setConfirmingDelete(true)} className="px-4 py-2 rounded-xl bg-error text-on-error text-xs font-medium shadow-sm active:scale-95 transition-all">
-            {t('Hesabı Sil')}
-          </button>
+          <>
+            <button onClick={() => void startClosing()} disabled={checking} className="min-h-11 px-4 py-2 rounded-xl bg-error text-on-error text-xs font-medium shadow-sm active:scale-95 transition-all disabled:opacity-50">
+              {checking ? t('Kontrol ediliyor...') : t('Hesabı Sil')}
+            </button>
+            {deleteError && <p role="alert" className="mt-2 text-xs text-error">{deleteError}</p>}
+          </>
+        ) : open?.blocking ? (
+          <ClosingOverview business={open} points={points} onLater={() => { setConfirmingDelete(false); setOpen(null); }} />
         ) : (
           <div className="space-y-3">
+            {open && <ClosingOverview business={open} points={points} onLater={() => { setConfirmingDelete(false); setOpen(null); }} />}
             <label className="block text-xs font-medium text-on-surface" htmlFor="delete-password">{t('Mevcut şifreniz')}</label>
             <input id="delete-password" type="password" value={password} onChange={event => setPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest text-sm text-on-surface outline-none" autoComplete="current-password" />
             {deleteError && <p className="text-xs text-error">{deleteError}</p>}

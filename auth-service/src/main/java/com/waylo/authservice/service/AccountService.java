@@ -91,7 +91,7 @@ public class AccountService {
                         && roleAssignmentRepository.findByMembershipId(membership.getId()).stream()
                                 .anyMatch(a -> a.getRole() == com.waylo.authservice.domain.Role.ORGANIZATION_OWNER)
                         && roleAssignmentRepository.countActiveOrganizationOwners(membership.getOrganization().getId()) <= 1) {
-                    throw new ResponseStatusException(UNPROCESSABLE_ENTITY, "SOLE_OWNER: Organizasyonda baska aktif sahip bulunmuyor");
+                    throw new ResponseStatusException(UNPROCESSABLE_ENTITY, "SOLE_OWNER: İşletmenizin başka aktif sahibi yok. Hesabınızı kapatmadan önce İşletme > Ekip sayfasında başka bir çalışanı sahip yapın.");
                 }
             }
         }

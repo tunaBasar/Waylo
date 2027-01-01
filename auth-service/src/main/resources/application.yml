@@ -65,6 +65,10 @@ waylo:
           hotel-service:
             connect-timeout: 2000
             read-timeout: 2000
+          # D144: open business of a user before the account is closed (fail closed on a timeout)
+          userBusiness:
+            connect-timeout: 2000
+            read-timeout: 4000
   # Service-to-service allowlist (service-auth-common): verified X-Service-Token callers per route group.
   # Derived from the Feign clients; any other /internal path fails closed. required: false = optional (user calls allowed too).
   service-auth:

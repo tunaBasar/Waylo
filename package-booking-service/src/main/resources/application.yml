@@ -46,6 +46,9 @@ waylo:
     routes:
       - path: /internal/orders/items
         callers: [hotel-service, checkin-service]
+      # D144: open business of a user before the account is closed
+      - path: /internal/user-business
+        callers: [auth-service]
       - path: /internal/orders
         callers: [payment-service, notification-service, crm-service, bus-service]
       # DUFFEL-ADAPTER-CONTRACT.md 3.3: late ticketing outcome (TICKETING_UNKNOWN resolved) from the seat service

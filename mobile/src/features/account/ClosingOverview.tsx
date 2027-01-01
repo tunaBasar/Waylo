@@ -1,0 +1,57 @@
+/** D144 1 (twin of the web ClosingOverview): what is open before the account can be closed, from the server. */
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { api } from '@/api';
+import { Button } from '@/components/ui';
+import { money } from '@/features/format';
+import { useT } from '@/i18n/LanguageContext';
+import { useTheme } from '@/theme/ThemeContext';
+import {
+  AFTER_TRIP_TEXT, BLOCKED_TEXT, CANCEL_AND_REFUND_TEXT, INVITE_TEXT, NOTHING_OPEN_TEXT, PAID_SHARE_TEXT, UNPAID_TEXT, openOrderLine, type OpenBusiness,
+} from './closing';
+
+interface Preview { cancellable: boolean; blockedReason: string | null; currency: string; totalRefund: number }
+
+export function ClosingOverview({ business, points, onLater }: { business: OpenBusiness; points: number; onLater: () => void }) {
+  const { t } = useT();
+  const { color, type } = useTheme();
+  const router = useRouter();
+  const [previews, setPreviews] = useState<Record<string, Preview | null>>({});
+  useEffect(() => {
+    let alive = true;
+    for (const o of business.paidFuture) {
+      api.get<Preview>(`/api/orders/${encodeURIComponent(o.orderId)}/cancellation-preview`)
+        .then((r) => { if (alive) setPreviews((p) => ({ ...p, [o.orderId]: r })); })
+        .catch(() => { if (alive) setPreviews((p) => ({ ...p, [o.orderId]: null })); });
+    }
+    return () => { alive = false; };
+  }, [business]);
+  const text = [type.bodyMd, { color: color.onSurface }];
+  const muted = [type.bodyMd, { color: color.onSurfaceVariant }];
+  const invites = business.splits.filter((s) => s.role === 'PAYER' && s.shareStatus !== 'PAID');
+  const paidShares = business.splits.filter((s) => s.role === 'PAYER' && s.shareStatus === 'PAID');
+  const nothing = !business.paidFuture.length && !business.unpaid.length && !business.splits.length;
+  return (
+    <View style={{ gap: 8 }}>
+      {business.blocking ? <Text style={[type.bodyMd, { color: color.error, fontWeight: '600' }]} accessibilityLiveRegion="assertive">{t(BLOCKED_TEXT)}</Text> : null}
+      {business.paidFuture.map((o) => {
+        const p = previews[o.orderId];
+        return (
+          <View key={o.orderId} style={{ gap: 4 }}>
+            <Text style={text}>{openOrderLine(o)}</Text>
+            <Text style={muted}>{p === undefined ? t('İade tutarı hesaplanıyor...') : p === null ? t('İade tutarı şu an alınamadı; sipariş sayfasında görebilirsiniz.')
+              : p.cancellable ? t('Şimdi iptal ederseniz iade: {amount}', { amount: money(p.totalRefund, p.currency) }) : (p.blockedReason ?? t('Bu sipariş artık iptal edilemez.'))}</Text>
+            <Button kind="danger" title={t(CANCEL_AND_REFUND_TEXT)} onPress={() => router.push(`/orders/${encodeURIComponent(o.orderId)}` as Href)} />
+            <Button kind="secondary" title={t(AFTER_TRIP_TEXT)} onPress={onLater} />
+          </View>
+        );
+      })}
+      {paidShares.length ? <Text style={[type.bodyMd, { color: color.error }]}>{t(PAID_SHARE_TEXT)}</Text> : null}
+      {business.unpaid.length ? <Text style={muted}>{`${t(UNPAID_TEXT)} ${business.unpaid.map(openOrderLine).join('; ')}`}</Text> : null}
+      {invites.length ? <Text style={muted}>{t(INVITE_TEXT)}</Text> : null}
+      {points > 0 ? <Text style={muted}>{t('{count} puanınız hesabınızla birlikte kaybolur.', { count: points.toLocaleString('tr-TR') })}</Text> : null}
+      {nothing ? <Text style={muted}>{t(NOTHING_OPEN_TEXT)}</Text> : null}
+    </View>
+  );
+}

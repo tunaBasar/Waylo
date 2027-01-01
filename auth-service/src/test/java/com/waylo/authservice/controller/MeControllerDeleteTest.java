@@ -20,12 +20,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MeControllerDeleteTest {
     private final UUID id = UUID.randomUUID();
     private AccountService service;
+    private com.waylo.authservice.client.UserBusinessClient business;
     private MockMvc mvc;
+    private static final com.waylo.authservice.client.UserBusinessClient.Envelope NOTHING =
+            new com.waylo.authservice.client.UserBusinessClient.Envelope(true, new com.waylo.authservice.client.UserBusinessClient.Business(false, java.util.List.of(), java.util.List.of(), java.util.List.of()));
 
     @BeforeEach
     void setUp() {
         service = mock(AccountService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new MeController(service))
+        business = mock(com.waylo.authservice.client.UserBusinessClient.class);
+        when(business.get(any())).thenReturn(NOTHING);
+        mvc = MockMvcBuilders.standaloneSetup(new MeController(service, new com.waylo.authservice.service.AccountClosingGuard(business)))
                 .setControllerAdvice(new AuthErrorAdvice()).build();
     }
 
@@ -51,6 +56,32 @@ class MeControllerDeleteTest {
     void delete_soleOwner_422() throws Exception {
         doThrow(new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "SOLE_OWNER")).when(service).deleteAccount(any(), any());
         del("{\"password\":\"pw\"}").andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void d144_aPaidOrderAheadRefusesTheClosing_409WithTheList_nothingDeleted() throws Exception {
+        var order = java.util.Map.<String, Object>of("orderId", UUID.randomUUID().toString(), "code", "7b573d2b", "status", "CONFIRMED");
+        when(business.get(id)).thenReturn(new com.waylo.authservice.client.UserBusinessClient.Envelope(true,
+                new com.waylo.authservice.client.UserBusinessClient.Business(true, java.util.List.of(order), java.util.List.of(), java.util.List.of())));
+        del("{\"password\":\"pw\"}").andExpect(status().isConflict())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("OPEN_BUSINESS"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.paidFuture[0].code").value("7b573d2b"));
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void d144_noAnswerFromPackageBooking_nothingDeleted_503() throws Exception {
+        when(business.get(id)).thenThrow(new RuntimeException("down"));
+        del("{\"password\":\"pw\"}").andExpect(status().isServiceUnavailable());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void d144_unpaidOrdersAreCancelledAfterTheClosing() throws Exception {
+        del("{\"password\":\"pw\"}").andExpect(status().isNoContent());
+        var order = inOrder(service, business);
+        order.verify(service).deleteAccount(id, "pw");
+        order.verify(business).closeUnpaid(id);
     }
 
     @Test

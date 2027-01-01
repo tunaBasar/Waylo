@@ -31,7 +31,7 @@ class MeControllerTest {
     @BeforeEach
     void setUp() {
         accountService = mock(AccountService.class);
-        controller = new MeController(accountService);
+        controller = new MeController(accountService, org.mockito.Mockito.mock(com.waylo.authservice.service.AccountClosingGuard.class));
     }
 
     @Test

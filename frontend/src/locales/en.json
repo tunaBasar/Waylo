@@ -3725,5 +3725,26 @@
   "Yorumunuz \"Waylo misafiri\" adıyla yayınlanır.": "Your review is published as \"Waylo guest\".",
   "Yorumunuz \"{name}\" adıyla yayınlanır.": "Your review is published as \"{name}\".",
   "Firma özel isteğinizi karşılayamıyor.": "The company cannot meet your special request.",
-  "Firma özel isteğinizi karşılayamıyor: {note}": "The company cannot meet your special request: {note}"
+  "Firma özel isteğinizi karşılayamıyor: {note}": "The company cannot meet your special request: {note}",
+  "Açık siparişiniz yok.": "You have no open orders.",
+  "Açık siparişleriniz şu an kontrol edilemiyor, hesabınız kapatılmadı. Lütfen biraz sonra tekrar deneyin.": "Your open orders cannot be checked right now; your account was not closed. Please try again shortly.",
+  "Açık siparişleriniz şu an kontrol edilemiyor. Lütfen biraz sonra tekrar deneyin.": "Your open orders cannot be checked right now. Please try again shortly.",
+  "Bu sipariş artık iptal edilemez.": "This order can no longer be cancelled.",
+  "Hesabınızı kapatmadan önce açık siparişlerinizi tamamlayın ya da iptal edin.": "Before closing your account, finish or cancel your open orders.",
+  "Hesabınızı kapatmadan önce aşağıdaki siparişleri tamamlayın ya da iptal edin. Ödenmiş ve tarihi gelmemiş bir sipariş varken hesap kapatılamaz.": "Before closing your account, finish or cancel the orders below. An account cannot be closed while a paid order still lies ahead.",
+  "Kapatınca hesabınız, kayıtlı yolcularınız, favorileriniz, fiyat alarmlarınız, ehliyet bilgileriniz ve fotoğrafları, bildirimleriniz ve bu cihazdaki son aramalarınız silinir; yorumlarınız adınız olmadan kalır.": "When you close it, your account, saved travellers, favourites, price alerts, driving licence data and photos, notifications and the recent searches on this device are deleted; your reviews stay without your name.",
+  "Kontrol ediliyor...": "Checking...",
+  "SOLE_OWNER: İşletmenizin başka aktif sahibi yok. Hesabınızı kapatmadan önce İşletme > Ekip sayfasında başka bir çalışanı sahip yapın.": "SOLE_OWNER: Your business has no other active owner. Before closing your account, make another team member an owner under Business > Team.",
+  "Seyahatimden sonra kapatırım": "I will close it after my trip",
+  "{count} puanınız hesabınızla birlikte kaybolur.": {
+    "one": "Your {count} point is lost with your account.",
+    "other": "Your {count} points are lost with your account."
+  },
+  "Ödediğiniz bir pay, bölüşülen sipariş tamamlanana kadar açık kalır. Hesabınızı sipariş tamamlandıktan sonra kapatabilirsiniz.": "A share you paid stays open until the split order is complete. You can close your account after that.",
+  "Ödemediğiniz hesap bölüşme davetleri hesabınız kapanınca reddedilir.": "Split invitations you have not paid are declined when your account is closed.",
+  "Ödenmemiş siparişleriniz hesabınız kapanınca iptal edilir.": "Your unpaid orders are cancelled when your account is closed.",
+  "Ödenmiş siparişleriniz ve üzerlerindeki adlar yasal saklama süresince saklanır, gönderilen sipariş e-postalarından yalnız gönderildiği bilgisi kalır; kapatma geri alınamaz.": "Your paid orders and the names on them are kept for the legal retention period; of the order emails sent, only the fact that they were sent stays. Closing cannot be undone.",
+  "İade tutarı şu an alınamadı; sipariş sayfasında görebilirsiniz.": "The refund could not be loaded now; you can see it on the order page.",
+  "İptal et ve iadeyi al": "Cancel and get the refund",
+  "Şimdi iptal ederseniz iade: {amount}": "Refund if you cancel now: {amount}"
 }

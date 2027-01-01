@@ -1,5 +1,6 @@
 package com.waylo.authservice.controller;
 
+import com.waylo.authservice.client.UserBusinessClient;
 import com.waylo.authservice.dto.ApiResponse;
 import com.waylo.authservice.dto.AuthResponse;
 import com.waylo.authservice.dto.ChangePasswordRequest;
@@ -28,8 +29,11 @@ public class MeController {
 
     private final AccountService accountService;
 
-    public MeController(AccountService accountService) {
+    private final com.waylo.authservice.service.AccountClosingGuard closingGuard;
+
+    public MeController(AccountService accountService, com.waylo.authservice.service.AccountClosingGuard closingGuard) {
         this.accountService = accountService;
+        this.closingGuard = closingGuard;
     }
 
     @GetMapping
@@ -79,10 +83,26 @@ public class MeController {
         return response.success() ? ResponseEntity.ok(response) : ResponseEntity.badRequest().body(response);
     }
 
+    /** D144 1: what is still open before the account can be closed (paid orders ahead, unpaid orders, splits). */
+    @GetMapping("/closing")
+    public ResponseEntity<ApiResponse<UserBusinessClient.Business>> closingCheck(@RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(ApiResponse.success("OK", closingGuard.check(userId)));
+    }
+
+    /**
+     * D144 1: refused with 409 OPEN_BUSINESS and the list while a paid service is ahead or a paid share waits; no way
+     * around it by API. Without an answer from package-booking nothing is deleted (503). Unpaid orders are cancelled after.
+     */
     @DeleteMapping
-    public ResponseEntity<Void> deleteAccount(@RequestHeader("X-User-Id") UUID userId,
+    public ResponseEntity<ApiResponse<UserBusinessClient.Business>> deleteAccount(@RequestHeader("X-User-Id") UUID userId,
                                               @Valid @RequestBody DeleteAccountRequest req) {
+        UserBusinessClient.Business open = closingGuard.check(userId);
+        if (open.blocking()) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(new ApiResponse<>(false,
+                    "Hesabınızı kapatmadan önce açık siparişlerinizi tamamlayın ya da iptal edin.", open, "OPEN_BUSINESS"));
+        }
         accountService.deleteAccount(userId, req.password());
+        closingGuard.closeUnpaid(userId);
         return ResponseEntity.noContent().build();
     }
 }

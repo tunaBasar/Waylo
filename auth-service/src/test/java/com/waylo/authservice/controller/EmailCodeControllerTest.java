@@ -38,7 +38,7 @@ class EmailCodeControllerTest {
         authService = mock(AuthService.class);
         accountService = mock(AccountService.class);
         auth = MockMvcBuilders.standaloneSetup(new AuthController(authService)).setControllerAdvice(new AuthErrorAdvice()).build();
-        me = MockMvcBuilders.standaloneSetup(new MeController(accountService)).setControllerAdvice(new AuthErrorAdvice()).build();
+        me = MockMvcBuilders.standaloneSetup(new MeController(accountService, org.mockito.Mockito.mock(com.waylo.authservice.service.AccountClosingGuard.class))).setControllerAdvice(new AuthErrorAdvice()).build();
     }
 
     @Test

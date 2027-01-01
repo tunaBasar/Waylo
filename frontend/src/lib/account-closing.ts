@@ -1,0 +1,38 @@
+/**
+ * D144 1: the account closing in settings: what the server says is still open, and the texts. Pure, import-free, tested.
+ * The server refuses the closing (409 OPEN_BUSINESS) while `blocking` is true; the page cannot go around it.
+ */
+export interface OpenOrder { orderId: string; code: string; status: string; totalAmount: number; currency: string; startsAt: string | null; items: string[] }
+export interface OpenShare { orderId: string; shareId: string | null; role: 'OWNER' | 'PAYER'; shareStatus: string }
+export interface OpenBusiness { blocking: boolean; paidFuture: OpenOrder[]; unpaid: OpenOrder[]; splits: OpenShare[] }
+
+export const CLOSING_PATH = '/api/me/closing';
+export const BLOCKED_TEXT = 'Hesabınızı kapatmadan önce aşağıdaki siparişleri tamamlayın ya da iptal edin. Ödenmiş ve tarihi gelmemiş bir sipariş varken hesap kapatılamaz.';
+export const CANCEL_AND_REFUND_TEXT = 'İptal et ve iadeyi al';
+export const AFTER_TRIP_TEXT = 'Seyahatimden sonra kapatırım';
+export const UNPAID_TEXT = 'Ödenmemiş siparişleriniz hesabınız kapanınca iptal edilir.';
+export const INVITE_TEXT = 'Ödemediğiniz hesap bölüşme davetleri hesabınız kapanınca reddedilir.';
+export const PAID_SHARE_TEXT = 'Ödediğiniz bir pay, bölüşülen sipariş tamamlanana kadar açık kalır. Hesabınızı sipariş tamamlandıktan sonra kapatabilirsiniz.';
+export const NOTHING_OPEN_TEXT = 'Açık siparişiniz yok.';
+
+/** "1.250 puanınız hesabınızla birlikte kaybolur." or null without points. */
+export const pointsLostText = (points: number): string | null => (points > 0 ? `${points.toLocaleString('tr-TR')} puanınız hesabınızla birlikte kaybolur.` : null);
+
+/** "20.01.2027" in Istanbul, empty without a date. */
+export function startText(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(new Date(iso).getTime() + 3 * 3_600_000);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
+}
+
+/** "Kaleiçi Yat Limanı Pansiyon, 20.01.2027 · #7b573d2b" */
+export const openOrderLine = (o: OpenOrder): string => `${o.items.join(', ') || `#${o.code}`}${o.startsAt ? `, ${startText(o.startsAt)}` : ''} · #${o.code}`;
+
+/** The 409 body of DELETE /api/me is the same list. */
+export const isOpenBusiness = (v: unknown): v is OpenBusiness =>
+  !!v && typeof v === 'object' && Array.isArray((v as OpenBusiness).paidFuture) && typeof (v as OpenBusiness).blocking === 'boolean';
+
+/** D144 2: what the closing deletes and what stays, exactly as the services do it. */
+export const WHAT_IS_DELETED_TEXT = 'Kapatınca hesabınız, kayıtlı yolcularınız, favorileriniz, fiyat alarmlarınız, ehliyet bilgileriniz ve fotoğrafları, bildirimleriniz ve bu cihazdaki son aramalarınız silinir; yorumlarınız adınız olmadan kalır.';
+export const WHAT_STAYS_TEXT = 'Ödenmiş siparişleriniz ve üzerlerindeki adlar yasal saklama süresince saklanır, gönderilen sipariş e-postalarından yalnız gönderildiği bilgisi kalır; kapatma geri alınamaz.';
