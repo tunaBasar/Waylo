@@ -2507,6 +2507,7 @@
   "Oda": "Room",
   "Oda kahvaltı": "Bed and breakfast",
   "Oda kasası": "In-room safe",
+  "Oda listesi": "Room list",
   "Oda sayısı (isteğe bağlı)": "Number of rooms (optional)",
   "Oda sayısı 1 ile 1000 arasında olmalı.": "The number of rooms must be between 1 and 1000.",
   "Oda seçimi sizde": "You choose the room",
@@ -3703,6 +3704,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Oda listesi": "Room list"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
