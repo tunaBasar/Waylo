@@ -164,6 +164,8 @@ export const supportApi = {
   partnerGet: (orgId: string, id: string) => api.get<SupportCase>(`/api/partner/organizations/${enc(orgId)}/support-cases/${enc(id)}`),
   partnerReply: (orgId: string, id: string, body: string) =>
     api.post<SupportCase>(`/api/partner/organizations/${enc(orgId)}/support-cases/${enc(id)}/messages`, { body }),
+  /** Paged admin list (hog 01.01.2027): use with adminPage, answers X-Total-Count. */
+  adminListPath: (status?: SupportStatus) => `/api/admin/support-cases${status ? `?status=${status}` : ''}`,
   adminList: (status?: SupportStatus) =>
     api.get<SupportCase[]>(`/api/admin/support-cases${status ? `?status=${status}` : ''}`),
   adminGet: (id: string) => api.get<SupportCase>(`/api/admin/support-cases/${enc(id)}`),

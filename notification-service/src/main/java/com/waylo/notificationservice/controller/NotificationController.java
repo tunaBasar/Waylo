@@ -58,9 +58,21 @@ public class NotificationController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<NotificationResponse>>> getAll(
             @RequestHeader(value = "X-User-Id", required = false) String userId,
-            @RequestHeader(value = "X-User-Role", required = false) String role) {
+            @RequestHeader(value = "X-User-Role", required = false) String role,
+            @RequestParam(required = false) com.waylo.notificationservice.domain.NotificationStatus status,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(defaultValue = "false") boolean open) {
         requireAdmin(userId, role);
-        return ResponseEntity.ok(ApiResponse.of(notificationService.getAll()));
+        if (page == null) return ResponseEntity.ok(ApiResponse.of(notificationService.getAll()));
+        // hog 01.01.2027: one page with its total; open = not delivered yet or given up (FAILED, RETRYING, GAVE_UP, PENDING)
+        java.util.List<com.waylo.notificationservice.domain.NotificationStatus> statuses = status != null ? java.util.List.of(status)
+                : open ? java.util.List.of(com.waylo.notificationservice.domain.NotificationStatus.PENDING,
+                        com.waylo.notificationservice.domain.NotificationStatus.FAILED, com.waylo.notificationservice.domain.NotificationStatus.RETRYING,
+                        com.waylo.notificationservice.domain.NotificationStatus.GAVE_UP)
+                : java.util.List.of(com.waylo.notificationservice.domain.NotificationStatus.values());
+        var p = notificationService.adminPage(statuses, page, size);
+        return ResponseEntity.ok().header("X-Total-Count", String.valueOf(p.total())).body(ApiResponse.of(p.items()));
     }
 
     /** Admin view of delivery problems, e.g. /status/FAILED or /status/GAVE_UP. */

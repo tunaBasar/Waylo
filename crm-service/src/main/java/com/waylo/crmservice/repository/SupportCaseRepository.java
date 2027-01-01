@@ -14,4 +14,6 @@ public interface SupportCaseRepository extends JpaRepository<SupportCase, UUID> 
     List<SupportCase> findTop200ByStatusOrderByCreatedAtDesc(SupportCase.Status status);
     /** D134 "Bekleyen işler": open car return disputes without an outcome, oldest first. */
     List<SupportCase> findTop50BySubjectAndOrderIdIsNotNullAndOutcomeIsNullAndStatusNotOrderByCreatedAtAsc(String subject, SupportCase.Status status);
+    /** Admin list pages (hog 01.01.2027), stable order createdAt desc then id: an answer never moves a row. */
+    org.springframework.data.domain.Page<SupportCase> findByStatusIn(java.util.Collection<SupportCase.Status> statuses, org.springframework.data.domain.Pageable pageable);
 }

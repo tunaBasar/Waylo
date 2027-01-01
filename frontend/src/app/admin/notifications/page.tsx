@@ -6,10 +6,12 @@ import { FilterChips, chipClass } from '@/components/admin/FilterChips';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
-  NOTIFICATION_STATUS, NOTIFICATION_TABS, canRetry, filterPath, nextAttemptText, shownText,
+  NOTIFICATION_STATUS, NOTIFICATION_TABS, canRetry, pagedPath, nextAttemptText, shownText,
   type NotificationStatus, type NotificationTab, type NotificationTone,
 } from '@/lib/notifications';
 import type { Notification } from '@/lib/types';
+import { adminPage } from '@/lib/admin-paging';
+import { MoreRows } from '@/components/admin/MoreRows';
 
 type AdminNotification = Omit<Notification, 'status'> & {
   status: NotificationStatus;
@@ -34,6 +36,9 @@ export default function NotificationsPage() {
   const isAdmin = user?.role === 'ADMIN';
   const [notifs, setNotifs] = useState<AdminNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
+  const [more, setMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState<string | null>(null);
   const [tab, setTab] = useState<NotificationTab>('ALL');
@@ -42,8 +47,10 @@ export default function NotificationsPage() {
 
   const load = useCallback(async () => {
     try {
-      const r = await api.get<AdminNotification[]>(filterPath(tab));
-      setNotifs(r.data);
+      const r = await adminPage<AdminNotification>(pagedPath(tab), 0);
+      setNotifs(r.items);
+      setTotal(r.total);
+      setPage(0);
       setLoadError(null);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'Bildirimler yüklenemedi');
@@ -73,13 +80,27 @@ export default function NotificationsPage() {
     }
   }
 
+  async function loadMore() {
+    setMore(true);
+    try {
+      const r = await adminPage<AdminNotification>(pagedPath(tab), page + 1);
+      setNotifs(prev => [...prev, ...r.items.filter(n => !prev.some(p => p.id === n.id))]);
+      setTotal(r.total);
+      setPage(page + 1);
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : 'Bildirimler yüklenemedi');
+    } finally {
+      setMore(false);
+    }
+  }
+
   const filtered = notifs.filter(n => !typeFilter || n.type === typeFilter);
 
   if (!isAdmin) return <AdminOnly />;
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Bildirimler" actions={<span className="bg-primary-fixed text-primary text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">{notifs.length}</span>} />
+      <PageHeader title="Bildirimler" actions={<span className="bg-primary-fixed text-primary text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">{total}</span>} />
 
       <p className="text-xs text-on-surface-variant">Başarısız e-posta ve push bildirimleri otomatik olarak 1 dk, 5 dk, 30 dk, 2 sa ve 12 sa sonra yeniden denenir; 5 denemeden sonra &apos;Vazgeçildi&apos; olur.</p>
 
@@ -147,6 +168,7 @@ export default function NotificationsPage() {
           ) : null}
         />
       )}
+      {!loading && notifs.length > 0 && <MoreRows shown={notifs.length} total={total} noun="bildirim" busy={more} onMore={() => void loadMore()} />}
     </div>
   );
 }

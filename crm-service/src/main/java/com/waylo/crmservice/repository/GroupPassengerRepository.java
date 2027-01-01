@@ -15,6 +15,10 @@ public interface GroupPassengerRepository extends JpaRepository<GroupPassenger, 
 
     long countByRequestId(UUID requestId);
 
+    /** [requestId, passenger count] of a page of requests in one query. */
+    @Query("select p.requestId, count(p) from GroupPassenger p where p.requestId in :ids group by p.requestId")
+    List<Object[]> countByRequestIds(@Param("ids") java.util.Collection<UUID> requestIds);
+
     @Modifying
     @Query("delete from GroupPassenger p where p.requestId = :requestId")
     int deleteByRequest(@Param("requestId") UUID requestId);

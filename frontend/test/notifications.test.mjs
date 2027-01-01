@@ -55,3 +55,9 @@ test('shownText hides missing values and the literal null, and drops a stray nul
   assert.equal(m.shownText('Nullable alan ve nullify'), 'Nullable alan ve nullify');
   assert.equal(m.shownText('ayse@example.com'), 'ayse@example.com');
 });
+
+test('pagedPath uses the paged list with a status filter', async () => {
+  const m = await mod();
+  assert.equal(m.pagedPath('ALL'), '/api/notifications');
+  assert.equal(m.pagedPath('FAILED'), '/api/notifications?status=FAILED');
+});

@@ -240,6 +240,18 @@ public class SupportCaseService {
 
     // ---- admin (role checked by the controller) ----
 
+    /** One page, newest first with a stable tie break; open = OPEN and ANSWERED (not closed). */
+    public record CasePage(List<CaseResponse> items, long total) { }
+
+    @Transactional(readOnly = true)
+    public CasePage page(SupportCase.Status status, boolean open, int page, int size) {
+        java.util.Collection<SupportCase.Status> statuses = status != null ? List.of(status)
+                : open ? List.of(SupportCase.Status.OPEN, SupportCase.Status.ANSWERED) : List.of(SupportCase.Status.values());
+        var p = cases.findByStatusIn(statuses, org.springframework.data.domain.PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id")));
+        return new CasePage(p.getContent().stream().map(c -> CaseResponse.of(c, null)).toList(), p.getTotalElements());
+    }
+
     @Transactional(readOnly = true)
     public List<CaseResponse> listAll(SupportCase.Status status) {
         List<SupportCase> list = status == null ? cases.findTop200ByOrderByCreatedAtDesc()

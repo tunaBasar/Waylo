@@ -163,6 +163,29 @@ public class GroupRequestService {
 
     // ---- operations ----
 
+    /** One page, newest first with a stable tie break; open = NEW, IN_REVIEW and OFFERED. */
+    public record RequestPage(List<RequestResponse> items, long total) { }
+
+    @Transactional(readOnly = true)
+    public RequestPage page(GroupRequest.Status status, boolean open, int page, int size) {
+        java.util.Collection<GroupRequest.Status> statuses = status != null ? List.of(status)
+                : open ? List.of(GroupRequest.Status.NEW, GroupRequest.Status.IN_REVIEW, GroupRequest.Status.OFFERED) : List.of(GroupRequest.Status.values());
+        var p = requests.findByStatusIn(statuses, org.springframework.data.domain.PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id")));
+        // the page's offers and passenger counts in one query each (view() asks two queries per request)
+        List<UUID> ids = p.getContent().stream().map(GroupRequest::getId).toList();
+        java.util.Map<UUID, com.waylo.crmservice.domain.GroupOffer> newest = new java.util.HashMap<>();
+        java.util.Map<UUID, Long> counts = new java.util.HashMap<>();
+        if (!ids.isEmpty()) {
+            for (var of : offers.findByRequestIdInOrderByCreatedAtDesc(ids)) newest.putIfAbsent(of.getRequestId(), of);
+            for (Object[] row : passengers.countByRequestIds(ids)) counts.put((UUID) row[0], ((Number) row[1]).longValue());
+        }
+        LocalDate today = clock.today();
+        return new RequestPage(p.getContent().stream().map(r -> RequestResponse.of(r,
+                newest.containsKey(r.getId()) ? OfferResponse.of(newest.get(r.getId()), today) : null, true,
+                counts.getOrDefault(r.getId(), 0L))).toList(), p.getTotalElements());
+    }
+
     @Transactional(readOnly = true)
     public List<RequestResponse> listAll(GroupRequest.Status status) {
         List<GroupRequest> list = status == null ? requests.findTop200ByOrderByCreatedAtDesc() : requests.findTop200ByStatusOrderByCreatedAtDesc(status);

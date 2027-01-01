@@ -8,6 +8,8 @@ import { useSingleFlight } from '@/lib/use-single-flight';
 import { isDelayed } from '@/lib/support-hours';
 import { STATUS_LABEL, supportApi, type SupportCase, type SupportStatus } from '@/lib/support';
 import { adminApi } from '@/lib/admin';
+import { adminPage } from '@/lib/admin-paging';
+import { MoreRows } from '@/components/admin/MoreRows';
 import { matchesQuery, supportCaseOrigin } from '@/lib/admin-review';
 import { customerLine, useUsers } from '@/components/admin/useUsers';
 import { DisputeCaseFile } from '@/components/support/DisputeCaseFile';
@@ -36,6 +38,10 @@ export default function AdminSupportPage() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   useInitialQuery(setQuery);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
+  const [more, setMore] = useState(false);
+
   const [orgNames, setOrgNames] = useState<Record<string, string>>({});
   const customers = useUsers((cases ?? []).map(c => c.customerId));
 
@@ -49,11 +55,20 @@ export default function AdminSupportPage() {
   }, []);
 
   const loadList = useCallback(() => {
-    supportApi.adminList(status || undefined).then(r => { setCases(r.data); setError(null); })
+    adminPage<SupportCase>(supportApi.adminListPath(status || undefined), 0)
+      .then(r => { setCases(r.items); setTotal(r.total); setPage(0); setError(null); })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Talepler yüklenemedi'));
   }, [status]);
 
   useEffect(() => { loadList(); }, [loadList]);
+
+  function loadMore() {
+    setMore(true);
+    adminPage<SupportCase>(supportApi.adminListPath(status || undefined), page + 1)
+      .then(r => { setCases(prev => [...(prev ?? []), ...r.items.filter(c => !(prev ?? []).some(p => p.id === c.id))]); setTotal(r.total); setPage(page + 1); })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Talepler yüklenemedi'))
+      .finally(() => setMore(false));
+  }
 
   useEffect(() => {
     if (!selected) return;
@@ -120,6 +135,7 @@ export default function AdminSupportPage() {
         />
       )}
       {shown && isDispute(shown) && <DisputeCaseFile detail={shown} onChange={setDetail} />}
+      {cases && cases.length > 0 && <MoreRows shown={cases.length} total={total} noun="talep" busy={more} onMore={loadMore} />}
       {shown && (
         <SupportThread detail={shown} role="ADMIN"
           loadPhoto={photoId => disputeApi.adminPhoto(shown.id, photoId)}

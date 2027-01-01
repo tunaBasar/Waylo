@@ -22,6 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -63,16 +64,27 @@ class NotificationControllerTest {
     // getAll
     @Test void getAll_admin_ok() {
         when(notificationService.getAll()).thenReturn(List.of(resp(customerId)));
-        assertThat(controller.getAll(admin.toString(), "ADMIN").getBody().data()).hasSize(1);
+        assertThat(controller.getAll(admin.toString(), "ADMIN", null, null, 50, false).getBody().data()).hasSize(1);
+    }
+    @Test void getAll_withPage_returnsPageAndTotal_openMeansUndelivered() {
+        when(notificationService.adminPage(any(), eq(0), eq(50)))
+                .thenReturn(new com.waylo.notificationservice.service.NotificationService.AdminPage(List.of(resp(customerId)), 812));
+        var r = controller.getAll(admin.toString(), "ADMIN", null, 0, 50, true);
+        assertThat(r.getHeaders().getFirst("X-Total-Count")).isEqualTo("812");
+        assertThat(r.getBody().data()).hasSize(1);
+        verify(notificationService).adminPage(eq(List.of(com.waylo.notificationservice.domain.NotificationStatus.PENDING,
+                com.waylo.notificationservice.domain.NotificationStatus.FAILED, com.waylo.notificationservice.domain.NotificationStatus.RETRYING,
+                com.waylo.notificationservice.domain.NotificationStatus.GAVE_UP)), eq(0), eq(50));
+        verify(notificationService, never()).getAll();
     }
     @Test void getAll_customer_403() {
-        assertThatThrownBy(() -> controller.getAll(customerId.toString(), "CUSTOMER")).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> controller.getAll(customerId.toString(), "CUSTOMER", null, null, 50, false)).isInstanceOf(AccessDeniedException.class);
     }
     @Test void getAll_anonymous_401() {
-        assertThatThrownBy(() -> controller.getAll(null, null)).isInstanceOf(AuthenticationRequiredException.class);
+        assertThatThrownBy(() -> controller.getAll(null, null, null, null, 50, false)).isInstanceOf(AuthenticationRequiredException.class);
     }
     @Test void getAll_malformedUserId_401() {
-        assertThatThrownBy(() -> controller.getAll("not-a-uuid", "ADMIN")).isInstanceOf(AuthenticationRequiredException.class);
+        assertThatThrownBy(() -> controller.getAll("not-a-uuid", "ADMIN", null, null, 50, false)).isInstanceOf(AuthenticationRequiredException.class);
     }
 
     // me

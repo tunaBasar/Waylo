@@ -11,6 +11,11 @@ public interface NotificationService {
     NotificationResponse send(NotificationRequest request);
     NotificationResponse getById(UUID id);
     List<NotificationResponse> getAll();
+
+    /** One admin page, newest first then id, with the total (hog 01.01.2027). */
+    record AdminPage(List<NotificationResponse> items, long total) { }
+
+    AdminPage adminPage(java.util.Collection<com.waylo.notificationservice.domain.NotificationStatus> statuses, int page, int size);
     List<NotificationResponse> getByCustomerId(UUID customerId);
     /** The customer's own bell list: one entry per event, not one per channel (PERSONA-FIXES 9.7). */
     List<NotificationResponse> getInbox(UUID customerId);

@@ -33,7 +33,7 @@ class SupportCaseControllerTest {
     void adminEndpointsRejectNonAdmin() {
         UUID id = UUID.randomUUID();
         for (String role : new String[]{null, "USER", "PARTNER"}) {
-            assertThatThrownBy(() -> controller.adminList(user, role, null)).isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(() -> controller.adminList(user, role, null, null, 50, false)).isInstanceOf(AccessDeniedException.class);
             assertThatThrownBy(() -> controller.adminGet(user, role, id)).isInstanceOf(AccessDeniedException.class);
             assertThatThrownBy(() -> controller.adminReply(user, role, id, new MessageRequest("x"))).isInstanceOf(AccessDeniedException.class);
             assertThatThrownBy(() -> controller.adminClose(user, role, id)).isInstanceOf(AccessDeniedException.class);
@@ -44,7 +44,7 @@ class SupportCaseControllerTest {
     @Test
     void adminListFiltersByStatus() {
         when(service.listAll(SupportCase.Status.OPEN)).thenReturn(List.of());
-        assertThat(controller.adminList(user, "ADMIN", SupportCase.Status.OPEN).getStatusCode().value()).isEqualTo(200);
+        assertThat(controller.adminList(user, "ADMIN", SupportCase.Status.OPEN, null, 50, false).getStatusCode().value()).isEqualTo(200);
         verify(service).listAll(SupportCase.Status.OPEN);
     }
 }

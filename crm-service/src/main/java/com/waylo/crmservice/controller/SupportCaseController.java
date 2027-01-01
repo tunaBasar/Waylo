@@ -142,9 +142,14 @@ public class SupportCaseController {
     @GetMapping("/api/admin/support-cases")
     public ResponseEntity<ApiResponse<List<CaseResponse>>> adminList(@RequestHeader("X-User-Id") UUID userId,
                                                                     @RequestHeader(value = "X-User-Role", required = false) String role,
-                                                                    @RequestParam(required = false) SupportCase.Status status) {
+                                                                    @RequestParam(required = false) SupportCase.Status status,
+                                                                    @RequestParam(required = false) Integer page,
+                                                                    @RequestParam(defaultValue = "50") int size,
+                                                                    @RequestParam(defaultValue = "false") boolean open) {
         requireAdmin(role);
-        return ResponseEntity.ok(ApiResponse.of(service.listAll(status)));
+        if (page == null) return ResponseEntity.ok(ApiResponse.of(service.listAll(status)));
+        SupportCaseService.CasePage p = service.page(status, open, page, size); // hog 01.01.2027: pages instead of a silent cap
+        return ResponseEntity.ok().header("X-Total-Count", String.valueOf(p.total())).body(ApiResponse.of(p.items()));
     }
 
     @GetMapping("/api/admin/support-cases/{id}")

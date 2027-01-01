@@ -10,6 +10,8 @@ import { AdminRequestExtras, OfferDetailsEditor, SellerWarning, SumsPreview } fr
 import { GroupMessages } from '@/components/group/GroupMessages';
 import { EMPTY_OFFER_DETAILS, groupOfferPaths, validateOfferDetails, type OfferDetailsDraft } from '@/lib/group-offer';
 import { cn } from '@/lib/utils';
+import { adminPage } from '@/lib/admin-paging';
+import { MoreRows } from '@/components/admin/MoreRows';
 import { useWaitingWork } from '@/components/admin/WaitingWork';
 import {
   EMPTY_OFFER_LINE, FLEX_LABEL, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, shownStatus, STATUS_TONE, canUploadPassengers,
@@ -26,12 +28,24 @@ export default function AdminGroupRequestsPage() {
   const [rows, setRows] = useState<GroupRequest[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
+  const [more, setMore] = useState(false);
 
   const loadList = useCallback(() => {
-    api.get<GroupRequest[]>(groupPaths.adminList(status)).then(r => { setRows(r.data ?? []); setError(null); })
+    adminPage<GroupRequest>(groupPaths.adminList(status), 0)
+      .then(r => { setRows(r.items); setTotal(r.total); setPage(0); setError(null); })
       .catch(e => setError(e instanceof ApiError ? e.message : 'Talepler yüklenemedi.'));
   }, [status]);
   useEffect(() => { loadList(); }, [loadList]);
+
+  function loadMore() {
+    setMore(true);
+    adminPage<GroupRequest>(groupPaths.adminList(status), page + 1)
+      .then(r => { setRows(prev => [...(prev ?? []), ...r.items.filter(x => !(prev ?? []).some(p => p.id === x.id))]); setTotal(r.total); setPage(page + 1); })
+      .catch(e => setError(e instanceof ApiError ? e.message : 'Talepler yüklenemedi.'))
+      .finally(() => setMore(false));
+  }
 
   return (
     <div className="space-y-space-md">
@@ -69,6 +83,7 @@ export default function AdminGroupRequestsPage() {
           ]}
         />
       )}
+      {rows && rows.length > 0 && <MoreRows shown={rows.length} total={total} noun="talep" busy={more} onMore={loadMore} />}
       {selected && <GroupRequestDetail key={selected} id={selected} onChanged={loadList} />}
     </div>
   );

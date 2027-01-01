@@ -146,6 +146,13 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override @Transactional(readOnly = true)
+    public AdminPage adminPage(java.util.Collection<NotificationStatus> statuses, int page, int size) {
+        var p = repository.findByStatusIn(statuses, org.springframework.data.domain.PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id")));
+        return new AdminPage(p.getContent().stream().map(mapper::toResponse).toList(), p.getTotalElements());
+    }
+
+    @Override @Transactional(readOnly = true)
     public List<NotificationResponse> getAll() {
         return repository.findTop500ByOrderByCreatedAtDesc().stream().map(mapper::toResponse).toList();
     }

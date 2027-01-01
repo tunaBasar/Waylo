@@ -284,4 +284,31 @@ class GroupRequestServiceTest {
         assertThatThrownBy(() -> service.customerMessage(UUID.randomUUID(), r.id(), new GroupDtos.MessageRequest("QUESTION", "Merhaba", null)))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void adminPage_readsOffersAndPassengerCountsOnceForThePage_andStableOrder() {
+        List<GroupRequest> created = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            RequestResponse r = service.create(customer, valid());
+            created.add(reqStore.get(r.id()));
+        }
+        when(requests.findByStatusIn(any(), any())).thenAnswer(a -> new org.springframework.data.domain.PageImpl<>(created.subList(0, 25),
+                a.getArgument(1), 30));
+        when(offers.findByRequestIdInOrderByCreatedAtDesc(any())).thenReturn(List.of());
+        when(passengers.countByRequestIds(any())).thenReturn(List.of());
+        clearInvocations(offers, passengers);
+
+        var page = service.page(null, true, 0, 25);
+
+        assertThat(page.items()).hasSize(25);
+        assertThat(page.total()).isEqualTo(30);
+        // hog 01.01.2027: one query each for the page, never two per request
+        verify(offers, times(1)).findByRequestIdInOrderByCreatedAtDesc(any());
+        verify(passengers, times(1)).countByRequestIds(any());
+        verify(offers, never()).findFirstByRequestIdOrderByCreatedAtDesc(any());
+        verify(passengers, never()).countByRequestId(any());
+        var pageable = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        verify(requests).findByStatusIn(eq(List.of(GroupRequest.Status.NEW, GroupRequest.Status.IN_REVIEW, GroupRequest.Status.OFFERED)), pageable.capture());
+        assertThat(pageable.getValue().getSort().toString()).isEqualTo("createdAt: DESC,id: DESC");
+    }
 }

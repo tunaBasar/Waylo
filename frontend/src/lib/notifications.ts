@@ -52,3 +52,8 @@ export function shownText(value: string | null | undefined): string {
 export function filterPath(tab: NotificationTab): string {
   return tab === 'ALL' ? '/api/notifications' : `/api/notifications/status/${tab}`;
 }
+
+/** Paged admin list (hog 01.01.2027): GET /api/notifications?status=&page=&size= with X-Total-Count, no cap of 500. */
+export function pagedPath(tab: NotificationTab): string {
+  return tab === 'ALL' ? '/api/notifications' : `/api/notifications?status=${tab}`;
+}

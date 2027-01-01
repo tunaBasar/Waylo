@@ -22,6 +22,9 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     /** Admin list (F58): newest first, capped. The unsorted findAll() put October seed rows above today's mails. */
     List<Notification> findTop500ByOrderByCreatedAtDesc();
     List<Notification> findTop500ByStatusOrderByCreatedAtDesc(NotificationStatus status);
+    /** Admin list pages (hog 01.01.2027): pages instead of the silent cap of 500, newest first then id. */
+    org.springframework.data.domain.Page<Notification> findByStatusIn(java.util.Collection<NotificationStatus> statuses,
+                                                                     org.springframework.data.domain.Pageable pageable);
     /** Claims due FAILED rows. Rows locked by other instances are skipped. Must run inside the transaction that sends them. */
     @Query(value = "SELECT * FROM notifications WHERE status = 'FAILED' AND retry_count < :max AND next_attempt_at <= :now "
             + "ORDER BY next_attempt_at LIMIT :limit FOR UPDATE SKIP LOCKED", nativeQuery = true)
