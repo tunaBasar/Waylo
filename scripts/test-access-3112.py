@@ -179,7 +179,12 @@ def main():
     print('\n=== hotel: own sales, bulk prices, reports, channel keys, amenities ===')
     pii_hotel = [guest_name]
     for who, tok in (('rival owner', R), ('staff without permission', W), ('stranger', S)):
-        denied(f'{who} lists own sales', 'GET', f"/api/hotels/{h['id']}/own-sales?from={nights[0]}&to={nights[-1]}", tok, pii_hotel)
+        if tok is W:
+            # d48cecc6: the reception (HOTEL_STAFF of this hotel, RESERVATION_READ) reads phone bookings next to the orders
+            s_, b_, _ = call('GET', f"/api/hotels/{h['id']}/own-sales?from={nights[0]}&to={nights[-1]}", None, tok)
+            check('hotel staff of this hotel reads its own sales (reception)', s_ == 200, s_)
+        else:
+            denied(f'{who} lists own sales', 'GET', f"/api/hotels/{h['id']}/own-sales?from={nights[0]}&to={nights[-1]}", tok, pii_hotel)
         denied(f'{who} cancels an own sale', 'POST', f"/api/hotels/{h['id']}/own-sales/{sale}/cancel", tok, pii_hotel, body={})
         denied(f'{who} previews bulk prices', 'POST', f'/api/partner/organizations/{org}/hotel-bulk-prices/preview', tok, body=bulk)
         s_, b_, _ = call('GET', f'/api/partner/organizations/{org}/hotel-bulk-prices', None, tok)
