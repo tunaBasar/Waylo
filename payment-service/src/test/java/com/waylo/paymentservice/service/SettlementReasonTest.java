@@ -71,7 +71,7 @@ class SettlementReasonTest extends PayoutDbSupport {
         UUID item = heldItem(bad.id, "TRY", "1000.00", "100.00");
         jdbc.update("UPDATE escrow_items SET status = 'RELEASED', released_at = now() - interval '1 minute' WHERE order_item_id = ?", item);
 
-        var job = new PayoutBalanceCheckJob(bean(EscrowItemRepository.class), balances, Clock.systemUTC());
+        var job = new PayoutBalanceCheckJob(bean(EscrowItemRepository.class), balances, Clock.systemUTC(), bean(com.waylo.paymentservice.repository.LedgerEntryRepository.class));
         var findings = job.check();
         assertThat(findings).anySatisfy(f -> {
             assertThat(f.organizationId()).isEqualTo(bad.id);

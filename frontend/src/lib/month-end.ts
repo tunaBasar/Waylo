@@ -23,7 +23,18 @@ export interface MonthEndRow {
   /** D136: sales - commission - withholding = released */
   salesAddUp: boolean;
 }
-export interface MonthEndTotal { currency: string; opening: number; released: number; closing: number; ledger: number; matchesLedger: boolean }
+export interface MonthEndTotal {
+  currency: string; opening: number; released: number; closing: number; ledger: number; matchesLedger: boolean;
+  /** D145 follow-up: customer money of splits not funded yet at the end of the month; never a company's */
+  splitPending?: number;
+}
+
+/** "Bölüşmede bekleyen müşteri parası: 6.660,00 TL ..." or null when none. */
+export function splitPendingText(t: Pick<MonthEndTotal, 'splitPending' | 'currency'>): string | null {
+  return t.splitPending && t.splitPending > 0
+    ? `Bölüşmede bekleyen müşteri parası: ${tl(t.splitPending, t.currency)}. Bölüşme tamamlanınca emanete geçer, tamamlanmazsa iade edilir; hiçbir firmanın parası değildir.`
+    : null;
+}
 export interface MonthEndStatement { month: string; monthOpen: boolean; from: string; to: string; rows: MonthEndRow[]; totals: MonthEndTotal[] }
 export interface MonthEndItem {
   orderId: string; orderItemId: string; vertical: string; currency: string; releasedAt: string;

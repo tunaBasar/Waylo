@@ -51,7 +51,8 @@ def inv_order(view):
     """I1. view = GET /api/admin/ledger/orders/{id} data. Returns a list of problems (empty = fine)."""
     t = view.get('totals') or {}
     released = (dec(t.get('commission')) + dec(t.get('withholding')) + dec(t.get('supplierShare')) + dec(t.get('serviceFee'))
-                + dec(t.get('openTicket')) + dec(t.get('supplierSettlement')) - dec(t.get('platformDiscount')))
+                + dec(t.get('openTicket')) + dec(t.get('supplierSettlement')) - dec(t.get('platformDiscount'))
+                + dec(t.get('splitPending')))  # "Bölüşmede bekleyen": paid shares of an open split
     collected, refunded, held = dec(t.get('collected')), dec(t.get('refunded')), dec(t.get('stillHeld'))
     out = []
     if collected != refunded + held + released:

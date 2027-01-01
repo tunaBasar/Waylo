@@ -17,6 +17,8 @@ export interface OrderMoneyItem {
 export interface OrderMoneyTotals {
   collected: Money; refunded: Money; commission: Money; withholding: Money; supplierShare: Money; serviceFee: Money;
   stillHeld: Money; openTicket: Money; supplierSettlement: Money; platformDiscount: Money;
+  /** D145 follow-up: paid shares of a split that is not funded yet (customer money, no company's) */
+  splitPending?: Money;
 }
 export interface OrderMoneyLedgerEntry {
   entryId: string; groupId: string | null; occurredAt: string; orderItemId: string | null; account: string;
@@ -83,6 +85,7 @@ export function totalLines(t: OrderMoneyTotals): { label: string; amount: number
     ['Tahsil edilen', t.collected], ['İade edilen', t.refunded], ['Waylo komisyonu', t.commission], ['Stopaj', t.withholding],
     ['İşletme hakedişi', t.supplierShare], ['Hizmet bedeli', t.serviceFee], ['Hâlâ emanette', t.stillHeld],
     ['Açık bilet', t.openTicket], ['Ücretli tedarikçiye', t.supplierSettlement], ['Waylo indirimi (düşülür)', t.platformDiscount],
+    ['Bölüşmede bekleyen', t.splitPending ?? 0],
   ];
   return rows.map(([label, v]) => ({ label, amount: Number(v ?? 0) }))
     .filter((r, i) => i === 0 || (Number.isFinite(r.amount) && r.amount !== 0));
@@ -91,6 +94,10 @@ export function totalLines(t: OrderMoneyTotals): { label: string; amount: number
 /** Ledger descriptions the payment service writes (English or Turkish text of the entry) in Turkish for the admin. */
 export const LEDGER_DESCRIPTION_LABEL: Record<string, string> = {
   'capture into escrow': 'Ödeme emanete alındı',
+  // D145 follow-up: the pending share entries are written in Turkish already; listed so they are never shown as unknown
+  'Bölüşmede bekleyen pay': 'Bölüşmede bekleyen pay',
+  'Bölüşme tamamlandı, emanete geçti': 'Bölüşme tamamlandı, emanete geçti',
+  'Bölüşme bitti, pay iade edildi': 'Bölüşme bitti, pay iade edildi',
   'release to supplier': 'Tedarikçiye serbest bırakıldı',
   'release to supplier (non-refundable cancellation)': 'Tedarikçiye serbest bırakıldı (iadesiz iptal)',
   'release to supplier (no-show)': 'Tedarikçiye serbest bırakıldı (gelmedi)',

@@ -313,7 +313,7 @@ class SplitPaymentTest {
         assertThat(body.getValue().payerId()).isEqualTo(friend);
         verify(orderClient, never()).markPaid(any());
         assertThat(escrowStore).isEmpty();
-        assertThat(ledgerStore).isEmpty();
+        assertThat(ledgerStore).allSatisfy(l -> assertThat(l.getAccount()).isIn(LedgerAccount.CUSTOMER_PAYMENT, LedgerAccount.SPLIT_SHARE_PENDING)); // D145 follow-up: only the pending share
         ArgumentCaptor<PaymentProvider.AuthorizeRequest> auth = ArgumentCaptor.forClass(PaymentProvider.AuthorizeRequest.class);
         verify(provider).authorize(auth.capture());
         assertThat(auth.getValue().amount()).isEqualByComparingTo("33.33");
@@ -388,7 +388,13 @@ class SplitPaymentTest {
         verify(provider, times(2)).cancel(any());
         intentService.refundShareIntents(orderId);
         verify(provider, times(2)).cancel(any());
-        assertThat(ledgerStore).isEmpty();
+        // D145 follow-up: each captured share was booked as pending and went back from there, once; nothing else
+        assertThat(pending()).isEqualByComparingTo("0");
+        assertThat(refundsByIntent()).containsOnlyKeys(intentOf(owner), intentOf(friend));
+        assertThat(refundsByIntent().get(intentOf(owner))).isEqualByComparingTo("33.34");
+        assertThat(ledgerStore).allSatisfy(l -> assertThat(l.getAccount()).isIn(LedgerAccount.CUSTOMER_PAYMENT,
+                LedgerAccount.SPLIT_SHARE_PENDING, LedgerAccount.CUSTOMER_REFUND));
+        assertLedgerBalanced();
     }
 
     @Test
@@ -944,7 +950,7 @@ class SplitPaymentTest {
             assertThat(r.getStatus()).isEqualTo(EscrowStatus.REFUNDED);
             assertThat(r.getSettledAt()).isNotNull();
         });
-        assertThat(ledgerStore).isEmpty();
+        assertThat(pending()).isEqualByComparingTo("0"); // D145 follow-up: booked as pending, refunded from there
     }
 
     @Test
@@ -971,6 +977,137 @@ class SplitPaymentTest {
         verifyNoInteractions(allocations);
         verify(provider, times(1)).releaseItem(any());
         verify(provider, times(1)).refundItem(any());
+        assertLedgerBalanced();
+    }
+
+    // ---- D145 follow-up (frog 01.01.2027, seeds 797791 and 871857): shares of an open split are booked at once ----
+
+    /** SPLIT_SHARE_PENDING balance of the order (credits - debits). */
+    BigDecimal pending() {
+        return ledgerStore.stream().filter(l -> l.getAccount() == LedgerAccount.SPLIT_SHARE_PENDING)
+                .map(l -> l.getCreditAmount().subtract(l.getDebitAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    long pendingCreditsOf(UUID intentId) {
+        return ledgerStore.stream().filter(l -> l.getAccount() == LedgerAccount.SPLIT_SHARE_PENDING && intentId.equals(l.getCorrelationId())
+                && l.getCreditAmount().signum() > 0).count();
+    }
+
+    @Test
+    void twoSharesPaidOneOpen_theMoneyIsBookedAsPending_notOnAnyCompany() {
+        givenOrder(order("PENDING", "100.00"));
+        pay(shareIntent(shareOwner, owner, "33.34"));
+        pay(shareIntent(shareFriend, friend, "33.33"));
+        shareIntent(shareFriend2, friend2, "33.33");
+        assertThat(escrowStore).isEmpty();
+        assertThat(pending()).isEqualByComparingTo("66.67");
+        assertThat(ledgerStore).noneMatch(l -> l.getAccount() == LedgerAccount.SUPPLIER_PAYABLE || l.getAccount() == LedgerAccount.CUSTOMER_FUNDS_HELD
+                || l.getAccount() == LedgerAccount.PLATFORM_COMMISSION || l.getAccount() == LedgerAccount.WITHHOLDING_TAX_PAYABLE);
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void lastShareDeclines_orTheDeadlinePasses_everyShareGoesBackFromPending_andTheAccountIsZero() {
+        givenOrder(order("PENDING", "100.00"));
+        pay(shareIntent(shareOwner, owner, "33.34"));
+        pay(shareIntent(shareFriend, friend, "33.33"));
+        shareIntent(shareFriend2, friend2, "33.33"); // declines; package-booking ends the split (decline or deadline) with the same call
+        intentService.refundShareIntents(orderId);
+        intentService.refundShareIntents(orderId); // the deadline job after a decline changes nothing more
+        assertThat(pending()).isEqualByComparingTo("0");
+        assertThat(refundsByIntent().values().stream().reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("66.67");
+        assertThat(pendingCreditsOf(intentOf(owner))).isEqualTo(1);
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void funding_movesExactlyThePendingSumOnToTheEscrow_commissionOnlyAtTheFunding() {
+        givenOrder(order("PENDING", "100.00"));
+        pay(shareIntent(shareOwner, owner, "33.34"));
+        pay(shareIntent(shareFriend, friend, "33.33"));
+        assertThat(ledgerStore).noneMatch(l -> l.getAccount() == LedgerAccount.PLATFORM_COMMISSION);
+        pay(shareIntent(shareFriend2, friend2, "33.33"));
+        assertThat(pending()).isEqualByComparingTo("0");
+        BigDecimal held = ledgerStore.stream().filter(l -> l.getAccount() == LedgerAccount.CUSTOMER_FUNDS_HELD)
+                .map(LedgerEntry::getCreditAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertThat(held).isEqualByComparingTo("100.00");
+        assertThat(escrowStore).singleElement().satisfies(e -> assertThat(e.getCommissionAmount()).isEqualByComparingTo("10.00"));
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void aShareCapturedBeforeTheDeploy_getsItsEntryAtTheFunding_nothingGoesNegative() {
+        givenOrder(order("PENDING", "100.00"));
+        pay(shareIntent(shareOwner, owner, "33.34"));
+        pay(shareIntent(shareFriend, friend, "33.33"));
+        ledgerStore.removeIf(l -> l.getAccount() == LedgerAccount.SPLIT_SHARE_PENDING || l.getAccount() == LedgerAccount.CUSTOMER_PAYMENT); // as before V28
+        pay(shareIntent(shareFriend2, friend2, "33.33"));
+        assertThat(pending()).isEqualByComparingTo("0");
+        for (UUID payer : List.of(owner, friend, friend2)) {
+            BigDecimal left = ledgerStore.stream().filter(l -> l.getAccount() == LedgerAccount.SPLIT_SHARE_PENDING && intentOf(payer).equals(l.getCorrelationId()))
+                    .map(l -> l.getCreditAmount().subtract(l.getDebitAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            assertThat(left).as("payer share").isEqualByComparingTo("0");
+            assertThat(pendingCreditsOf(intentOf(payer))).isEqualTo(1);
+        }
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void aShareCapturedBeforeTheDeploy_isRefundedFromAnEntryBookedFirst() {
+        givenOrder(order("PENDING", "100.00"));
+        pay(shareIntent(shareOwner, owner, "33.34"));
+        ledgerStore.clear(); // as before V28
+        intentService.refundShareIntents(orderId);
+        assertThat(pending()).isEqualByComparingTo("0");
+        assertThat(refundsByIntent().get(intentOf(owner))).isEqualByComparingTo("33.34");
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void aSharePaidTwice_isRefused_andBookedOnce() {
+        givenOrder(order("PENDING", "100.00"));
+        ShareIntentResponse s = shareIntent(shareFriend, friend, "33.33");
+        pay(s);
+        assertThatThrownBy(() -> pay(shareIntent(shareFriend, friend2, "33.33"))).isInstanceOf(RuntimeException.class);
+        assertThat(pendingCreditsOf(s.intentId())).isEqualTo(1);
+        assertThat(pending()).isEqualByComparingTo("33.33");
+    }
+
+    @Test
+    void providerTimeout_theStateAskedAgain_booksTheShareOnce() {
+        givenOrder(order("PENDING", "100.00"));
+        ShareIntentResponse s = shareIntent(shareFriend, friend, "33.33");
+        pay(s);
+        // reconciliation asks the provider again and repeats the booking of the same intent: the key is the intent
+        new LedgerService(ledgerRepo).recordSharePending(orderId, new BigDecimal("33.33"), "TRY", s.intentId());
+        assertThat(pendingCreditsOf(s.intentId())).isEqualTo(1);
+        assertThat(pending()).isEqualByComparingTo("33.33");
+    }
+
+    @Test
+    void familySplit_sharesByPersonWithOffsets_fundsAndLeavesPendingAtZero() {
+        givenOrder(order("PENDING", "60.00", "40.00"));
+        pay(shareIntentAt(shareOwner, owner, "50.00", "0"));
+        pay(shareIntentAt(shareFriend, friend, "30.00", "50.00"));
+        assertThat(pending()).isEqualByComparingTo("80.00");
+        pay(shareIntentAt(shareFriend2, friend2, "20.00", "80.00"));
+        assertThat(pending()).isEqualByComparingTo("0");
+        assertThat(escrowStore).hasSize(2);
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void splitWithPromoAndPoints_discountStaysOnTheFunding_pendingIsWhatThePayersPaid() {
+        // 100.00 gross, 20.00 off (promo + points, Waylo funds it): 80.00 charged, two payers of 40.00
+        OrderClient.OrderItemDto item = new OrderClient.OrderItemDto(itemId, "HOTEL", supplier, new BigDecimal("80.00"), "TRY",
+                new BigDecimal("100.00"), new BigDecimal("20.00"), "PLATFORM", null, null, null, null, null, null);
+        givenOrder(new OrderClient.OrderDto(orderId, owner, "PENDING", "TRY", new BigDecimal("80.00"), List.of(item)));
+        pay(shareIntent(shareOwner, owner, "40.00"));
+        assertThat(pending()).isEqualByComparingTo("40.00");
+        assertThat(ledgerStore).noneMatch(l -> l.getAccount() == LedgerAccount.PLATFORM_DISCOUNT_COST); // discount only at the funding
+        pay(shareIntent(shareFriend, friend, "40.00"));
+        assertThat(pending()).isEqualByComparingTo("0");
+        assertThat(escrowStore).singleElement().satisfies(e -> assertThat(e.getChargedAmount()).isEqualByComparingTo("80.00"));
         assertLedgerBalanced();
     }
 }

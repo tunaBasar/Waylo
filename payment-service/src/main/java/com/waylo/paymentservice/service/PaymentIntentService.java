@@ -496,6 +496,8 @@ public class PaymentIntentService {
         intent.setStatus(PaymentIntentStatus.AUTHORIZED);
         intent.setFailureCode(null);
         intentRepository.saveAndFlush(intent);
+        // D145 follow-up: the captured share is booked at once, in this transaction ("Bölüşmede bekleyen")
+        ledgerService.recordSharePending(intent.getOrderId(), intent.getAmount(), intent.getCurrency(), intent.getId());
 
         try {
             if (exact != null) storeAllocations(intent, exact, result.itemRefs());
@@ -560,6 +562,11 @@ public class PaymentIntentService {
         List<PaymentIntent> funders = SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(orderId));
         if (funders.isEmpty() || SplitShares.total(funders).compareTo(order.totalAmount()) != 0) return false;
         PaymentIntent anchor = SplitShares.anchor(funders);
+        // D145 follow-up: every share's pending money moves on to the escrow first (a share captured before the booking
+        // existed gets its pending entry here, same key), then the escrow capture as before
+        for (PaymentIntent f : funders) {
+            ledgerService.recordSharePendingFunded(orderId, f.getAmount(), f.getCurrency(), f.getId());
+        }
         holdInEscrow(anchor, plan(order), null, Instant.now(), funders);
         refundFailedItems(anchor, paid == null ? null : paid.refundItemIds());
         settleSplitPaidSupplierItems(orderId, anchor.getCurrency(), paid, funders);
@@ -605,8 +612,8 @@ public class PaymentIntentService {
 
     /**
      * Internal (package-booking): split expired or cancelled before confirmation. Every captured share intent is refunded in
-     * full (provider payment voided, intent REFUNDED); unpaid ones become CANCELLED. Nothing was booked to escrow or the ledger
-     * yet, so there is nothing to reverse there. Idempotent. 422 SPLIT_ALREADY_FUNDED once the order's escrow exists (a
+     * full (provider payment voided, intent REFUNDED); unpaid ones become CANCELLED. Nothing was booked to escrow
+     * yet; each captured share's money goes back from SPLIT_SHARE_PENDING (D145 follow-up). Idempotent. 422 SPLIT_ALREADY_FUNDED once the order's escrow exists (a
      * confirmed order is cancelled per item through /internal/escrow-items, which refunds pro rata).
      */
     @Transactional
@@ -637,6 +644,8 @@ public class PaymentIntentService {
                                         r.getAmount().add(r.feePart()), p.getCurrency())).toList(),
                         java.time.Clock.systemUTC());
                 p.setStatus(PaymentIntentStatus.REFUNDED);
+                // D145 follow-up: the refund comes out of the split's pending account (entry first for an old share)
+                ledgerService.recordSharePendingRefund(p.getOrderId(), p.getAmount(), p.getCurrency(), p.getId());
                 SplitShares.markRows(allocationRepository.findByPaymentIntentId(p.getId()), EscrowStatus.REFUNDED, Instant.now(),
                         allocationRepository);
                 BusinessMetrics.increment("waylo.payment.refunds");
@@ -777,6 +786,7 @@ public class PaymentIntentService {
             intent.setFailureCode(null);
             intent.setFailureMessage(null);
             intentRepository.saveAndFlush(intent);
+            ledgerService.recordSharePending(intent.getOrderId(), intent.getAmount(), intent.getCurrency(), intent.getId());
             if (intent.getShareOffset() != null) {
                 storeAllocations(intent, exactAllocation(intent, order, plans), itemRefs);
                 for (ShareItemAllocation row : allocationRepository.findByPaymentIntentId(intent.getId())) {

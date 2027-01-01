@@ -31,5 +31,7 @@ public record AdminOrderMoneyResponse(UUID orderId, String currency, List<Paymen
 
     public record Totals(BigDecimal collected, BigDecimal refunded, BigDecimal commission, BigDecimal withholding,
                          BigDecimal supplierShare, BigDecimal serviceFee, BigDecimal stillHeld, BigDecimal openTicket,
-                         BigDecimal supplierSettlement, BigDecimal platformDiscount) {}
+                         BigDecimal supplierSettlement, BigDecimal platformDiscount,
+                         /** D145 follow-up: "Bölüşmede bekleyen", paid shares of a split not funded yet (never a company's money) */
+                         BigDecimal splitPending) {}
 }

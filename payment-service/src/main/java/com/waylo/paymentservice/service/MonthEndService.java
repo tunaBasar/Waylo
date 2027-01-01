@@ -76,7 +76,9 @@ public class MonthEndService {
     }
 
     public record Total(String currency, BigDecimal opening, BigDecimal released, BigDecimal closing, BigDecimal ledger,
-                        boolean matchesLedger) {}
+                        boolean matchesLedger,
+                        /** D145 follow-up: "Bölüşmede bekleyen" at the end of the month, customer money of open splits, no company's */
+                        BigDecimal splitPending) {}
 
     public record Statement(String month, boolean monthOpen, Instant from, Instant to, List<Row> rows, List<Total> totals) {}
 
@@ -148,6 +150,11 @@ public class MonthEndService {
                 + " where l.account = 'SUPPLIER_PAYABLE' and l.occurred_at < :t group by 1", Map.of("t", Timestamp.from(to)))) {
             wholeLedger.put(((String) r[0]).trim(), dec(r[1]));
         }
+        Map<String, BigDecimal> splitPending = new HashMap<>();
+        for (Object[] r : rows("select l.currency, coalesce(sum(l.credit_amount - l.debit_amount), 0) from ledger_entries l"
+                + " where l.account = 'SPLIT_SHARE_PENDING' and l.occurred_at < :t group by 1", Map.of("t", Timestamp.from(to)))) {
+            splitPending.put(((String) r[0]).trim(), dec(r[1]));
+        }
         Map<Key, BigDecimal[]> payout = new HashMap<>(); // before, adjustments in month, reserve net in month
         for (Object[] r : rows("select l.organization_id, l.currency,"
                 + " coalesce(sum(case when l.created_at < :f then l.payable_delta end), 0),"
@@ -217,7 +224,8 @@ public class MonthEndService {
             BigDecimal payoutPart = out.stream().filter(r -> r.currency().equals(e.getKey()))
                     .map(r -> r.closing().subtract(ledgerPart(ledger, r))).reduce(ZERO, BigDecimal::add);
             BigDecimal whole = wholeLedger.getOrDefault(e.getKey(), ZERO).add(payoutPart);
-            totals.add(new Total(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2], whole, whole.compareTo(e.getValue()[2]) == 0));
+            totals.add(new Total(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2], whole, whole.compareTo(e.getValue()[2]) == 0,
+                    splitPending.getOrDefault(e.getKey(), ZERO)));
         }
         return new Statement(month.toString(), to.isAfter(now), from, to, out, totals);
     }

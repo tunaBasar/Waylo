@@ -51,3 +51,12 @@ test('12.16 ledger descriptions are Turkish, unknown ones keep the raw text as a
   assert.deepEqual(m.ledgerDescription(null), { text: '-' });
   for (const text of Object.values(m.LEDGER_DESCRIPTION_LABEL)) assert.doesNotMatch(text, /escrow|capture|release|refund to/i);
 });
+
+test('D145 follow-up: paid shares of an open split are their own line "Bölüşmede bekleyen"', async () => {
+  const src = await readFile(new URL('../src/lib/order-money.ts', import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
+  const m = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+  const lines = m.totalLines({ collected: '6660.00', refunded: 0, commission: 0, withholding: 0, supplierShare: 0, serviceFee: 0, stillHeld: 0,
+    openTicket: 0, supplierSettlement: 0, platformDiscount: 0, splitPending: '6660.00' });
+  assert.deepEqual(lines.map(l => l.label), ['Tahsil edilen', 'Bölüşmede bekleyen']);
+});

@@ -207,4 +207,44 @@ class AdminOrderMoneyServiceTest {
             assertThat(ex.getDetails().get("orderIds")).isEqualTo(List.of(order.toString(), other));
         });
     }
+
+    private LedgerEntry legIn(UUID group, LedgerAccount account, String debit, String credit, UUID correlation) {
+        return new LedgerEntry(group, Instant.now(), order, null, account, new BigDecimal(debit), new BigDecimal(credit), "TRY", correlation, "test");
+    }
+
+    /** D145 follow-up (seed 797791): nine of ten shares paid, the split still open: "Bölüşmede bekleyen", balanced. */
+    @Test
+    void openSplit_paidSharesArePending_andTheOrderBalances() {
+        UUID share = UUID.randomUUID();
+        PaymentIntent a = intent("740.00", PaymentIntentStatus.AUTHORIZED, share);
+        PaymentIntent b = intent("740.00", PaymentIntentStatus.AUTHORIZED, UUID.randomUUID());
+        UUID g1 = UUID.randomUUID(), g2 = UUID.randomUUID();
+        stub(List.of(a, b), List.of(), List.of(
+                legIn(g1, LedgerAccount.CUSTOMER_PAYMENT, "740.00", "0", a.getId()), legIn(g1, LedgerAccount.SPLIT_SHARE_PENDING, "0", "740.00", a.getId()),
+                legIn(g2, LedgerAccount.CUSTOMER_PAYMENT, "740.00", "0", b.getId()), legIn(g2, LedgerAccount.SPLIT_SHARE_PENDING, "0", "740.00", b.getId())));
+
+        var r = service.money("8d6fb3f9");
+
+        assertThat(r.totals().collected()).isEqualByComparingTo("1480.00");
+        assertThat(r.totals().splitPending()).isEqualByComparingTo("1480.00");
+        assertThat(r.totals().stillHeld()).isEqualByComparingTo("0");
+        assertThat(r.balanced()).isTrue();
+    }
+
+    /** The split ended unfunded: the shares went back from the pending account; refunded, pending 0, balanced. */
+    @Test
+    void endedSplit_refundsFromPending_areRefunded_andTheOrderBalances() {
+        PaymentIntent a = intent("740.00", PaymentIntentStatus.REFUNDED, UUID.randomUUID());
+        UUID g1 = UUID.randomUUID(), g2 = UUID.randomUUID();
+        stub(List.of(a), List.of(), List.of(
+                legIn(g1, LedgerAccount.CUSTOMER_PAYMENT, "740.00", "0", a.getId()), legIn(g1, LedgerAccount.SPLIT_SHARE_PENDING, "0", "740.00", a.getId()),
+                legIn(g2, LedgerAccount.SPLIT_SHARE_PENDING, "740.00", "0", a.getId()), legIn(g2, LedgerAccount.CUSTOMER_REFUND, "0", "740.00", a.getId())));
+
+        var r = service.money("8d6fb3f9");
+
+        assertThat(r.totals().refunded()).isEqualByComparingTo("740.00");
+        assertThat(r.totals().splitPending()).isEqualByComparingTo("0");
+        assertThat(r.payments().get(0).refundedAmount()).isEqualByComparingTo("740.00");
+        assertThat(r.balanced()).isTrue();
+    }
 }

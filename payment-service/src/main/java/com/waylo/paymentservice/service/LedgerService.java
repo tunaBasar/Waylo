@@ -127,6 +127,60 @@ public class LedgerService {
         write(orderId, orderItemId, currency, correlationId, "open ticket (late bus cancellation)", legs);
     }
 
+    /**
+     * D145 follow-up: a share of an open split was captured: DR CUSTOMER_PAYMENT, CR SPLIT_SHARE_PENDING, order level,
+     * correlation = the share intent (the idempotency key: written once per intent, also when a repair calls it again).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordSharePending(UUID orderId, BigDecimal amount, String currency, UUID intentId) {
+        if (amount == null || amount.signum() <= 0 || sharePendingBooked(orderId, intentId)) return;
+        write(orderId, null, currency, intentId, "Bölüşmede bekleyen pay", List.of(
+                Leg.debit(LedgerAccount.CUSTOMER_PAYMENT, amount),
+                Leg.credit(LedgerAccount.SPLIT_SHARE_PENDING, amount)));
+    }
+
+    /**
+     * The split is funded: the share's pending money moves on (DR SPLIT_SHARE_PENDING, CR CUSTOMER_PAYMENT), then the
+     * escrow capture books it as today (DR CUSTOMER_PAYMENT, CR CUSTOMER_FUNDS_HELD). A share captured before this
+     * booking existed gets its pending entry first, so the account never goes negative. Once per intent.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordSharePendingFunded(UUID orderId, BigDecimal amount, String currency, UUID intentId) {
+        recordSharePending(orderId, amount, currency, intentId);
+        BigDecimal left = sharePendingLeft(orderId, intentId);
+        if (left.signum() <= 0) return;
+        write(orderId, null, currency, intentId, "Bölüşme tamamlandı, emanete geçti", List.of(
+                Leg.debit(LedgerAccount.SPLIT_SHARE_PENDING, left),
+                Leg.credit(LedgerAccount.CUSTOMER_PAYMENT, left)));
+    }
+
+    /** The split ended unfunded (declined, expired, cancelled): the share goes back. DR SPLIT_SHARE_PENDING, CR CUSTOMER_REFUND. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordSharePendingRefund(UUID orderId, BigDecimal amount, String currency, UUID intentId) {
+        recordSharePending(orderId, amount, currency, intentId);
+        BigDecimal left = sharePendingLeft(orderId, intentId);
+        if (left.signum() <= 0) return;
+        write(orderId, null, currency, intentId, "Bölüşme bitti, pay iade edildi", List.of(
+                Leg.debit(LedgerAccount.SPLIT_SHARE_PENDING, left),
+                Leg.credit(LedgerAccount.CUSTOMER_REFUND, left)));
+    }
+
+    private boolean sharePendingBooked(UUID orderId, UUID intentId) {
+        return repository.findByOrderIdOrderByOccurredAtAscEntryIdAsc(orderId).stream()
+                .anyMatch(e -> e.getAccount() == LedgerAccount.SPLIT_SHARE_PENDING && intentId.equals(e.getCorrelationId())
+                        && e.getCreditAmount() != null && e.getCreditAmount().signum() > 0);
+    }
+
+    /** What is still pending of this share intent (credits - debits on SPLIT_SHARE_PENDING). */
+    @Transactional(readOnly = true)
+    public BigDecimal sharePendingLeft(UUID orderId, UUID intentId) {
+        return repository.findByOrderIdOrderByOccurredAtAscEntryIdAsc(orderId).stream()
+                .filter(e -> e.getAccount() == LedgerAccount.SPLIT_SHARE_PENDING && intentId.equals(e.getCorrelationId()))
+                .map(e -> nz(e.getCreditAmount()).subtract(nz(e.getDebitAmount()))).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static BigDecimal nz(BigDecimal v) { return v == null ? BigDecimal.ZERO : v; }
+
     /** True when the capture legs of this order item were already written (idempotency guard for repairs). */
     @Transactional(readOnly = true)
     public boolean hasCapture(UUID orderId, UUID orderItemId) {

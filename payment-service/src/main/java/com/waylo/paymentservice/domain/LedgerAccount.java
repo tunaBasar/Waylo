@@ -11,7 +11,12 @@ package com.waylo.paymentservice.domain;
 /** OPEN_TICKET_INCOME: credit side, an expired unused coupon or the lost remainder of a bigger coupon (BUS 10.2). */
 /** SUPPLIER_SETTLEMENT: credit side, a ticketed DUFFEL item's TRY value owed to the paid supplier (DUFFEL-ADAPTER-CONTRACT.md 4). */
 /** WITHHOLDING_TAX_PAYABLE: credit side, e-ticaret stopajı withheld from a partner at release, owed to the tax office (IYZICO-CONTRACT.md 9). */
+/**
+ * SPLIT_SHARE_PENDING: credit side, "Bölüşmede bekleyen": money a payer paid for his share of a split that is not funded yet.
+ * Never a company's money. Funding moves it on to the escrow, a split that ends unfunded refunds it; zero once a split is over.
+ */
 public enum LedgerAccount {
     CUSTOMER_PAYMENT, CUSTOMER_FUNDS_HELD, PLATFORM_COMMISSION, SUPPLIER_PAYABLE, SUPPLIER_PAID, CUSTOMER_REFUND, PROVIDER_FEE, PLATFORM_DISCOUNT_COST,
-    OPEN_TICKET_LIABILITY, PLATFORM_SERVICE_FEE, OPEN_TICKET_INCOME, SUPPLIER_SETTLEMENT, WITHHOLDING_TAX_PAYABLE
+    OPEN_TICKET_LIABILITY, PLATFORM_SERVICE_FEE, OPEN_TICKET_INCOME, SUPPLIER_SETTLEMENT, WITHHOLDING_TAX_PAYABLE,
+    SPLIT_SHARE_PENDING
 }

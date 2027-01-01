@@ -29,17 +29,35 @@ public class PayoutBalanceCheckJob {
     private final EscrowItemRepository escrow;
     private final PayoutBalanceService balances;
     private final Clock clock;
+    private final com.waylo.paymentservice.repository.LedgerEntryRepository ledger;
 
-    public PayoutBalanceCheckJob(EscrowItemRepository escrow, PayoutBalanceService balances, Clock clock) {
+    public PayoutBalanceCheckJob(EscrowItemRepository escrow, PayoutBalanceService balances, Clock clock,
+                                 com.waylo.paymentservice.repository.LedgerEntryRepository ledger) {
         this.escrow = escrow;
         this.balances = balances;
         this.clock = clock;
+        this.ledger = ledger;
+    }
+
+    /** D145 follow-up: a finished split must leave nothing on SPLIT_SHARE_PENDING ("Bölüşmede bekleyen"). */
+    public record SplitLeftOver(UUID orderId, String currency, BigDecimal pending) {}
+
+    public List<SplitLeftOver> checkSplits() {
+        List<SplitLeftOver> out = new ArrayList<>();
+        for (Object[] r : ledger.splitPendingLeftOver()) {
+            SplitLeftOver f = new SplitLeftOver(UUID.fromString(String.valueOf(r[0])), String.valueOf(r[1]).trim(), new BigDecimal(String.valueOf(r[2])));
+            log.error("SPLIT_PENDING_LEFT_OVER order={} currency={} pending={}: the split is over but customer money is still booked as waiting",
+                    f.orderId(), f.currency(), f.pending());
+            out.add(f);
+        }
+        return out;
     }
 
     @Scheduled(fixedDelayString = "${waylo.payments.balance-check.interval-ms:3600000}", initialDelay = 120000)
     public void scheduled() {
         try {
             check();
+            checkSplits();
         } catch (RuntimeException e) {
             log.warn("Payout balance check failed, will retry: {}", e.getMessage());
         }

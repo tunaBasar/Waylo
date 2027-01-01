@@ -10,7 +10,7 @@ import { orgLabel } from '@/lib/org-names';
 import { currentReportMonth, defaultReportMonth, isValidMonth } from '@/lib/withholding';
 import {
   amountCell, bankText, byLongestWait, dayText, daysText, istanbulDateTime, monthChoices, monthEndCsvName, monthEndCsvPath, monthEndDetailPath, monthEndPath, monthName, payoutTypeText,
-  partnerMismatchText, profileText, reasonText, requestText, rowAddsUp, rowNotes, salesAddUp, tl, waitingBlockers, CSV_BUTTON_TEXT, LEDGER_MISMATCH_TEXT, LEDGER_OK_TEXT, MONTH_OPEN_TEXT, NOTHING_AUTOMATIC_TEXT,
+  partnerMismatchText, profileText, reasonText, splitPendingText, requestText, rowAddsUp, rowNotes, salesAddUp, tl, waitingBlockers, CSV_BUTTON_TEXT, LEDGER_MISMATCH_TEXT, LEDGER_OK_TEXT, MONTH_OPEN_TEXT, NOTHING_AUTOMATIC_TEXT,
   STATEMENT_RULE_TEXT, TAX_MISSING_TEXT, WAITING_ORDER_TEXT, WAITING_PATH,
   type MonthEndDetail, type MonthEndRow, type MonthEndStatement, type WaitingCompany,
 } from '@/lib/month-end';
@@ -128,6 +128,7 @@ export default function MonthEndPage() {
             ))}
           </div>
           <p className="text-xs text-on-surface-variant">{STATEMENT_RULE_TEXT}</p>
+          {data.totals.map(t => splitPendingText(t) && <p key={`sp-${t.currency}`} className="text-xs text-on-surface" data-testid="split-pending">{splitPendingText(t)}</p>)}
           {data.rows.length === 0 ? <EmptyState icon="receipt_long" title="Bu ay hareket yok" /> : (
             <div className="overflow-x-auto rounded-xl border border-outline-variant bg-surface-container-lowest">
               <table className="w-full text-xs" data-testid="month-end-table">

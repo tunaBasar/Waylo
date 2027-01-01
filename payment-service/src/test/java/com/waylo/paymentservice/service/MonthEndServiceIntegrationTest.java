@@ -296,7 +296,7 @@ class MonthEndServiceIntegrationTest {
             for (int i = 0; i < 180; i++) item(s, UUID.randomUUID(), "2026-10-06T10:00:00Z", "100.00", "10.00", "0", "90.00");
         }
         long many = statements(() -> tx.execute(x -> service.statement(YearMonth.of(2026, 10))));
-        assertThat(many).isEqualTo(few).isLessThanOrEqualTo(6);
+        assertThat(many).isEqualTo(few).isLessThanOrEqualTo(7);
     }
 
     @Test

@@ -37,7 +37,8 @@ def totals(admin_token, order_id):
         return None
     t = m.get('totals') or {}
     released = (_d(t.get('commission')) + _d(t.get('withholding')) + _d(t.get('supplierShare')) + _d(t.get('serviceFee'))
-                + _d(t.get('openTicket')) + _d(t.get('supplierSettlement')) - _d(t.get('platformDiscount')))
+                + _d(t.get('openTicket')) + _d(t.get('supplierSettlement')) - _d(t.get('platformDiscount'))
+                + _d(t.get('splitPending')))  # D145 follow-up: paid shares of an open split wait on their own account
     return _d(t.get('collected')), _d(t.get('refunded')), _d(t.get('stillHeld')), released, bool(m.get('balanced'))
 
 

@@ -125,14 +125,20 @@ public class AdminOrderMoneyService {
         // 12.13: a payment voided before funding (REFUNDED, no escrow, no ledger) was collected and went back in full
         BigDecimal voided = intents.stream().filter(p -> voidedBeforeFunding(p, items, ledger))
                 .map(PaymentIntent::getAmount).reduce(ZERO, BigDecimal::add);
-        refunded = refunded.add(feeRefunded).add(settlementRefunded).add(voided);
+        // D145 follow-up: shares of an open split wait on their own account; an unfunded split's refunds come from it
+        BigDecimal splitPending = sum(ledger, null, LedgerAccount.SPLIT_SHARE_PENDING, true).subtract(sum(ledger, null, LedgerAccount.SPLIT_SHARE_PENDING, false));
+        java.util.Set<UUID> pendingRefundGroups = ledger.stream().filter(e -> e.getAccount() == LedgerAccount.SPLIT_SHARE_PENDING
+                && nz(e.getDebitAmount()).signum() > 0).map(LedgerEntry::getGroupId).collect(java.util.stream.Collectors.toSet());
+        BigDecimal splitRefunded = ledger.stream().filter(e -> e.getAccount() == LedgerAccount.CUSTOMER_REFUND && pendingRefundGroups.contains(e.getGroupId()))
+                .map(e -> nz(e.getCreditAmount())).reduce(ZERO, BigDecimal::add);
+        refunded = refunded.add(feeRefunded).add(settlementRefunded).add(voided).add(splitRefunded);
         settlement = settlement.subtract(settlementRefunded);
         BigDecimal serviceFee = feeBooked.subtract(feeRefunded);
 
         var totals = new AdminOrderMoneyResponse.Totals(collected, refunded, commission, withholding, supplier, serviceFee, held,
-                openTicket, settlement, platformDiscount);
+                openTicket, settlement, platformDiscount, splitPending);
         BigDecimal parts = refunded.add(commission).add(withholding).add(supplier).add(serviceFee).add(held).add(openTicket)
-                .add(settlement).subtract(platformDiscount);
+                .add(settlement).subtract(platformDiscount).add(splitPending);
         BigDecimal difference = collected.subtract(parts);
         String currency = intents.isEmpty() ? (items.isEmpty() ? null : items.get(0).getCurrency())
                 : intents.get(0).getCurrency();
