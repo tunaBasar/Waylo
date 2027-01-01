@@ -70,6 +70,9 @@ public class NoShowService {
         OrderItem item = orderItemRepository.findById(v.getOrderItemId()).orElse(null);
         if (item == null) return false;
         if (CarPickupGuard.pickedUp(item)) return false; // DECISIONS-3112: a picked up car is never a no-show
+        // s2-3: car-rental-service may hold a pickup the order lost; such a car is repaired by CarHandoverReconcileService,
+        // never settled as a no-show. car-rental-service not answering: this voucher waits for the next run.
+        if (CarPickupGuard.pickedUpInCarRental(item)) return false;
         PaymentEscrowClient.CancellationDto r = paymentEscrowClient.noShow(item.getId()).data();
         v.setStatus(VoucherStatus.NO_SHOW);
         voucherRepository.save(v);

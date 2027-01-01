@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -53,7 +54,12 @@ public class CarHandoverReconcileService {
             try {
                 var env = cars.state(rental);
                 s = env == null ? null : env.data();
+            } catch (com.waylo.packagebookingservice.exception.CarRejectedException e) {
+                // an answer about this one rental (404 gone, 409/422): noted for it, the run goes on with the next
+                noteOnce(i, e);
+                continue;
             } catch (RuntimeException e) {
+                // timeout, 5xx, refused connection: stop; the items already read are finished above
                 log.warn("CAR-RECONCILE car-rental-service not reachable, next run tries again: {}", e.getMessage());
                 break;
             }
@@ -69,4 +75,14 @@ public class CarHandoverReconcileService {
         }
         return repaired;
     }
+
+    /** One line per item and day at most, with the order, so operations can look at it. */
+    private void noteOnce(OrderItem i, com.waylo.packagebookingservice.exception.CarRejectedException e) {
+        java.time.LocalDate today = LocalDate.ofInstant(clock.instant(), ISTANBUL);
+        if (today.equals(noted.put(i.getId(), today))) return;
+        log.warn("CAR-RECONCILE order item {} (order {}): car-rental-service answered {} for rental {}: {}", i.getId(), i.getOrderId(),
+                e.getCarStatus(), i.getFulfillmentRef(), e.getMessage());
+    }
+
+    private final java.util.Map<UUID, LocalDate> noted = new java.util.concurrent.ConcurrentHashMap<>();
 }

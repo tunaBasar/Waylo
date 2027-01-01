@@ -115,6 +115,46 @@ class CarHandoverReconcileServiceTest {
         verifyNoInteractions(payment);
     }
 
+    /** hog 01.01 11:34: a rental that no longer exists (404) first in the list; the next one is still repaired. */
+    @Test
+    void a404InTheMiddleIsNotedAndTheRunGoesOn() {
+        OrderItem gone = new OrderItem();
+        gone.setId(UUID.randomUUID());
+        gone.setOrderId(UUID.randomUUID());
+        gone.setVertical(OrderItemVertical.CAR);
+        gone.setFulfillmentRef(UUID.randomUUID());
+        when(items.findNotPickedUpBetween(any(), any())).thenAnswer(a -> item.getPickedUpAt() == null ? List.of(gone, item) : List.of(gone));
+        when(cars.state(gone.getFulfillmentRef())).thenThrow(
+                new com.waylo.packagebookingservice.exception.CarRejectedException(404, "RESOURCE_NOT_FOUND", "Rental not found"));
+        item.setReturnRecordedAt(Instant.parse("2027-01-01T04:35:35Z"));
+        carRental(Instant.parse("2027-01-01T04:34:00Z"));
+        assertThat(job.run()).isEqualTo(1);
+        verify(payment, times(1)).release(item.getId());
+        assertThat(job.run()).isZero(); // the 404 again: noted, nothing else
+        verify(payment, times(1)).release(item.getId());
+    }
+
+    @Test
+    void anOutageAfterARepairKeepsTheRepairAndStops() {
+        OrderItem later = new OrderItem();
+        later.setId(UUID.randomUUID());
+        later.setVertical(OrderItemVertical.CAR);
+        later.setFulfillmentRef(UUID.randomUUID());
+        when(items.findNotPickedUpBetween(any(), any())).thenReturn(List.of(item, later));
+        carRental(null);
+        when(cars.state(later.getFulfillmentRef())).thenThrow(new RuntimeException("Car service returned HTTP 503"));
+        assertThat(job.run()).isEqualTo(1);
+        assertThat(item.getPickedUpAt()).isEqualTo(handedOver);
+    }
+
+    @Test
+    void aCancelOfAnItemWhoseRentalIsGoneIsNotBlocked() {
+        new CarRemotePickupCheck(cars);
+        when(cars.state(any())).thenThrow(
+                new com.waylo.packagebookingservice.exception.CarRejectedException(404, "RESOURCE_NOT_FOUND", "Rental not found"));
+        CarPickupGuard.requireNotPickedUp(List.of(item));
+    }
+
     @Test
     void carRentalDownStopsTheRunWithoutChanges() {
         when(cars.state(any())).thenThrow(new RuntimeException("down"));

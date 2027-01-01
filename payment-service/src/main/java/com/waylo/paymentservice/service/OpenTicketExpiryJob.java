@@ -46,8 +46,15 @@ public class OpenTicketExpiryJob {
         BigDecimal total = BigDecimal.ZERO;
         for (OpenTicketClient.OpenTicket t : openTickets.expired()) {
             if (t.used() || t.sourceOrderId() == null) continue;
-            BigDecimal moved = tx.execute(s -> ledger.recordOpenTicketExpiry(t.sourceOrderId(),
-                    t.currency() == null ? "TRY" : t.currency(), UUID.nameUUIDFromBytes(("expiry:" + t.sourceOrderId()).getBytes())));
+            BigDecimal moved;
+            try {
+                moved = tx.execute(s -> ledger.recordOpenTicketExpiry(t.sourceOrderId(),
+                        t.currency() == null ? "TRY" : t.currency(), UUID.nameUUIDFromBytes(("expiry:" + t.sourceOrderId()).getBytes())));
+            } catch (RuntimeException e) {
+                // s2-3 class (hog 01.01): one bad ticket never stops the others
+                log.warn("Open ticket {} of order {} not moved, next run tries again: {}", t.code(), t.sourceOrderId(), e.getMessage());
+                continue;
+            }
             if (moved != null && moved.signum() > 0) {
                 log.info("Open ticket {} of order {} expired unused: {} moved to income", t.code(), t.sourceOrderId(), moved);
                 total = total.add(moved);

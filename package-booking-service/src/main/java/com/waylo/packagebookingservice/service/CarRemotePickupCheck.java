@@ -9,9 +9,16 @@ public class CarRemotePickupCheck {
 
     public CarRemotePickupCheck(CarRentalPickupClient client) {
         CarPickupGuard.remote = rentalId -> {
-            var env = client.state(rentalId);
-            if (env == null || env.data() == null) throw new IllegalStateException("car-rental-service gave no state");
-            return env.data().pickedUpAt();
+            CarRentalPickupClient.RentalStateDto st;
+            try {
+                var e = client.state(rentalId);
+                st = e == null ? null : e.data();
+            } catch (com.waylo.packagebookingservice.exception.CarRejectedException gone) {
+                if (gone.getCarStatus() == 404) return null; // no rental there: nothing can be out, the cancel goes on
+                throw gone;
+            }
+            if (st == null) throw new IllegalStateException("car-rental-service gave no state");
+            return st.pickedUpAt();
         };
     }
 }

@@ -55,12 +55,9 @@ public class PayoutBalanceCheckJob {
 
     @Scheduled(fixedDelayString = "${waylo.payments.balance-check.interval-ms:3600000}", initialDelay = 120000)
     public void scheduled() {
-        try {
-            check();
-            checkSplits();
-        } catch (RuntimeException e) {
-            log.warn("Payout balance check failed, will retry: {}", e.getMessage());
-        }
+        // two independent checks: a failure of the first never skips the second
+        try { check(); } catch (RuntimeException e) { log.warn("Payout balance check failed, will retry: {}", e.getMessage()); }
+        try { checkSplits(); } catch (RuntimeException e) { log.warn("Split left-over check failed, will retry: {}", e.getMessage()); }
     }
 
     /** Companies whose withdrawable money (released) is above their SUPPLIER_PAYABLE ledger. */

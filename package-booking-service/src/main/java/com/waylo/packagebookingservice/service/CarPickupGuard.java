@@ -40,6 +40,13 @@ public final class CarPickupGuard {
         return items != null && items.stream().anyMatch(CarPickupGuard::pickedUp);
     }
 
+    /** True when car-rental-service says this car item was handed over; throws when it does not answer. */
+    public static boolean pickedUpInCarRental(OrderItem i) {
+        RemotePickup r = remote;
+        if (r == null || i == null || i.getVertical() != OrderItemVertical.CAR || i.getFulfillmentRef() == null) return false;
+        return r.pickedUpAt(i.getFulfillmentRef()) != null;
+    }
+
     /** 422 RENTAL_PICKED_UP when one of the items is a picked up car. */
     public static void requireNotPickedUp(Collection<OrderItem> items) {
         if (anyPickedUp(items)) throw new BusinessRuleException(CODE, TEXT);
