@@ -262,7 +262,27 @@ export function connectionErrorText(err: unknown): string | null {
  * (AbortController plus timer, cleared when the answer arrives); a caller's own signal keeps working. POST, PUT,
  * PATCH and DELETE never time out here: a POST may have moved money and waits for the gateway.
  */
+/** HIZ 01.01.2027: start times of the requests still waiting for an answer (components/SlowNetworkNotice reads them). */
+const pending = new Map<number, number>();
+let pendingSeq = 0;
+/** Milliseconds the oldest unanswered request has been waiting, 0 when none waits. */
+export function slowestPendingMs(now: number = Date.now()): number {
+  let oldest = now;
+  for (const at of pending.values()) oldest = Math.min(oldest, at);
+  return now - oldest;
+}
+
 async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
+  const id = ++pendingSeq;
+  pending.set(id, Date.now());
+  try {
+    return await safeFetchNow(url, init);
+  } finally {
+    pending.delete(id);
+  }
+}
+
+async function safeFetchNow(url: string, init?: RequestInit): Promise<Response> {
   const isGet = !init?.method || init.method.toUpperCase() === 'GET';
   if (!isGet) {
     try {

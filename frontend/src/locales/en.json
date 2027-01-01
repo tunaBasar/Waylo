@@ -3248,5 +3248,6 @@
   "{count} yıldızlı otel": {
     "one": "{count}-star hotel",
     "other": "{count}-star hotel"
-  }
+  },
+  "Bağlantınız yavaş görünüyor. Sayfa yükleniyor, lütfen bekleyin.": "Your connection seems slow. The page is loading, please wait."
 }

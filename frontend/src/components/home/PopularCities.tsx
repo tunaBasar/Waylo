@@ -32,12 +32,27 @@ function load(): Promise<CityCard[]> {
   })).then(a => a.filter((x): x is CityCard => x !== null));
 }
 
+/** HIZ 01.01.2027: the cards of the last visit (30 min), so a second visit shows the hero photo at once, not after 4 requests. */
+const STORE_KEY = 'waylo.popularCities.v1';
+const STORE_MS = 30 * 60_000;
+function readStored(): CityCard[] | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as { at: number; cards: CityCard[] } | null;
+    return v && Date.now() - v.at < STORE_MS && Array.isArray(v.cards) && v.cards.length ? v.cards : null;
+  } catch { return null; }
+}
+function store(cards: CityCard[]) {
+  try { if (cards.length) localStorage.setItem(STORE_KEY, JSON.stringify({ at: Date.now(), cards })); } catch { /* full or blocked */ }
+}
+
 /** The popular city cards (cheapest bookable hotel per city, its cover and the bookable hotel count). Null while loading. */
 export function usePopularCities(): CityCard[] | null {
   const [cards, setCards] = useState<CityCard[] | null>(null);
   useEffect(() => {
     let alive = true;
-    cache ??= load().then(c => { if (c.length === 0) cache = null; return c; });
+    const stored = cache ? null : readStored();
+    if (stored) queueMicrotask(() => { if (alive) setCards(c => c ?? stored); });
+    cache ??= load().then(c => { if (c.length === 0) cache = null; else store(c); return c; });
     cache.then(c => { if (alive) setCards(c); });
     return () => { alive = false; };
   }, []);

@@ -390,3 +390,19 @@ test('a SERVICE_UNAVAILABLE body with an English message still becomes the Turki
     await assert.rejects(() => api.get('/api/x'), err => err.code === 'SERVICE_UNAVAILABLE' && err.message === SERVICE_UNAVAILABLE_MESSAGE);
   } finally { globalThis.fetch = original; }
 });
+
+test('HIZ 01.01.2027: slowestPendingMs is 0 while nothing waits and counts the oldest open request', async () => {
+  const m = await transport();
+  assert.equal(m.slowestPendingMs(), 0);
+  let release;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = () => new Promise(r => { release = () => r(new Response('{"success":true,"data":1}', { status: 200, headers: { 'Content-Type': 'application/json' } })); });
+  try {
+    const req = m.api.get('/api/x').catch(() => undefined);
+    await new Promise(r => setTimeout(r, 20));
+    assert.ok(m.slowestPendingMs(Date.now() + 9000) >= 9000);
+    release();
+    await req;
+    assert.equal(m.slowestPendingMs(), 0);
+  } finally { globalThis.fetch = realFetch; }
+});
