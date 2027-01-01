@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { adminAccount, createTrackedUser, expectNoRawIcons, isoDate, loadState, pickDate, psql, signIn, TINY_JPEG } from './helpers';
+import { adminAccount, createTrackedUser, expectNoRawIcons, isoDate, loadState, pickDate, psql, signIn, TINY_JPEG, pickReturnBranch } from './helpers';
 
 // Sources: frontend/src/app/(customer)/profile/LicenceSection.tsx (labels, buttons, status text),
 // frontend/src/lib/licence.ts (statusLabel, licenceErrorMessage), frontend/src/app/admin/driver-licences/page.tsx,
@@ -47,6 +47,9 @@ test('licence: customer uploads on the profile, admin approves in the UI, custom
     await expect(card.getByRole('alert')).toContainText('Ad soyad');
     for (const box of await card.getByTestId('licence-check').getByRole('checkbox').all()) await box.check();
     await card.getByRole('button', { name: 'Onayla', exact: true }).click();
+    // the list shows the Bekleyen tab: the approved licence leaves it and is under Onaylı
+    await expect(card).toHaveCount(0);
+    await admin.getByRole('button', { name: 'Onaylı', exact: true }).click();
     await expect(card.getByText('Onaylandı', { exact: true })).toBeVisible();
     await expect(card.getByRole('button', { name: 'Onayla', exact: true })).toHaveCount(0);
   } finally { await adminCtx.close(); }
@@ -69,7 +72,7 @@ test('licence: a customer without a licence gets the DRIVER_LICENCE_REQUIRED tex
   const done = Number(psql('car_rental_db', `SELECT count(*) FROM rentals WHERE organization_id='${s.carOrgId}'`));
   const [from, to] = done % 2 === 0 ? [s.carBranchAName, s.carBranchBName] : [s.carBranchBName, s.carBranchAName];
   await pickup.selectOption({ label: `${from} (${s.carCity})` });
-  await ret.selectOption({ label: `${to} (${s.carCity})` });
+  await pickReturnBranch(ret, to);
   await pickDate(page, page.getByLabel('Alış tarihi'), isoDate(150));
   await pickDate(page, page.getByLabel('Teslim tarihi'), isoDate(152));
   await page.getByRole('button', { name: 'Ara', exact: true }).click();

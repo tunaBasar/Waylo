@@ -7,7 +7,7 @@ test('publication request carries a photo, admin approves request and photo in t
   const s = loadState();
   const hp = (await login(s.hotelPartner)).token;
   const name = `E2E Foto Otel ${Date.now().toString(36)}`;
-  const hotel = await must<{ id: string }>('POST', '/api/hotels', { name, city: s.hotelCity, country: 'TR', address: 'E2E only', starRating: 3, organizationId: s.hotelOrgId }, hp);
+  const hotel = await must<{ id: string }>('POST', '/api/hotels', { name, city: s.hotelCity, country: 'TR', address: 'E2E only', starRating: 3, organizationId: s.hotelOrgId, description: 'E2E otel açıklaması, yalnız test.' }, hp);
   const room = await must<{ id: string }>('POST', `/api/hotels/${hotel.id}/room-types`, { code: 'E2E_MP', name: 'E2E Foto Oda', maxAdults: 2, maxChildren: 0, maxOccupancy: 2 }, hp);
   const plan = await must<{ id: string }>('POST', `/api/hotels/${hotel.id}/rate-plans`, { code: 'E2E_MPF', name: 'E2E Foto Plan', mealPlan: 'BREAKFAST', cancellationPolicy: 'FREE_CANCELLATION', freeCancellationDaysBefore: 2 }, hp);
   const night = isoDate(40);
@@ -15,11 +15,15 @@ test('publication request carries a photo, admin approves request and photo in t
   await must('PUT', `/api/hotels/${hotel.id}/rates`, { items: [{ roomTypeId: room.id, ratePlanId: plan.id, stayDate: night, occupancy: 2, currency: 'TRY', amount: 900 }] }, hp);
   await ensureHotelDocuments(s.hotelOrgId, hotel.id, hp, (await login(adminAccount())).token);
 
-  const form = new FormData();
-  form.set('file', new Blob([new Uint8Array(pngBuffer(800, 600))], { type: 'image/png' }), 'e2e-foto.png');
-  const up = await api<{ id: string }>('POST', `/api/hotels/${hotel.id}/media`, undefined, hp, form);
-  expect(up.status).toBe(201);
-  const mediaId = up.data.id;
+  // the panel asks for a description and at least 3 photos (MIN_PUBLICATION_PHOTOS) before "Yayın için gönder"
+  const mediaIds: string[] = [];
+  for (const [w, h] of [[800, 600], [820, 610], [840, 620]]) {
+    const form = new FormData();
+    form.set('file', new Blob([new Uint8Array(pngBuffer(w, h))], { type: 'image/png' }), `e2e-foto-${w}.png`);
+    const up = await api<{ id: string }>('POST', `/api/hotels/${hotel.id}/media`, undefined, hp, form);
+    expect(up.status).toBe(201);
+    mediaIds.push(up.data.id);
+  }
 
   // partner UI: keep the photo checked and submit
   await signIn(context, s.hotelPartner);
@@ -28,25 +32,25 @@ test('publication request carries a photo, admin approves request and photo in t
   await page.getByRole('button', { name: new RegExp(name) }).first().click();
   const list = page.getByTestId('publication-media-checklist');
   await expect(list).toContainText('Bu talebe eklenecek fotoğraflar');
-  await expect(list.getByTestId('publication-media-check')).toHaveCount(1);
-  await expect(list.getByTestId('publication-media-check')).toBeChecked();
+  await expect(list.getByTestId('publication-media-check')).toHaveCount(3);
+  for (const c of await list.getByTestId('publication-media-check').all()) await expect(c).toBeChecked();
   await page.getByRole('button', { name: /Siteye koy$/ }).click();
   await expect(page.getByText('Otel incelemeye gönderildi')).toBeVisible();
 
   const hist = await api<{ id: string; mediaCount: number }[]>('GET', `/api/hotels/${hotel.id}/publication-requests`, undefined, hp);
   expect(hist.status).toBe(200);
-  expect(hist.data[0].mediaCount).toBe(1);
+  expect(hist.data[0].mediaCount).toBe(3);
 
   // admin UI: the request lists the photo, approving covers it
   await signIn(context, adminAccount());
   await page.goto('/admin/hotel-publications');
   await page.getByRole('button', { name: new RegExp(name) }).click();
-  await expect(page.getByTestId('request-photos')).toContainText('Fotoğraflar (1)');
+  await expect(page.getByTestId('request-photos')).toContainText('Fotoğraflar (3)');
   await page.getByRole('button', { name: /Onayla ve yayınla$/ }).click();
   await expect(page.getByText('Otel yayınlandı')).toBeVisible();
 
   const mine = await api<{ id: string; reviewStatus: string }[]>('GET', `/api/hotels/${hotel.id}/media/mine`, undefined, hp);
-  expect(mine.data.find(m => m.id === mediaId)?.reviewStatus).toBe('APPROVED');
+  for (const id of mediaIds) expect(mine.data.find(m => m.id === id)?.reviewStatus).toBe('APPROVED');
 });
 
 // F28: a photo uploaded in the UI shows up in the publication checklist without a reload.

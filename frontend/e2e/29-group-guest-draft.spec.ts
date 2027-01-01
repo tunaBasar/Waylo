@@ -13,7 +13,7 @@ test('kurumsal: a guest keeps the typed group request through the sign-in', asyn
   await page.getByLabel('Nereye').fill('Antalya');
   await page.getByLabel('Yetişkin').fill('12');
   await page.getByLabel('Ad soyad').fill('Ayşe Öğretmen');
-  await page.getByLabel('Telefon').fill('5321112233');
+  await page.getByTestId('gr-contact-phone').fill('5321112233'); // the institution has its own phone field now
   await page.getByLabel('E-posta').fill('ayse.ogretmen@example.test');
   const start = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
   const end = new Date(Date.now() + 43 * 86_400_000).toISOString().slice(0, 10);

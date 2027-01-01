@@ -19,7 +19,7 @@ test('customer: trip planner home -> city -> discover card with price -> hotel c
   await expect(page.getByText('1-2 ay sonra · 2 yetişkin')).toBeVisible();
   const card = page.getByTestId('plan-hotel-card').filter({ hasText: s.hotelName });
   await expect(card).toBeVisible();
-  await expect(card).toContainText('Gecelik');
+  await expect(card).toContainText('En uygun gece'); // the card names the cheapest single night, the average comes with dates
   await expect(card).toContainText('1.000,00'); // cheapest fixture night
   await expect(card).toContainText('2 müsait gece');
   await expectNoRawIcons(page);

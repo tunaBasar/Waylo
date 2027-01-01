@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, expectNoRawIcons, isoDate, loadState, login, patchState, pickDate, psql, signIn, payTestOrder } from './helpers';
+import { api, expectNoRawIcons, isoDate, loadState, login, patchState, pickDate, psql, signIn, payTestOrder, pickReturnBranch } from './helpers';
 
 test('customer: one-way car search -> cart -> pay -> order', async ({ page, context }) => {
   const s = loadState();
@@ -12,7 +12,7 @@ test('customer: one-way car search -> cart -> pay -> order', async ({ page, cont
   const done = Number(psql('car_rental_db', `SELECT count(*) FROM rentals WHERE organization_id='${s.carOrgId}'`));
   const [from, to] = done % 2 === 0 ? [s.carBranchAName, s.carBranchBName] : [s.carBranchBName, s.carBranchAName];
   await pickup.selectOption({ label: `${from} (${s.carCity})` });
-  await ret.selectOption({ label: `${to} (${s.carCity})` });
+  await pickReturnBranch(ret, to);
   const start = 10 + 3 * done;
   await pickDate(page, page.getByLabel('Alış tarihi'), isoDate(start));
   await pickDate(page, page.getByLabel('Teslim tarihi'), isoDate(start + 2));

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { deleteOrders, isoDate, loadState, patchState, pickDate, psql, signIn } from './helpers';
+import { deleteOrders, isoDate, loadState, patchState, pickDate, psql, signIn, pickReturnBranch } from './helpers';
 
 // y10 01.01.2027: the line breaks while paying. The confirm request is held back (8 s: "Ödemenizin sonucunu kontrol
 // ediyoruz. Tekrar basmayın.", buttons locked) and then cut; the order is asked again when the line is back, the buttons
@@ -17,7 +17,7 @@ async function carOrder(page: Page): Promise<string> {
   const [city, pickup, ret] = await page.locator('select').all();
   await city.selectOption(s.carCity);
   await pickup.selectOption({ label: `${at} (${s.carCity})` });
-  await ret.selectOption({ label: `${at} (${s.carCity})` });
+  await pickReturnBranch(ret, at);
   await pickDate(page, page.getByLabel('Alış tarihi'), isoDate(60));
   await pickDate(page, page.getByLabel('Teslim tarihi'), isoDate(62));
   await page.getByRole('button', { name: 'Ara', exact: true }).click();
@@ -36,7 +36,7 @@ test('payment with a held and then cut answer: checking text, locked buttons, on
   const s = loadState();
   await signIn(context, s.customer);
   const orderId = await carOrder(page);
-  const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
+  const card = page.locator('div.rounded-xl', { hasText: `#${orderId.slice(0, 8)}` }).last(); // the card shows the short order number
   const box = card.getByRole('checkbox', { name: /Ön bilgilendirme formunu ve mesafeli satış sözleşmesini okudum/ });
   await box.click();
   await expect(box).toBeChecked();

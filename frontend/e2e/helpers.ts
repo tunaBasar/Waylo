@@ -358,3 +358,13 @@ export async function payOwnShare(card: Locator): Promise<void> {
   await expect(pay).toBeEnabled();
   await pay.click();
 }
+
+/**
+ * Picks the return branch of the car search by branch name. Since af101e18 the list loads after the pickup branch
+ * (GET /api/car-branches/{id}/returns) and the texts are "Name (City) (aldığınız şube)" or "Name (City), tek yön +fee".
+ */
+export async function pickReturnBranch(ret: Locator, branchName: string) {
+  const option = ret.locator('option', { hasText: branchName });
+  await expect(option).toHaveCount(1, { timeout: 15_000 });
+  await ret.selectOption(await option.getAttribute('value') ?? '');
+}

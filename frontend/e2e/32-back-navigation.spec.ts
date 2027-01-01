@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { deleteOrders, expectNoRawIcons, isoDate, loadState, patchState, pickDate, psql, signIn } from './helpers';
+import { deleteOrders, expectNoRawIcons, isoDate, loadState, patchState, pickDate, psql, signIn, pickReturnBranch } from './helpers';
 
 // Back navigation (lib/use-page-shown). next.config has cacheComponents: a page left with router.push stays alive hidden
 // (React Activity) and comes back with the state of the moment it was left. These flows must find live buttons and fresh
@@ -19,7 +19,7 @@ async function searchCar(page: Page, from: string, start: number) {
   const [city, pickup, ret] = await page.locator('select').all();
   await city.selectOption(s.carCity);
   await pickup.selectOption({ label: `${from} (${s.carCity})` });
-  await ret.selectOption({ label: `${from} (${s.carCity})` });
+  await pickReturnBranch(ret, from);
   await pickDate(page, page.getByLabel('Alış tarihi'), isoDate(start));
   await pickDate(page, page.getByLabel('Teslim tarihi'), isoDate(start + 2));
   await page.getByRole('button', { name: 'Ara', exact: true }).click();

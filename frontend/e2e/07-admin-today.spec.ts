@@ -30,7 +30,7 @@ test('admin media review: a PENDING photo appears and approving it makes it appr
   await expect(card).toContainText('İncelemede');
   await expectNoRawIcons(page);
 
-  await card.getByRole('button', { name: /^(check )?Onayla$/ }).click(); // icon ligature is part of the accessible name
+  await card.getByRole('button', { name: 'Fotoğrafı onayla', exact: true }).click();
   await expect(page.getByText('Fotoğraf onaylandı')).toBeVisible();
 
   await page.getByRole('button', { name: 'Onaylandı', exact: true }).click();
