@@ -58,7 +58,7 @@ export function ClosingOverview({ business, points, onLater }: { business: OpenB
       })}
       {(business.refunds ?? []).map(r => (
         <p key={`${r.orderId}-${r.refundedAt}`} className="text-on-surface" data-testid="closing-refund">
-          <Link href={`/orders#order-${r.orderId}`} className="underline">{t('Yolda olan bir iadeniz var ({amount}, #{code}). Para kartınıza yine gelir, ama hesabınız kapanınca durumunu buradan izleyemezsiniz.', { amount: fmt(r.amount, r.currency), code: r.code })}</Link>
+          <Link href={`/orders#order-${r.orderId}`} className="underline">{t('{amount} iade edildi (#{code}). Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir; bu, hesabınızı kapatmanıza engel değildir. Hesabınız kapandıktan sonra sormak isterseniz İletişim sayfasındaki adrese sipariş numarası #{code} ile yazın.', { amount: fmt(r.amount, r.currency), code: r.code })}</Link>
         </p>
       ))}
       {paidShares.length > 0 && <p className="text-error">{t(PAID_SHARE_TEXT)}</p>}

@@ -23,7 +23,7 @@ test('D144 (hog): a refund on its way and an open dispute warn, never block', as
   assert.deepEqual(m.closingWarnings(null, 1), ['Açık itirazınız var, kapatırsanız yanıtı göremezsiniz.']);
   const w = m.closingWarnings({ refunds: [{ orderId: 'o', code: '7b573d2b', amount: 1800, currency: 'TRY', refundedAt: '' }] }, 0);
   assert.equal(w.length, 1);
-  assert.match(w[0], /Yolda olan bir iadeniz var \(1\.800,00 TL, #7b573d2b\)/);
+  assert.match(w[0], /1\.800,00 TL iade edildi \(#7b573d2b\)\. Tutarın kartınıza yansıması/);
   const page = await readFile(new URL('../src/app/(customer)/settings/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /warnings\.length > 0 && !warningsRead/);
   const app = await readFile(new URL('../../mobile/src/app/settings.tsx', import.meta.url), 'utf8');

@@ -107,7 +107,7 @@ export default function Settings() {
 
   async function deleteAccount() {
     setBusy(true); setError(null);
-    try { await api.del('/api/me', { password }); await clearSession(); }
+    try { await api.del('/api/me', { password }); await clearSession(); router.replace('/hesap-kapatildi' as Href); }
     catch (e) {
       if (e instanceof ApiError && e.status === 409) { setPassword(''); setOpen(await api.get<OpenBusiness>(CLOSING_PATH).catch(() => null)); }
       else if (e instanceof ApiError && e.status === 400) setError(t('Şifre hatalı'));

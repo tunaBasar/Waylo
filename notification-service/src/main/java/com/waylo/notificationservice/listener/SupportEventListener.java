@@ -66,7 +66,23 @@ public class SupportEventListener {
         ack.acknowledge();
     }
 
+    /** z6 (KVKK): the customer's own data request is confirmed by mail, with the legal time (not the support answer time). */
+    static final String DATA_REQUEST_SUBJECT = "Kişisel veri başvurunuz alındı";
+    static final String DATA_REQUEST_BODY = "KVKK madde 11 kapsamındaki başvurunuzu aldık (talep #{code}). KVKK madde 13 gereği en geç 30 gün içinde e-postayla yanıtlarız; bu süre olağan destek yanıt süresinden ayrıdır. Başvurunuzu Waylo hesabınızda Destek sayfasından izleyebilirsiniz.";
+
+    static boolean isDataRequest(SupportCaseUpdatedEvent e) {
+        return "CREATED".equals(e.getKind()) && "PERSONAL_DATA".equals(e.getTopic()) && "CUSTOMER".equals(e.getAuthorRole());
+    }
+
     private void handleUpdated(SupportCaseUpdatedEvent e) {
+        if (isDataRequest(e)) {
+            if (processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) return;
+            com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, e.getCustomerId());
+            String code = e.getCaseId() == null ? "" : e.getCaseId().toString().substring(0, 8);
+            sendCustomerEmail(e, t.t(DATA_REQUEST_SUBJECT), t.t(DATA_REQUEST_BODY, "code", code), t.stored());
+            processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
+            return;
+        }
         // CREATED / CUSTOMER_MESSAGE are partner-only (PartnerEventListener); the customer never mails themselves.
         // D134: DECIDED (outcome of a dispute) mails like an answer; COMPANY_QUESTION goes to the company only.
         if (!"ANSWERED".equals(e.getKind()) && !"CLOSED".equals(e.getKind()) && !"DECIDED".equals(e.getKind())) return;

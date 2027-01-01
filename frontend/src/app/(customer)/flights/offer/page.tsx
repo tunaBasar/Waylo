@@ -1,6 +1,7 @@
 'use client';
 
 import { AddToCartButton, OUTLINE_BUTTON, PRIMARY_BUTTON } from '@/components/AddToCartButton';
+import { firstInvalid } from '@/lib/native-validity';
 import { nextAfterAdd } from '@/lib/cart-add';
 import { currentLoginUrl } from '@/lib/surface';
 import { usePageShown } from '@/lib/use-page-shown';
@@ -622,6 +623,8 @@ function OfferContent() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!offer) return;
+    const invalid = firstInvalid(event.currentTarget, t); // z6: our own message, not the browser's English bubble
+    if (invalid) { setError(invalid); return; }
     if (authLoading) return; // F78: session not read yet, never bounce a member through /login
     if (!user) { keepDraft(); router.push(currentLoginUrl()); return; }
     if (duffel) {
@@ -744,7 +747,7 @@ function OfferContent() {
           {timedOut ? (
             <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">{t('Yeniden ara')}</Link>
           ) : (
-            <form onSubmit={submit} className="space-y-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
+            <form onSubmit={submit} noValidate className="space-y-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
               {duffel ? list.map((_, i) => (
                 <div key={i} className="space-y-2">
                   {chipRow(i, true, istanbulDay(offer.departureTime))}

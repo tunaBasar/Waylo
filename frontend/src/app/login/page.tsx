@@ -13,6 +13,7 @@ import { GOOGLE_FAILED_MESSAGE, googleButtonVisible } from '@/lib/google-signin'
 import { FormError, useFormError } from '@/lib/form-errors';
 import { useT } from '@/lib/i18n-context';
 import { errorText } from '@/lib/error-text';
+import { firstInvalid } from '@/lib/native-validity';
 
 export default function LoginPage() {
   const { t, lang } = useT();
@@ -39,6 +40,8 @@ export default function LoginPage() {
     setError('');
     setUnverified(false);
     setResendInfo('');
+    const invalid = firstInvalid(formRef.current, t); // z6: our own message, not the browser's English bubble
+    if (invalid) { setError(invalid); return; }
     setLoading(true);
     try {
       await login(email, password, new URLSearchParams(window.location.search).get('next'), rememberMe);
@@ -106,7 +109,7 @@ export default function LoginPage() {
           <FormError id={`${uid}-err`} message={error} attempt={attempt} icon="error" scope={formRef}
             className="mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2" />
 
-          <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form ref={formRef} onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`${uid}-email`} className="text-sm font-medium text-on-surface">{t('E-posta')}</label>
               <div className="relative">

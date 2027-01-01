@@ -38,19 +38,23 @@ export const isOpenBusiness = (v: unknown): v is OpenBusiness =>
 /** D144 2: what the closing deletes and what stays, exactly as the services do it. */
 export const WHAT_IS_DELETED_TEXT = 'Kapatınca hesabınız, kayıtlı yolcularınız, favorileriniz, fiyat alarmlarınız, ehliyet bilgileriniz ve fotoğrafları, bildirimleriniz ve bu cihazdaki son aramalarınız silinir; yorumlarınız adınız olmadan kalır.';
 export const WHAT_STAYS_TEXT = 'Ödenmiş siparişleriniz ve üzerlerindeki adlar yasal saklama süresince saklanır, gönderilen sipariş e-postalarından yalnız gönderildiği bilgisi kalır; kapatma geri alınamaz.';
+/** z6: the page after the closing (/hesap-kapatildi on the web, account-closed in the app). */
+export const ACCOUNT_CLOSED_TITLE = 'Hesabınız kapatıldı';
+export const ACCOUNT_CLOSED_WHY_TEXT = 'Bunları vergi ve tüketici mevzuatının öngördüğü süre boyunca saklamak zorundayız; süre dolunca silinir.';
+export const ACCOUNT_CLOSED_MAIL_TEXT = 'Kapatmayı doğrulayan bir e-posta adresinize yolda. Bir sorunuz olursa İletişim sayfasındaki adrese yazabilirsiniz.';
 
 /** D144 4: "Verilerimi iste": the support form with the KVKK topic; the legal time and what is sent. No self-made export. */
 export const PERSONAL_DATA_PATH_WEB = '/support?topic=PERSONAL_DATA';
 export const PERSONAL_DATA_PATH_APP = '/support/new?topic=PERSONAL_DATA';
 export const PERSONAL_DATA_TITLE = 'Verilerimi iste';
-export const PERSONAL_DATA_TEXT = 'KVKK madde 13 gereği başvurunuzu en geç 30 gün içinde yanıtlarız. Size hesabınızdaki kişisel verileri (ad, e-posta, telefon, kayıtlı yolcular, siparişler, ehliyet bilgileri, yorumlar) ve bunları neden, ne kadar süre sakladığımızı e-posta ile göndeririz.';
+export const PERSONAL_DATA_TEXT = 'Verilerinizi öğrenme ve bir kopyasını isteme hakkınız KVKK madde 11 ile tanınır; madde 13 gereği başvurunuzu en geç 30 gün içinde e-postayla yanıtlarız (olağan destek yanıt süresinden ayrıdır) ve başvurunuzu aldığımızı hemen e-postayla bildiririz. Size hesabınızdaki kişisel verileri (ad, e-posta, telefon, kayıtlı yolcular, siparişler, ehliyet bilgileri, yorumlar) ve bunları neden, ne kadar süre sakladığımızı göndeririz.';
 
 /**
  * D144 (hog): refunds on their way and open disputes do not block the closing, but the customer must see them and tick
  * that he read them. One sentence each; empty when there is nothing to warn about.
  */
 export const DISPUTE_WARNING_TEXT = 'Açık itirazınız var, kapatırsanız yanıtı göremezsiniz.';
-export const REFUND_WARNING_TEXT = 'Yolda olan bir iadeniz var ({amount}, #{code}). Para kartınıza yine gelir, ama hesabınız kapanınca durumunu buradan izleyemezsiniz.';
+export const REFUND_WARNING_TEXT = '{amount} iade edildi (#{code}). Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir; bu, hesabınızı kapatmanıza engel değildir. Hesabınız kapandıktan sonra sormak isterseniz İletişim sayfasındaki adrese sipariş numarası #{code} ile yazın.';
 export const WARNINGS_READ_TEXT = 'Bu uyarıları okudum, yine de kapatmak istiyorum.';
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const plain: TFn = (raw, v) => (v ? raw.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : raw);

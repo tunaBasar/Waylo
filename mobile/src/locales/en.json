@@ -2509,7 +2509,6 @@
   "Küvet": "Bathtub",
   "KVKK madde 11 kapsamında verilerinize erişme, düzeltilmesini veya silinmesini isteme ve işlemeye itiraz etme haklarına sahipsiniz. Taleplerinizi destek ekranından iletebilirsiniz.": "Under article 11 of the KVKK you have the right to access your data, ask for it to be corrected or deleted, and object to its processing. You can send your requests from the support screen.",
   "KVKK madde 11 kapsamında, hesabımdaki kişisel verilerin bir kopyasını ve bunların hangi amaçla, ne kadar süre saklandığını e-posta adresime göndermenizi rica ederim.": "Under article 11 of the KVKK, please send a copy of the personal data in my account to my email address, with the purpose and the period for which each is kept.",
-  "KVKK madde 13 gereği başvurunuzu en geç 30 gün içinde yanıtlarız. Size hesabınızdaki kişisel verileri (ad, e-posta, telefon, kayıtlı yolcular, siparişler, ehliyet bilgileri, yorumlar) ve bunları neden, ne kadar süre sakladığımızı e-posta ile göndeririz.": "Under KVKK article 13 we answer your request within 30 days at the latest. We email you the personal data in your account (name, email, phone, saved travellers, orders, driving licence data, reviews) and why and for how long we keep it.",
   "Liste": "List",
   "Liste gönderilemedi.": "The list could not be sent.",
   "Liste gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.": "The list could not be sent. Check your connection and try again.",
@@ -3838,7 +3837,6 @@
   "Yolcunun doğum tarihi geçersiz.": "The passenger's date of birth is not valid.",
   "Yolcunun yaşı seçtiğiniz yolcu türüne uymuyor.": "The passenger's age does not match the passenger type you chose.",
   "Yolcuyu düzenle": "Edit the passenger",
-  "Yolda olan bir iadeniz var ({amount}, #{code}). Para kartınıza yine gelir, ama hesabınız kapanınca durumunu buradan izleyemezsiniz.": "You have a refund on its way ({amount}, #{code}). The money still reaches your card, but once your account is closed you cannot follow it here.",
   "Yorum en fazla {count} karakter olabilir.": {
     "one": "The review can be at most {count} character.",
     "other": "The review can be at most {count} characters."
@@ -3860,5 +3858,10 @@
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
   "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
   "Kayıtlı biletiniz, son güncelleme {time}": "Your saved ticket, last updated {time}",
-  "Çevrimdışısınız. Kayıtlı biletlerinizi açabilirsiniz.": "You are offline. You can open your saved tickets."
+  "Çevrimdışısınız. Kayıtlı biletlerinizi açabilirsiniz.": "You are offline. You can open your saved tickets.",
+  "Bunları vergi ve tüketici mevzuatının öngördüğü süre boyunca saklamak zorundayız; süre dolunca silinir.": "We must keep these for the period required by tax and consumer law; they are deleted when it ends.",
+  "Hesabınız kapatıldı": "Your account is closed",
+  "Kapatmayı doğrulayan bir e-posta adresinize yolda. Bir sorunuz olursa İletişim sayfasındaki adrese yazabilirsiniz.": "An e-mail confirming the closing is on its way to you. If you have a question, write to the address on the Contact page.",
+  "Verilerinizi öğrenme ve bir kopyasını isteme hakkınız KVKK madde 11 ile tanınır; madde 13 gereği başvurunuzu en geç 30 gün içinde e-postayla yanıtlarız (olağan destek yanıt süresinden ayrıdır) ve başvurunuzu aldığımızı hemen e-postayla bildiririz. Size hesabınızdaki kişisel verileri (ad, e-posta, telefon, kayıtlı yolcular, siparişler, ehliyet bilgileri, yorumlar) ve bunları neden, ne kadar süre sakladığımızı göndeririz.": "Your right to learn about your data and ask for a copy comes from Article 11 of the KVKK; under Article 13 we answer your request by e-mail within 30 days at the latest (separate from the usual support answer time) and confirm by e-mail right away that we received it. We send you the personal data in your account (name, e-mail, phone, saved passengers, orders, licence details, reviews) and why and for how long we keep it.",
+  "{amount} iade edildi (#{code}). Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir; bu, hesabınızı kapatmanıza engel değildir. Hesabınız kapandıktan sonra sormak isterseniz İletişim sayfasındaki adrese sipariş numarası #{code} ile yazın.": "{amount} was refunded (#{code}). It may take a few business days to show on your card, depending on your bank; this does not stop you from closing your account. If you want to ask about it after your account is closed, write to the address on the Contact page with order number #{code}."
 }

@@ -11,6 +11,7 @@ import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { errorText } from '@/lib/error-text';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
+import { firstInvalid } from '@/lib/native-validity';
 
 const MISMATCH = 'Şifreler uyuşmuyor';
 
@@ -33,6 +34,8 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(''); setErrorKind(null);
+    const invalid = firstInvalid(formRef.current, t); // z6: our own message, not the browser's English bubble
+    if (invalid) { setError(invalid); return; }
     if (form.password !== form.confirm) { setErrorKind('mismatch'); setError(t(MISMATCH)); return; }
     if (!isStrongPassword(form.password, form.email)) { setErrorKind('password'); setError(t(PASSWORD_HINT)); return; }
     setLoading(true);
@@ -76,7 +79,7 @@ export default function RegisterPage() {
           <FormError id={`${uid}-err`} message={error} attempt={attempt} icon="error" scope={formRef}
             className="mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2" />
 
-          <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+          <form ref={formRef} onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
                 <label htmlFor={`${uid}-first`} className="text-xs font-medium text-on-surface-variant">{t('Ad')}</label>

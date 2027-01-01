@@ -156,7 +156,9 @@ export default function SettingsPage() {
     setDeleting(true);
     try {
       await api.del('/api/me', { password });
-      logout('/login?message=Hesabiniz%20silindi');
+      // z6: not a silent login page: the closed page says what was erased and kept (a full load, the session is gone)
+      logout();
+      window.location.replace('/hesap-kapatildi');
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 409 && isOpenBusiness(error.body?.data)) {

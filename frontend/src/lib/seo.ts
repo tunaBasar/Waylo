@@ -30,7 +30,7 @@ export function internalApiUrl(env: Record<string, string | undefined> = process
 /** Paths a search engine may read; everything personal, a checkout step or an API stays out. */
 export const PRIVATE_PATHS = ['/partner', '/admin', '/isletme/basvuru', '/orders', '/cart', '/profile', '/quotes', '/settings',
   '/favourites', '/friends', '/price-alerts', '/split-invitations', '/support', '/rentals', '/odeme', '/plan', '/kurumsal/talepler',
-  '/login', '/register', '/verify', '/verify-email-sent', '/forgot-password', '/reset-password', '/api'];
+  '/login', '/register', '/verify', '/verify-email-sent', '/hesap-kapatildi', '/forgot-password', '/reset-password', '/api'];
 
 export interface RobotsRules { rules: { userAgent: string; allow?: string | string[]; disallow: string | string[] }[]; sitemap?: string }
 
