@@ -23,4 +23,10 @@ public interface OwnSaleRepository extends JpaRepository<OwnSale, UUID> {
     List<OwnSale> findOverlapping(@Param("hotelId") UUID hotelId,
                                   @Param("from") LocalDate from,
                                   @Param("to") LocalDate to);
+
+    /** D133: clear the guest data of stays that ended before {@code before}; returns the rows changed. */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE OwnSale s SET s.guestName = null, s.guestPhone = null, s.note = null, s.guestDataClearedAt = :now "
+            + "WHERE s.checkOut < :before AND s.guestDataClearedAt IS NULL")
+    int clearGuestData(@Param("before") LocalDate before, @Param("now") java.time.Instant now);
 }

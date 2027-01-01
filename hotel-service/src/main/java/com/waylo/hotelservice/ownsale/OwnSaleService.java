@@ -87,6 +87,9 @@ public class OwnSaleService {
         sale.setRooms(rooms);
         sale.setGuestName(blankToNull(req.guestName()));
         sale.setNote(blankToNull(req.note()));
+        sale.setGuestPhone(blankToNull(req.guestPhone()));
+        sale.setPersons(req.persons());
+        sale.setSource(blankToNull(req.source()));
         sale.setCreatedBy(userId);
         sale.setCreatedAt(Instant.now(clock));
         ownSaleRepository.save(sale);
@@ -95,6 +98,22 @@ public class OwnSaleService {
             inv.setOwnSold(inv.getOwnSold() + rooms);
         }
         inventoryRepository.saveAllAndFlush(byDate.values());
+        return OwnSaleResponse.of(sale);
+    }
+
+    /** D133: correct the guest details of an active own sale; the rooms stay booked as they are. */
+    @Transactional
+    public OwnSaleResponse update(UUID hotelId, UUID saleId, OwnSaleDtos.OwnSaleUpdateRequest req) {
+        OwnSale sale = ownSaleRepository.findById(saleId).filter(s -> s.getHotelId().equals(hotelId))
+                .orElseThrow(() -> new ResourceNotFoundException("OwnSale", "id", saleId));
+        if (sale.getCancelledAt() != null) throw new BusinessRuleException("OWN_SALE_CANCELLED", "The own sale was taken back");
+        sale.setGuestName(blankToNull(req.guestName()));
+        sale.setNote(blankToNull(req.note()));
+        sale.setGuestPhone(blankToNull(req.guestPhone()));
+        sale.setPersons(req.persons());
+        sale.setSource(blankToNull(req.source()));
+        sale.setUpdatedAt(Instant.now(clock));
+        ownSaleRepository.save(sale);
         return OwnSaleResponse.of(sale);
     }
 

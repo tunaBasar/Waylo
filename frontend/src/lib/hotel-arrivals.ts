@@ -1,0 +1,78 @@
+/**
+ * D133 (HOTEL-ARRIVALS-CONTRACT): "Gelenler" of one hotel and day. Waylo stays (package-booking /hotel-arrivals) and the
+ * hotel's own sales in one list, no amounts: the reception needs "paid", not the price.
+ */
+import { OWN_SALE_SOURCE_LABEL, type OwnSale } from './own-sales';
+
+export type ArrivalKind = 'ARRIVING' | 'DEPARTING' | 'IN_HOUSE';
+export const ARRIVAL_KIND_LABEL: Record<ArrivalKind, string> = { ARRIVING: 'Gelenler', DEPARTING: 'Çıkanlar', IN_HOUSE: 'İçeride' };
+
+export interface WayloArrival {
+  orderItemId: string; orderId: string; description: string; checkIn: string; checkOut: string;
+  guestFirstName: string | null; guestLastName: string | null; adults: number | null; childrenCount: number | null;
+  roomGuests: { adults: number; childrenAges?: number[] }[] | null; voucherStatus: string | null; redeemedAt: string | null;
+}
+
+/** goat's special requests (order_item_special_requests), read when present. */
+export interface SpecialRequestLike { orderItemId: string; text: string | null; guestNames: string[][] | null }
+
+export interface ArrivalRow {
+  key: string; source: 'WAYLO' | 'OWN'; names: string[]; roomType: string; rooms: number; persons: number | null;
+  nights: number; checkIn: string; checkOut: string; paidText: string; phone: string | null; scannedAt: string | null;
+  noShow: boolean; request: string | null; note: string | null; orderCode: string | null;
+}
+
+const nightsOf = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+/** Is the own sale on this list for this day (same rule as the server for Waylo stays). */
+export function ownSaleOnList(s: Pick<OwnSale, 'checkIn' | 'checkOut' | 'cancelledAt'>, kind: ArrivalKind, day: string): boolean {
+  if (s.cancelledAt) return false;
+  if (kind === 'ARRIVING') return s.checkIn === day;
+  if (kind === 'DEPARTING') return s.checkOut === day;
+  return s.checkIn <= day && s.checkOut > day;
+}
+
+export function wayloRow(a: WayloArrival, special: SpecialRequestLike | undefined): ArrivalRow {
+  const lead = [a.guestFirstName, a.guestLastName].filter(Boolean).join(' ');
+  const perRoom = (special?.guestNames ?? []).flat().filter(Boolean);
+  const names = perRoom.length ? perRoom : lead ? [lead] : [];
+  const rooms = a.roomGuests?.length || 1;
+  const persons = a.roomGuests?.length
+    ? a.roomGuests.reduce((s, r) => s + (r.adults ?? 0) + (r.childrenAges?.length ?? 0), 0)
+    : (a.adults ?? 0) + (a.childrenCount ?? 0) || null;
+  return {
+    key: `w:${a.orderItemId}`, source: 'WAYLO', names, roomType: a.description, rooms, persons, nights: nightsOf(a.checkIn, a.checkOut),
+    checkIn: a.checkIn, checkOut: a.checkOut, paidText: "Waylo'dan ödendi", phone: null,
+    scannedAt: a.voucherStatus === 'REDEEMED' ? a.redeemedAt : null, noShow: a.voucherStatus === 'NO_SHOW',
+    request: special?.text ?? null, note: null, orderCode: `#${a.orderId.slice(0, 8)}`,
+  };
+}
+
+export function ownRow(s: OwnSale, roomTypeName: string): ArrivalRow {
+  return {
+    key: `o:${s.id}`, source: 'OWN', names: s.guestName ? [s.guestName] : [], roomType: roomTypeName, rooms: s.rooms,
+    persons: s.persons ?? null, nights: nightsOf(s.checkIn, s.checkOut), checkIn: s.checkIn, checkOut: s.checkOut,
+    paidText: `Kendi satışınız${s.source ? ` (${OWN_SALE_SOURCE_LABEL[s.source]})` : ''}`, phone: s.guestPhone ?? null,
+    scannedAt: null, noShow: false, request: null, note: s.note, orderCode: null,
+  };
+}
+
+/** One list: by name, own sales without a name last. */
+export function mergeArrivals(waylo: ArrivalRow[], own: ArrivalRow[], q: string): ArrivalRow[] {
+  const needle = q.trim().toLocaleLowerCase('tr');
+  const ownHit = needle ? own.filter(r => r.names.some(n => n.toLocaleLowerCase('tr').includes(needle)) || (r.phone ?? '').includes(needle)) : own;
+  return [...waylo, ...ownHit].sort((a, b) => (a.names[0] ?? '\uffff').localeCompare(b.names[0] ?? '\uffff', 'tr'));
+}
+
+/** "Giriş yaptı, 14:20" (Istanbul) or null. */
+export function scannedText(at: string | null): string | null {
+  if (!at) return null;
+  const d = new Date(Date.parse(at) + 3 * 3_600_000);
+  return `Giriş yaptı, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+}
+
+/**
+ * D133 item 4, what the code does (package-booking NoShowService, VoucherService): a Waylo code not scanned by 12:00 of
+ * the check-out day makes the stay "Gelmedi"; the money goes to the hotel whatever the cancellation rule, no refund.
+ */
+export const NO_SHOW_TEXT = "Kod çıkış günü 12:00'ye kadar okutulmazsa rezervasyon \"Gelmedi\" olur ve ödenen tutar iptal koşulundan bağımsız olarak size aktarılır; müşteriye iade yapılmaz.";

@@ -39,6 +39,21 @@ public class OwnSale {
     @Column(name = "note", length = 500)
     private String note;
 
+    @Column(name = "guest_phone", length = 30)
+    private String guestPhone;
+
+    @Column(name = "persons")
+    private Integer persons;
+
+    @Column(name = "source", length = 20)
+    private String source;
+
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
+    @Column(name = "guest_data_cleared_at")
+    private Instant guestDataClearedAt;
+
     @Column(name = "created_by", nullable = false, updatable = false)
     private UUID createdBy;
 
@@ -67,6 +82,16 @@ public class OwnSale {
     public void setRooms(int rooms) { this.rooms = rooms; }
     public String getGuestName() { return guestName; }
     public void setGuestName(String guestName) { this.guestName = guestName; }
+    public String getGuestPhone() { return guestPhone; }
+    public void setGuestPhone(String guestPhone) { this.guestPhone = guestPhone; }
+    public Integer getPersons() { return persons; }
+    public void setPersons(Integer persons) { this.persons = persons; }
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+    public Instant getGuestDataClearedAt() { return guestDataClearedAt; }
+    public void setGuestDataClearedAt(Instant guestDataClearedAt) { this.guestDataClearedAt = guestDataClearedAt; }
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
     public UUID getCreatedBy() { return createdBy; }

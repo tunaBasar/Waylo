@@ -103,3 +103,8 @@ export function canRevokeGrant(membership: MembershipLike, grant: { role: string
   return grant.role !== 'HOTEL_OWNER' && grant.scopeType === 'HOTEL'
     && membership.roles.some(r => r.role === 'HOTEL_OWNER' && r.scopeType === 'HOTEL' && r.scopeId === grant.scopeId);
 }
+
+/** D133: a hotel member with only the staff role (reception); his start page is the arrivals list. */
+export function isHotelStaffOnly(membership: Membership | null | undefined): boolean {
+  return !!membership && membership.roles.length > 0 && membership.roles.every(r => r.role === 'HOTEL_STAFF');
+}

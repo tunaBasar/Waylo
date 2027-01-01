@@ -106,3 +106,11 @@ export function withholdingTotalLine(t: { totalWithholdingTax?: number | string 
   const n = Number(t.totalWithholdingTax ?? 0);
   return Number.isFinite(n) && n > 0 ? { label: 'Stopaj (%1)', amount: -n } : null;
 }
+
+/**
+ * D133 item 5: "Stopaj (%1)" and "Konaklama vergisi" can show the same amount and read as the same money twice. What the
+ * code does: payment-service keeps 1 % e-commerce withholding from the partner's payout (inside partnerNet) and lists it
+ * in the admin withholding report for the tax return.
+ */
+export const WITHHOLDING_EXPLAIN =
+  'Stopaj, e-ticaret stopajıdır: Waylo bunu size yapılacak ödemeden keser ve vergi dairesine beyan eder. Müşterinin ödediği fiyattaki konaklama vergisinden ayrıdır.';

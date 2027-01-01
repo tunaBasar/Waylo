@@ -173,6 +173,7 @@ export const LEGAL_PAGES: LegalPage[] = [
         body: [
           'Süresi dolan veya kapatılan oturum anahtarları 7 gün sonra silinir.',
           'Özel istek metni, diğer misafir adları ve firmanın notu hizmet bittikten 30 gün sonra silinir. Sipariş iptal edilir veya ödeme süresi dolarsa en geç ertesi gün silinir.',
+          'Otellerin kendi girdiği telefon ve resepsiyon rezervasyonlarında misafir adı, telefonu ve not yalnız o otele gösterilir ve çıkıştan 30 gün sonra silinir.',
           'Hesabınızı sildiğinizde adınız ve e-posta adresiniz hesaptan kaldırılır, giriş yapılamaz. Siparişler ve ödeme kayıtları yasal saklama yükümlülükleri için kalır: [Süre belirlenecek].',
           `Hesap, rezervasyon, yolcu, ödeme, destek ve diğer kayıtlar: ${RETENTION_TBD}. Süre dolduğunda veriler silinir, yok edilir veya anonim hale getirilir.`,
         ],

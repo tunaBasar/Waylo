@@ -149,6 +149,7 @@ const hotelNav: NavItem[] = [
   { href: '/partner/bulk-prices', label: 'Toplu fiyat', icon: 'price_change' },
   { href: '/partner/reports', label: 'Raporlar', icon: 'bar_chart' },
   { href: '/partner/channel', label: 'Kanal bağlantısı', icon: 'key' },
+  { href: '/partner/arrivals', label: 'Gelenler', icon: 'hotel', group: SATIS },
   { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long', group: SATIS },
   { href: '/partner/packages', label: 'Paketlerim', icon: 'luggage', group: SATIS },
   { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner', group: SATIS },

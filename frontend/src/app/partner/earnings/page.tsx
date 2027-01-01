@@ -18,7 +18,7 @@ import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, Section, StatCard, StatusChip, Toolbar } from '@/components/partner/ui';
 import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection';
 import { BUSINESS_VERTICAL, MONEY_ARRIVAL_NOTE, REFUNDED_COMMISSION_TEXT, REFUNDED_ROW_NOTE, REFUNDED_TOTAL_LABEL, REFUNDED_TOTAL_NOTE, commissionNote, commissionRateApi, percentText, settlementLines, type EffectiveCommissionRate } from '@/lib/payout-profile';
-import { withholdingLine, withholdingTotalLine } from '@/lib/withholding';
+import { WITHHOLDING_EXPLAIN, withholdingLine, withholdingTotalLine } from '@/lib/withholding';
 import { deductionsLine, earningsCsv, earningsCsvName, netFormula } from '@/lib/earnings-csv';
 import { BANK_REVIEW_NOTE } from '@/lib/waiting-on-you';
 import { carEarningLabel } from '@/lib/car-return';
@@ -225,7 +225,7 @@ function PartnerEarningsPage() {
               {Number(t.refunded) > 0 && <p className="text-xs text-on-surface-variant" data-testid="refunded-total-note">{REFUNDED_TOTAL_NOTE}</p>}
               {withholdingTotalLine(t) && (
                 <p className="text-xs text-on-surface-variant" data-testid="withholding-total">
-                  {withholdingTotalLine(t)!.label}: {money(withholdingTotalLine(t)!.amount, t.currency)}
+                  {withholdingTotalLine(t)!.label}: {money(withholdingTotalLine(t)!.amount, t.currency)}. {WITHHOLDING_EXPLAIN}
                 </p>
               )}
             </div>

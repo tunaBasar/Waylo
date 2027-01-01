@@ -53,6 +53,17 @@ public class OwnSaleController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.create(hotelId, userId, request)));
     }
 
+    /** D133: guest details (name, phone, persons, note, source); the reception (RESERVATION_REDEEM) may correct them too. */
+    @org.springframework.web.bind.annotation.PutMapping("/{saleId}")
+    public ResponseEntity<ApiResponse<OwnSaleResponse>> update(
+            @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+            @PathVariable UUID hotelId,
+            @PathVariable UUID saleId,
+            @Valid @RequestBody com.waylo.hotelservice.ownsale.OwnSaleDtos.OwnSaleUpdateRequest request) {
+        accessGuard.requireReservationRedeem(userId, hotelId);
+        return ResponseEntity.ok(ApiResponse.of(service.update(hotelId, saleId, request)));
+    }
+
     @PostMapping("/{saleId}/cancel")
     public ResponseEntity<ApiResponse<OwnSaleResponse>> cancel(
             @RequestHeader(value = "X-User-Id", required = false) UUID userId,

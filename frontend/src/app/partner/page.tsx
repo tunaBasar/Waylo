@@ -32,12 +32,13 @@ import { PACKAGE_PARTNER_EMPTY_TEXT, PACKAGE_SHELF_TITLE, curatedPackagePaths, t
 import { ApiError, api } from '@/lib/api';
 import { HOTEL_INCOMPLETE_MESSAGE, MISSING_LABEL, publicationMissing } from '@/lib/publication-missing';
 import { publicationRequirements, submitLabel } from '@/lib/publication-requirements';
-import { canViewFinance } from '@/lib/partner-permissions';
+import { canViewFinance, isHotelStaffOnly } from '@/lib/partner-permissions';
 import { labelOf, PUBLICATION_REQUEST_STATUS_LABEL } from '@/lib/panel-labels';
 import { BankReviewNote, WaitingOnYou, useWaitingOnYou } from '@/components/partner/WaitingOnYou';
 import { organizationStatusText } from '@/lib/waiting-on-you';
 import { isOrgStaff } from '@/lib/business-staff';
 import { StaffHome } from '@/components/partner/StaffHome';
+import { HotelArrivals } from '@/components/partner/HotelArrivals';
 
 /** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
 const COVER_LIMIT = 2;
@@ -523,6 +524,7 @@ export default function PartnerOrganizationsPage() {
       <WaitingOnYou items={waiting} />
       <BankReviewNote />
       {staff && <StaffHome />}
+      {isHotelStaffOnly(membership) && <HotelArrivals compact />}
       <section className="space-y-space-sm">
         <PageHeader
           title="İşletmeler"

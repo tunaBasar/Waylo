@@ -23,7 +23,7 @@ import { cancelBlockedText, cancelPreviewText, itemOutcomeText, orderItemPolicyT
 import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, joinSentences, SERVICE_FEE_NOT_REFUNDED } from '@/lib/service-fee';
 import { BusETicketView } from '@/components/BusETicket';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
-import { taxLinesText } from '@/lib/tax-rates';
+import { ACCOMMODATION_TAX_EXPLAIN, taxLinesText } from '@/lib/tax-rates';
 import { unwrapBody } from '@/lib/unwrap';
 import { expectedReplyText } from '@/lib/support-hours';
 import { checkinWindow, checkinDoneText, hasCheckedInFlight, CHECKED_IN_NO_CANCEL_TEXT } from '@/lib/checkin';
@@ -758,6 +758,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           {/* live run 31.12: a cancelled item shows its outcome (below), not the rule that no longer applies */}
           {order.status !== 'CANCELLED' && !item.cancelOutcome && <p data-testid="item-policy">{t('İptal koşulu')}: {orderItemPolicyText(item, new Date(), t)}</p>}
           {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">{t('Vergiler dahil')}: {taxLinesText(item.taxLines, item.currency, t, locale)}</p>}
+          {item.taxLines?.some(l => l.type === 'KONAKLAMA_VERGISI') && <p className="text-xs" data-testid="accommodation-tax-explain">{t(ACCOMMODATION_TAX_EXPLAIN)}</p>}
           {item.taxNote && <p data-testid="item-tax-note">{item.taxNote}</p>}
           <OrderItemSeller item={item} />
           {item.cancelOutcome && (

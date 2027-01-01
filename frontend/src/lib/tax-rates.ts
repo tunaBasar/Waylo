@@ -127,3 +127,7 @@ export function taxLinesText(lines: Array<{ type: string; amount: number }> | nu
   const unit = currency === 'TRY' ? 'TL' : currency;
   return lines.map(l => `${TAX_TYPE_LABEL[l.type] ? t(TAX_TYPE_LABEL[l.type]) : l.type} ${l.amount.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${unit}`).join(' · ');
 }
+
+/** D133 item 5 (customer order): the accommodation tax is inside the paid price; it is not charged again. */
+export const ACCOMMODATION_TAX_EXPLAIN =
+  'Konaklama vergisi ödediğiniz fiyatın içindedir, ayrıca alınmaz. Vergiyi otel öder.';

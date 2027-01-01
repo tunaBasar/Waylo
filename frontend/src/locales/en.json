@@ -3445,5 +3445,6 @@
   "Hata kodu: {code}": "Error code: {code}",
   "Panel ana sayfası": "Panel home",
   "Sayfayı yeniden deneyin. Sorun sürerse hata kodunu destek ekibine iletin.": "Try the page again. If it keeps failing, give the error code to the support team.",
-  "Siparişleriniz ve ödemeleriniz etkilenmedi.": "Your orders and payments are not affected."
+  "Siparişleriniz ve ödemeleriniz etkilenmedi.": "Your orders and payments are not affected.",
+  "Konaklama vergisi ödediğiniz fiyatın içindedir, ayrıca alınmaz. Vergiyi otel öder.": "The accommodation tax is included in the price you paid and is not charged again. The hotel pays it."
 }

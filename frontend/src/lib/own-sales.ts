@@ -16,7 +16,17 @@ export interface OwnSale {
   createdBy: string;
   createdAt: string;
   cancelledAt: string | null;
+  /** D133, optional; guest name, phone and note are cleared 30 days after check-out. */
+  guestPhone?: string | null;
+  persons?: number | null;
+  source?: OwnSaleSource | null;
 }
+
+export type OwnSaleSource = 'PHONE' | 'WHATSAPP' | 'WALK_IN' | 'OTHER_SITE';
+export const OWN_SALE_SOURCE_LABEL: Record<OwnSaleSource, string> = {
+  PHONE: 'Telefon', WHATSAPP: 'WhatsApp', WALK_IN: 'Kapıdan', OTHER_SITE: 'Diğer site',
+};
+export const OWN_SALE_PRIVACY_NOTE = 'Misafir adı, telefonu ve not yalnız otelinize görünür, çıkıştan 30 gün sonra silinir.';
 
 export interface OwnSaleForm {
   roomTypeId: string;
@@ -25,11 +35,14 @@ export interface OwnSaleForm {
   rooms: string;
   guestName: string;
   note: string;
+  guestPhone?: string;
+  persons?: string;
+  source?: OwnSaleSource | '';
 }
 
 export const OWN_SALE_MAX_NIGHTS = 60;
 
-export type OwnSaleField = 'roomTypeId' | 'checkIn' | 'checkOut' | 'rooms' | 'guestName' | 'note';
+export type OwnSaleField = 'roomTypeId' | 'checkIn' | 'checkOut' | 'rooms' | 'guestName' | 'note' | 'guestPhone' | 'persons' | 'source';
 
 function utc(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number);
@@ -57,6 +70,8 @@ export function ownSaleFormErrors(f: OwnSaleForm, today: string): Partial<Record
   if (!/^\d+$/.test(f.rooms) || rooms < 1 || rooms > 100) e.rooms = '1 ile 100 arasında oda sayısı girin.';
   if (f.guestName.length > 120) e.guestName = 'En fazla 120 karakter.';
   if (f.note.length > 500) e.note = 'En fazla 500 karakter.';
+  if (f.guestPhone && !/^[+0-9 ()-]{7,30}$/.test(f.guestPhone.trim())) e.guestPhone = 'Telefonu rakamlarla yazın, örneğin 0532 111 22 33.';
+  if (f.persons && (!/^\d+$/.test(f.persons) || Number(f.persons) < 1 || Number(f.persons) > 60)) e.persons = '1 ile 60 arasında kişi sayısı girin.';
   return e;
 }
 

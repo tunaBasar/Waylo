@@ -11,11 +11,12 @@ import { DateField } from '@/components/calendar/DateField';
 import { ApiError } from '@/lib/api';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { partnerErrorMessage, type RoomType } from '@/lib/partner';
-import { OWN_SALE_ANCHOR, OWN_SALE_BUTTON, ownSaleErrorText, ownSaleFormErrors, ownSaleSummary, type OwnSale, type OwnSaleField, type OwnSaleForm } from '@/lib/own-sales';
+import { OWN_SALE_ANCHOR, OWN_SALE_BUTTON, OWN_SALE_PRIVACY_NOTE, OWN_SALE_SOURCE_LABEL, type OwnSaleSource, ownSaleErrorText, ownSaleFormErrors, ownSaleSummary, type OwnSale, type OwnSaleField, type OwnSaleForm } from '@/lib/own-sales';
 import { ownSalesApi } from '@/lib/own-sales-api';
+import { OwnSaleGuestEdit } from './OwnSaleGuestEdit';
 import { cn } from '@/lib/utils';
 
-const EMPTY: Omit<OwnSaleForm, 'roomTypeId'> = { checkIn: '', checkOut: '', rooms: '1', guestName: '', note: '' };
+const EMPTY: Omit<OwnSaleForm, 'roomTypeId'> = { checkIn: '', checkOut: '', rooms: '1', guestName: '', note: '', guestPhone: '', persons: '', source: '' };
 
 function errorText(e: unknown, fallback: string): string {
   if (e instanceof ApiError) return ownSaleErrorText(e.code ?? undefined, e.message) ?? partnerErrorMessage(e, fallback);
@@ -33,6 +34,7 @@ export function OwnSalesCard({ hotelId, roomTypes, roomTypeId, from, to, today, 
   const [form, setForm] = useState<OwnSaleForm>({ roomTypeId: roomTypeId ?? '', ...EMPTY });
   const [shown, setShown] = useState<Partial<Record<OwnSaleField, string>>>({});
   const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const running = useRef(false);
   const { error, attempt, setError } = useFormError();
 
@@ -80,6 +82,9 @@ export function OwnSalesCard({ hotelId, roomTypes, roomTypeId, from, to, today, 
         roomTypeId: form.roomTypeId, checkIn: form.checkIn, checkOut: form.checkOut, rooms: Number(form.rooms),
         ...(form.guestName.trim() ? { guestName: form.guestName.trim() } : {}),
         ...(form.note.trim() ? { note: form.note.trim() } : {}),
+        ...(form.guestPhone?.trim() ? { guestPhone: form.guestPhone.trim() } : {}),
+        ...(form.persons ? { persons: Number(form.persons) } : {}),
+        ...(form.source ? { source: form.source } : {}),
       });
       toast.success('Satışınız kaydedildi. Bu odalar artık Waylo\'da satılmaz.');
       setForm({ roomTypeId: form.roomTypeId, ...EMPTY });
@@ -166,6 +171,25 @@ export function OwnSalesCard({ hotelId, roomTypes, roomTypeId, from, to, today, 
             {shown.guestName && <span id="os-guest-err" className="text-xs text-error">{shown.guestName}</span>}
           </label>
           <label className="space-y-1">
+            <span className="text-[11px] font-medium text-on-surface-variant">Telefon (isteğe bağlı)</span>
+            <input className={cn(inputClass, 'min-h-11')} type="tel" inputMode="tel" value={form.guestPhone ?? ''} maxLength={30}
+              onChange={e => set('guestPhone', e.target.value)} {...fieldErrorProps('os-phone-err', shown.guestPhone)} />
+            {shown.guestPhone && <span id="os-phone-err" className="text-xs text-error">{shown.guestPhone}</span>}
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] font-medium text-on-surface-variant">Kişi sayısı (isteğe bağlı)</span>
+            <input className={cn(inputClass, 'min-h-11')} inputMode="numeric" value={form.persons ?? ''}
+              onChange={e => set('persons', e.target.value.replace(/\D/g, ''))} {...fieldErrorProps('os-persons-err', shown.persons)} />
+            {shown.persons && <span id="os-persons-err" className="text-xs text-error">{shown.persons}</span>}
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] font-medium text-on-surface-variant">Nereden geldi (isteğe bağlı)</span>
+            <select className={cn(inputClass, 'min-h-11')} value={form.source ?? ''} onChange={e => set('source', e.target.value)}>
+              <option value="">Seçin</option>
+              {(Object.keys(OWN_SALE_SOURCE_LABEL) as OwnSaleSource[]).map(k => <option key={k} value={k}>{OWN_SALE_SOURCE_LABEL[k]}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1">
             <span className="text-[11px] font-medium text-on-surface-variant">Not (isteğe bağlı)</span>
             <input className={cn(inputClass, 'min-h-11')} value={form.note} maxLength={500}
               onChange={e => set('note', e.target.value)} {...fieldErrorProps('os-note-err', shown.note)} />
@@ -175,6 +199,7 @@ export function OwnSalesCard({ hotelId, roomTypes, roomTypeId, from, to, today, 
             <Button type="submit" icon="save" className="min-h-11" disabled={busy}>{busy ? 'Kaydediliyor' : 'Satışı kaydet'}</Button>
             <Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={() => { setOpen(false); setError(null); setShown({}); }}>Vazgeç</Button>
             <FormError message={error} attempt={attempt} className="text-sm text-error w-full" />
+            <p className="w-full text-xs text-on-surface-variant">{OWN_SALE_PRIVACY_NOTE}</p>
           </div>
         </form>
       )}
@@ -189,10 +214,15 @@ export function OwnSalesCard({ hotelId, roomTypes, roomTypeId, from, to, today, 
             <li key={s.id} className="py-2 flex flex-wrap items-center gap-2">
               <div className="flex-1 min-w-[200px] text-sm">
                 <div className="font-medium text-on-surface">{rtName(s.roomTypeId)}: {ownSaleSummary(s)}</div>
-                {(s.guestName || s.note) && (
-                  <div className="text-xs text-on-surface-variant">{[s.guestName, s.note].filter(Boolean).join(', ')}</div>
+                {(s.guestName || s.note || s.guestPhone || s.persons || s.source) && (
+                  <div className="text-xs text-on-surface-variant">{[s.guestName, s.guestPhone, s.persons ? `${s.persons} kişi` : null,
+                    s.source ? OWN_SALE_SOURCE_LABEL[s.source] : null, s.note].filter(Boolean).join(', ')}</div>
+                )}
+                {editingId === s.id && (
+                  <OwnSaleGuestEdit hotelId={hotelId} sale={s} onDone={async saved => { setEditingId(null); if (saved) await load(); }} />
                 )}
               </div>
+              <Button variant="ghost" icon="edit" className="min-h-11" disabled={busy} onClick={() => setEditingId(s.id)}>Bilgileri düzelt</Button>
               <Button variant="ghost" icon="undo" className="min-h-11" disabled={disabled || busy} onClick={() => takeBack(s)}>Geri al</Button>
             </li>
           ))}
