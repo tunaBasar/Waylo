@@ -31,6 +31,9 @@ const REDEEM_ERRORS: Record<string, string> = {
   // i6: the same first sentence the customer sees in place of the QR code (licence-wait LICENCE_NOT_APPROVED_SCAN_TEXT)
   DRIVER_LICENCE_NOT_APPROVED: 'Ehliyet henüz onaylanmadı. Araç teslim edilemez.',
   PAYMENT_SERVICE_UNAVAILABLE: 'Ödeme servisi şu an kullanılamıyor, kupon kullanılmadı. Tekrar deneyin.',
+  // SHORT-CODE-CONTRACT 2
+  AMBIGUOUS_CODE: 'Bu kısa kod birden fazla rezervasyona uyuyor, QR kodu okutun.',
+  SHORT_CODE_UNAVAILABLE: 'Kısa kod şu an kullanılamıyor, QR kodu okutun.',
 };
 
 /** "2026-11-27T21:00:00Z" -> "28.11.2026 00:00" (Europe/Istanbul, fixed UTC+3). */

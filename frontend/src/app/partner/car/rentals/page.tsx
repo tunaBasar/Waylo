@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { MONEY_LABEL, type CarMoney, type RentalState, type ReturnPhase } from '@/lib/car-return';
 import { carReturnApi } from '@/lib/car-return-api';
 import { ReturnTabs } from '@/components/partner/car/ReturnTabs';
+import { HandOverButton } from '@/components/partner/car/HandOverButton';
 import { PartnerSpecialRequestNote } from '@/components/partner/PartnerSpecialRequest';
 
 const PHASES: ReturnPhase[] = ['TO_PICK_UP', 'ON_RENT', 'RETURN_PENDING', 'COMPLETED', 'CANCELLED'];
@@ -71,6 +72,7 @@ function RentalsContent() {
   const [money, setMoney] = useState<Record<string, CarMoney>>({});
   const tab = filters.phase;
   const setTab = (t: ReturnPhase) => go({ phase: t });
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -96,7 +98,7 @@ function RentalsContent() {
       if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi');
     }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [organizationId, filterKey]);
+  }, [organizationId, filterKey, version]);
 
   async function loadMore() {
     if (!organizationId) return;
@@ -215,9 +217,13 @@ function RentalsContent() {
               </span>
             ) },
             {
-              key: 'return', header: 'Dönüş',
+              key: 'return', header: 'Teslim / Dönüş',
               cell: r => {
                 const p = phaseOf(r);
+                // z2 / D140: hand over from the card with the customer's code
+                if (p === 'TO_PICK_UP' && r.status === 'CONFIRMED' && organizationId) {
+                  return <HandOverButton organizationId={organizationId} onDone={() => setVersion(v => v + 1)} />;
+                }
                 if (p === 'CANCELLED' || (p === 'TO_PICK_UP' && new Date(r.pickupAt) > new Date())) return null;
                 return (
                   <Link href={`/partner/car/rentals/${encodeURIComponent(r.id)}/return`}

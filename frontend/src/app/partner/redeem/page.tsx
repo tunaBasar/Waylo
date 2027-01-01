@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api';
+import { isRedeemCode, redeemCode } from '@/lib/voucher-redeem';
 import { usePartner } from '@/lib/partner-context';
 import { parseVoucherPayload, redeemErrorMessage } from '@/lib/voucher';
 import { displayItemText } from '@/lib/order-text';
@@ -92,7 +93,7 @@ export default function RedeemPage() {
       setError('Önce bir işletme seçin.');
       return;
     }
-    if (!parseVoucherPayload(raw)) {
+    if (!isRedeemCode(raw)) {
       setError(redeemErrorMessage('INVALID_VOUCHER'));
       return;
     }
@@ -100,10 +101,7 @@ export default function RedeemPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.post<RedeemResult>(
-        `/api/partner/organizations/${encodeURIComponent(organizationId)}/vouchers/redeem`,
-        { payload: raw.trim() },
-      );
+      const res = await redeemCode<RedeemResult>(organizationId, raw);
       setResult(res.data);
       setManual('');
     } catch (err) {
@@ -173,8 +171,9 @@ export default function RedeemPage() {
 
       <Section title="Kod ile">
         <form className="space-y-3" onSubmit={e => { e.preventDefault(); void redeem(manual); }}>
-          <Field label="Kupon kodu (WAYLO1:...)">
+          <Field label="QR kodu okutun veya kısa kodu yazın">
             <input value={manual} onChange={e => setManual(e.target.value)} autoComplete="off" spellCheck={false}
+              placeholder="ABCD-EFGH" autoCapitalize="characters" data-testid="redeem-code"
               className={`${inputClass} num`} />
           </Field>
           <Button type="submit" disabled={busy || !manual.trim() || !organizationId}>

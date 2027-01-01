@@ -13,10 +13,47 @@ import { busErrorMessage, formatTripTime } from '@/lib/bus';
 import { boardingApi } from '@/lib/bus-boarding';
 import {
   INFO_ONLY_TEXT, NOT_SAVED_TEXT, applySaved, boardedText, countWithPending, markFailed, rowState,
-  type BoardingList, type BoardingRow, type BoardingState, type BoardingTrip, type Pending,
+  type BoardingList, type BoardingRow, type BoardingState, type BoardingTrip, type BusScan, type Pending,
 } from '@/lib/bus-boarding-rules';
 import { Button, EmptyState, LoadingRows, PageHeader } from '@/components/partner/ui';
 import { PartnerSpecialRequestNote } from '@/components/partner/PartnerSpecialRequest';
+import { BusScanResult } from '@/components/partner/BusScanResult';
+import { ApiError } from '@/lib/api';
+import { isRedeemCode, redeemCode } from '@/lib/voucher-redeem';
+import { redeemErrorMessage } from '@/lib/voucher';
+
+/** SHORT-CODE-CONTRACT 3: the passenger says his code; the same redeem finds and ticks him (or opens his booking). */
+function CodeBoarding({ orgId }: { orgId: string }) {
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [bus, setBus] = useState<BusScan | null>(null);
+  async function submit() {
+    if (!isRedeemCode(code)) { setError(redeemErrorMessage('INVALID_VOUCHER')); return; }
+    setBusy(true); setError(null); setBus(null);
+    try {
+      const r = await redeemCode<{ bus?: BusScan | null }>(orgId, code);
+      setBus(r.data?.bus ?? null);
+      setCode('');
+    } catch (e) {
+      setError(e instanceof ApiError ? redeemErrorMessage(e.code, e.message, e.body) : redeemErrorMessage(null));
+    } finally { setBusy(false); }
+  }
+  return (
+    <form className="space-y-2" onSubmit={e => { e.preventDefault(); void submit(); }}>
+      <label className="block text-sm font-medium text-on-surface">Kısa kodu yazın
+        <span className="mt-1 flex gap-2">
+          <input value={code} onChange={e => setCode(e.target.value)} placeholder="ABCD-EFGH" autoCapitalize="characters"
+            autoComplete="off" spellCheck={false} data-testid="boarding-code"
+            className="num min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-base text-on-surface" />
+          <Button type="submit" disabled={busy || !code.trim()}>{busy ? 'Kontrol ediliyor' : 'Bul'}</Button>
+        </span>
+      </label>
+      {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      {bus && <BusScanResult bus={bus} />}
+    </form>
+  );
+}
 
 function TripPicker({ orgId }: { orgId: string }) {
   const [trips, setTrips] = useState<BoardingTrip[] | null>(null);
@@ -154,6 +191,7 @@ function BoardingContent() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <PageHeader title="Biniş" back={tripId ? { href: '/partner/bus/boarding', label: 'Seferler' } : undefined} />
+      {organizationId && <CodeBoarding orgId={organizationId} />}
       {!organizationId ? <LoadingRows /> : tripId
         ? <TripBoarding orgId={organizationId} tripId={tripId} bookingId={bookingId} />
         : <TripPicker orgId={organizationId} />}
