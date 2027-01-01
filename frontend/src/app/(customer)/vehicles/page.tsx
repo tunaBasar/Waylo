@@ -1,6 +1,7 @@
 'use client';
 
 import { FormError, useFormError } from '@/lib/form-errors';
+import { CompanyPetRule } from '@/components/PetRule';
 import { DateField } from '@/components/calendar/DateField';
 
 import { AddToCartButton, OUTLINE_BUTTON } from '@/components/AddToCartButton';
@@ -584,6 +585,7 @@ function VehiclesContent() {
               {platformPolicyText('CAR', rules.CAR, pickupDate ? `${toLocalDateTime(pickupDate, pickupTime)}+03:00` : null, new Date(), t) && (
                 <p className="mt-2 text-xs text-on-surface-variant" data-testid="car-cancel-rule">{platformPolicyText('CAR', rules.CAR, pickupDate ? `${toLocalDateTime(pickupDate, pickupTime)}+03:00` : null, new Date(), t)}</p>
               )}
+              <CompanyPetRule kind="car" organizationId={offer.organizationId} />
               <div className="mt-3">
                 {promoOpenKey === offerKey(offer) ? (
                   <PromoCodeField vertical="ARAÇ" supplierOrganizationId={offer.organizationId} grossAmount={offer.totalAmount}

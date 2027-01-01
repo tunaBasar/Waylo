@@ -13,5 +13,7 @@ public class OrganizationSettings extends Audited {
     @Column(name = "allow_mixed_gender_neighbours", nullable = false) public boolean allowMixedGenderNeighbours;
     /** The carrier's address for the e-ticket (BUS-COMPLIANCE-CONTRACT.md 10.2 d), up to 500 characters; null = not entered. */
     @Column(name = "address", length = 500) public String address;
+    /** D143: the company's pet rule, shown before buying; null = not stated. */
+    @Column(name = "pet_rule", length = 300) public String petRule;
     @Version public Long version;
 }

@@ -152,7 +152,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             return true;
         }
         // Car rental catalog (sellable branches and offers)
-        if (path.equals("/api/car-branches") || path.matches("/api/car-branches/[^/]+(/returns)?") || path.equals("/api/car-offers") || path.equals("/api/car-offers/city") || path.equals("/api/car-offers/unavailable")
+        if (path.equals("/api/car-branches") || path.matches("/api/car-branches/[^/]+(/returns)?") || path.equals("/api/car-offers") || path.equals("/api/car-offers/city") || path.equals("/api/car-offers/unavailable") || path.equals("/api/car-offers/pet-rule")
                 || path.equals("/api/car-settings")) {
             return true;
         }
@@ -162,7 +162,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         }
         // Bus catalog (terminals, trip search, seat map). Bookings stay authenticated.
         if (path.equals("/api/bus-terminals") || path.equals("/api/bus-sales-status") || path.equals("/api/bus-trips")
-                || path.equals("/api/bus-trips/calendar")
+                || path.equals("/api/bus-trips/calendar") || path.equals("/api/bus-trips/pet-rule")
                 || (path.startsWith("/api/bus-trips/") && path.endsWith("/seats"))) {
             return true;
         }

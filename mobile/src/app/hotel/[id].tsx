@@ -1,6 +1,7 @@
 import { useAuth } from '@/features/auth/AuthContext';
 import { HotelPriceAlert } from '@/components/hotel/HotelPriceAlert';
 import { SourceLanguageNote } from '@/components/SourceLanguageNote';
+import { HotelPetRuleBlock } from '@/features/pets/PetRule';
 import { RoomGroupCard } from '@/components/RoomGroupCard';
 import { groupRooms } from '@/features/hotels/rooms';
 import { setReturnTo } from '@/features/auth/gate';
@@ -219,6 +220,7 @@ export default function HotelDetail() {
               render={(g) => <RoomGroupCard key={g[0].roomTypeId} group={g} rooms={stay.rooms} checkIn={p.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />} />}
           </AsyncView>
           <HotelAmenities data={amenityData} />
+          <HotelPetRuleBlock hotelId={p.id} petsAllowed={!!amenityData?.hotelCodes.includes('pets_allowed')} />
           {point ? (
             <View onLayout={(e) => { konumY.current = e.nativeEvent.layout.y; }}>
               <HotelLocation point={point} name={h.name} address={h.address ?? ''} city={h.city ?? ''} />

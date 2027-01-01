@@ -3,6 +3,8 @@
 import { perPersonText } from '@/lib/per-person';
 import { checkoutErrorSentence } from '@/lib/checkout-errors';
 import { quotePartyAges, quotePartyLine } from '@/lib/plan-party';
+import { HotelPetRuleBlock } from '@/components/PetRule';
+import { withPetSentence } from '@/lib/pet-rules';
 import { roomSplitText } from '@/lib/rooms';
 import { PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { useToast } from '@/components/Toast';
@@ -393,6 +395,8 @@ function QuoteContent() {
 
           {expired ? <QuoteExpired quote={quote} /> : (
             <div className="space-y-3">
+              <HotelPetRuleBlock compact hotelId={quote.hotelId ? String(quote.hotelId) : null}
+                onAsk={() => setSpecial(s => ({ ...s, text: withPetSentence(s.text ?? '', t) }))} />
               <SpecialRequestField vertical="HOTEL" value={special} onChange={setSpecial} compact
                 roomSlots={roomSlots(quote.roomGuests, quote.adults, quote.childrenAges.length)} />
               {quote.rooms >= 2 && (

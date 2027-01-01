@@ -231,7 +231,9 @@ public final class BusDtos {
      * Partner bus settings (BUS-COMPLIANCE-CONTRACT.md section 4, 10.2 d). address is the carrier's address for the e-ticket:
      * null on a PUT leaves it as it is, an empty string clears it.
      */
-    public record CompanySettings(boolean allowMixedGenderNeighbours, String address) { }
+    public record CompanySettings(boolean allowMixedGenderNeighbours, String address, String petRule) {
+        public CompanySettings(boolean allowMixedGenderNeighbours, String address) { this(allowMixedGenderNeighbours, address, null); }
+    }
 
     /**
      * One seat on the carrier's trip manifest (BUS-COMPLIANCE-CONTRACT.md section 7, for U-ETDS): full identity,

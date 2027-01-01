@@ -27,7 +27,13 @@ public class CompanySettingsService {
     @Transactional(readOnly = true)
     public CompanySettings get(UUID userId, UUID orgId) {
         auth.requireBusManager(userId, orgId);
-        return new CompanySettings(settings.allowsMixedNeighbours(orgId), settings.addressOf(orgId));
+        return new CompanySettings(settings.allowsMixedNeighbours(orgId), settings.addressOf(orgId), petRuleOf(orgId));
+    }
+
+    /** D143: public, shown before buying; null when the company said nothing. */
+    @Transactional(readOnly = true)
+    public String petRuleOf(UUID orgId) {
+        return settings.findById(orgId).map(s -> s.petRule).orElse(null);
     }
 
     @Transactional
@@ -44,7 +50,8 @@ public class CompanySettingsService {
         });
         s.allowMixedGenderNeighbours = req.allowMixedGenderNeighbours();
         if (address != null) s.address = address.isEmpty() ? null : address;  // null in the request = unchanged
+        if (req.petRule() != null) s.petRule = PetRules.clean(req.petRule());  // null = unchanged, "" = clear
         settings.save(s);
-        return new CompanySettings(s.allowMixedGenderNeighbours, s.address);
+        return new CompanySettings(s.allowMixedGenderNeighbours, s.address, s.petRule);
     }
 }

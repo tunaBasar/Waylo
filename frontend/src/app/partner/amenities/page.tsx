@@ -2,6 +2,7 @@
 
 // Partner page "Olanaklar" (DECISIONS-3112-CONTRACT 5.2): checklists by group for the hotel and each room type, plus
 // the three accessibility numbers. Saved directly, independent of publishing (publishing does not require it).
+import { HotelPetRuleForm } from '@/components/partner/PartnerPetRule';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { api, connectionErrorText } from '@/lib/api';
@@ -139,6 +140,7 @@ export default function PartnerAmenitiesPage() {
           <Button type="submit" icon="check" disabled={saving}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
         </div>
       </form>
+      <HotelPetRuleForm hotelId={hotelId} />
     </div>
   );
 }

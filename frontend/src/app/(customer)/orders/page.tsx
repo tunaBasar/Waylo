@@ -5,6 +5,7 @@ import { orderPeople, perPersonText, itemPeople } from '@/lib/per-person';
 import { tourSaleLines } from '@/lib/tour-trust';
 import { orderBalance, orderBalanceText } from '@/lib/order-balance';
 import { announce, focusHeading } from '@/lib/a11y';
+import { HotelPetRuleBlock } from '@/components/PetRule';
 import { tourOrderLines } from '@/lib/tours';
 import { usePageShown } from '@/lib/use-page-shown';
 import { usePayWatch } from '@/lib/use-pay-watch';
@@ -903,6 +904,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
         <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} items={order.items} onCreated={refreshAll} />
       )}
       {isOwner && <OrderSpecialRequests order={order} />}
+      {(order.items ?? []).filter(i => i.vertical === 'HOTEL' && i.hotelId).map(i => <div key={`pet-${i.id}`} className="mt-3"><HotelPetRuleBlock compact hotelId={i.hotelId} /></div>)}
       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <OrderInvoiceBlock orderId={order.id} owner={isOwner} status={order.status} />}
       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <CostCodeField orderId={order.id} owner={isOwner} />}
       {order.status === 'CONFIRMED' && <InvoiceIssuerLine items={(order.items ?? []).map(i => factItem(i, !order.shared))} />}

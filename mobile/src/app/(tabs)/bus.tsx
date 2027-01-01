@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
 import type { SpecialDraft } from '@/features/specialRequests/specialRequests';
 import { ACCESS_ASK_TEXT, ACCESS_FILTER_LABEL, ACCESS_NOT_STATED_TEXT, ACCESS_SOURCE_TEXT, accessLine, hasWheelchairSpace } from '@/features/bus/access';
+import { CompanyPetRule } from '@/features/pets/PetRule';
 import { StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { TermHelp } from '@/components/TermHelp';
@@ -319,6 +320,7 @@ function SeatPicker({ offer, search, onBar, register }: {
             <Text style={[s.label, { textAlign: 'center' }]}>{tx('Arka')}</Text>
           </View>
           <Text {...subHeading} style={s.section}>{tx('Yolcu bilgileri ({count} / {max} koltuk)', { count: picked.length, max: MAX_SEATS })}</Text>
+          <CompanyPetRule kind="bus" organizationId={offer.organizationId} />
           {picked.length === 0 ? <Muted>{tx('Haritadan koltuk seçin.')}</Muted> : null}
           {picked.map((p, idx) => (
             <View key={p.seatNo} style={s.card}>

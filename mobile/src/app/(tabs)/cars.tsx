@@ -4,6 +4,7 @@ import { licenceState, licenceStateLine } from '@/features/licence/wait';
 import { addCarsText, carsNeeded, MAX_CARS_AT_ONCE, partySize, seatPartyText } from '@/features/cars/party';
 import { CAR_DEPOSIT_HELP_LINK } from '@/features/cars/depositHelp';
 import { branchLabel, CITY_PICK_BRANCH_TEXT, keepReturn, returnOptionText, SAME_BRANCH_ONLY_TEXT, type ReturnOptions } from '@/features/cars/returns';
+import { CompanyPetRule } from '@/features/pets/PetRule';
 import { StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
@@ -62,7 +63,7 @@ const defaultReturn = (pickupAt: Date) => addDays(pickupAt, 10);
 /** Branch mode: pickupBranchId set. City mode (section 26, "Tüm şubeler"): pickupBranchId null, city set. */
 type Q = { city: string | null; pickupBranchId: string | null; returnBranchId: string | null; pickupAt: string; returnAt: string; driverAge: number };
 /** A result card: branch offers have no company/branch, city offers do. */
-type Shown = CarOffer & Partial<Pick<CityCarOffer, 'companyName' | 'branchName'>>;
+type Shown = CarOffer & Partial<Pick<CityCarOffer, 'companyName' | 'branchName' | 'organizationId'>>;
 
 function queryOf(r: CarsReturn | null): Q | null {
   if (!r?.pickupAt || !r.returnAt || !r.driverAge || (!r.pickupBranchId && !r.city)) return null;
@@ -301,6 +302,7 @@ export default function Cars() {
                   <Price amount={o.dailyRate} currency={o.currency} size="sm" />
                 </View>
                 <CarPriceLines lines={o.priceLines} currency={o.currency} withAverage={false} style={s.muted} />
+                <CompanyPetRule kind="car" organizationId={o.organizationId} />
                 <View style={s.rowBetween}>
                   <Text style={s.muted}>{t('Toplam')}</Text>
                   <Price amount={o.totalAmount} currency={o.currency} />

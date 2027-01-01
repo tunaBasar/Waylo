@@ -263,6 +263,8 @@ export interface TripOffer {
   fromTerminalName?: string | null;
   toTerminalName?: string | null;
   stops?: TripStop[] | null;
+  /** D143: the company, for its pet rule */
+  organizationId?: string | null;
 }
 
 export interface OrderItem {

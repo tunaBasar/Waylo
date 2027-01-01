@@ -49,6 +49,8 @@ export const QUICK_CHOICES: Record<SpecialVertical, QuickChoice[]> = {
     { key: 'quiet', label: 'Sessiz oda', sentence: 'Sessiz bir oda rica ediyoruz.' },
     { key: 'wheelchair', label: 'Tekerlekli sandalyeye uygun oda', sentence: 'Tekerlekli sandalyeye uygun oda rica ediyoruz.' },
     { key: 'guide-dog', label: 'Rehber köpekle geliyorum', sentence: 'Rehber köpekle geliyorum.' },
+    // D143: a pet is not a guide dog; the hotel answers with its rule
+    { key: 'pet', label: 'Evcil hayvanla geliyorum', sentence: 'Evcil hayvanla geliyorum: tür, kilo.' },
   ],
   CAR: [
     { key: 'baby-seat', label: 'Bebek koltuğu', sentence: 'Bebek koltuğu rica ediyoruz.' },

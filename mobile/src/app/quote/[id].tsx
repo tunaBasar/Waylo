@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { quotePartyLine } from '@/features/plan/planParty';
+import { HotelPetRuleBlock } from '@/features/pets/PetRule';
+import { withPetSentence } from '@/features/pets/petRules';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
@@ -132,8 +134,11 @@ export default function QuoteScreen() {
                 <Price amount={qq.totalAmount} currency={qq.currency} />
               </View>
               {qq.expired ? null : (
+                <>
+                <HotelPetRuleBlock hotelId={qq.hotelId} onAsk={() => setSpecial((s) => ({ ...s, text: withPetSentence(s.text ?? '', t) }))} />
                 <SpecialRequestField vertical="HOTEL" value={special} onChange={setSpecial} compact
                   roomSlots={roomSlots(qq.roomGuests, qq.adults, 0)} />
+                </>
               )}
               {!qq.expired && qq.rooms >= 2 ? (
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: splitRooms }} accessibilityHint={t(SPLIT_ROOMS_HINT)}

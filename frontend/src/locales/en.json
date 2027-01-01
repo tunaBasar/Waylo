@@ -4001,5 +4001,17 @@
   "{count} kişi daha (adı girilmedi)": {
     "one": "{count} more guest (name not given)",
     "other": "{count} more guests (names not given)"
-  }
+  },
+  "En fazla {kg} kg": "Up to {kg} kg",
+  "Evcil hayvan": "Pets",
+  "Evcil hayvan için ücret alınmaz.": "No fee for pets.",
+  "Evcil hayvan kuralı: {rule}": "Pet rule: {rule}",
+  "Evcil hayvanla geliyorum": "I am coming with a pet",
+  "Evcil hayvanla geliyorum: tür, kilo.": "I am coming with a pet: kind, weight.",
+  "Evcil hayvanımla (köpek, kedi) gelebilir miyim?": "Can I bring my pet (dog, cat)?",
+  "Gecelik ₺{amount}, otelde ödenir, fiyatımıza dahil değildir.": "₺{amount} per night, paid at the hotel, not included in our price.",
+  "Kabul edilen: {kinds}": "Accepted: {kinds}",
+  "Kuralı otele sorun": "Ask the hotel for its rule",
+  "Odalar: {rooms}": "Rooms: {rooms}",
+  "Otel sayfasında, teklifte ve siparişte otelin evcil hayvan kuralı yazar: hangi hayvanlar, en fazla kaç kilo, gecelik ücret ve odalar. Ücret otelde ödenir, fiyatımıza dahil değildir. Bilgi eksikse \"Kuralı otele sorun\" ile özel isteğe tür ve kiloyu yazın, otel cevap verir. Otobüs ve araç firmasının kuralı varsa satın almadan önce gösterilir. Rehber köpek evcil hayvan sayılmaz, ücretsiz kabul edilir.": "The hotel page, the offer and the order show the hotel's pet rule: which animals, the maximum weight, the fee per night and the rooms. The fee is paid at the hotel and is not included in our price. If something is missing, use \"Ask the hotel for its rule\" and write the kind and weight in the special request, the hotel answers. If the bus or car company has a rule, it is shown before you buy. A guide dog is not a pet and is accepted free of charge."
 }

@@ -7,6 +7,7 @@
  * GET/POST /api/partner/organizations/{orgId}/branches
  * PUT /api/partner/organizations/{orgId}/branches/{id}
  */
+import { CarPetRuleForm } from '@/components/partner/PartnerPetRule';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { usePartner } from '@/lib/partner-context';
@@ -157,6 +158,8 @@ export default function BranchesPage() {
           <Button icon="add" onClick={() => setShowForm(true)}>Yeni şube</Button>
         )}
       />
+
+      {organizationId && <CarPetRuleForm organizationId={organizationId} />}
 
       {showForm && (
         <BranchForm organizationId={organizationId!} onDone={saved => { setShowForm(false); if (saved) void reload(); }} />

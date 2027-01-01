@@ -18,6 +18,7 @@ export const faqGroups = (t: TFn = trT): FaqGroup[] => [
       { q: t('Uçuş için online check-in ne zaman açılır?'), a: t('Waylo\'nun kendi uçuşlarında check-in uçuştan 24 saat önce açılır ve 1 saat önce kapanır. Check-in yaptığınız uçuşu artık iptal edemezsiniz. Havayolundan alınan biletlerde check-in işlemini havayolunun sitesinden yaparsınız.') },
       { q: t('Çocuk ve bebek bileti ne kadar?'), a: t('Waylo\'nun kendi uçuşlarında 2-17 yaş çocuklar yetişkin fiyatından %25 indirimli öder, kucakta seyahat eden 2 yaşından küçük bebek ücretsizdir. Hizmet bedeli koltukta oturan her yolcu için alınır, kucaktaki bebek için alınmaz. Havayolundan alınan biletlerde çocuk ve bebek fiyatını havayolu belirler, toplam fiyatı teklifte görürsünüz.') },
       { q: t('Seçtiğim fiyat ne kadar süre geçerli?'), a: t('Teklifler ve sizin için ayrılan yerler kısa süre geçerlidir. Teklif sayfasındaki geri sayım bitince aramayı yenilemeniz gerekir.') },
+      { q: t('Evcil hayvanımla (köpek, kedi) gelebilir miyim?'), a: t('Otel sayfasında, teklifte ve siparişte otelin evcil hayvan kuralı yazar: hangi hayvanlar, en fazla kaç kilo, gecelik ücret ve odalar. Ücret otelde ödenir, fiyatımıza dahil değildir. Bilgi eksikse "Kuralı otele sorun" ile özel isteğe tür ve kiloyu yazın, otel cevap verir. Otobüs ve araç firmasının kuralı varsa satın almadan önce gösterilir. Rehber köpek evcil hayvan sayılmaz, ücretsiz kabul edilir.') },
     ],
   },
   {

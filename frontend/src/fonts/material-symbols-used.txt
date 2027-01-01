@@ -233,6 +233,7 @@ people
 percent
 person
 person_search
+pets
 phone
 photo
 photo_camera

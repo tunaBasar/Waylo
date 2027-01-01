@@ -16,6 +16,8 @@ export default function BusSettingsPage() {
   const [saved, setSaved] = useState(false);
   const [address, setAddress] = useState('');
   const [savedAddress, setSavedAddress] = useState('');
+  const [pet, setPet] = useState('');
+  const [savedPet, setSavedPet] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -26,6 +28,7 @@ export default function BusSettingsPage() {
         if (!alive) return;
         setAllowMixed(r.data.allowMixedGenderNeighbours); setSaved(r.data.allowMixedGenderNeighbours);
         setAddress(r.data.address ?? ''); setSavedAddress(r.data.address ?? '');
+        setPet(r.data.petRule ?? ''); setSavedPet(r.data.petRule ?? '');
         setError(null);
       })
       .catch(e => { if (alive) setError(busErrorMessage(e, 'Yüklenemedi')); })
@@ -37,9 +40,10 @@ export default function BusSettingsPage() {
     if (!organizationId || saving) return;
     setSaving(true);
     try {
-      const r = await partnerBusApi.saveSettings(organizationId, { allowMixedGenderNeighbours: allowMixed, address: address.trim() });
+      const r = await partnerBusApi.saveSettings(organizationId, { allowMixedGenderNeighbours: allowMixed, address: address.trim(), petRule: pet.trim() });
       setSaved(r.data.allowMixedGenderNeighbours);
       setAddress(r.data.address ?? ''); setSavedAddress(r.data.address ?? '');
+      setPet(r.data.petRule ?? ''); setSavedPet(r.data.petRule ?? '');
       toast.success('Ayarlar kaydedildi');
     } catch (e) {
       toast.error(busErrorMessage(e, 'Kaydedilemedi'));
@@ -71,8 +75,17 @@ export default function BusSettingsPage() {
           <textarea className={inputClass} rows={3} maxLength={500}
             value={address} onChange={e => setAddress(e.target.value)} data-testid="bus-carrier-address" />
         </label>
+        <label className="block space-y-1 text-sm text-on-surface">
+          <span className="block text-xs font-medium text-on-surface-variant">Evcil hayvan kuralı</span>
+          <span className="block text-xs text-on-surface-variant">
+            Müşteri bilet almadan önce görür (ör. &quot;Küçük hayvan kafeste kabul edilir, ücretsiz&quot;). Boşsa hiçbir şey yazmaz.
+            Rehber köpek evcil hayvan sayılmaz, her zaman ücretsiz kabul edilir.
+          </span>
+          <textarea className={inputClass} rows={2} maxLength={300}
+            value={pet} onChange={e => setPet(e.target.value)} data-testid="bus-pet-rule" />
+        </label>
         <div className="flex justify-end border-t border-outline-variant pt-4">
-          <Button icon="save" onClick={save} disabled={saving || (allowMixed === saved && address.trim() === savedAddress)}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
+          <Button icon="save" onClick={save} disabled={saving || (allowMixed === saved && address.trim() === savedAddress && pet.trim() === savedPet)}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
         </div>
       </Section>
     </div>

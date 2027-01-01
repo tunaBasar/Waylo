@@ -202,7 +202,7 @@ export interface BusOrderRequest {
   contactPhone: string; contactEmail: string; kvkkConsent: boolean;
 }
 /** Partner bus settings (section 4, 10.2 d). address = the carrier's address for the e-ticket; leave it out to keep it, '' clears it. */
-export interface BusCompanySettings { allowMixedGenderNeighbours: boolean; address?: string | null }
+export interface BusCompanySettings { allowMixedGenderNeighbours: boolean; address?: string | null; /** D143, null = not stated */ petRule?: string | null }
 /** Carrier manifest row (section 7): full identity, only on this screen. */
 export interface ManifestPassenger {
   ticketId: string; bookingId: string | null; seatNo: number; passengerName: string | null; gender: Gender | null;

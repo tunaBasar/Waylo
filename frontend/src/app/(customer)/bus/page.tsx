@@ -1,6 +1,7 @@
 'use client';
 
 import { perPersonText } from '@/lib/per-person';
+import { CompanyPetRule } from '@/components/PetRule';
 import { DateField } from '@/components/calendar/DateField';
 
 import { currentLoginUrl } from '@/lib/surface';
@@ -639,6 +640,7 @@ function BusContent() {
                 </label>
               </div>
             )}
+            <CompanyPetRule kind="bus" organizationId={selected.organizationId} />
             <PromoCodeField vertical="OTOBÜS" supplierOrganizationId={selected.organizationId} grossAmount={total}
               currency={selected.currency} code={promoCode} onCodeChange={setPromoCode} />
             {/* y2: the company's statement on the seat page; not stated = ask with a prefilled request */}

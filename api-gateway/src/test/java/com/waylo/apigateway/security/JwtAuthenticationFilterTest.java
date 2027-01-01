@@ -1254,6 +1254,17 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void petRules_arePublic() {
+        for (String p : new String[] {"/api/bus-trips/pet-rule", "/api/car-offers/pet-rule"}) {
+            AtomicReference<ServerHttpRequest> open = new AtomicReference<>();
+            ServerWebExchange pub = MockServerWebExchange.from(MockServerHttpRequest.get(p + "?organizationId=00000000-0000-0000-0000-000000000001").build());
+            new JwtAuthenticationFilter(new JwtVerifier(SECRET), new ObjectMapper())
+                    .filter(pub, ex -> { open.set(ex.getRequest()); return ex.getResponse().setComplete(); }).block();
+            assertThat(open.get()).as(p).isNotNull();
+        }
+    }
+
+    @Test
     void placeAliases_isPublic() {
         AtomicReference<ServerHttpRequest> open = new AtomicReference<>();
         ServerWebExchange pub = MockServerWebExchange.from(MockServerHttpRequest.get("/api/place-aliases").build());

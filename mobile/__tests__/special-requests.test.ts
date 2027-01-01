@@ -6,7 +6,7 @@ import {
 // D129 SPECIAL-REQUESTS-CONTRACT: same behaviour as the web twin (frontend/test/special-requests.test.mjs).
 describe('special requests helpers', () => {
   it('has the quick choices and the late hour', () => {
-    expect(QUICK_CHOICES.HOTEL.map((c) => c.key)).toEqual(['baby-cot', 'late', 'adjacent', 'quiet', 'wheelchair', 'guide-dog']);
+    expect(QUICK_CHOICES.HOTEL.map((c) => c.key)).toEqual(['baby-cot', 'late', 'adjacent', 'quiet', 'wheelchair', 'guide-dog', 'pet']);
     expect(QUICK_CHOICES.BUS.map((c) => c.key)).toEqual(['front', 'boarding-help', 'guide-dog', 'wheelchair']);
     expect(QUICK_CHOICES.TOUR.map((c) => c.key)).toEqual(['vegetarian', 'walking', 'wheelchair', 'guide-dog']);
     expect(choiceSentence(QUICK_CHOICES.HOTEL[1], '23:00')).toBe('Geç giriş yapacağız, tahmini saat 23:00.');

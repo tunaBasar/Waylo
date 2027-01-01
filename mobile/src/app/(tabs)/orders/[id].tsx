@@ -3,6 +3,7 @@ import { CAR_DEPOSIT_HELP_LINK } from '@/features/cars/depositHelp';
 import { itemPeople, orderPeople, perPersonText } from '@/features/perPerson';
 import { tourSaleLines } from '@/features/tours/tourTrust';
 import { announce, focusScreenTitle } from '@/a11y/focus';
+import { HotelPetRuleBlock } from '@/features/pets/PetRule';
 import { BackHandler, Linking, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -465,6 +466,7 @@ export default function OrderDetail() {
             {o.status === 'PENDING' && !split.data && !o.shared && <OrderSummary order={o} />}
             {o.status === 'PENDING' && !split.data && !o.shared && <LegalAcceptBox orderId={o.id} verticals={(o.items ?? []).map((i) => i.vertical)} onChange={(a) => { setAccepted(a); if (a) setLegalMsg(null); }} />}
             {o.status === 'PENDING' && !split.data && !o.shared && legalMsg && !accepted ? <ErrorBanner message={legalMsg} /> : null}
+            {(o.items ?? []).filter((i) => i.vertical === 'HOTEL' && i.hotelId).map((i) => <HotelPetRuleBlock key={`pet-${i.id}`} hotelId={i.hotelId} />)}
             {(o.status === 'PENDING' || o.status === 'CONFIRMED') ? <OrderInvoiceBlock orderId={o.id} owner={!o.shared} status={o.status} /> : null}
             {(o.status === 'PENDING' || o.status === 'CONFIRMED') ? <CostCodeField orderId={o.id} owner={!o.shared} /> : null}
             {o.status === 'CONFIRMED' ? <InvoiceIssuerLine items={o.items ?? []} /> : null}
