@@ -43,7 +43,7 @@ import { alertRequestFromBusSearch } from '@/lib/price-alerts';
 import { durationText, travelMinutes } from '@/lib/travel-time';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
-import { DISABLED_TICK_HINT, cleanDraft, draftProblem, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
+import { DISABLED_TICK_HINT, cleanDraft, draftProblem, sendSpecialRequests, SPECIAL_SAVE_FAILED, specialTargets, type SpecialDraft } from '@/lib/special-requests';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { NoBusCityNote } from '@/components/NoBusCityNote';
 import { noBusLinks, noBusText } from '@/lib/no-bus';
@@ -429,7 +429,7 @@ function BusContent() {
         ...(promoCode.trim() ? { promoCode: normalizePromoCode(promoCode) } : {}),
       });
       // D129: the special request follows the order (SPECIAL-REQUESTS-CONTRACT 2), a failure never blocks it
-      await sendSpecialRequests(res.data.id, specialTargets([{ vertical: 'BUS', special }], (res.data as { items?: { id: string; vertical: string }[] }).items));
+      if (!(await sendSpecialRequests(res.data.id, specialTargets([{ vertical: 'BUS', special }], (res.data as { items?: { id: string; vertical: string }[] }).items)))) toast.error(t(SPECIAL_SAVE_FAILED));
       // D114: save / update / mark the saved travellers after the order (201); a failure never blocks the order.
       const actions = afterOrderActions();
       void runAfterOrder(actions).then(ok => { if (!ok) toast.info(t(SAVE_FAILED_TEXT)); });

@@ -50,12 +50,12 @@ import { TOUR_ERROR_TEXT, tourErrorText } from '@/lib/tours';
 import { useT } from '@/lib/i18n-context';
 import { DateChangeMismatch, useActiveDateChange } from '@/components/DateChangeFlow';
 import { dateChangeMismatch } from '@/lib/date-change-flow';
-import { expandSplitRooms } from '@/lib/room-split';
+import { expandSplitRooms, splitNameProblem } from '@/lib/room-split';
 import { hotelStayApi } from '@/lib/hotel-stay';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { CarPriceLines } from '@/components/CarPriceLines';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
-import { busAssistanceLine, draftProblem, sendSpecialRequests, specialTargets } from '@/lib/special-requests';
+import { busAssistanceLine, draftProblem, sendSpecialRequests, SPECIAL_SAVE_FAILED, specialTargets } from '@/lib/special-requests';
 
 type TFn = ReturnType<typeof useT>['t'];
 
@@ -329,6 +329,9 @@ export default function CartPage() {
     setGateMsg(null);
     const specialErr = items.map(i => draftProblem(i.special, t)).find(Boolean);
     if (specialErr) { setError(specialErr); return; }
+    // #e15fcad9: a split hotel line gives room 2+ its own lead guest, whose name needs a surname
+    const nameErr = items.map(i => (i.vertical === 'HOTEL' && i.splitRooms ? splitNameProblem(i.special, i.special?.guestNames?.length ?? 0, t) : null)).find(Boolean);
+    if (nameErr) { setError(nameErr); return; }
     if (dateMismatch) { setError(dateMismatch); return; }
     buyInFlight.current = true;
     setBusy(true);
@@ -348,7 +351,7 @@ export default function CartPage() {
         ...checkoutPackageField(tag),
       });
       // D129: special requests follow the order (contract 2); a failure leaves the order intact, the order page asks again
-      await sendSpecialRequests(res.data.id, specialTargets(lines, res.data.items));
+      if (!(await sendSpecialRequests(res.data.id, specialTargets(lines, res.data.items)))) toast.error(t(SPECIAL_SAVE_FAILED));
       for (const r of split.reasons) toast.info(r);
       dropPackage();
       saveCart([]);

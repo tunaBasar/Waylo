@@ -7,6 +7,8 @@ import { trT, type TFn } from '@/i18n/i18n';
 export type SpecialVertical = 'HOTEL' | 'CAR' | 'BUS' | 'TOUR';
 export const SPECIAL_REQUEST_MAX = 500;
 export const SPECIAL_NOTE_MAX = 200;
+/** hog 01.01.2027 (#e15fcad9): a failed save after the order is told, never swallowed (web twin in lib/special-requests). */
+export const SPECIAL_SAVE_FAILED = 'Siparişiniz oluşturuldu, ancak misafir adları veya özel isteğiniz kaydedilemedi. Lütfen bunları sipariş sayfasından girin.';
 
 /** What the customer entered for one booking line; kept in the cart line or the form, sent after the order exists. */
 export interface SpecialDraft {

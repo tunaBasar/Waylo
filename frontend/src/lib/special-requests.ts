@@ -247,6 +247,9 @@ export const specialRequestsApi = {
 };
 
 /** After the order exists: sends every draft, never throws; false when one failed (the order page shows the field again). */
+/** hog 01.01.2027 (#e15fcad9): a failed save after the order is told, never swallowed. */
+export const SPECIAL_SAVE_FAILED = 'Siparişiniz oluşturuldu, ancak misafir adları veya özel isteğiniz kaydedilemedi. Lütfen bunları sipariş sayfasından girin.';
+
 export async function sendSpecialRequests(orderId: string, targets: { itemId: string; draft: SpecialDraft }[]): Promise<boolean> {
   let ok = true;
   for (const x of targets) {

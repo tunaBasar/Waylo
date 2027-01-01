@@ -41,10 +41,10 @@ import { currentLoginUrl } from '@/lib/surface';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
 import { DateChangeMismatch, useDateChangeMismatch } from '@/components/DateChangeFlow';
-import { expandSplitRooms, SPLIT_ROOMS_HINT, SPLIT_ROOMS_LABEL } from '@/lib/room-split';
+import { expandSplitRooms, splitNameProblem, SPLIT_ROOMS_HINT, SPLIT_ROOMS_LABEL } from '@/lib/room-split';
 import { errorText } from '@/lib/error-text';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
-import { cleanDraft, draftProblem, roomSlots, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
+import { cleanDraft, draftProblem, roomSlots, sendSpecialRequests, SPECIAL_SAVE_FAILED, specialTargets, type SpecialDraft } from '@/lib/special-requests';
 
 /** "Antalya" -> "Antalya'ya", "Kaş" -> "Kaş'a", "İzmir" -> "İzmir'e" (dative suffix with vowel harmony). */
 function dative(city: string): string {
@@ -240,6 +240,9 @@ function QuoteContent() {
     const specialErr = draftProblem(special, t);
     if (specialErr) { setBookingError(specialErr); return; }
     if (forOther && (!isValidGuestName(guestFirst) || !isValidGuestName(guestLast))) { setBookingError(t('Konaklayacak kişinin adını ve soyadını yazın.')); return; }
+    // #e15fcad9: the first name of room 2+ becomes that room's lead guest and needs a surname
+    const nameErr = splitRooms && quote.rooms >= 2 ? splitNameProblem(special, quote.rooms, t) : null;
+    if (nameErr) { setBookingError(nameErr); return; }
     bookingInFlight.current = true;
     setBooking(true);
     setBookingError(null);
@@ -260,7 +263,7 @@ function QuoteContent() {
           items: split.lines.map(l => ({ vertical: 'HOTEL', ...l.request })), ...promo })
         : await api.post<{ id: string; items?: { id: string; vertical: string }[] }>('/api/orders/hotel', {
           quoteId: quote.quoteId, notes: null, ...guest, ...promo });
-      await sendSpecialRequests(response.data.id, specialTargets(lines, response.data.items));
+      if (!(await sendSpecialRequests(response.data.id, specialTargets(lines, response.data.items)))) toast.error(t(SPECIAL_SAVE_FAILED));
       for (const r of split?.reasons ?? []) toast.info(r);
       router.push(`/orders?created=${response.data.id}`);
     } catch (error) {

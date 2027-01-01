@@ -3901,5 +3901,7 @@
   "Zafer Bayramı": "Victory Day",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Siparişiniz oluşturuldu, ancak misafir adları veya özel isteğiniz kaydedilemedi. Lütfen bunları sipariş sayfasından girin.": "Your order has been created, but the guest names or your special request could not be saved. Please enter them on the order page.",
+  "{room}. oda için ilk misafirin adını ve soyadını yazın.": "Please enter the first and last name of the first guest for room {room}."
 }

@@ -7,7 +7,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { displayItemText, orderItemPolicyText } from '@/features/format';
 import { sellerFacts } from './sellerFacts';
-import { ORDER_SUMMARY_KIND, ORDER_SUMMARY_TEXTS, summaryItemLines, summaryRefundLines, summaryOrderLines, type SummaryFormat, type SummaryLineFacts } from './orderSummary';
+import { ORDER_SUMMARY_KIND, ORDER_SUMMARY_TEXTS, splitRoomNumbers, summaryItemLines, summaryRefundLines, summaryOrderLines, type SummaryFormat, type SummaryLineFacts } from './orderSummary';
 import { orderInvoiceTitle, orderSummaryFacts } from './orderSummaryFacts';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -27,6 +27,7 @@ export function OrderSummary({ order }: { order: Order }) {
   // y4: one item per room (split rooms): each room's typed names come from its special request row
   const hotelCount = items.filter(x => x.vertical === 'HOTEL').length;
   const [splitNames, setSplitNames] = useState<Record<string, string[]>>({});
+  const roomNumbers = splitRoomNumbers(items);
   useEffect(() => {
     if (hotelCount < 2) return;
     let alive = true;
@@ -62,7 +63,7 @@ export function OrderSummary({ order }: { order: Order }) {
       {items.map((i) => (
         <View key={i.id} style={{ gap: 2 }}>
           <Text style={s.item}>{`${t(ORDER_SUMMARY_KIND[i.vertical] ?? 'Hizmet')}: ${displayItemText(i.description, t)}`}</Text>
-          {summaryItemLines(i, { ...(facts[i.id] ?? {}), roomNames: splitNames[i.id] ?? null }, t, fmt).map((line, k) => (
+          {summaryItemLines(i, { ...(facts[i.id] ?? {}), roomNames: splitNames[i.id] ?? null, roomNumber: roomNumbers[i.id] ?? null }, t, fmt).map((line, k) => (
             <Text key={k} style={s.muted} testID="order-summary-line">{line}</Text>
           ))}
           {sellers[i.id]?.provider ? <Text style={s.muted}>{t(i.vertical === 'BUS' ? ORDER_SUMMARY_TEXTS.busCarrier : ORDER_SUMMARY_TEXTS.seller, { name: sellers[i.id].provider as string })}</Text> : null}

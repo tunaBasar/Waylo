@@ -34,7 +34,8 @@ import { useT } from '@/i18n/LanguageContext';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
 import { cleanDraft, draftProblem, roomSlots, specialTargets, type SpecialDraft } from '@/features/specialRequests/specialRequests';
 import { sendSpecialRequests } from '@/features/specialRequests/api';
-import { expandSplitRooms, SPLIT_ROOMS_HINT, SPLIT_ROOMS_LABEL } from '@/features/cart/room-split';
+import { expandSplitRooms, splitNameProblem, SPLIT_ROOMS_HINT, SPLIT_ROOMS_LABEL } from '@/features/cart/room-split';
+import { SPECIAL_SAVE_FAILED } from '@/features/specialRequests/specialRequests';
 
 const day = (iso: string) => { const d = parseIsoDate(iso); return d ? fmtDate(d) : iso; };
 
@@ -101,6 +102,9 @@ export default function QuoteScreen() {
     if (dateMismatch) { setError(dateMismatch); return; }
     const specialErr = draftProblem(special, t);
     if (specialErr) { setError(specialErr); return; }
+    // #e15fcad9: the first name of room 2+ becomes that room's lead guest and needs a surname
+    const nameErr = q && splitRooms && q.rooms >= 2 ? splitNameProblem(special, q.rooms, t) : null;
+    if (nameErr) { setError(nameErr); return; }
     setBusy(true); setError(null);
     try {
       const code = promo.trim() ? promo.trim().toUpperCase() : undefined;
@@ -114,7 +118,7 @@ export default function QuoteScreen() {
         ? await api.post<{ id: string; items?: { id: string; vertical: string }[] }>('/api/orders/package', {
           items: split!.lines.map((l) => ({ vertical: 'HOTEL', ...l.request })), ...(code ? { promoCode: code } : {}) })
         : await hotelsApi.orderFromQuote(id, code);
-      await sendSpecialRequests(o.id, specialTargets(many ? split!.lines : [{ vertical: 'HOTEL', special }], o.items));
+      if (!(await sendSpecialRequests(o.id, specialTargets(many ? split!.lines : [{ vertical: 'HOTEL', special }], o.items)))) toast.show(t(SPECIAL_SAVE_FAILED));
       for (const r of split?.reasons ?? []) toast.show(r);
       setSheet(false);
       if (router.canDismiss()) router.dismissAll();

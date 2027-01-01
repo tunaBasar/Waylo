@@ -63,3 +63,20 @@ test('o3: an unpaid order has no refund sentence, a paid one names its non refun
     'İptal ederseniz iade, ödemeyi yaptığınız karta yapılır.', 'Otel Deniz: iade edilmez, iptal etseniz de bu tutar geri ödenmez.']);
   assert.equal(m.summaryRefundLines({ status: 'CONFIRMED', items: [{ ...items[0], cancelOutcome: 'REFUND' }] }, t).length, 1);
 });
+
+test('#e15fcad9: a room of a split order says its own number and names its lead guest and the further guests', () => {
+  const items = [
+    { id: 'a', vertical: 'HOTEL', hotelId: 'h', checkIn: '2027-02-01', checkOut: '2027-02-03' },
+    { id: 'b', vertical: 'HOTEL', hotelId: 'h', checkIn: '2027-02-01', checkOut: '2027-02-03' },
+    { id: 'c', vertical: 'CAR' },
+  ];
+  assert.deepEqual(m.splitRoomNumbers(items), { a: 1, b: 2 });
+  assert.deepEqual(m.splitRoomNumbers([items[0], items[2]]), {});
+  const room2 = { vertical: 'HOTEL', checkIn: '2027-02-01', checkOut: '2027-02-03', guestFirstName: 'Mert', guestLastName: 'Yalçın',
+    roomGuests: [{ adults: 2, childrenAges: [] }] };
+  const lines = m.summaryItemLines(room2, { roomNames: ['Selin Yalçın'], roomNumber: 2 }, t, fmt);
+  assert.ok(lines.includes('2. oda: 2 yetişkin'), lines.join(' | '));
+  assert.ok(lines.includes('Misafirler: Mert Yalçın, Selin Yalçın'), lines.join(' | '));
+  const room1 = { ...room2, guestFirstName: 'Hesap', guestLastName: 'Sahibi' };
+  assert.ok(m.summaryItemLines(room1, { roomNames: ['Ayten Kaplan'], roomNumber: 1 }, t, fmt).includes('Misafirler: Hesap Sahibi, Ayten Kaplan'));
+});

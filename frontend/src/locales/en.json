@@ -4303,5 +4303,7 @@
   "{plate} (değişebilir)": "{plate} (may change)",
   "{duration} · {stops}": "{duration} · {stops}",
   "Varış {time} · {duration} · {stops}": "Arrives {time} · {duration} · {stops}",
-  "Varış {time} (ertesi gün) · {duration} · {stops}": "Arrives {time} (next day) · {duration} · {stops}"
+  "Varış {time} (ertesi gün) · {duration} · {stops}": "Arrives {time} (next day) · {duration} · {stops}",
+  "Siparişiniz oluşturuldu, ancak misafir adları veya özel isteğiniz kaydedilemedi. Lütfen bunları sipariş sayfasından girin.": "Your order has been created, but the guest names or your special request could not be saved. Please enter them on the order page.",
+  "{room}. oda için ilk misafirin adını ve soyadını yazın.": "Please enter the first and last name of the first guest for room {room}."
 }

@@ -32,7 +32,8 @@ import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { CarRecent } from '@/lib/recent-searches';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
-import { draftProblem, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
+import { draftProblem, sendSpecialRequests, SPECIAL_SAVE_FAILED, specialTargets, type SpecialDraft } from '@/lib/special-requests';
+import { useToast } from '@/components/Toast';
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { clampToWindow, closedReasonText, hoursNote, hoursWindow, promoForOffer, slotsWithin, type HoursWindow } from '@/lib/car-form';
@@ -62,6 +63,7 @@ const ALL_BRANCHES = 'all';
 
 function VehiclesContent() {
   const { t, locale } = useT();
+  const toast = useToast();
   const rules = usePlatformPolicies();
   const router = useRouter();
   const params = useSearchParams();
@@ -422,7 +424,7 @@ function VehiclesContent() {
         ...(promoForOffer(promoCode, promoOpenKey, offerKey(offer)) ? { promoCode: normalizePromoCode(promoCode) } : {}),
       });
       // D129: the special request follows the order (SPECIAL-REQUESTS-CONTRACT 2), a failure never blocks it
-      await sendSpecialRequests(res.data.id, specialTargets([{ vertical: 'CAR', special: draft }], res.data.items));
+      if (!(await sendSpecialRequests(res.data.id, specialTargets([{ vertical: 'CAR', special: draft }], res.data.items)))) toast.error(t(SPECIAL_SAVE_FAILED));
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (cause) {
       const apiError = cause as ApiError;

@@ -55,6 +55,37 @@ export function roomSpecials(d: SpecialDraft | null | undefined, rooms: number):
   });
 }
 
+/**
+ * hog 01.01.2027 (#e15fcad9): from the second room on, the first typed name is that room's own lead guest (it went as a
+ * further name next to the account holder, the server refused two names and room 2 lost them). Last word = surname.
+ */
+export const SPLIT_LEAD_MISSING = '{room}. oda için ilk misafirin adını ve soyadını yazın.';
+
+export function leadOf(name: string): { first: string; last: string } | null {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  return w.length >= 2 ? { first: w.slice(0, -1).join(' '), last: w[w.length - 1] } : null;
+}
+
+const firstTyped = (names: string[] | undefined) => (names ?? []).map(n => n.trim()).find(Boolean) ?? null;
+
+/** The sentence that stops the order when the first name of room 2+ is a single word (never a made-up surname). */
+export function splitNameProblem(d: SpecialDraft | null | undefined, rooms: number, t: T = fill): string | null {
+  const names = d?.guestNames ?? [];
+  for (let k = 1; k < rooms; k++) {
+    const f = firstTyped(names[k]);
+    if (f && !leadOf(f)) return t(SPLIT_LEAD_MISSING, { room: k + 1 });
+  }
+  return null;
+}
+
+/** Room k (0-based) of a split order: its own lead guest (room 2+) and the names left as further guests. */
+export function roomLead(d: SpecialDraft | null | undefined, k: number): { lead: { first: string; last: string } | null; rest: string[] } {
+  const own = (d?.guestNames?.[k] ?? []).map(n => n.trim()).filter(Boolean);
+  if (k === 0 || !own.length) return { lead: null, rest: own };
+  const lead = leadOf(own[0]);
+  return lead ? { lead, rest: own.slice(1) } : { lead: null, rest: own };
+}
+
 export type SplitResult =
   | { ok: true; quoteIds: string[] }
   | { ok: false; reason: string };
@@ -107,8 +138,19 @@ export async function expandSplitRooms<L extends SplitLine>(lines: L[], getQuote
     if (q.rooms < 2) { out.push(l); continue; }
     const r = await splitQuote(q, maxItems - count, create, money, t);
     if (!r.ok) { out.push(l); reasons.push(r.reason); continue; }
+    const problem = splitNameProblem(l.special, r.quoteIds.length, t);
+    if (problem) throw new Error(problem); // callers check first; a name is never dropped or completed silently
     const specials = roomSpecials(l.special, r.quoteIds.length);
-    r.quoteIds.forEach((id, k) => out.push({ ...l, request: { ...l.request, quoteId: id }, special: specials[k], splitRooms: false }));
+    r.quoteIds.forEach((id, k) => {
+      const { lead, rest } = roomLead(l.special, k);
+      if (!lead) { out.push({ ...l, request: { ...l.request, quoteId: id }, special: specials[k], splitRooms: false }); return; }
+      // room 2+: the first typed name is this room's lead guest, the others stay its further names
+      const { guestFirstName: _f, guestLastName: _l, ...base } = l.request;
+      void _f; void _l;
+      const sp = specials[k];
+      const special = rest.length ? { text: sp?.text ?? '', guestNames: [rest] } : (sp?.text ? { text: sp.text } : undefined);
+      out.push({ ...l, request: { ...base, quoteId: id, guestFirstName: lead.first, guestLastName: lead.last }, special, splitRooms: false });
+    });
     count += r.quoteIds.length - 1;
   }
   return { lines: out, reasons };

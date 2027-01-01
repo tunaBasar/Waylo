@@ -8,7 +8,7 @@ import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { orderItemPolicyText } from '@/lib/cancellation';
 import { displayItemText } from '@/lib/order-text';
 import { sellerFacts, type SellerItem } from '@/lib/seller-facts';
-import { ORDER_SUMMARY_KIND, ORDER_SUMMARY_TEXTS, summaryItemLines, summaryRefundLines, summaryOrderLines, type SummaryFormat, type SummaryLineFacts, type SummaryLineItem } from '@/lib/order-summary';
+import { ORDER_SUMMARY_KIND, ORDER_SUMMARY_TEXTS, splitRoomNumbers, summaryItemLines, summaryRefundLines, summaryOrderLines, type SummaryFormat, type SummaryLineFacts, type SummaryLineItem } from '@/lib/order-summary';
 import { orderInvoiceTitle, orderSummaryFacts, type FactsItem } from '@/lib/order-summary-facts';
 
 export interface SummaryItem extends Omit<SellerItem, 'flight'>, Omit<SummaryLineItem, 'flight'>, FactsItem {
@@ -48,6 +48,7 @@ export function OrderSummary({ order }: { order: SummaryOrder }) {
   // y4: one item per room (split rooms): each room's typed names come from its special request row
   const hotelCount = items.filter(x => x.vertical === 'HOTEL').length;
   const [splitNames, setSplitNames] = useState<Record<string, string[]>>({});
+  const roomNumbers = splitRoomNumbers(items);
   useEffect(() => {
     if (hotelCount < 2) return;
     let alive = true;
@@ -87,7 +88,7 @@ export function OrderSummary({ order }: { order: SummaryOrder }) {
           return (
             <li key={i.id} className="space-y-0.5">
               <p className="font-medium">{`${t(ORDER_SUMMARY_KIND[i.vertical] ?? 'Hizmet')}: ${displayItemText(i.description, t)}`}</p>
-              {summaryItemLines(i, { ...(facts[i.id] ?? {}), roomNames: splitNames[i.id] ?? null }, t, fmt).map((line, k) => (
+              {summaryItemLines(i, { ...(facts[i.id] ?? {}), roomNames: splitNames[i.id] ?? null, roomNumber: roomNumbers[i.id] ?? null }, t, fmt).map((line, k) => (
                 <p key={k} className="text-on-surface-variant" data-testid="order-summary-line">{line}</p>
               ))}
               {provider && <p className="text-on-surface-variant">{t(i.vertical === 'BUS' ? ORDER_SUMMARY_TEXTS.busCarrier : ORDER_SUMMARY_TEXTS.seller, { name: provider })}</p>}

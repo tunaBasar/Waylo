@@ -54,7 +54,8 @@ import { PACKAGE_TAG_REMOVE_TEXT, tagText } from '@/features/packages/curatedPac
 import { isPackageUnavailable, PACKAGE_UNAVAILABLE_TEXT } from '@/features/packages/packagePlan';
 import { CarLicenceOrderNote } from '@/features/licence/CarLicenceNotes';
 import { useT } from '@/i18n/LanguageContext';
-import { expandSplitRooms } from '@/features/cart/room-split';
+import { expandSplitRooms, splitNameProblem } from '@/features/cart/room-split';
+import { SPECIAL_SAVE_FAILED } from '@/features/specialRequests/specialRequests';
 import { hotelsApi } from '@/features/hotels/api';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { CarPriceLines } from '@/features/cars/CarPriceLines';
@@ -129,6 +130,9 @@ export default function CartScreen() {
     if (missing) { setError(missing); announceLegalMissing(missing); return; }
     const specialErr = cart.items.map((i) => draftProblem(i.special, t)).find(Boolean);
     if (specialErr) { setError(specialErr); return; }
+    // #e15fcad9: a split hotel line gives room 2+ its own lead guest, whose name needs a surname
+    const nameErr = cart.items.map((i) => (i.vertical === 'HOTEL' && i.splitRooms ? splitNameProblem(i.special, i.special?.guestNames?.length ?? 0, t) : null)).find(Boolean);
+    if (nameErr) { setError(nameErr); return; }
     setBusy(true); setError(null); setLicenceError(false);
     let sent = cart.items;
     try {
@@ -137,7 +141,7 @@ export default function CartScreen() {
       sent = split.lines;
       const o = await ordersApi.createPackage(split.lines, promo.trim() || undefined, user, pointsUse.points, cart.packageTag);
       // D129: special requests follow the order (SPECIAL-REQUESTS-CONTRACT 2); a failure leaves the order intact
-      await sendSpecialRequests(o.id, specialTargets(split.lines, o.items));
+      if (!(await sendSpecialRequests(o.id, specialTargets(split.lines, o.items)))) toast.show(t(SPECIAL_SAVE_FAILED));
       for (const r of split.reasons) toast.show(r);
       // D114: save / update / mark the saved travellers of the bought passengers; never blocks the order.
       const after = takePending(cart.items);

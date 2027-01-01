@@ -60,6 +60,8 @@ export interface SummaryLineFacts {
   bus?: { from?: string | null; to?: string | null; at?: string | null; passengers?: string[] | null } | null;
   /** y4: names typed for this room of a split order (special request guestNames), used instead of the account holder */
   roomNames?: string[] | null;
+  /** #e15fcad9: the room's number in its split order (one item per room); otherwise the list position */
+  roomNumber?: number | null;
 }
 
 export interface SummaryFormat {
@@ -92,12 +94,15 @@ export function summaryItemLines(i: SummaryLineItem, f: SummaryLineFacts, t: Sum
       const ages = (r.childrenAges ?? []).filter(n => Number.isFinite(n));
       const who = partyLine(r.adults, ages, t); // i2: babies (under 2) apart, like every screen
       const names = (r.names ?? []).map(n => n.trim()).filter(Boolean);
-      out.push(`${t('{number}. oda', { number: k + 1 })}: ${who}${names.length ? ` (${names.join(', ')})` : ''}`);
+      const number = rooms.length === 1 && f.roomNumber ? f.roomNumber : k + 1;
+      out.push(`${t('{number}. oda', { number })}: ${who}${names.length ? ` (${names.join(', ')})` : ''}`);
     });
     // y4: a room of a split order (one item per room) names the guests typed for that room, not the account holder again
     const typed = (f.roomNames ?? []).map(n => n.trim()).filter(Boolean);
-    const guest = typed.length ? typed.join(', ') : fullName(i.guestFirstName, i.guestLastName);
-    if (guest && !rooms.some(r => (r.names ?? []).length > 0)) out.push(t(typed.length > 1 ? 'Misafirler: {name}' : 'Misafir: {name}', { name: guest }));
+    // #e15fcad9: the room's lead guest first, then its further names (room 1 lost its lead guest before)
+    const lead = fullName(i.guestFirstName, i.guestLastName);
+    const people = [...(lead ? [lead] : []), ...typed.filter(n => n !== lead)];
+    if (people.length && !rooms.some(r => (r.names ?? []).length > 0)) out.push(t(people.length > 1 ? 'Misafirler: {name}' : 'Misafir: {name}', { name: people.join(', ') }));
   } else if (i.vertical === 'CAR') {
     if (i.pickupAt) out.push(t('Alış: {when}', { when: fmt.dateTime(i.pickupAt) }) + (f.pickupBranch ? `, ${f.pickupBranch}` : ''));
     if (i.returnAt) out.push(t('Dönüş: {when}', { when: fmt.dateTime(i.returnAt) }) + (f.returnBranch ? `, ${f.returnBranch}` : ''));
@@ -168,5 +173,21 @@ export function summaryRefundLines(order: { status?: string | null; items?: { de
   for (const i of order.items ?? []) {
     if (i.cancellationPolicy === 'NON_REFUNDABLE' && !i.cancelOutcome) out.push(t(ORDER_SUMMARY_TEXTS.nonRefundable, { name: itemName(i.description) }));
   }
+  return out;
+}
+
+/**
+ * #e15fcad9: the room number of each item of a split hotel order (same hotel and days, one item per room, in order).
+ * Items that are not part of such a group are not in the map.
+ */
+export function splitRoomNumbers(items: readonly { id: string; vertical: string; hotelId?: string | null; checkIn?: string | null; checkOut?: string | null }[]): Record<string, number> {
+  const groups = new Map<string, string[]>();
+  for (const i of items) {
+    if (i.vertical !== 'HOTEL' || !i.checkIn || !i.checkOut) continue;
+    const key = `${i.hotelId ?? ''}|${i.checkIn}|${i.checkOut}`;
+    groups.set(key, [...(groups.get(key) ?? []), i.id]);
+  }
+  const out: Record<string, number> = {};
+  for (const ids of groups.values()) if (ids.length > 1) ids.forEach((id, k) => { out[id] = k + 1; });
   return out;
 }
