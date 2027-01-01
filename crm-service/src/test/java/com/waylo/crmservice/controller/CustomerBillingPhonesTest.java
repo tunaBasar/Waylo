@@ -30,7 +30,9 @@ class CustomerBillingPhonesTest {
     @Test
     void phones_onlyThePhone_andCustomersWithoutOneAreLeftOut() {
         UUID a = UUID.randomUUID(), b = UUID.randomUUID();
-        when(customers.findAllById(any())).thenReturn(List.of(customer(a, "+905321112233"), customer(b, " ")));
+        // built before the stubbing: a mock created inside thenReturn(...) is an UnfinishedStubbingException
+        List<Customer> found = List.of(customer(a, "+905321112233"), customer(b, " "));
+        when(customers.findAllById(any())).thenReturn(found);
 
         var out = controller.phones(List.of(a, b, a)).getBody().data();
 
