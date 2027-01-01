@@ -2926,5 +2926,7 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "E-posta adresiniz doğrulandı": "Your email address is verified",
+  "E-posta adresiniz henüz doğrulanmadı": "Your email address is not verified yet"
 }

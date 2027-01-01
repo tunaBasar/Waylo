@@ -3252,5 +3252,7 @@
     "one": "{count}-star hotel",
     "other": "{count}-star hotel"
   },
-  "Bağlantınız yavaş görünüyor. Sayfa yükleniyor, lütfen bekleyin.": "Your connection seems slow. The page is loading, please wait."
+  "Bağlantınız yavaş görünüyor. Sayfa yükleniyor, lütfen bekleyin.": "Your connection seems slow. The page is loading, please wait.",
+  "E-posta adresiniz doğrulandı": "Your email address is verified",
+  "E-posta adresiniz henüz doğrulanmadı": "Your email address is not verified yet"
 }

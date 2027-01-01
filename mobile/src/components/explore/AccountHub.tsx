@@ -27,7 +27,7 @@ export function AccountHeaderCard({ firstName, lastName, email, verified }: { fi
         <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{email}</Text>
         <View style={[s.chip, { backgroundColor: verified ? color.primaryContainer : color.surfaceContainer }]}>
           <MaterialCommunityIcons name={verified ? 'check-decagram' : 'alert-circle-outline'} size={16} color={verified ? color.onPrimaryContainer : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-          <Text style={[type.labelSm, { color: verified ? color.onPrimaryContainer : color.onSurfaceVariant }]}>{verified ? t('E-posta doğrulandı') : t('E-posta doğrulanmadı')}</Text>
+          <Text style={[type.labelSm, { color: verified ? color.onPrimaryContainer : color.onSurfaceVariant }]}>{verified ? t('E-posta adresiniz doğrulandı') : t('E-posta adresiniz henüz doğrulanmadı')}</Text>
         </View>
       </View>
     </View>

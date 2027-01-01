@@ -179,12 +179,10 @@ export default function ProfilePage() {
         </div>
         <h3 className="text-lg font-bold text-on-surface">{fullName}</h3>
         <p className="text-sm text-on-surface-variant">{profile.email}</p>
-        <div className="mt-2 flex items-center gap-2">
-          <span className="text-[10px] font-bold uppercase px-3 py-1 rounded-full bg-primary-fixed text-primary">{profile.role || '-'}</span>
-          <span className={`text-[10px] font-bold uppercase px-3 py-1 rounded-full ${profile.emailVerified ? 'bg-success text-on-success' : 'bg-error text-on-error'}`}>
-            {profile.emailVerified ? t('Doğrulandı') : t('Doğrulanmadı')}
-          </span>
-        </div>
+        {/* i3: plain words, no role names ("USER DOĞRULANDI" read as half English) */}
+        <p className={`mt-2 rounded-full px-3 py-1 text-sm font-semibold ${profile.emailVerified ? 'bg-success text-on-success' : 'bg-error text-on-error'}`} data-testid="email-verified">
+          {profile.emailVerified ? t('E-posta adresiniz doğrulandı') : t('E-posta adresiniz henüz doğrulanmadı')}
+        </p>
       </div>
 
       {/* Account hub like the app's Hesap tab (PHOTO-LED-DESIGN-CONTRACT 6.1) */}
