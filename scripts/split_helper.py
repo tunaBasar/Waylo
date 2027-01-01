@@ -34,13 +34,12 @@ def _call(method, path, body=None, token=None):
 
 
 def make_friends(owner_token, friend_token, friend_email):
-    """True when the friend accepted the owner's request (idempotent enough for a fresh pair)."""
-    for _ in range(20):  # the friend's crm customer is created from the auth event, a moment after registration
-        s, _d, _r = _call('POST', '/api/friends/requests', {'email': friend_email}, owner_token)
-        if s in (200, 201, 409):
-            break
-        time.sleep(1)
-    for _ in range(10):
+    """True when the friend accepted the owner's request (idempotent enough for a fresh pair).
+
+    The request always answers 202, also for an address without a customer yet (the crm customer is created from the auth
+    event, a moment after registration), so the friend's own list decides, not the status."""
+    for _ in range(20):
+        _call('POST', '/api/friends/requests', {'email': friend_email}, owner_token)
         s, d, _ = _call('GET', '/api/friends/requests', token=friend_token)
         incoming = (d or {}).get('incoming') or []
         if incoming:

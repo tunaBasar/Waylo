@@ -195,6 +195,9 @@ class Run:
         self.orders = []   # dicts: id, owner, status(PENDING/PAID/SPLIT/ABANDONED/CANCELLED), verticals, payers
         self.orgs = set()
         self.customers = []
+        self.friends = set()
+        import split_helper
+        self.split_helper = split_helper
 
     # --- helpers
     def call(self, m, p, body=None, tok=None, headers=None):
@@ -246,7 +249,7 @@ class Run:
                                                           'discountType': 'PERCENTAGE', 'discountValue': 10,
                                                           'startAt': iso(now - datetime.timedelta(hours=1)), 'endAt': iso(now + datetime.timedelta(days=2)),
                                                           'fundedBy': 'PLATFORM', 'description': 'test-money-random'}, self.admin)
-        cid = (self.data(b) or {}).get('id')
+        cid = (self.data(b) or (b if isinstance(b, dict) else {}) or {}).get('id')  # the campaign answer is not always wrapped
         if cid:
             self.tt.campaigns.append(cid)
         s2, _ = self.call('POST', '/api/admin/promo-codes', {'campaignId': cid, 'codes': [
@@ -414,6 +417,10 @@ class Run:
         if not o:
             return self.step('SKIP split: no unpaid order')
         others = [c for c in self.customers if c is not o['owner']][:opt['people'] - 1]
+        for c in others:  # a split is only between friends (SPLIT_NOT_FRIENDS): befriend once per pair
+            key = frozenset((o['owner']['email'], c['email']))
+            if key not in self.friends:
+                self.friends.add(key) if self.split_helper.make_friends(o['owner']['tok'], c['tok'], c['email']) else None
         s, b = self.call('POST', f"/api/orders/{o['id']}/split", {'participantIds': [self.sub(c['tok']) for c in others]}, o['owner']['tok'])
         if s not in (200, 201):
             return self.step(f"SKIP split {o['id'][:8]} into {opt['people']}: {s} {self.co.err(b)}")
@@ -430,7 +437,7 @@ class Run:
                     continue
                 self.call('POST', f"/api/orders/{o['id']}/split/shares/{sh['shareId']}/accept", {}, c['tok'])
             s, i = self.call('POST', f"/api/orders/{o['id']}/split/shares/{sh['shareId']}/payment-intent", {}, c['tok'])
-            iid = (self.data(i) or {}).get('id')
+            iid = (self.data(i) or {}).get('intentId') or (self.data(i) or {}).get('id')  # the share answer says intentId
             results.append(self.call('POST', f'/api/payments/intents/{iid}/confirm', {'paymentToken': 'TEST_OK'}, c['tok'])[0])
         o['status'] = 'SPLIT'
         o['payers'] = [by[sh['participantId']] for sh in v.get('shares') or [] if sh.get('participantId') in by]
@@ -478,6 +485,9 @@ class Run:
         self.co.order_ids.append(new['id'])
         s, b = self.call('POST', f"/api/orders/{o['id']}/items/{hotel['id']}/date-change", {'newOrderId': new['id']}, o['owner']['tok'])
         ch = self.data(b) or {}
+        if s not in (200, 201):
+            self.orders.append({'id': new['id'], 'owner': o['owner'], 'status': 'PENDING', 'verticals': ['HOTEL'], 'payers': [o['owner']]})
+            return self.step(f"change date {o['id'][:8]} refused: {s} {self.co.err(b)} (options {json.dumps(opts, default=str)[:160]})")
         paid = self.pay_intent({'id': new['id']}, o['owner']['tok'])
         s2, b2 = self.call('POST', f"/api/orders/date-changes/{ch.get('id')}/complete", {'seenRefund': ch.get('refund')}, o['owner']['tok'])
         self.orders.append({'id': new['id'], 'owner': o['owner'], 'status': 'PAID' if paid == 200 else 'PENDING', 'verticals': ['HOTEL'],
