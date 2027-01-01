@@ -4,6 +4,7 @@
  * Carrier trip manifest (BUS-COMPLIANCE-CONTRACT.md section 7, for U-ETDS): the only screen with full identity
  * numbers. Personal data: kept in component state, the CSV is generated in memory and never stored.
  */
+import { maskNumber } from '@/lib/tour-manifest';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { usePartner } from '@/lib/partner-context';
@@ -33,6 +34,7 @@ function ManifestContent() {
   const [manifest, setManifest] = useState<TripManifest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [shown, setShown] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let alive = true;
@@ -90,8 +92,17 @@ function ManifestContent() {
               },
               {
                 key: 'identity', header: 'Kimlik',
+                // feedback s3 (29): masked on the conductor's phone, "Göster" opens one row; print and CSV stay full
                 cell: r => r.identityNumber
-                  ? <>{IDENTITY_TYPE_LABEL[r.identityType ?? 'TCKN']}: <span className="num">{r.identityNumber}</span></>
+                  ? <span className="inline-flex flex-wrap items-center gap-2">
+                      {IDENTITY_TYPE_LABEL[r.identityType ?? 'TCKN']}:
+                      <span className="num print:hidden">{shown.has(r.ticketId) ? r.identityNumber : maskNumber(r.identityNumber)}</span>
+                      <span className="num hidden print:inline">{r.identityNumber}</span>
+                      <Button type="button" variant="ghost" className="min-h-11 print:hidden" aria-pressed={shown.has(r.ticketId)}
+                        onClick={() => setShown(x => { const n = new Set(x); if (n.has(r.ticketId)) n.delete(r.ticketId); else n.add(r.ticketId); return n; })}>
+                        {shown.has(r.ticketId) ? 'Gizle' : 'Göster'}
+                      </Button>
+                    </span>
                   : <span className="text-on-surface-variant">Yok</span>,
               },
               { key: 'nat', header: 'Uyruk', cell: r => r.nationality ?? '' },
