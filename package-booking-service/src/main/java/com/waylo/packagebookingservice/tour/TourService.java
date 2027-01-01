@@ -224,8 +224,9 @@ public class TourService {
     @Transactional(readOnly = true)
     public List<Managed> partnerList(UUID userId, UUID orgId) {
         requireTourDesk(userId, orgId);
+        // z3 01.01.2027: with the departures (no photos), the start page of the staff shows today's departure from them
         return tours.findByOrganizationIdAndStatusNotOrderByUpdatedAtDesc(orgId, Tour.Status.ARCHIVED).stream()
-                .map(t -> managed(t, false)).toList();
+                .map(t -> managed(t, false, true)).toList();
     }
 
     @Transactional
@@ -552,10 +553,14 @@ public class TourService {
     }
 
     Managed managed(Tour t, boolean withChildren) {
+        return managed(t, withChildren, withChildren);
+    }
+
+    Managed managed(Tour t, boolean withChildren, boolean withDepartures) {
         List<TourDtos.Photo> ph = withChildren ? photos.findByTourIdOrderByPositionAsc(t.id).stream()
                 .map(p -> new TourDtos.Photo(p.id, p.position, p.reviewStatus.name(), p.rejectReason,
                         "/api/partner/organizations/" + t.organizationId + "/tours/" + t.id + "/photos/" + p.id)).toList() : List.of();
-        List<Departure> deps = withChildren ? departures.findByTourIdOrderByStartDateAscStartTimeAsc(t.id).stream()
+        List<Departure> deps = withDepartures ? departures.findByTourIdOrderByStartDateAscStartTimeAsc(t.id).stream()
                 .map(d -> departure(d, (int) holds.soldPlaces(d.id), t.freeCancelDays,
                         d.state == TourDeparture.State.CANCELLED ? (int) holds.countRefundsRunning(d.id) : 0, today())).toList() : List.of();
         return new Managed(t.id, t.organizationId, t.agencyName, t.status.name(), t.rejectionReason, t.title, t.summary,
