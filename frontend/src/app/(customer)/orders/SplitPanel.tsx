@@ -126,7 +126,7 @@ export function SplitCreate({ orderId, total, currency, items, onCreated }: { or
         <button type="button" disabled={busy || picked.length === 0 || tooMany} onClick={() => void confirm()} data-testid="split-confirm" className={btn}>{t('Bölüşmeyi başlat')}</button>
         <button type="button" disabled={busy} onClick={() => setOpen(false)} className={btn2}>{t('Vazgeç')}</button>
       </div>
-      {msg && <p className="text-xs text-error">{msg}</p>}
+      {msg && <p role="alert" className="text-xs text-error">{msg}</p>}
     </div>
   );
 }
