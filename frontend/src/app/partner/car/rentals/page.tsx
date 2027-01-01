@@ -96,7 +96,7 @@ export default function RentalsPage() {
                 <div className="min-w-0">
                   <p className="font-semibold text-on-surface">{rentalWho(r, vehicles).driver}</p>
                   <p className="text-sm font-normal text-on-surface-variant">
-                    {[rentalWho(r, vehicles).orderCode, rentalWho(r, vehicles).plate].filter(Boolean).join(' · ')}
+                    {[rentalWho(r, vehicles).orderCode, rentalWho(r, vehicles).plate, rentalWho(r, vehicles).phone].filter(Boolean).join(' · ')}
                   </p>
                   <p className="num text-sm font-normal text-on-surface-variant">
                     {formatLocalDateTime(r.pickupAt)} - {formatLocalDateTime(r.returnAt)}

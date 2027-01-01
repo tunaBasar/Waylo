@@ -25,7 +25,7 @@ class FleetServiceBranchProvinceTest {
         FleetService service = new FleetService(mock(AuthGateway.class), mock(CarSettings.class), Clock.systemUTC(),
                 branches, mock(VehicleRepository.class), mock(CategoryRateRepository.class),
                 mock(OneWayRouteRepository.class), mock(CarDocumentRepository.class), mock(RentalRepository.class),
-                mock(DriverLicenceRepository.class));
+                mock(DriverLicenceRepository.class), mock(com.waylo.carrentalservice.client.CrmClient.class));
         when(branches.save(any(Branch.class))).thenAnswer(inv -> inv.getArgument(0));
 
         BranchResponse created = service.createBranch(UUID.randomUUID(), UUID.randomUUID(), new BranchRequest(

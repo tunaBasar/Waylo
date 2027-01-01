@@ -61,7 +61,8 @@ waylo:
       - path: /internal/friends
         callers: [package-booking-service]
       - path: /internal/customers
-        callers: [package-booking-service, payment-service]
+        # car-rental-service: the profile phone on the partner rental list (feedback 2027-01-01 item 30), read, not stored
+        callers: [package-booking-service, payment-service, car-rental-service]
       # LOYALTY-CONTRACT.md 3.4/4: hold at order creation, commit on capture, release on failure/expiry, return/reversal on refunds
       - path: /internal/loyalty
         callers: [package-booking-service]

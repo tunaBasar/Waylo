@@ -1733,7 +1733,6 @@
   "Kimlik numarasını kontrol edin.": "Check the identity number.",
   "Kimlik türü": "Identity type",
   "Kirada": "On rent",
-  "Kiraladığınız firma adınızı ve soyadınızı, ehliyetiniz onaylanınca ehliyet sınıfını ve geçerlilik tarihini görür; fotoğraflarınızı ve doğum tarihinizi görmez.": "The rental company sees your first and last name and, once your licence is approved, its class and expiry date; it never sees your photos or your birth date.",
   "kişi başı": "per person",
   "Kişi başı {price}'den başlayan": "From {price} per person",
   "kişi başı başlayan fiyat": "from, per person",
@@ -2838,5 +2837,6 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Kiraladığınız firma adınızı ve soyadınızı, profilinizde varsa telefon numaranızı, ehliyetiniz onaylanınca ehliyet sınıfını ve geçerlilik tarihini görür; fotoğraflarınızı ve doğum tarihinizi görmez.": "The rental company sees your first and last name, your phone number if your profile has one and, once your licence is approved, its class and expiry date; it never sees your photos or your birth date."
 }

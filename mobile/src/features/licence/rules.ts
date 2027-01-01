@@ -25,7 +25,7 @@ export type LicenceClass = (typeof LICENCE_CLASSES)[number];
 
 export const LICENCE_KVKK_NOTE = 'Ehliyet bilgileriniz (ad soyad, sınıf, tarihler, veren ülke) ve fotoğraflarınız (ön yüz, arka yüz, varsa tercüme veya uluslararası sürücü belgesi) yalnızca araç kiralama doğrulaması için kullanılır.';
 /** What the rental company receives (feedback s2): the name, after approval also class and expiry; never photos or birth date. */
-export const LICENCE_PARTNER_NOTE = 'Kiraladığınız firma adınızı ve soyadınızı, ehliyetiniz onaylanınca ehliyet sınıfını ve geçerlilik tarihini görür; fotoğraflarınızı ve doğum tarihinizi görmez.';
+export const LICENCE_PARTNER_NOTE = 'Kiraladığınız firma adınızı ve soyadınızı, profilinizde varsa telefon numaranızı, ehliyetiniz onaylanınca ehliyet sınıfını ve geçerlilik tarihini görür; fotoğraflarınızı ve doğum tarihinizi görmez.';
 
 export const LICENCE_CODES = [
   'DRIVER_LICENCE_REQUIRED', 'DRIVER_LICENCE_PENDING', 'DRIVER_LICENCE_REJECTED',

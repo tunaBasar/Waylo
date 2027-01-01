@@ -310,6 +310,8 @@ export interface Rental {
   driverLicence?: DriverLicenceSummary | null;
   /** The order id; the customer sees its first 8 characters as "Sipariş #…". */
   orderCorrelationId?: string | null;
+  /** Partner list: the phone of the customer's profile, when he entered one. */
+  customerPhone?: string | null;
 }
 
 export interface DriverLicenceSummary {
@@ -594,12 +596,13 @@ export function branchHoursText(openTime: string, closeTime: string): string {
  * Who comes (feedback s2): the driver's name from the licence form (also while it is checked), the order code the customer
  * sees too ("Sipariş #8d6fb3f9") and the plate of the car, or that the car is chosen at pick-up.
  */
-export function rentalWho(r: { driverLicence?: { fullName: string | null } | null; orderCorrelationId?: string | null; vehicleId: string | null },
-  vehicles: { id: string; plateNumber: string }[]): { driver: string; orderCode: string | null; plate: string } {
+export function rentalWho(r: { driverLicence?: { fullName: string | null } | null; orderCorrelationId?: string | null; vehicleId: string | null; customerPhone?: string | null },
+  vehicles: { id: string; plateNumber: string }[]): { driver: string; orderCode: string | null; plate: string; phone: string | null } {
   const plate = vehicles.find(v => v.id === r.vehicleId)?.plateNumber;
   return {
     driver: r.driverLicence?.fullName?.trim() || 'Sürücü adı henüz yok',
     orderCode: r.orderCorrelationId ? `Sipariş #${r.orderCorrelationId.slice(0, 8)}` : null,
     plate: plate ? `Plaka ${plate}` : 'Araç teslimde seçilir',
+    phone: r.customerPhone?.trim() ? `Tel. ${r.customerPhone.trim()}` : null,
   };
 }

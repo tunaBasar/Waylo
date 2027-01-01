@@ -34,10 +34,11 @@ class FleetServiceAdminTest {
     private final CarDocumentRepository documents = mock(CarDocumentRepository.class);
     private final RentalRepository rentals = mock(RentalRepository.class);
     private final DriverLicenceRepository licences = mock(DriverLicenceRepository.class);
+    private final com.waylo.carrentalservice.client.CrmClient crm = mock(com.waylo.carrentalservice.client.CrmClient.class);
 
     private FleetService service() {
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        return new FleetService(auth, settings, clock, branches, vehicles, rates, routes, documents, rentals, licences);
+        return new FleetService(auth, settings, clock, branches, vehicles, rates, routes, documents, rentals, licences, crm);
     }
 
     private OrgInfo org(String status, String legal) {
@@ -311,6 +312,26 @@ class FleetServiceAdminTest {
         assertThat(res.driverLicence().licenceClass()).isNull();
         assertThat(res.driverLicence().expiryDate()).isNull();
         assertThat(res.orderCorrelationId()).startsWith("8d6fb3f9");
+    }
+
+    @Test
+    void partnerRentals_showTheProfilePhoneOfAConfirmedRental_readFromCrm_andSurviveCrmDown() {
+        FleetService svc = service();
+        UUID orgId = UUID.randomUUID();
+        Rental a = rental(RentalStatus.CONFIRMED, orgId);
+        Rental b = rental(RentalStatus.CONFIRMED, orgId);
+        Rental c = rental(RentalStatus.CANCELLED, orgId);
+        when(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(eq(orgId), any())).thenReturn(List.of(a, b, c));
+        when(crm.buyer(a.customerId)).thenReturn(new com.waylo.carrentalservice.client.CrmClient.Envelope<>(true,
+                new com.waylo.carrentalservice.client.CrmClient.Buyer(a.customerId, "A", "D", "a@x", "+905321112233", null, null), null));
+        when(crm.buyer(b.customerId)).thenThrow(new RuntimeException("crm down"));
+
+        var list = svc.partnerRentals(UUID.randomUUID(), orgId);
+
+        assertThat(list.get(0).customerPhone()).isEqualTo("+905321112233");
+        assertThat(list.get(1).customerPhone()).isNull();
+        assertThat(list.get(2).customerPhone()).isNull();
+        verify(crm, never()).buyer(c.customerId);
     }
 
     @Test

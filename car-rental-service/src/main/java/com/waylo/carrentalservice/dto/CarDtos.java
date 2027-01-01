@@ -117,20 +117,29 @@ public final class CarDtos {
                                  BigDecimal depositAmount, Integer kmLimitPerDay, int driverAge, RentalStatus status,
                                  Instant holdExpiresAt, Instant createdAt, Instant updatedAt,
                                  DriverLicenceSummary driverLicence, boolean licencePending, Instant licenceDeadlineAt,
-                                 String cancelReason, RentalProvider provider, String orderCorrelationId, List<PriceLine> priceLines) {
+                                 String cancelReason, RentalProvider provider, String orderCorrelationId, List<PriceLine> priceLines,
+                                 /** Partner list only: the phone of the customer's profile, read from crm when shown (never stored). */
+                                 String customerPhone) {
         public static RentalResponse of(Rental r) {
             return new RentalResponse(r.id, r.organizationId, r.customerId, r.vehicleId, r.pickupBranchId,
                     r.returnBranchId, r.category, r.transmission, local(r.pickupAt), local(r.returnAt),
                     r.chargeableDays, r.dailyRate, r.oneWayFee, r.totalAmount, r.currency, r.depositAmount,
                     r.kmLimitPerDay, r.driverAge, r.status, r.holdExpiresAt, r.createdAt, r.updatedAt, null,
-                    r.licencePending, r.licenceDeadlineAt, r.cancelReason, null, r.orderCorrelationId, CarDtos.priceLines(r));
+                    r.licencePending, r.licenceDeadlineAt, r.cancelReason, null, r.orderCorrelationId, CarDtos.priceLines(r), null);
         }
 
         public RentalResponse withDriverLicence(DriverLicenceSummary summary) {
             return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
                     category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
                     currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    summary, licencePending, licenceDeadlineAt, cancelReason, provider, orderCorrelationId, priceLines);
+                    summary, licencePending, licenceDeadlineAt, cancelReason, provider, orderCorrelationId, priceLines, customerPhone);
+        }
+
+        public RentalResponse withCustomerPhone(String phone) {
+            return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
+                    category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
+                    currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
+                    driverLicence, licencePending, licenceDeadlineAt, cancelReason, provider, orderCorrelationId, priceLines, phone);
         }
 
         /** DECISIONS-3112 6.5: the rental detail names the company (seller box and order documents). */
@@ -138,7 +147,7 @@ public final class CarDtos {
             return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
                     category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
                     currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    driverLicence, licencePending, licenceDeadlineAt, cancelReason, p, orderCorrelationId, priceLines);
+                    driverLicence, licencePending, licenceDeadlineAt, cancelReason, p, orderCorrelationId, priceLines, customerPhone);
         }
     }
 

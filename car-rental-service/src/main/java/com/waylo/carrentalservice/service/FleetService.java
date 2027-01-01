@@ -1,6 +1,7 @@
 package com.waylo.carrentalservice.service;
 
 import com.waylo.carrentalservice.client.AuthGateway;
+import com.waylo.carrentalservice.client.CrmClient;
 import com.waylo.carrentalservice.client.OrgInfo;
 import com.waylo.carrentalservice.config.CarSettings;
 import com.waylo.carrentalservice.domain.*;
@@ -33,11 +34,12 @@ public class FleetService {
     private final CarDocumentRepository documents;
     private final RentalRepository rentals;
     private final DriverLicenceRepository licences;
+    private final CrmClient crm;
 
     public FleetService(AuthGateway auth, CarSettings settings, Clock clock, BranchRepository branches,
                         VehicleRepository vehicles, CategoryRateRepository rates, OneWayRouteRepository routes,
                         CarDocumentRepository documents, RentalRepository rentals,
-                        DriverLicenceRepository licences) {
+                        DriverLicenceRepository licences, CrmClient crm) {
         this.auth = auth;
         this.settings = settings;
         this.clock = clock;
@@ -48,6 +50,7 @@ public class FleetService {
         this.documents = documents;
         this.rentals = rentals;
         this.licences = licences;
+        this.crm = crm;
     }
 
     private LocalDate today() { return LocalDate.now(clock.withZone(CarSettings.ZONE)); }
@@ -257,7 +260,28 @@ public class FleetService {
     public List<RentalResponse> partnerRentals(UUID userId, UUID orgId) {
         auth.requireFleetManager(userId, orgId);
         return rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(orgId,
-                List.of(RentalStatus.CONFIRMED, RentalStatus.CANCELLED)).stream().map(this::withLicence).toList();
+                List.of(RentalStatus.CONFIRMED, RentalStatus.CANCELLED)).stream().map(this::withLicence).map(withPhone()).toList();
+    }
+
+    /**
+     * Feedback 2027-01-01 s2 (item 30): the phone of the customer's profile for a rental still to run, read from crm each
+     * time the list is shown (no copy here). crm down or no phone: null, the list still loads.
+     */
+    private java.util.function.Function<RentalResponse, RentalResponse> withPhone() {
+        Map<UUID, String> seen = new HashMap<>();
+        return res -> {
+            if (res.status() != RentalStatus.CONFIRMED) return res;
+            String phone = seen.computeIfAbsent(res.customerId(), id -> {
+                try {
+                    var e = crm.buyer(id);
+                    String p = e == null || e.data() == null ? null : e.data().phone();
+                    return p == null || p.isBlank() ? "" : p;
+                } catch (RuntimeException ex) {
+                    return "";
+                }
+            });
+            return phone.isEmpty() ? res : res.withCustomerPhone(phone);
+        };
     }
 
     private RentalResponse withLicence(Rental r) {
