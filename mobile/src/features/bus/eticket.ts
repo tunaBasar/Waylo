@@ -29,7 +29,9 @@ export function eTicketPartyLines(t: BusETicket,
   tr: (text: string, values?: Record<string, string | number>) => string = fillIn): string[] {
   const out = [...saleInfoLines(t.sale, tr)];
   if (t.sale?.carrierAddress) {
-    const at = out.findIndex((l) => l.startsWith(tr('Taşıyıcı: {name}', { name: '' })));
+    // after the carrier's licence line when there is one, else after the carrier sentence
+    const licence = out.findIndex((l) => l.startsWith(tr('Taşıyıcının yetki belgesi: {number}', { number: '' })));
+    const at = licence >= 0 ? licence : out.findIndex((l) => l.startsWith(tr('Taşıyıcı: {name}', { name: '' })));
     out.splice(at + 1, 0, tr('Taşıyıcı adresi: {address}', { address: t.sale.carrierAddress }));
   }
   if (t.sale?.agentAddress) out.push(tr('Acente adresi: {address}', { address: t.sale.agentAddress }));

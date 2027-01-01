@@ -5,6 +5,8 @@
 export const ORDER_SUMMARY_TEXTS = {
   title: 'Kısaca',
   seller: 'Satıcı: {name}',
+  /** o3: a bus item names the carrier in the same sentence as the purchase page (bus.ts BUS_CARRIER_SENTENCE). */
+  busCarrier: 'Taşıyıcı: {name}. Bileti Waylo aracılığıyla satın alıyorsunuz.',
   total: 'Toplam: {amount}',
   refund: 'İptal ederseniz iade, ödemeyi yaptığınız karta yapılır.',
   contact: 'Sorularınız için siparişin destek bölümünden bize yazın.',

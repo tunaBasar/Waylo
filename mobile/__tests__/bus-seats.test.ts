@@ -74,8 +74,9 @@ describe('bus seat helpers', () => {
       agentTradeName: 'Waylo Seyahat Acentası (DEMO)', agentMersisNumber: '0000000000000000', agentAuthorizationNumber: 'F1-DEMO-0001', agentAddress: 'DEMO',
     };
     expect(saleInfoLines(full)).toEqual([
-      'Taşıyıcı: Acme Turizm, yetki belgesi D1 D1-123',
-      'Satıcı: Waylo Seyahat Acentası (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
+      'Taşıyıcı: Acme Turizm. Bileti Waylo aracılığıyla satın alıyorsunuz.',
+      'Taşıyıcının yetki belgesi: D1 D1-123',
+      'Aracı acente: Waylo Seyahat Acentası (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
     ]);
     expect(saleInfoLines({ ...full, carrierName: null })).toHaveLength(1);
     expect(saleInfoLines(undefined)).toEqual([]);

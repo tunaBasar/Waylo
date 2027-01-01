@@ -300,7 +300,9 @@ export function eTicketPartyLines(t: BusETicket,
   const s = t.sale;
   const out = [...saleInfoLines(s, tr)];
   if (s?.carrierAddress) {
-    const at = out.findIndex(l => l.startsWith(tr('Taşıyıcı: {name}', { name: '' })));
+    // after the carrier's licence line when there is one, else after the carrier sentence
+    const licence = out.findIndex((l) => l.startsWith(tr('Taşıyıcının yetki belgesi: {number}', { number: '' })));
+    const at = licence >= 0 ? licence : out.findIndex((l) => l.startsWith(tr('Taşıyıcı: {name}', { name: '' })));
     out.splice(at + 1, 0, tr('Taşıyıcı adresi: {address}', { address: s.carrierAddress }));
   }
   if (s?.agentAddress) out.push(tr('Acente adresi: {address}', { address: s.agentAddress }));
@@ -400,6 +402,9 @@ export function nameComplete(firstName: string, lastName: string): boolean {
 /** Section 6.1: the missing withdrawal right; the cancellation rule comes from GET /api/cancellation-policies (lib/cancellation). */
 export const NO_WITHDRAWAL_NOTE = 'Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.';
 
+/** o3 (01.01.2027): the carrier sentence of the purchase page, the order and the e-ticket. */
+export const BUS_CARRIER_SENTENCE = 'Taşıyıcı: {name}. Bileti Waylo aracılığıyla satın alıyorsunuz.';
+
 /**
  * Section 6.1 lines: carrier with authorization, seller (agent) with MERSİS. Lines with unknown data are left out.
  * tr: the screen's t() (DECISIONS-3112 9); without it the Turkish whole sentences are filled in.
@@ -410,18 +415,19 @@ export function saleInfoLines(i: BusSaleInfo | null | undefined,
   const out: string[] = [];
   if (i.carrierName) {
     const name = i.carrierName;
-    if (!i.carrierAuthorizationNumber) out.push(tr('Taşıyıcı: {name}', { name }));
-    else out.push(tr('Taşıyıcı: {name}, yetki belgesi {number}', {
-      name, number: `${i.carrierAuthorizationType ? `${i.carrierAuthorizationType} ` : ''}${i.carrierAuthorizationNumber}` }));
+    // o3: one form on the purchase page and the order: the carrier runs the trip, Waylo sells as agent
+    out.push(tr(BUS_CARRIER_SENTENCE, { name }));
+    if (i.carrierAuthorizationNumber) out.push(tr('Taşıyıcının yetki belgesi: {number}', {
+      number: `${i.carrierAuthorizationType ? `${i.carrierAuthorizationType} ` : ''}${i.carrierAuthorizationNumber}` }));
   }
   if (i.agentTradeName) {
     const name = i.agentTradeName;
     const mersis = i.agentMersisNumber ?? '';
     const auth = i.agentAuthorizationNumber ?? '';
-    if (mersis && auth) out.push(tr('Satıcı: {name}, MERSİS {mersis}, acente yetki belgesi {number}', { name, mersis, number: auth }));
-    else if (mersis) out.push(tr('Satıcı: {name}, MERSİS {mersis}', { name, mersis }));
-    else if (auth) out.push(tr('Satıcı: {name}, acente yetki belgesi {number}', { name, number: auth }));
-    else out.push(tr('Satıcı: {name}', { name }));
+    if (mersis && auth) out.push(tr('Aracı acente: {name}, MERSİS {mersis}, acente yetki belgesi {number}', { name, mersis, number: auth }));
+    else if (mersis) out.push(tr('Aracı acente: {name}, MERSİS {mersis}', { name, mersis }));
+    else if (auth) out.push(tr('Aracı acente: {name}, acente yetki belgesi {number}', { name, number: auth }));
+    else out.push(tr('Aracı acente: {name}', { name }));
   }
   return out;
 }

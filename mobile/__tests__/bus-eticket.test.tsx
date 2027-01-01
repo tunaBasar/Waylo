@@ -40,8 +40,9 @@ describe('bus e-ticket helpers', () => {
 
   it('carrier, seller, address and tax lines like the web e-ticket', () => {
     expect(eTicketPartyLines(ticket('CONFIRMED'))).toEqual([
-      'Taşıyıcı: Örnek Yolculuk, yetki belgesi D2 1234',
-      'Satıcı: Waylo Bilet A.Ş., MERSİS 0123456789, acente yetki belgesi A-99',
+      'Taşıyıcı: Örnek Yolculuk. Bileti Waylo aracılığıyla satın alıyorsunuz.',
+      'Taşıyıcının yetki belgesi: D2 1234',
+      'Aracı acente: Waylo Bilet A.Ş., MERSİS 0123456789, acente yetki belgesi A-99',
       'Acente adresi: Maslak, İstanbul',
       'Acente vergi: Maslak 1234567890',
     ]);
@@ -51,10 +52,11 @@ describe('bus e-ticket helpers', () => {
   it('the carrier address (BUS-COMPLIANCE 10.2 d) follows the carrier line; empty or missing is left out', () => {
     const t = ticket('CONFIRMED');
     const withAddress = { ...t, sale: { ...t.sale!, carrierAddress: 'Esenler Otogarı No: 12, İstanbul' } };
-    expect(eTicketPartyLines(withAddress).slice(0, 3)).toEqual([
-      'Taşıyıcı: Örnek Yolculuk, yetki belgesi D2 1234',
+    expect(eTicketPartyLines(withAddress).slice(0, 4)).toEqual([
+      'Taşıyıcı: Örnek Yolculuk. Bileti Waylo aracılığıyla satın alıyorsunuz.',
+      'Taşıyıcının yetki belgesi: D2 1234',
       'Taşıyıcı adresi: Esenler Otogarı No: 12, İstanbul',
-      'Satıcı: Waylo Bilet A.Ş., MERSİS 0123456789, acente yetki belgesi A-99',
+      'Aracı acente: Waylo Bilet A.Ş., MERSİS 0123456789, acente yetki belgesi A-99',
     ]);
     expect(eTicketPartyLines({ ...t, sale: { ...t.sale!, carrierAddress: '' } }).join('|')).not.toMatch(/Taşıyıcı adresi/);
     expect(eTicketPartyLines({ ...t, sale: { ...t.sale!, carrierAddress: null } }).join('|')).not.toMatch(/Taşıyıcı adresi/);

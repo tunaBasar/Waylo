@@ -161,10 +161,11 @@ test('section 6.1: pre-contract lines, cancellation summary and withdrawal note'
     agentAddress: 'DEMO',
   };
   assert.deepEqual(m.saleInfoLines(full), [
-    'Taşıyıcı: Acme Turizm, yetki belgesi D1 D1-123',
-    'Satıcı: Waylo Seyahat Acentası (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
+    'Taşıyıcı: Acme Turizm. Bileti Waylo aracılığıyla satın alıyorsunuz.',
+      'Taşıyıcının yetki belgesi: D1 D1-123',
+    'Aracı acente: Waylo Seyahat Acentası (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
   ]);
-  assert.deepEqual(m.saleInfoLines({ ...full, carrierAuthorizationNumber: null, agentTradeName: null }), ['Taşıyıcı: Acme Turizm']);
+  assert.deepEqual(m.saleInfoLines({ ...full, carrierAuthorizationNumber: null, agentTradeName: null }), ['Taşıyıcı: Acme Turizm. Bileti Waylo aracılığıyla satın alıyorsunuz.']);
   assert.deepEqual(m.saleInfoLines(null), []);
   assert.equal(m.BUS_CANCEL_SUMMARY, undefined, 'cancellation text comes only from lib/cancellation');
   assert.equal(m.NO_WITHDRAWAL_NOTE, 'Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.');
@@ -180,17 +181,19 @@ test('section 6.2: e-ticket party lines carry carrier, agent, address and tax da
     agentTaxOffice: 'DEMO VD', agentTaxNumber: '0000000000',
   };
   assert.deepEqual(m.eTicketPartyLines(t), [
-    'Taşıyıcı: Acme Turizm, yetki belgesi D1 D1-1',
-    'Satıcı: Waylo (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
+    'Taşıyıcı: Acme Turizm. Bileti Waylo aracılığıyla satın alıyorsunuz.',
+      'Taşıyıcının yetki belgesi: D1 D1-1',
+    'Aracı acente: Waylo (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
     'Acente adresi: DEMO adres',
     'Acente vergi: DEMO VD 0000000000',
   ]);
   // 10.2 (d): the carrier's own address comes right after the carrier line; empty or missing leaves it out
   const withAddress = { ...t, sale: { ...t.sale, carrierAddress: 'Esenler Otogarı No: 12, İstanbul' } };
   assert.deepEqual(m.eTicketPartyLines(withAddress), [
-    'Taşıyıcı: Acme Turizm, yetki belgesi D1 D1-1',
+    'Taşıyıcı: Acme Turizm. Bileti Waylo aracılığıyla satın alıyorsunuz.',
+      'Taşıyıcının yetki belgesi: D1 D1-1',
     'Taşıyıcı adresi: Esenler Otogarı No: 12, İstanbul',
-    'Satıcı: Waylo (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
+    'Aracı acente: Waylo (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
     'Acente adresi: DEMO adres',
     'Acente vergi: DEMO VD 0000000000',
   ]);
