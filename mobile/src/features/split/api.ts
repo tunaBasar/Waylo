@@ -14,7 +14,8 @@ export const friendsApi = {
 };
 
 export const splitApi = {
-  start: (orderId: string, participantIds: string[]) => api.post<SplitView>(sp(orderId), { participantIds }),
+  start: (orderId: string, participantIds: string[], ownerParts = 1, parts: Record<string, number> = {}) => api.post<SplitView>(sp(orderId),
+    ownerParts === 1 && Object.values(parts).every((p) => p === 1) ? { participantIds } : { participantIds, ownerParts, parts }),
   /** Null when the order is not split (404). */
   async get(orderId: string): Promise<SplitView | null> {
     try { return await api.get<SplitView>(sp(orderId)); }

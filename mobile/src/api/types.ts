@@ -449,6 +449,8 @@ export interface SplitShare {
   status: ShareStatus;
   paidByDisplayName: string | null;
   paidAt: string | null;
+  /** D145: how many people this share pays for (1 = one person). */
+  parts?: number;
 }
 export interface SplitView {
   orderId: string;

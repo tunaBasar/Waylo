@@ -6,7 +6,7 @@ import { ApiError, connectionErrorText, RELOADED_AFTER_DROP_TEXT } from '@/lib/a
 import { useAuth } from '@/lib/auth';
 import { friendsApi, type Friend } from '@/lib/friends';
 import {
-  MAX_SPLIT_PARTICIPANTS, SPLIT_DEADLINE_NOTE, splitBlockedText, splitErrorText, deadlineCountdown, equalShares,
+  MAX_SPLIT_PARTICIPANTS, MAX_SPLIT_PEOPLE, weightedShares, SPLIT_DEADLINE_NOTE, splitBlockedText, splitErrorText, deadlineCountdown, equalShares,
   shareStatusLabel, splitApi, splitStatusLabel, type SplitShare, type SplitView,
   splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD, paidShareWaitText,
 } from '@/lib/split';
@@ -33,6 +33,9 @@ export function SplitCreate({ orderId, total, currency, items, onCreated }: { or
   const [open, setOpen] = useState(false);
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  // D145: how many people each one pays for (missing = 1), the owner too
+  const [parts, setParts] = useState<Record<string, number>>({});
+  const [ownerParts, setOwnerParts] = useState(1);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const blockedTr = splitBlockedText(items);
@@ -44,15 +47,28 @@ export function SplitCreate({ orderId, total, currency, items, onCreated }: { or
     friendsApi.list().then(r => setFriends(r.data ?? [])).catch((err: unknown) => setMsg(err instanceof ApiError ? t(splitErrorText(err)) : t('Arkadaşlar yüklenemedi')));
   };
   const toggle = (id: string) => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : p.length >= MAX_SPLIT_PARTICIPANTS ? p : [...p, id]);
-  const shares = equalShares(total, picked.length);
+  const partsOf = (id: string) => parts[id] ?? 1;
+  const weights = [ownerParts, ...picked.map(partsOf)];
+  const people = weights.reduce((a, b) => a + b, 0);
+  const weighted = weights.some(w => w > 1);
+  const shares = weighted ? weightedShares(total, weights) : equalShares(total, picked.length);
+  const tooMany = people > MAX_SPLIT_PEOPLE;
+  const partsSelect = (value: number, set: (n: number) => void, label: string, testId: string) => (
+    <select value={value} onChange={e => set(Number(e.target.value))} aria-label={label} data-testid={testId}
+      className="min-h-11 rounded-lg border border-outline-variant bg-surface-container-lowest px-2 text-sm text-on-surface">
+      {Array.from({ length: 9 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{t('{n} kişi', { n })}</option>)}
+    </select>
+  );
 
   const confirm = async () => {
     setBusy(true);
     setMsg(null);
     try {
-      await splitApi.create(orderId, picked);
+      await splitApi.create(orderId, picked, ownerParts, Object.fromEntries(picked.map(id => [id, partsOf(id)])));
       setOpen(false);
       setPicked([]);
+      setParts({});
+      setOwnerParts(1);
       onCreated();
     } catch (err) {
       setMsg(err instanceof ApiError ? t(splitErrorText(err)) : t('Hesap bölüşülemedi'));
@@ -71,20 +87,43 @@ export function SplitCreate({ orderId, total, currency, items, onCreated }: { or
       ) : friends.length === 0 ? (
         <p className="text-xs text-on-surface-variant">{t('Bölüşmek için önce Arkadaşlarım sayfasından arkadaş ekleyin.')}</p>
       ) : friends.map(f => (
-        <label key={f.userId} className="flex items-center gap-2 text-sm text-on-surface">
-          <input type="checkbox" checked={picked.includes(f.userId)} onChange={() => toggle(f.userId)} />
-          {f.displayName}
-        </label>
+        <div key={f.userId} className="flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-sm text-on-surface">
+            <input type="checkbox" checked={picked.includes(f.userId)} onChange={() => toggle(f.userId)} />
+            {f.displayName}
+          </label>
+          {picked.includes(f.userId) && partsSelect(partsOf(f.userId), n => setParts(p => ({ ...p, [f.userId]: n })),
+            t('{name} kaç kişi için öder', { name: f.displayName }), 'split-parts')}
+        </div>
       ))}
       {picked.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm text-on-surface">{t('Siz')}</span>
+          {partsSelect(ownerParts, setOwnerParts, t('Siz kaç kişi için ödersiniz'), 'split-owner-parts')}
+        </div>
+      )}
+      {picked.length > 0 && tooMany && (
+        <p className="text-xs text-error" role="alert" data-testid="split-too-many">
+          {t('Bölüşmede en fazla {max} kişi olabilir, şu an {n} kişi seçili.', { max: MAX_SPLIT_PEOPLE, n: people })}
+        </p>
+      )}
+      {picked.length > 0 && !tooMany && !weighted && (
         <p className="text-xs text-on-surface-variant" data-testid="split-preview">
           {t('Kişi başı pay')}: {money(shares[shares.length - 1] ?? 0, currency)}
           {shares[0] !== shares[shares.length - 1] && ` ${t('(sizin payınız {currency}, kuruş farkı sizde)', { currency: money(shares[0], currency) })}`}
         </p>
       )}
+      {picked.length > 0 && !tooMany && weighted && (
+        <ul className="text-xs text-on-surface-variant" data-testid="split-preview">
+          <li>{t('Siz, {n} kişi için: {amount}', { n: ownerParts, amount: money(shares[0] ?? 0, currency) })}</li>
+          {picked.map((id, i) => (
+            <li key={id}>{t('{name}, {n} kişi için: {amount}', { name: friends?.find(f => f.userId === id)?.displayName ?? '', n: partsOf(id), amount: money(shares[i + 1] ?? 0, currency) })}</li>
+          ))}
+        </ul>
+      )}
       <p className="text-xs text-on-surface-variant">{t(SPLIT_DEADLINE_NOTE)}</p>
       <div className="flex gap-2">
-        <button type="button" disabled={busy || picked.length === 0} onClick={() => void confirm()} data-testid="split-confirm" className={btn}>{t('Bölüşmeyi başlat')}</button>
+        <button type="button" disabled={busy || picked.length === 0 || tooMany} onClick={() => void confirm()} data-testid="split-confirm" className={btn}>{t('Bölüşmeyi başlat')}</button>
         <button type="button" disabled={busy} onClick={() => setOpen(false)} className={btn2}>{t('Vazgeç')}</button>
       </div>
       {msg && <p className="text-xs text-error">{msg}</p>}
@@ -166,7 +205,7 @@ export function SplitPanel({ orderId, verticals = [], split, isOwner, onChanged 
         return (
           <div key={s.shareId} className="rounded-lg bg-surface-container-lowest p-2 space-y-1" data-testid="split-share">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-on-surface">{mine ? t('Siz') : s.displayName} · {money(s.amount, s.currency)}{s.currency === 'TRY' && <> <ApproxForeign amount={s.amount} /></>}</span>
+              <span className="text-sm text-on-surface">{mine ? t('Siz') : s.displayName}{(s.parts ?? 1) > 1 && ` (${t('{n} kişi', { n: s.parts ?? 1 })})`} · {money(s.amount, s.currency)}{s.currency === 'TRY' && <> <ApproxForeign amount={s.amount} /></>}</span>
               <span className="text-xs text-on-surface-variant">{t(shareStatusLabel(s.status))}</span>
             </div>
             {s.status === 'PAID' && s.paidByDisplayName && s.paidByDisplayName !== s.displayName && (

@@ -1,4 +1,4 @@
-import { sharePreview, splitBlockedText, deadlineText, isConsentCode, isEmail, shareStatusText, splitStatusText, declinedShares, splitErrorMessage, payTimeLeft, expiredSplitReason, splitRefundRows } from '@/features/split/rules';
+import { weightedShares, sharePreview, splitBlockedText, deadlineText, isConsentCode, isEmail, shareStatusText, splitStatusText, declinedShares, splitErrorMessage, payTimeLeft, expiredSplitReason, splitRefundRows } from '@/features/split/rules';
 
 test('split reasons come from details and fall back to the code text', () => {
   const mk = (reason?: string) => ({ status: 422, code: 'ORDER_NOT_SPLITTABLE', message: 'x', details: reason ? { reason } : null });
@@ -89,4 +89,13 @@ test('B4: paid shares go back in full to whoever paid them', () => {
     { status: 'PAID', amount: 400, currency: 'TRY', displayName: 'Can D.', paidByDisplayName: 'Ece K.' },
     { status: 'INVITED', amount: 400, currency: 'TRY', displayName: 'Ali V.', paidByDisplayName: null },
   ])).toEqual([{ name: 'Ece K.', amount: 400, currency: 'TRY' }]);
+});
+
+test('D145 weightedShares: same kuruş as the backend, all 1 is the equal split, sum over 10 is refused', () => {
+  expect(weightedShares(100, [1, 3, 1])).toEqual([20, 60, 20]);
+  expect(weightedShares(100, [1, 2])).toEqual([33.34, 66.66]);
+  const eq = sharePreview(100, 2)!;
+  expect(weightedShares(100, [1, 1, 1])).toEqual([eq.owner, eq.each, eq.each]);
+  expect(weightedShares(100, [5, 6])).toBeNull();
+  expect(weightedShares(100, [1, 10])).toBeNull();
 });

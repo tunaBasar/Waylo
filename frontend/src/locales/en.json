@@ -3831,5 +3831,11 @@
     "one": "Add {count} car to the cart",
     "other": "Add {count} cars to the cart"
   },
-  "{seats} koltuk, {people} kişisiniz (çocuklar ve bebekler dahil).": "{seats} seats, you are {people} people (children and babies included)."
+  "{seats} koltuk, {people} kişisiniz (çocuklar ve bebekler dahil).": "{seats} seats, you are {people} people (children and babies included).",
+  "Bölüşmede en fazla {max} kişi olabilir, şu an {n} kişi seçili.": "A split can have at most {max} people, {n} are chosen now.",
+  "Siz kaç kişi için ödersiniz": "How many people you pay for",
+  "Siz, {n} kişi için: {amount}": "You, for {n} people: {amount}",
+  "{name} kaç kişi için öder": "How many people {name} pays for",
+  "{name}, {n} kişi için: {amount}": "{name}, for {n} people: {amount}",
+  "{n} kişi": "{n} people"
 }

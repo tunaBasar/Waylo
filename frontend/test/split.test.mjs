@@ -78,3 +78,17 @@ test('B4: cancelling an open split lists each payer with the full share that goe
   assert.deepEqual(split.splitRefundRows([sh('REFUNDED', 500, 'Ali V.')]), [{ name: 'Ali V.', amount: 500, currency: 'TRY' }]);
   assert.deepEqual(split.splitRefundRows([sh('INVITED', 500, 'Ali V.')]), []);
 });
+
+test('D145 weightedShares: same kuruş as the backend, all 1 is equalShares, sum over 10 is refused', () => {
+  assert.deepEqual(split.weightedShares(100, [1, 3, 1]), [20, 60, 20]);
+  assert.deepEqual(split.weightedShares(100, [1, 2]), [33.34, 66.66]);
+  assert.deepEqual(split.weightedShares(100, [1, 1, 1]), split.equalShares(100, 2));
+  assert.deepEqual(split.weightedShares(100, [5, 6]), []);
+  assert.deepEqual(split.weightedShares(100, [0, 1]), []);
+  for (let i = 0; i < 500; i++) {
+    const total = (1 + Math.floor(Math.random() * 5_000_000)) / 100;
+    const parts = [1 + Math.floor(Math.random() * 3), 1 + Math.floor(Math.random() * 3), 1 + Math.floor(Math.random() * 3)];
+    const s = split.weightedShares(total, parts);
+    assert.equal(Math.round(s.reduce((a, b) => a + b, 0) * 100), Math.round(total * 100));
+  }
+});

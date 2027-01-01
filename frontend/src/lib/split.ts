@@ -12,6 +12,8 @@ export interface SplitShare {
   status: ShareStatus;
   paidByDisplayName: string | null;
   paidAt: string | null;
+  /** D145: how many people this share pays for (1 = one person). */
+  parts?: number;
 }
 
 export interface SplitView {
@@ -88,6 +90,21 @@ export function equalShares(total: number, participantCount: number): number[] {
   const each = Math.floor(kurus / count);
   const remainder = kurus - each * count;
   return Array.from({ length: count }, (_, i) => (i === 0 ? each + remainder : each) / 100);
+}
+
+/** D145: at most this many people in a split, owner included (sum of all parts). */
+export const MAX_SPLIT_PEOPLE = 10;
+
+/**
+ * D145 shares by number of people, same rule as the backend: every friend total x parts / sum of parts rounded down to
+ * the kuruş, the owner (index 0) the rest. All parts 1 gives {@link equalShares}. Empty when the parts are not valid.
+ */
+export function weightedShares(total: number, parts: number[]): number[] {
+  const kurus = Math.round(total * 100);
+  const sum = parts.reduce((a, b) => a + b, 0);
+  if (!Number.isFinite(kurus) || kurus < 0 || parts.length < 2 || sum > MAX_SPLIT_PEOPLE || parts.some(p => !Number.isInteger(p) || p < 1 || p > 9)) return [];
+  const others = parts.slice(1).map(p => Math.floor((kurus * p) / sum));
+  return [kurus - others.reduce((a, b) => a + b, 0), ...others].map(k => k / 100);
 }
 
 /** "3 sa 12 dk kaldi" / "12 dk kaldi" / "Süre doldu". */
@@ -180,7 +197,8 @@ const enc = encodeURIComponent;
 const base = (orderId: string) => `/api/orders/${enc(orderId)}/split`;
 
 export const splitApi = {
-  create: (orderId: string, participantIds: string[]) => api.post<SplitView>(base(orderId), { participantIds }),
+  create: (orderId: string, participantIds: string[], ownerParts = 1, parts: Record<string, number> = {}) => api.post<SplitView>(base(orderId),
+    ownerParts === 1 && Object.values(parts).every(p => p === 1) ? { participantIds } : { participantIds, ownerParts, parts }),
   get: (orderId: string) => api.get<SplitView>(base(orderId)),
   invitations: () => api.get<SplitInvitation[]>('/api/split-invitations'),
   accept: (orderId: string, shareId: string) => api.post<unknown>(`${base(orderId)}/shares/${enc(shareId)}/accept`, {}),

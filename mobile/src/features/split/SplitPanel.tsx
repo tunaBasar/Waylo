@@ -22,7 +22,7 @@ import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { LegalAcceptBox } from '@/features/legal/LegalAcceptBox';
 import { announceLegalMissing, legalGate } from '@/features/legal/payGate';
 import { legalAcceptTexts } from '@/features/legal/legalTexts';
-import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitBlockedText, splitErrorMessage, splitStatusText, splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD, paidShareWaitText } from './rules';
+import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, weightedShares, MAX_SPLIT_PEOPLE, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitBlockedText, splitErrorMessage, splitStatusText, splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD, paidShareWaitText } from './rules';
 
 type TFn = ReturnType<typeof useT>['t'];
 const errText = (e: unknown, fallback: string, t: TFn) => t(e instanceof ApiError ? splitErrorMessage(e) : fallback);
@@ -39,6 +39,15 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const preview = sharePreview(order.totalAmount, picked.length);
+  // D145: how many people each one pays for (missing = 1), the owner too
+  const [parts, setParts] = useState<Record<string, number>>({});
+  const [ownerParts, setOwnerParts] = useState(1);
+  const partsOf = (id: string) => parts[id] ?? 1;
+  const weights = [ownerParts, ...picked.map(partsOf)];
+  const people = weights.reduce((a, b) => a + b, 0);
+  const weighted = weights.some((w) => w > 1);
+  const tooMany = people > MAX_SPLIT_PEOPLE;
+  const wShares = weighted && !tooMany ? weightedShares(order.totalAmount, weights) : null;
 
   const blocked = splitBlockedText(order.items);
   if (blocked) return <Muted>{t(blocked)}</Muted>;
@@ -47,7 +56,7 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
   async function confirm() {
     if (picked.length === 0) return;
     setBusy(true); setMsg(null);
-    try { await splitApi.start(order.id, picked); onStarted(); }
+    try { await splitApi.start(order.id, picked, ownerParts, Object.fromEntries(picked.map((id) => [id, partsOf(id)]))); onStarted(); }
     catch (e) { setMsg(errText(e, 'Hesap bölüşülemedi', t)); }
     finally { setBusy(false); }
   }
@@ -55,7 +64,7 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
   return (
     <Card>
       <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Hesabı bölüştür')}</Text>
-      <Muted>{t('Arkadaşlarınızı seçin. Herkes eşit pay öder, kuruş farkı size eklenir.')}</Muted>
+      <Muted>{t('Arkadaşlarınızı seçin. Herkes eşit pay öder, kuruş farkı size eklenir. Biri birkaç kişi için ödüyorsa kişi sayısını artırın.')}</Muted>
       <ErrorBanner message={friends.error} />
       {!friends.loading && !friends.error && list.length === 0 ? <Muted>{t('Henüz arkadaşınız yok. Profilden “Arkadaşlarım” sayfasına gidin.')}</Muted> : null}
       <View style={s.wrap}>
@@ -67,7 +76,29 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
           );
         })}
       </View>
-      {preview ? (
+      {picked.length > 0 ? (
+        <>
+          {[{ id: '', name: t('Siz'), n: ownerParts, set: setOwnerParts },
+            ...picked.map((id) => ({ id, name: list.find((f) => f.userId === id)?.displayName ?? '', n: partsOf(id), set: (v: number) => setParts((p) => ({ ...p, [id]: v })) }))]
+            .map((r) => (
+              <View key={r.id || 'owner'} style={s.wrap}>
+                <Text style={[type.bodyLg, { color: color.onSurface }]}>{t('{name}: {n} kişi', { name: r.name, n: r.n })}</Text>
+                <RowButton tone="neutral" title="−" label={t('{name} için bir kişi az', { name: r.name })} disabled={r.n <= 1} onPress={() => r.set(r.n - 1)} />
+                <RowButton tone="neutral" title="+" label={t('{name} için bir kişi fazla', { name: r.name })} disabled={r.n >= 9 || people >= MAX_SPLIT_PEOPLE} onPress={() => r.set(r.n + 1)} />
+              </View>
+            ))}
+          {tooMany ? <Muted>{t('Bölüşmede en fazla {max} kişi olabilir, şu an {n} kişi seçili.', { max: MAX_SPLIT_PEOPLE, n: people })}</Muted> : null}
+        </>
+      ) : null}
+      {wShares ? (
+        <>
+          <Text style={[type.bodyLg, { color: color.onSurface }]}>{t('Siz, {n} kişi için: {amount}', { n: ownerParts, amount: money(wShares[0], order.currency, locale) })}</Text>
+          {picked.map((id, i) => (
+            <Text key={id} style={[type.bodyLg, { color: color.onSurface }]}>{t('{name}, {n} kişi için: {amount}', { name: list.find((f) => f.userId === id)?.displayName ?? '', n: partsOf(id), amount: money(wShares[i + 1], order.currency, locale) })}</Text>
+          ))}
+          <Muted>{t('Herkesin ödemesi için 24 saat süre var. Süre dolarsa sipariş iptal edilir ve ödenenler iade edilir.')}</Muted>
+        </>
+      ) : preview && !weighted ? (
         <>
           <Text style={[type.bodyLg, { color: color.onSurface }]}>{t('{people} kişi: her arkadaş {each}, sizin payınız {owner}', { people: preview.people, each: money(preview.each, order.currency, locale), owner: money(preview.owner, order.currency, locale) })}</Text>
           <Muted>{t('Herkesin ödemesi için 24 saat süre var. Süre dolarsa sipariş iptal edilir ve ödenenler iade edilir.')}</Muted>
@@ -75,7 +106,7 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
       ) : null}
       <ErrorBanner message={msg} />
       <View style={s.wrap}>
-        <RowButton title={busy ? t('İşleniyor...') : t('Bölüşmeyi başlat')} disabled={busy || !online || picked.length === 0} onPress={confirm} />
+        <RowButton title={busy ? t('İşleniyor...') : t('Bölüşmeyi başlat')} disabled={busy || !online || picked.length === 0 || tooMany} onPress={confirm} />
         <RowButton tone="neutral" title={t('Vazgeç')} onPress={() => setOpen(false)} />
       </View>
     </Card>
@@ -114,7 +145,8 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
     }
     finally { setBusy(false); }
   }
-  const who = mine ? `${share.displayName} ${t('(siz)')}` : share.displayName;
+  const who0 = mine ? `${share.displayName} ${t('(siz)')}` : share.displayName;
+  const who = (share.parts ?? 1) > 1 ? `${who0}, ${t('{n} kişi', { n: share.parts ?? 1 })}` : who0;
   return (
     <View style={s.share}>
       <View style={s.top}>

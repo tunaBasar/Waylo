@@ -11,6 +11,21 @@ export function sharePreview(totalAmount: number, participantCount: number): { o
   return { owner: ownerCents / 100, each: eachCents / 100, people };
 }
 
+/** D145: at most this many people in a split, owner included (sum of all parts). */
+export const MAX_SPLIT_PEOPLE = 10;
+
+/**
+ * D145, same rule as the backend: every friend total x parts / sum of parts rounded down to the kuruş, the owner (index 0)
+ * the rest. All parts 1 is the equal split. Null when the parts are not valid (1-9 each, sum at most 10).
+ */
+export function weightedShares(totalAmount: number, parts: number[]): number[] | null {
+  const cents = Math.round(totalAmount * 100);
+  const sum = parts.reduce((a, b) => a + b, 0);
+  if (!Number.isFinite(cents) || cents <= 0 || parts.length < 2 || sum > MAX_SPLIT_PEOPLE || parts.some((p) => !Number.isInteger(p) || p < 1 || p > 9)) return null;
+  const others = parts.slice(1).map((p) => Math.floor((cents * p) / sum));
+  return [cents - others.reduce((a, b) => a + b, 0), ...others].map((c) => c / 100);
+}
+
 /** PERSONA-FIXES 8.7: what happens to an open split, shown to everyone in it. */
 export const SPLIT_OUTCOME_TEXT = '24 saat içinde herkes ödemezse sipariş iptal olur, ödenen paylar tam iade edilir.';
 /** Shown instead of the split button: a DUFFEL hold cannot wait for the split deadline (SplitService). */
