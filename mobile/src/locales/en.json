@@ -3028,6 +3028,7 @@
   "Sipariş bulunamadı.": "Order not found.",
   "Sipariş dökümü": "Order statement",
   "Sipariş ekranında Fatura bölümünden Kurumsal seçip unvan, vergi dairesi, vergi numarası, adres ve e-posta yazarsınız. Bilgileri Şirket bilgilerim sayfasına kaydedebilirsiniz, sonraki siparişler Kurumsal ile başlar. Faturayı Waylo değil, hizmeti satan firma keser. Ödeme yapıldıktan sonra siparişin fatura bilgisi değiştirilemez.": "On the order, choose Business in the Invoice section and enter the company name, tax office, tax number, address and email. You can save them on My company details, then your next orders start with Business. The company that sells the service issues the invoice, not Waylo. After payment the invoice details of an order cannot be changed.",
+  "Sipariş iptal edildi.": "The order was cancelled.",
   "Sipariş iptal edildiği için ödeme alınmadı, kartınızdan para çekilmedi.": "The order was cancelled, so no payment was taken and your card was not charged.",
   "Sipariş no": "Order no",
   "Sipariş numarası": "Order number",
@@ -3710,6 +3711,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Sipariş iptal edildi.": "The order was cancelled."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
