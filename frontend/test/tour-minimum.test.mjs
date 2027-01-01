@@ -19,7 +19,7 @@ test('open departure: minimum with the count, the decision day only when given, 
     'Yeterli katılım olmazsa tur iptal edilir ve ödediğiniz tutarın tamamı iade edilir.',
   ]);
   assert.equal(departureMinimumLines({ state: 'OPEN', minPeople: 20, sold: 12, decisionDate: '2027-02-10' }, t, day)[1],
-    'Kalkışın kesinleşip kesinleşmediği 10.02.2027 tarihinde belli olur.');
+    'Kalkışın kesinleşip kesinleşmediği en geç 10.02.2027 tarihinde belli olur.');
   assert.equal(departureMinimumLines({ state: 'OPEN', minPeople: 20 }, t, day)[0], 'En az 20 kişiyle kesinleşir.');
 });
 

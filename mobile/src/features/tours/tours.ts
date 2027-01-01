@@ -20,6 +20,8 @@ export interface TourDeparture {
 export interface TourCard {
   id: string; title: string; summary: string; departureCity: string; places: string[]; days: number; nights: number;
   priceFrom: number; currency: string; coverUrl: string | null; nextDeparture: string | null; agencyName: string;
+  /** D127: the shown departure (the first of the date range) is certain, its minimum and confirmed places */
+  guaranteed?: boolean; minPeople?: number | null; sold?: number | null;
 }
 
 export interface PublicTour {

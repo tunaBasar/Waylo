@@ -1662,7 +1662,6 @@
   "Kalkış: {time}": "Departure: {time}",
   "Kalkış: {when}": "Departure: {when}",
   "Kalkışa kadar tam iade": "Full refund until departure",
-  "Kalkışın kesinleşip kesinleşmediği {date} tarihinde belli olur.": "Whether the departure goes ahead is decided on {date}.",
   "Kalkıştan": "From departure",
   "Kalkıştan {count} saat öncesine kadar tam iade.": {
     "one": "Full refund up to {count} hour before departure.",
@@ -2838,5 +2837,32 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "7 ve üzeri": "7 or more",
+  "Ay seçin": "Choose a month",
+  "Bu fiyata tur yok. Kişi başı en çok tutarı artırın.": "No tours at this price. Raise the maximum price per person.",
+  "Bu sürede tur yok. Gün sayısını değiştirin.": "No tours of this length. Change the number of days.",
+  "Bu tarihlerde tur yok. Tarih aralığını genişletin.": "No tours on these dates. Widen the date range.",
+  "En düşük fiyat": "Lowest price",
+  "En yakın tarih": "Earliest date",
+  "Filtrele ({count})": "Filter ({count})",
+  "Hepsi": "All",
+  "Kalkışın kesinleşip kesinleşmediği en geç {date} tarihinde belli olur.": "Whether the departure goes ahead is decided by {date} at the latest.",
+  "Kaç gün": "How many days",
+  "Kişi başı en çok (TL)": "Maximum per person (TL)",
+  "Sayfa {page} / {pages}": "Page {page} of {pages}",
+  "Sayfalar": "Pages",
+  "Son tarih": "Last date",
+  "Sonraki": "Next",
+  "Sınır yok": "No limit",
+  "Tarih aralığı": "Date range",
+  "Tur ara": "Search tours",
+  "Yer veya tur adı": "Place or tour name",
+  "{count} tur bulundu": {
+    "one": "{count} tour found",
+    "other": "{count} tours found"
+  },
+  "{place} için tur yok. Başka bir yer deneyin.": "No tours for {place}. Try another place.",
+  "Önceki": "Previous",
+  "İlk tarih": "First date"
 }

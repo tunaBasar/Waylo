@@ -22,7 +22,7 @@ export function departureMinimumLines(d: MinimumDeparture, t: T, fmtDay: (iso: s
     ? t('En az {min} kişiyle kesinleşir, şu an {count} kişi.', { min: d.minPeople, count: d.sold })
     : t('En az {min} kişiyle kesinleşir.', { min: d.minPeople })];
   if (d.decisionDate && /^\d{4}-\d{2}-\d{2}/.test(d.decisionDate)) {
-    out.push(t('Kalkışın kesinleşip kesinleşmediği {date} tarihinde belli olur.', { date: fmtDay(d.decisionDate) }));
+    out.push(t('Kalkışın kesinleşip kesinleşmediği en geç {date} tarihinde belli olur.', { date: fmtDay(d.decisionDate) }));
   }
   out.push(t(MINIMUM_REFUND_TEXT));
   return out;

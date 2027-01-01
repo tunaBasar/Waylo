@@ -3140,7 +3140,6 @@
   },
   "En az {min} kişiyle kesinleşir.": "Confirmed with at least {min} people.",
   "En az {min} kişiyle kesinleşir. Olmazsa ödediğiniz tutarın tamamı iade edilir.": "Confirmed with at least {min} people. Otherwise you get the full amount back.",
-  "Kalkışın kesinleşip kesinleşmediği {date} tarihinde belli olur.": "Whether the departure goes ahead is decided on {date}.",
   "Yeterli katılım olmazsa tur iptal edilir ve ödediğiniz tutarın tamamı iade edilir.": "If too few people book, the tour is cancelled and you get the full amount back.",
   "Başlangıçtan {count} saat öncesine kadar ücretsiz iptal": {
     "one": "Free cancellation up to {count} hour before the start",
@@ -3167,5 +3166,31 @@
     "one": "{count} day · {price} per day on average",
     "other": "{count} days · {price} per day on average"
   },
-  "Kiraladığınız firma adınızı ve soyadınızı, profilinizde varsa telefon numaranızı, ehliyetiniz onaylanınca ehliyet sınıfını ve geçerlilik tarihini görür; fotoğraflarınızı ve doğum tarihinizi görmez.": "The rental company sees your first and last name, your phone number if your profile has one and, once your licence is approved, its class and expiry date; it never sees your photos or your birth date."
+  "Kiraladığınız firma adınızı ve soyadınızı, profilinizde varsa telefon numaranızı, ehliyetiniz onaylanınca ehliyet sınıfını ve geçerlilik tarihini görür; fotoğraflarınızı ve doğum tarihinizi görmez.": "The rental company sees your first and last name, your phone number if your profile has one and, once your licence is approved, its class and expiry date; it never sees your photos or your birth date.",
+  "7 ve üzeri": "7 or more",
+  "Ay seçin": "Choose a month",
+  "Bu fiyata tur yok. Kişi başı en çok tutarı artırın.": "No tours at this price. Raise the maximum price per person.",
+  "Bu sürede tur yok. Gün sayısını değiştirin.": "No tours of this length. Change the number of days.",
+  "Bu tarihlerde tur yok. Tarih aralığını genişletin.": "No tours on these dates. Widen the date range.",
+  "En düşük fiyat": "Lowest price",
+  "En yakın tarih": "Earliest date",
+  "Filtrele ({count})": "Filter ({count})",
+  "Hepsi": "All",
+  "Kalkışın kesinleşip kesinleşmediği en geç {date} tarihinde belli olur.": "Whether the departure goes ahead is decided by {date} at the latest.",
+  "Kaç gün": "How many days",
+  "Kişi başı en çok (TL)": "Maximum per person (TL)",
+  "Sayfa {page} / {pages}": "Page {page} of {pages}",
+  "Sayfalar": "Pages",
+  "Son tarih": "Last date",
+  "Sınır yok": "No limit",
+  "Sırala": "Sort",
+  "Tarih aralığı": "Date range",
+  "Tur ara": "Search tours",
+  "Yer veya tur adı": "Place or tour name",
+  "{count} tur bulundu": {
+    "one": "{count} tour found",
+    "other": "{count} tours found"
+  },
+  "{place} için tur yok. Başka bir yer deneyin.": "No tours for {place}. Try another place.",
+  "İlk tarih": "First date"
 }

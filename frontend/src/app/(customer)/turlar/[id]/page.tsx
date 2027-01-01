@@ -275,7 +275,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
     }
   }
 
-  const minAge = tour.minAge != null ? t('{n} yaş ve üzeri', { n: tour.minAge }) : '';
+  const minAge = tour.minAge ? t('{n} yaş ve üzeri', { n: tour.minAge }) : ''; // D127: "0 yaş ve üzeri" says nothing
   const maxAge = tour.maxAge != null ? t('en çok {n} yaş', { n: tour.maxAge }) : '';
 
   return (
@@ -392,7 +392,8 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
               </fieldset>
               {departure && (
                 <>
-                  {departureMinimumLines(departure, t, d => dayMonthYearText(d, locale)).map(line => (
+                  {/* the choice already says "Kesin hareket" for a certain departure: not twice (D127) */}
+                  {(departure.state === 'GUARANTEED' ? [] : departureMinimumLines(departure, t, d => dayMonthYearText(d, locale))).map(line => (
                     <p key={line} className="text-sm text-on-surface-variant" data-testid="departure-minimum">{line}</p>
                   ))}
                   <p className="text-sm text-on-surface-variant">

@@ -50,7 +50,7 @@ const NO_HELPER_OK = {
   web: [
     [/^app\/layout\.tsx$/, 'root layout: title by DocumentTitle, the description is for Turkish search engines'],
     [/^app\/\(customer\)\/(bus|ucus)\/yolcu-aydinlatma\/page\.tsx$/, 'privacy notice: Turkish is binding (9.4), TurkishBindingNote says so'],
-    [/^components\/tours\/TourEditor\.tsx$/, 'tour editor of the partner and admin panels (9.3)'],
+    [/^components\/tours\/(TourEditor|DepartureEdit)\.tsx$/, 'tour and departure editors of the partner and admin panels (9.3)'],
     [/^lib\/auth\.tsx$/, 'fallback messages; every caller shows them through errorText(err, t, lang, ...)'],
   ],
   app: [],
