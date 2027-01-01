@@ -110,6 +110,7 @@
   "{city}, tüm oteller": "{city}, all hotels",
   "{city}: {stay}, yol gerekmez.": "{city}: {stay}, no travel needed.",
   "{city}: {stay}, yol hariç. Uçuşlara bakın.": "{city}: {stay}, travel not included. See flights.",
+  "{city}: satıştaki oteller": "{city}: hotels on sale",
   "{cls} sınıfı": "Class {cls}",
   "{count} aktarma": {
     "one": "{count} stop",
@@ -222,6 +223,10 @@
   "{count} kişi 65 yaş ve üstü": {
     "one": "{count} aged 65 or over",
     "other": "{count} aged 65 or over"
+  },
+  "{count} kişi daha (adı girilmedi)": {
+    "one": "{count} more guest (name not given)",
+    "other": "{count} more guests (names not given)"
   },
   "{count} kişi zaten kayıtlıydı.": {
     "one": "{count} person was already saved.",
@@ -524,6 +529,7 @@
   "{name} hesabı sizinle bölüşmek istiyor": "{name} wants to split with you",
   "{name} için bir kişi az": "One person less for {name}",
   "{name} için bir kişi fazla": "One person more for {name}",
+  "{name} için kayıtlı T.C. kimlik numarası yok. Numarayı aşağıdaki alana yazın.": "{name} has no saved Turkish ID number. Enter the number in the field below.",
   "{name} isteğini kabul et": "Accept the request from {name}",
   "{name} isteğini reddet": "Decline the request from {name}",
   "{name} kişisine 6 haneli onay kodu gönderilir. Kodu ondan isteyin.": "{name} will get a 6-digit confirmation code. Ask them for the code.",
@@ -932,6 +938,7 @@
   "Bilgiler biletin düzenlenmesi ve yolculuğun yapılması için seferi yapan otobüs firmasına aktarılır. Firma, Karayolu Taşıma Yönetmeliği gereği yolcu listesini Ulaştırma ve Altyapı Bakanlığı'nın U-ETDS sistemine bildirmekle yükümlüdür. Bilgiler bu amaçlar dışında kullanılmaz ve pazarlama amacıyla paylaşılmaz.": "Your details are passed to the bus company running the trip so that the ticket can be issued and the journey made. Under the Highway Transport Regulation, the company must report the passenger list to the Ministry of Transport and Infrastructure's U-ETDS system. Your details are not used for any other purpose and are not shared for marketing.",
   "Bilgiler otelin beyanıdır, son güncelleme {date}. Yanlışsa bize yazın.": "The hotel states this information, last updated {date}. If it is wrong, write to us.",
   "Bilgiler otelin beyanıdır. Yanlışsa bize yazın.": "The hotel states this information. If it is wrong, write to us.",
+  "Bilgiler otellerin beyanıdır. Filtreyi kaldırıp bir otelin sayfasından özel istekle sorabilirsiniz.": "The facts are the hotels' own statements. Remove the filter and ask a hotel with a special request on its page.",
   "Bilgiler yalnız biletin düzenlenmesi (biletleme) amacıyla işlenir. Pazarlama amacıyla kullanılmaz ve paylaşılmaz. İşleme, bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması nedeniyle KVKK madde 5/2-c uyarınca yapılır.": "The details are processed only to issue the ticket (ticketing). They are not used or shared for marketing. Processing is based on KVKK Article 5/2-c, as it is directly related to concluding or performing a contract.",
   "Bilgiler, taşımacının ve acentenin yasal saklama yükümlülüğü süresince saklanır, süre dolunca silinir veya anonim hale getirilir. Kimlik numaraları müşteri ve personel ekranlarında maskeli gösterilir; tam hali yalnız seferi yapan firmanın yolcu listesinde görünür.": "The details are kept for the legal retention period of the carrier and the agency, then deleted or anonymised. ID numbers are masked on customer and staff screens; the full number appears only on the passenger list of the company running the trip.",
   "bilinmeyen neden": "unknown reason",
@@ -946,6 +953,7 @@
   "Biniş sırasında bu ekranı ve kimliğinizi gösterin.": "Show this screen and your ID when boarding.",
   "Biniş sırasında yardım": "Help when boarding",
   "Biniş sırasında yardım rica ediyorum.": "I would like help when boarding.",
+  "Binişte bu sayfadaki karekodu ya da kısa kodu gösterin.": "Show the QR code or the short code on this page when boarding.",
   "Bir bilgi eksik veya hatalı. Bilgileri kontrol edip tekrar deneyin.": "Some information is missing or wrong. Check the details and try again.",
   "Bir dosya seçin ya da satırları yapıştırın.": "Choose a file or paste the rows.",
   "Bir hata oluştu": "An error occurred",
@@ -1006,6 +1014,8 @@
   "Bu aralıkta ödenmiş sipariş yok.": "No paid orders in this range.",
   "Bu arama için alarm kurulamaz. Tarih ve yolcu sayısını kontrol edin.": "No alert can be set for this search. Check the date and the number of passengers.",
   "Bu arama için alarmınız zaten var.": "You already have an alert for this search.",
+  "Bu aramada hiçbir otel şu olanağı belirtmedi: {names}.": "No hotel in this search states this amenity: {names}.",
+  "Bu aramada hiçbir otel şu olanakların hepsini belirtmedi: {names}.": "No hotel in this search states all of these amenities: {names}.",
   "Bu ayın en uygun geceleri": "Best nights this month",
   "Bu belge bilgilendirme amaçlıdır, fatura yerine geçmez.": "This document is for information only and is not an invoice.",
   "Bu bilet çevrim içi iptal edilemiyor. Destek talebi açabilirsiniz.": "This ticket cannot be cancelled online. You can open a support request.",
@@ -1093,6 +1103,7 @@
   "Bu oda şu anda satışa kapalı. Başka bir oda seçin.": "This room is closed for sale right now. Choose another room.",
   "Bu onay yalnız sizin ödeyeceğiniz pay içindir.": "This acceptance covers only the share you pay.",
   "Bu otel erişilebilirlik bilgisi girmedi.": "This hotel has not entered accessibility information.",
+  "Bu otel için henüz değerlendirme yok. Değerlendirmeyi yalnız bu otelde konaklamış misafirler, konaklamadan sonra yazabilir.": "This hotel has no reviews yet. Only guests who stayed at this hotel can write one, after their stay.",
   "Bu otel olanak bilgisi girmedi.": "This hotel has not entered its amenities.",
   "Bu otel şu anda rezervasyona açık değil.": "This hotel is not open for bookings right now.",
   "Bu otel şu anda yayında değil": "This hotel is not published right now",
@@ -1419,6 +1430,8 @@
   "Düzenleyen:": "Organised by:",
   "E-bilet": "E-ticket",
   "E-bilet bulunamadı.": "The e-ticket was not found.",
+  "E-bilet PDF'i sipariş sahibinde ({owner}).": "The e-ticket PDF is with the order owner ({owner}).",
+  "E-bilet PDF'i sipariş sahibinde.": "The e-ticket PDF is with the order owner.",
   "E-bilet sipariş sahibinde ({owner}). Siz binişte aşağıdaki karekodu gösterebilirsiniz.": "The e-ticket is with the order owner ({owner}). You can show the QR code below when boarding.",
   "E-bilet sipariş sahibinde. Siz binişte aşağıdaki karekodu gösterebilirsiniz.": "The e-ticket is with the order owner. You can show the QR code below when boarding.",
   "E-bileti göster": "Show the e-ticket",
@@ -1933,6 +1946,7 @@
   "İade edildi": "Refunded",
   "İade edilebilir": "Refundable",
   "İade edilebilir (ceza {amount})": "Refundable (cancellation fee {amount})",
+  "İade edilebilir, havayolu kuralına göre ceza en çok {amount}. Kesin iade tutarını iptal ekranı havayolundan alır.": "Refundable, the airline's rule allows a penalty of at most {amount}. The cancel screen gets the exact refund from the airline.",
   "İade edilemez": "Non-refundable",
   "İade edilen": "Refunded",
   "İade edilen hizmetin puanı geri alındı": "The points for the refunded service were taken back",
@@ -2272,6 +2286,7 @@
   "Koltuk seçmeden önce yolcunun cinsiyetini seçin.": "Choose the passenger's gender before choosing a seat.",
   "Koltuk: {list}": "Seat: {list}",
   "Koltuk: {seats}": "Seat: {seats}",
+  "Koltuk: {seats}.": "Seat: {seats}.",
   "Koltuklar: {list}": "Seats: {list}",
   "Koltuklar: {seats}": "Seats: {seats}",
   "Kompakt": "Compact",
@@ -3204,6 +3219,7 @@
   "Tek seferde en fazla 9 yolcu için bilet alınabilir.": "Tickets can be bought for at most 9 passengers at a time.",
   "Tek tek odaların toplamı ({sum}) birlikte fiyattan ({total}) farklı, odalar tek rezervasyon olarak alındı.": "The single rooms add up to {sum}, not the joint price of {total}, so the rooms were booked as one booking.",
   "Tek yön": "One way",
+  "Tek yön kalsın": "Keep it one way",
   "Tekerlekli sandalye": "Wheelchair",
   "Tekerlekli sandalye ile seyahat ediyorum. Otobüste sandalye yeri ve rampa ya da lift var mı?": "I travel with a wheelchair. Does the bus have a space for the chair and a ramp or lift?",
   "Tekerlekli sandalye kullanan kişi": "Wheelchair users",
@@ -3630,21 +3646,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Bilgiler otellerin beyanıdır. Filtreyi kaldırıp bir otelin sayfasından özel istekle sorabilirsiniz.": "The facts are the hotels' own statements. Remove the filter and ask a hotel with a special request on its page.",
-  "Bu aramada hiçbir otel şu olanakların hepsini belirtmedi: {names}.": "No hotel in this search states all of these amenities: {names}.",
-  "Bu aramada hiçbir otel şu olanağı belirtmedi: {names}.": "No hotel in this search states this amenity: {names}.",
-  "Bu otel için henüz değerlendirme yok. Değerlendirmeyi yalnız bu otelde konaklamış misafirler, konaklamadan sonra yazabilir.": "This hotel has no reviews yet. Only guests who stayed at this hotel can write one, after their stay.",
-  "Tek yön kalsın": "Keep it one way",
-  "{name} için kayıtlı T.C. kimlik numarası yok. Numarayı aşağıdaki alana yazın.": "{name} has no saved Turkish ID number. Enter the number in the field below.",
-  "İade edilebilir, havayolu kuralına göre ceza en çok {amount}. Kesin iade tutarını iptal ekranı havayolundan alır.": "Refundable, the airline's rule allows a penalty of at most {amount}. The cancel screen gets the exact refund from the airline.",
-  "Binişte bu sayfadaki karekodu ya da kısa kodu gösterin.": "Show the QR code or the short code on this page when boarding.",
-  "E-bilet PDF'i sipariş sahibinde ({owner}).": "The e-ticket PDF is with the order owner ({owner}).",
-  "E-bilet PDF'i sipariş sahibinde.": "The e-ticket PDF is with the order owner.",
-  "Koltuk: {seats}.": "Seat: {seats}.",
-  "{city}: satıştaki oteller": "{city}: hotels on sale",
-  "{count} kişi daha (adı girilmedi)": {
-    "one": "{count} more guest (name not given)",
-    "other": "{count} more guests (names not given)"
-  }
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
