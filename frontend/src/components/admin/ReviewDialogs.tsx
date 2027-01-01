@@ -4,20 +4,41 @@
  * Admin review dialogs (PERSONA-FIXES-CONTRACT 5.4, 5.5, 5.7): a reason dialog for a rejection, a return or taking an
  * approval back, and a preview that shows a PDF or an image inside the page (no new tab, so no popup blocker).
  */
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button, Field, focusRing, inputClass } from '@/components/panel';
 import { REJECT_REASON_MIN, previewKind, reasonValid } from '@/lib/admin-review';
 import { peekPdf, type PdfPeek } from '@/lib/pdf-peek';
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * a11y round 2 (F3): the focus moves into the dialog on open, Tab and Shift+Tab stay inside, Escape closes, and the
+ * focus goes back to the element that opened it.
+ */
 function Modal({ title, children, onClose, wide }: { title: string; children: React.ReactNode; onClose: () => void; wide?: boolean }) {
   const id = useId();
+  const box = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const opener = document.activeElement as HTMLElement | null;
+    const first = box.current?.querySelector<HTMLElement>(FOCUSABLE);
+    first?.focus();
+    return () => { if (opener && document.contains(opener)) opener.focus(); };
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key !== 'Tab' || !box.current) return;
+      const all = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => el.offsetParent !== null || el.tagName === 'IFRAME');
+      if (all.length === 0) return;
+      const [a, z] = [all[0], all[all.length - 1]];
+      if (e.shiftKey && (document.activeElement === a || !box.current.contains(document.activeElement))) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && (document.activeElement === z || !box.current.contains(document.activeElement))) { e.preventDefault(); a.focus(); }
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="dialog" aria-modal="true" aria-labelledby={id}>
+    <div ref={box} className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="dialog" aria-modal="true" aria-labelledby={id}>
       <div className={`flex max-h-[92vh] w-full flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 ${wide ? 'max-w-6xl' : 'max-w-md'}`}>
         <div className="flex items-center justify-between gap-3">
           <h3 id={id} className="font-semibold text-on-surface">{title}</h3>
@@ -77,7 +98,9 @@ function ZoomImage({ src, alt }: { src: string; alt: string }) {
           <span className="material-symbols-outlined" aria-hidden="true">zoom_in</span>
         </button>
       </div>
-      <div className="h-[70vh] overflow-auto rounded-lg border border-outline-variant bg-surface" data-testid="preview-image-frame">
+      {/* F4: a zoomed picture scrolls, so the frame takes the focus and the arrow keys move it */}
+      <div className="h-[70vh] overflow-auto rounded-lg border border-outline-variant bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" data-testid="preview-image-frame"
+        tabIndex={0} role="region" aria-label={`${alt}, %${z * 100}. Ok tuşlarıyla kaydırın.`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- blob URL of a private file, next/image cannot load it */}
         <img src={src} alt={alt} onClick={() => setZoom((zoom + 1) % ZOOMS.length)} data-testid="preview-image"
           style={z === 1 ? undefined : { width: `${z * 100}%`, maxWidth: 'none', maxHeight: 'none' }}
