@@ -16,6 +16,8 @@ import { TOUR_NAV } from './tour/nav';
 import { TEAM_NAV_ITEM, businessStaffNav, isOrgStaff } from '@/lib/business-staff';
 import { onDocumentsChanged } from '@/lib/documents-changed';
 import { useOpenHotelRequests, withArrivalsBadge } from '@/components/partner/OpenGuestRequests';
+import { PAGE_FORBIDDEN_TEXT, PAGE_FORBIDDEN_TITLE, pageAllowed } from '@/lib/partner-page-guard';
+import { EmptyState, LoadingRows } from '@/components/partner/ui';
 import { inReviewDocumentsText, splitDocumentBanner, type BannerDocument } from '@/lib/panel-labels';
 
 const UNSAVED_LEAVE_MESSAGE =
@@ -250,9 +252,11 @@ function WorkspaceError() {
 
 // ── Chrome (unsaved changes guard, unchanged) ──────────────────────────────────
 
-function PartnerChrome({ children }: { children: React.ReactNode }) {
+function PartnerChrome({ children, nav }: { children: React.ReactNode; nav: NavItem[] | null }) {
   const pathname = usePathname();
-  const { hotelId, hasUnsavedChanges, isCarRentalOrg, isBusOrg, isTourOrg, membership } = usePartner();
+  const { hotelId, hasUnsavedChanges, isCarRentalOrg, isBusOrg, isTourOrg, membership, loading } = usePartner();
+  // s4: one guard for every partner page, the menu of the role decides (lib/partner-page-guard)
+  const allowed = pageAllowed(pathname ?? '', nav, { tourDesk: isTourOrg });
   const leaving = useRef(false);
 
   // ---- link-click guard (existing) ----
@@ -310,7 +314,10 @@ function PartnerChrome({ children }: { children: React.ReactNode }) {
       {(membership?.organizationStatus === 'PENDING' || membership?.organizationStatus === 'SUSPENDED') && <PendingApplicationNotice />}
       {isBusOrg && !isOrgStaff(membership) && <BusStatusBanner />}
       {/* key: switching hotel remounts the page for HOTEL orgs; for CAR_RENTAL, switching org remounts too */}
-      <div key={isCarRentalOrg ? 'car' : isBusOrg ? 'bus' : isTourOrg ? 'tour' : (hotelId ?? 'none')}>{children}</div>
+      <div key={isCarRentalOrg ? 'car' : isBusOrg ? 'bus' : isTourOrg ? 'tour' : (hotelId ?? 'none')}>
+        {loading ? <LoadingRows />
+          : allowed ? children : <EmptyState icon="lock" title={PAGE_FORBIDDEN_TITLE} description={PAGE_FORBIDDEN_TEXT} />}
+      </div>
     </div>
   );
 }
@@ -327,11 +334,15 @@ function PartnerFrame({ children }: { children: React.ReactNode }) {
   const openRequests = useOpenHotelRequests(organizationId, !loading && !error && !noOrg && !isCarRentalOrg && !isBusOrg && !isTourOrg).length;
   const nav = withArrivalsBadge(openRequests, packagesNavFor(membership, financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? businessNav(carNav) : isBusOrg ? businessNav(busNav) : isTourOrg ? businessNav(TOUR_NAV) : hotelNavFor(membership, hotelId, hotelNav))));
 
+  // no decision while the role or the hotel is still loading (a hotel manager's menu depends on the hotel)
+  const hotelOrg = !isCarRentalOrg && !isBusOrg && !isTourOrg;
+  const guardNav = loading || error || (!noOrg && !membership) || (!noOrg && hotelOrg && !hotelId) ? null : nav;
+
   return (
     <SurfaceGuard hasMembership={hasMembership}>
       <SurfaceShell brand="Waylo" subtitle="İşletme Paneli" icon={isCarRentalOrg ? 'directions_car' : isBusOrg ? 'directions_bus' : isTourOrg ? 'tour' : 'storefront'}
         nav={nav} groupOrder={GROUP_ORDER} headerExtra={<WorkspaceBar />}>
-        <PartnerChrome>{children}</PartnerChrome>
+        <PartnerChrome nav={guardNav}>{children}</PartnerChrome>
       </SurfaceShell>
     </SurfaceGuard>
   );

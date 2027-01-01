@@ -54,4 +54,68 @@ class TourStaffAccessTest {
         assertThat(list.get(0).departures()).hasSize(1);
         assertThat(list.get(0).photos()).isEmpty();
     }
+
+    private Tour pricedTour() {
+        Tour t = new Tour();
+        t.id = UUID.randomUUID(); t.organizationId = org; t.status = Tour.Status.PUBLISHED; t.title = "Kapadokya";
+        t.placesJson = "[]"; t.planJson = "[]"; t.includedJson = "[]"; t.excludedJson = "[]";
+        t.priceAdult = new java.math.BigDecimal("6900"); t.priceChild = new java.math.BigDecimal("3000");
+        t.singleSupplement = new java.math.BigDecimal("1000");
+        TourDeparture d = new TourDeparture();
+        d.id = UUID.randomUUID(); d.tourId = t.id; d.startDate = java.time.LocalDate.now().plusDays(10);
+        d.startTime = java.time.LocalTime.of(5, 30); d.capacity = 20; d.state = TourDeparture.State.OPEN;
+        d.priceAdult = new java.math.BigDecimal("7200"); d.priceChild = new java.math.BigDecimal("3100");
+        when(tourRepo.findByOrganizationIdAndStatusNotOrderByUpdatedAtDesc(org, Tour.Status.ARCHIVED)).thenReturn(List.of(t));
+        when(departureRepo.findByTourIdOrderByStartDateAscStartTimeAsc(t.id)).thenReturn(List.of(d));
+        return t;
+    }
+
+    @Test
+    void staffListCarriesNoPrices_s4() {
+        when(access.check(user, org, "TOUR_DESK")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_STAFF")));
+        when(access.check(user, org, "TOUR_MANAGE")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of("ORGANIZATION_STAFF")));
+        pricedTour();
+        var m = service.partnerList(user, org).get(0);
+        assertThat(m.priceAdult()).isNull();
+        assertThat(m.priceChild()).isNull();
+        assertThat(m.singleSupplement()).isNull();
+        assertThat(m.departures().get(0).priceAdult()).isNull();
+        assertThat(m.departures().get(0).priceChild()).isNull();
+        assertThat(m.departures().get(0).capacity()).isEqualTo(20);
+    }
+
+    @Test
+    void staffListWithoutPrices_whenAuthCannotAnswerTheManagerQuestion() {
+        when(access.check(user, org, "TOUR_DESK")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_STAFF")));
+        when(access.check(user, org, "TOUR_MANAGE")).thenThrow(new RuntimeException("down"));
+        pricedTour();
+        assertThat(service.partnerList(user, org).get(0).priceAdult()).isNull();
+    }
+
+    @Test
+    void ownerListKeepsThePrices() {
+        when(access.check(user, org, "TOUR_DESK")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
+        when(access.check(user, org, "TOUR_MANAGE")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
+        pricedTour();
+        var m = service.partnerList(user, org).get(0);
+        assertThat(m.priceAdult()).isEqualByComparingTo("6900");
+        assertThat(m.departures().get(0).priceAdult()).isEqualByComparingTo("7200");
+    }
+
+    @Test
+    void staffIsRefusedOnEveryChange_s4() {
+        when(access.check(eq(user), eq(org), anyString())).thenReturn(new AuthAccessClient.AccessDecision(false, List.of("ORGANIZATION_STAFF")));
+        UUID id = UUID.randomUUID();
+        UUID dep = UUID.randomUUID();
+        assertThatThrownBy(() -> service.partnerCreate(user, org, null)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.partnerGet(user, org, id)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.partnerUpdate(user, org, id, null)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.submit(user, org, id)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.withdraw(user, org, id)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.partnerArchive(user, org, id)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.addDeparture(user, org, id, null)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.updateDeparture(user, org, id, dep, null)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.setDepartureState(user, org, id, dep, "CLOSED")).isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(tourRepo);
+    }
 }

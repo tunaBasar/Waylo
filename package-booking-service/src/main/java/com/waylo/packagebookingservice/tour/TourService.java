@@ -225,9 +225,11 @@ public class TourService {
     @Transactional(readOnly = true)
     public List<Managed> partnerList(UUID userId, UUID orgId) {
         requireTourDesk(userId, orgId);
+        // s4 01.01.2027 (D128): prices stay with the owner, an employee (TOUR_DESK only) gets the list without them
+        boolean manager = allows(userId, orgId, "TOUR_MANAGE");
         // z3 01.01.2027: with the departures (no photos), the start page of the staff shows today's departure from them
         return tours.findByOrganizationIdAndStatusNotOrderByUpdatedAtDesc(orgId, Tour.Status.ARCHIVED).stream()
-                .map(t -> managed(t, false, true)).toList();
+                .map(t -> managed(t, false, true)).map(m -> manager ? m : withoutPrices(m)).toList();
     }
 
     @Transactional
@@ -533,6 +535,30 @@ public class TourService {
     /** BUSINESS-STAFF-CONTRACT (D128): owner or ORGANIZATION_STAFF of the agency, for the participant list only. */
     public void requireTourDesk(UUID userId, UUID orgId) {
         require(userId, orgId, "TOUR_DESK");
+    }
+
+    /** True when the permission is granted, false when refused or when auth cannot answer (fail closed). */
+    private boolean allows(UUID userId, UUID orgId, String permission) {
+        try {
+            AuthAccessClient.AccessDecision d = accessClient.check(userId, orgId, permission);
+            return d != null && d.allowed();
+        } catch (RuntimeException e) {
+            log.warn("Authorization service unavailable for userId={}, permission={}", userId, permission);
+            return false;
+        }
+    }
+
+    /** The staff view of a tour: no tour price, child price, single supplement or departure price. */
+    static Managed withoutPrices(Managed m) {
+        List<Departure> deps = m.departures() == null ? List.of() : m.departures().stream()
+                .map(d -> new Departure(d.id(), d.date(), d.time(), d.capacity(), d.free(), d.sold(), null, null,
+                        d.minPeople(), d.state(), d.cancelReason(), d.freeCancelUntil(), d.refundsRunning(),
+                        d.decisionDate(), d.decisionPending())).toList();
+        return new Managed(m.id(), m.organizationId(), m.agencyName(), m.status(), m.rejectionReason(), m.title(),
+                m.summary(), m.description(), m.departureCity(), m.places(), m.days(), m.nights(), m.plan(), m.included(),
+                m.excluded(), m.meetingPoint(), m.languages(), m.minAge(), m.maxAge(), m.accessibilityNote(),
+                m.freeCancelDays(), null, null, m.childMaxAge(), null, m.currency(), m.photos(), deps, m.submittedAt(),
+                m.publishedAt(), m.updatedAt(), m.facts());
     }
 
     private void require(UUID userId, UUID orgId, String permission) {
