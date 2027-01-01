@@ -258,7 +258,7 @@ export default function Hotels() {
               ) : null}
               <ErrorBanner message={formError} />
               <TripHint visible={prefill.filled} onClear={clearPrefill} />
-              <Button title={t('Otelleri göster')} onPress={search} />
+              <Button title={t('Otelleri göster')} onPress={search} loading={query !== null && state.loading} busyTitle={t('Aranıyor...')} />
             </View>
             <RecentSearches items={recent.items} text={(e) => chipText('hotel', e, t)} label={(e) => chipLabel('hotel', e, t)} onPick={pickRecent} onClear={recent.clear} />
             {recentHotels.length > 0 ? (

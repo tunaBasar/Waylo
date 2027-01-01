@@ -244,7 +244,7 @@ export default function CartScreen() {
                 {i.amount != null && i.currency ? <Price amount={cartItemShownAmount(i, feePerPax) ?? i.amount} currency={i.currency} style={{ color: color.primary }} /> : null}
                 {i.amount != null && perPersonText(cartItemShownAmount(i, feePerPax) ?? i.amount, cartItemPeople(i), i.currency, t, locale) ? <Muted>{perPersonText(cartItemShownAmount(i, feePerPax) ?? i.amount, cartItemPeople(i), i.currency, t, locale)}</Muted> : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
-                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null, new Date(), t), i.vertical === 'FLIGHT' && feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</Text>
+                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : i.vertical === 'BUS' && i.when?.departAt ? `${i.when.departAt.slice(0, 19)}+03:00` : null, new Date(), t), i.vertical === 'FLIGHT' && feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</Text>
                 ) : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'BUS' ? <CartPlanLegNotes item={i} /> : null}
                 {i.vertical === 'TOUR' ? <TourCartLines item={i} /> : null}

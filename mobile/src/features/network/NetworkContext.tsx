@@ -5,6 +5,8 @@ import { space } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
 import NetInfo from '@react-native-community/netinfo';
 import { useT } from '@/i18n/LanguageContext';
+import { usePathname } from 'expo-router';
+import { readTicket } from '@/features/orders/ticketStore';
 
 const Ctx = createContext(true);
 
@@ -26,17 +28,38 @@ export function NetworkProvider({ children }: { children: ReactNode }) {
 
 export const useOnline = () => useContext(Ctx);
 
+/**
+ * y5: on a paid order the old "Ödeme ve sipariş işlemleri..." stood next to "Onaylandı". On an order screen: the calm
+ * sentence when this phone really holds the confirmed order's ticket (ticketStore), a neutral one otherwise.
+ */
+function useOrderTicketSaved(online: boolean): 'saved' | 'order' | null {
+  const path = usePathname();
+  const id = /^\/orders\/([^/?#]+)/.exec(path ?? '')?.[1] ?? null;
+  const [state, setState] = useState<{ id: string; saved: boolean } | null>(null);
+  useEffect(() => {
+    if (online || !id) return;
+    let alive = true;
+    readTicket(id).then((tk) => { if (alive) setState({ id, saved: !!tk && tk.order?.status === 'CONFIRMED' }); }).catch(() => { if (alive) setState({ id, saved: false }); });
+    return () => { alive = false; };
+  }, [online, id]);
+  if (!id) return null;
+  return state && state.id === id && state.saved ? 'saved' : 'order';
+}
+
 export function OfflineBanner() {
   const online = useOnline();
   const { color, type } = useTheme();
   const { t } = useT();
+  const onOrder = useOrderTicketSaved(online);
   if (online) return null;
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="assertive" testID="offline-banner"
       style={{ backgroundColor: color.warningContainer, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, paddingHorizontal: space.lg }}>
       <MaterialCommunityIcons name="wifi-off" size={18} color={color.onWarningContainer} accessibilityElementsHidden importantForAccessibility="no" />
       <Text style={[type.labelLg, { color: color.onWarningContainer, flex: 1 }]}>
-        {t('Çevrimdışısınız. Ödeme ve sipariş işlemleri bağlantı gelince yapılabilir.')}
+        {onOrder === 'saved' ? t('Çevrimdışısınız, siparişiniz kayıtlı, biletiniz bu telefonda.')
+          : onOrder === 'order' ? t('Çevrimdışısınız. Bağlantı gelince sipariş bilgileri yenilenir.')
+            : t('Çevrimdışısınız. Ödeme ve sipariş işlemleri bağlantı gelince yapılabilir.')}
       </Text>
     </View>
   );

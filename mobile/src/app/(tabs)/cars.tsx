@@ -301,7 +301,7 @@ export default function Cars() {
           <Field label={t('Sürücü yaşı')} value={age} onChangeText={(v) => { edit(); setAge(v); }} keyboardType="number-pad" />
           {hoursMsg ? <FieldHint>{hoursMsg}</FieldHint> : null}
           <TripHint visible={prefill.filled} onClear={clearPrefill} />
-          <Button title={t('Ara')} disabled={!cityText.trim()} onPress={search} />
+          <Button title={t('Ara')} disabled={!cityText.trim()} onPress={search} loading={!!q && offers.loading} busyTitle={t('Aranıyor...')} />
           <LegalNotice kind="search" />
         </SearchCard>
         <RecentSearches items={recent.items} text={(e) => chipText('car', e, t)} label={(e) => chipLabel('car', e, t)} onPick={pickRecent} onClear={recent.clear} />

@@ -447,7 +447,7 @@ export default function CartPage() {
                     <p className="text-xs text-on-surface-variant" data-testid="cart-per-person">{perPersonText(cartItemShownAmount(i, feePerPax) ?? i.amount, cartItemPeople(i), i.currency, t, locale)}</p>
                   )}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
-                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null, new Date(), t), i.vertical === 'FLIGHT' && feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</p>
+                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : i.vertical === 'BUS' && i.when?.departAt ? `${i.when.departAt.slice(0, 19)}+03:00` : null, new Date(), t), i.vertical === 'FLIGHT' && feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</p>
                   )}
                   {i.vertical === 'HOTEL' && i.hotelPolicy && i.stay && <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{offerPolicyText(i.hotelPolicy.policy, i.hotelPolicy.daysBefore, i.stay.checkIn, new Date(), t)}</p>}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'BUS') && <CartPlanLegNotes item={i} />}

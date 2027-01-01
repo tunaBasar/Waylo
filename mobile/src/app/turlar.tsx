@@ -124,7 +124,7 @@ export default function ToursScreen() {
               <Chips label={t('Sırala')} value={draft.sort} options={SORT_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} onChange={(v) => set({ sort: v })} />
             </View>
           ) : null}
-          <Button title={t('Tur ara')} onPress={() => go({ ...draft, page: 0 })} />
+          <Button title={t('Tur ara')} onPress={() => go({ ...draft, page: 0 })} loading={state.loading} busyTitle={t('Aranıyor...')} />
           {count > 0 || applied.sort !== 'date' ? (
             <Pressable accessibilityRole="button" onPress={() => { setDraft(EMPTY_FILTERS); go(EMPTY_FILTERS); }} style={s.clear}>
               <Text style={s.clearText}>{t('Filtreleri temizle')}</Text>

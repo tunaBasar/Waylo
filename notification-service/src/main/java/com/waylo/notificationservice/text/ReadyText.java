@@ -21,6 +21,8 @@ public final class ReadyText {
 
     private static final Pattern END_OF_DAY = Pattern.compile("(\\d{2}\\.\\d{2}\\.\\d{4}) gün sonuna kadar ücretsiz iptal");
     private static final Pattern UNTIL_TIME = Pattern.compile("(\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}) saatine kadar ücretsiz iptal");
+    /** y10: rule and date in one sentence ("Kalkıştan 12 saat öncesine, 14.01.2027 20:00 saatine kadar ücretsiz iptal"). */
+    private static final Pattern HOURS_AND_TIME = Pattern.compile("(?:Kalkıştan|Araç alışından|Başlangıçtan) (\\d+) saat öncesine, (\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}) saatine kadar ücretsiz iptal");
     private static final Pattern HOURS_BEFORE = Pattern.compile("(?:Başlangıçtan (\\d+) saat öncesine|Başlangıca (\\d+) saat kalaya) kadar ücretsiz iptal");
     private static final Pattern TICKET_FAILED = Pattern.compile("Bilet kesilemedi: (.+)\\. Ödemeniz iade edildi\\.");
     private static final Pattern BUS_CANCELLED = Pattern.compile(
@@ -50,6 +52,11 @@ public final class ReadyText {
         Matcher m = END_OF_DAY.matcher(s);
         if (m.matches()) {
             return "Free cancellation until the end of " + t.date().format(LocalDate.parse(m.group(1), DMY));
+        }
+        m = HOURS_AND_TIME.matcher(s);
+        if (m.matches()) {
+            return "Free cancellation up to " + m.group(1) + ("1".equals(m.group(1)) ? " hour" : " hours") + " before the start, until "
+                    + t.dateTime().format(LocalDateTime.parse(m.group(2), DMY_HM));
         }
         m = UNTIL_TIME.matcher(s);
         if (m.matches()) {

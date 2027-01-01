@@ -3810,5 +3810,28 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Aranıyor...": "Searching...",
+  "Araç alışından {count} saat öncesine, {time} saatine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before pick-up, until {time}",
+    "other": "Free cancellation up to {count} hours before pick-up, until {time}"
+  },
+  "Başlangıçtan {count} saat öncesine, {time} saatine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before the start, until {time}",
+    "other": "Free cancellation up to {count} hours before the start, until {time}"
+  },
+  "Girişten {count} gün öncesine, {date} gün sonuna kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} day before check-in, until the end of {date}",
+    "other": "Free cancellation up to {count} days before check-in, until the end of {date}"
+  },
+  "Kalkıştan {count} saat öncesine, {time} saatine kadar tam iade.": {
+    "one": "Full refund up to {count} hour before departure, until {time}.",
+    "other": "Full refund up to {count} hours before departure, until {time}."
+  },
+  "Kalkıştan {count} saat öncesine, {time} saatine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before departure, until {time}",
+    "other": "Free cancellation up to {count} hours before departure, until {time}"
+  },
+  "Çevrimdışısınız, siparişiniz kayıtlı, biletiniz bu telefonda.": "You are offline. Your order is saved and your ticket is on this phone.",
+  "Çevrimdışısınız. Bağlantı gelince sipariş bilgileri yenilenir.": "You are offline. The order details refresh when you are back online."
 }

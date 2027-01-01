@@ -7,7 +7,7 @@ describe('bus cancellation texts', () => {
 
   it('platformPolicyText delegates BUS to busPolicyText', () => {
     expect(platformPolicyText('BUS', rule, dep, new Date('2027-03-10T04:00:00Z'))).toBe(busPolicyText(rule, dep, new Date('2027-03-10T04:00:00Z')));
-    expect(busPolicyText(rule, dep, new Date('2027-03-10T04:00:00Z'))).toMatch(/^10\.03\.2027 08:00 saatine kadar tam iade\./);
+    expect(busPolicyText(rule, dep, new Date('2027-03-10T04:00:00Z'))).toMatch(/10\.03\.2027 08:00 saatine kadar tam iade\./);
   });
 
   it('cancel dialog shows the open ticket amount instead of a refund', () => {

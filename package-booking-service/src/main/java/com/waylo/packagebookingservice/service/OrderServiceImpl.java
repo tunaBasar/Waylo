@@ -1895,6 +1895,11 @@ public class OrderServiceImpl implements OrderService {
             if (!until.isAfter(now)) return "İade edilmez (ücretsiz iptal süresi geçti)";
             java.time.ZonedDateTime z = until.atZone(java.time.ZoneId.of("Europe/Istanbul"));
             if (z.getHour() == 0 && z.getMinute() == 0) return z.minusDays(1).format(DMY) + " gün sonuna kadar ücretsiz iptal";
+            // y10/y5/i2: rule and date in one sentence, as on every screen
+            if ("FREE_UNTIL".equals(item.getCancellationPolicy()) && item.getCancelFreeHoursBefore() != null) {
+                String start = item.getVertical() == OrderItemVertical.BUS ? "Kalkıştan " : item.getVertical() == OrderItemVertical.CAR ? "Araç alışından " : "Başlangıçtan ";
+                return start + item.getCancelFreeHoursBefore() + " saat öncesine, " + z.format(DMY_HM) + " saatine kadar ücretsiz iptal";
+            }
             return z.format(DMY_HM) + " saatine kadar ücretsiz iptal";
         }
         if ("FREE_UNTIL".equals(item.getCancellationPolicy()) && item.getCancelFreeHoursBefore() != null) {

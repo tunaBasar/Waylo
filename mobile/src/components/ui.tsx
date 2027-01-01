@@ -27,8 +27,10 @@ export type ButtonKind = 'primary' | 'secondary' | 'danger';
  * Pressed: darker tone + 0.98 scale in the same frame, Android ripple. `loading` (or an onPress that returns a promise)
  * shows a spinner in place of the label at the same width and ignores further presses until it settles.
  */
-export function Button({ title, onPress, disabled, kind = 'primary', loading }: {
+export function Button({ title, onPress, disabled, kind = 'primary', loading, busyTitle }: {
   title: string; onPress: () => void | Promise<unknown>; disabled?: boolean; kind?: ButtonKind; loading?: boolean;
+  /** y10 slow network: a visible text while busy ("Aranıyor...") instead of the spinner alone */
+  busyTitle?: string;
 }) {
   const { color } = useTheme();
   const { t } = useT();
@@ -56,8 +58,8 @@ export function Button({ title, onPress, disabled, kind = 'primary', loading }: 
     <Tap accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: off, busy }} disabled={off} onPress={press}
       tone={kind === 'secondary' ? 'surface' : 'onColor'} scale={!off && !busy}
       style={[s.btn, { backgroundColor: bg, opacity: off ? 0.45 : 1 }, kind === 'secondary' && s.btnSecondary]}>
-      <Text style={[s.btnText, { color: fg, opacity: busy ? 0 : 1 }]} numberOfLines={2}>{title}</Text>
-      {busy ? <ActivityIndicator color={fg} style={StyleSheet.absoluteFill} accessibilityLabel={t('Yükleniyor')} /> : null}
+      <Text style={[s.btnText, { color: fg, opacity: busy && !busyTitle ? 0 : 1 }]} numberOfLines={2}>{busy && busyTitle ? busyTitle : title}</Text>
+      {busy && !busyTitle ? <ActivityIndicator color={fg} style={StyleSheet.absoluteFill} accessibilityLabel={t('Yükleniyor')} /> : null}
     </Tap>
   );
 }

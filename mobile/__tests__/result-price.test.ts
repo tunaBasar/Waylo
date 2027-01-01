@@ -12,7 +12,7 @@ describe('resultPriceInfo', () => {
     expect(r?.lead).toBe('2 gece, toplam');
     expect(r?.amount).toContain('5.200,00');
     expect(r?.line).toBe(`${r?.lead} ${r?.amount}`);
-    expect(r?.badges).toEqual(['Kahvaltı dahil', '16.12.2026 gün sonuna kadar ücretsiz iptal']);
+    expect(r?.badges).toEqual(['Kahvaltı dahil', 'Girişten 3 gün öncesine, 16.12.2026 gün sonuna kadar ücretsiz iptal']);
   });
   it('shows non refundable', () => {
     const r = resultPriceInfo({ ...base, cancellationPolicy: 'NON_REFUNDABLE', freeCancellationDaysBefore: null, mealPlan: 'ROOM_ONLY' }, '2026-12-20');

@@ -95,7 +95,10 @@ export function offerPolicyText(
   if (daysBefore == null || !checkIn) return t('Ücretsiz iptal koşulu için giriş tarihi seçin');
   const deadline = shiftIso(checkIn, daysBefore);
   if (deadline <= localTodayIso(now)) return t('İade edilmez (ücretsiz iptal süresi geçti)');
-  return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(deadline) });
+  // y10/y5/i2: rule and date in one sentence ("Girişten 1 gün öncesine, 23.01.2027 gün sonuna kadar ücretsiz iptal")
+  return daysBefore > 0
+    ? t('Girişten {count} gün öncesine, {date} gün sonuna kadar ücretsiz iptal', { count: daysBefore, date: prevDayDmy(deadline) })
+    : t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(deadline) });
 }
 
 /** Order card (after booking), from the stored snapshot. No Turkish suffix is ever appended to a time. */
@@ -114,7 +117,9 @@ export function orderPolicyText(
       const [d, m, y] = stamp.slice(0, 10).split(/[./]/); // English uses "/" (it crashed the English order card)
       return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(`${y}-${m}-${d}`) });
     }
-    return t('{stamp} saatine kadar ücretsiz iptal', { stamp });
+    return policy === 'FREE_UNTIL' && hours != null
+      ? t('Başlangıçtan {count} saat öncesine, {time} saatine kadar ücretsiz iptal', { count: hours, time: stamp })
+      : t('{stamp} saatine kadar ücretsiz iptal', { stamp });
   }
   if (policy === 'FREE_UNTIL' && hours != null) return t('Başlangıçtan {count} saat öncesine kadar ücretsiz iptal', { count: hours });
   return t('Hizmet başlangıcına kadar ücretsiz iptal');
@@ -211,7 +216,10 @@ export function platformPolicyText(
   if (!Number.isNaN(start)) {
     const deadline = start - rule.freeHoursBefore * 3_600_000;
     if (deadline <= now.getTime()) return t('İade edilmez (ücretsiz iptal süresi geçti)');
-    return t('{stamp} saatine kadar ücretsiz iptal', { stamp: fmtIstanbul(new Date(deadline).toISOString()) });
+    const time = fmtIstanbul(new Date(deadline).toISOString());
+    return vertical === 'CAR'
+      ? t('Araç alışından {count} saat öncesine, {time} saatine kadar ücretsiz iptal', { count: rule.freeHoursBefore, time })
+      : t('Kalkıştan {count} saat öncesine, {time} saatine kadar ücretsiz iptal', { count: rule.freeHoursBefore, time });
   }
   return vertical === 'CAR' ? t('Araç alışından {count} saat öncesine kadar ücretsiz iptal', { count: rule.freeHoursBefore })
     : t('Kalkıştan {count} saat öncesine kadar ücretsiz iptal', { count: rule.freeHoursBefore });
@@ -254,7 +262,8 @@ export function busPolicyText(rule: PlatformPolicy, startInstant?: string | null
     if (start <= now.getTime()) return t('Kalkış gerçekleşti, iptal yapılamaz');
     const deadline = hours == null ? start : start - hours * 3_600_000;
     if (deadline <= now.getTime()) return t('Tam iade süresi geçti: kalkışa kadar iptalde 6 ay geçerli açık bilet verilir');
-    return `${t('{stamp} saatine kadar tam iade.', { stamp: fmtIstanbul(new Date(deadline).toISOString()) })} ${openTicketSentence(t)}`;
+    const time = fmtIstanbul(new Date(deadline).toISOString());
+    return `${hours == null ? t('{stamp} saatine kadar tam iade.', { stamp: time }) : t('Kalkıştan {count} saat öncesine, {time} saatine kadar tam iade.', { count: hours, time })} ${openTicketSentence(t)}`;
   }
   return hours == null ? t('Kalkışa kadar tam iade') : `${t('Kalkıştan {count} saat öncesine kadar tam iade.', { count: hours })} ${openTicketSentence(t)}`;
 }

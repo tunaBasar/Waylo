@@ -167,6 +167,8 @@ function SeatPicker({ offer, search, onBar, register, scrollToView }: {
   }));
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // y10: the form toast goes once the passenger or contact fields change
+  useEffect(() => { toast.clearForm(); }, [picked, contact, toast]);
   const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
   const seatData = map.data;
   const conflicts = useMemo(() => (seatData ? conflictSeats(seatData.layout, seatData.seats, picked, seatData.allowMixedGenderNeighbours) : new Set<number>()), [seatData, picked]);
@@ -240,7 +242,7 @@ function SeatPicker({ offer, search, onBar, register, scrollToView }: {
       if (miss) {
         setMsg(miss.text); announceLegalMissing(miss.text);
         // z8 #6: say it where it is seen (toast), mark the card and scroll to it
-        toast.show(miss.text);
+        toast.show(miss.text, { form: true });
         const bad = picked.find((p) => !nameComplete(p) || conflicts.has(p.seatNo) || !!guardianErrors(p, picked, tripDay).birthDate || !!identityError(p)
           || guardianMissing(picked, tripDay)?.seatNo === p.seatNo);
         setBadSeat(bad ? bad.seatNo : null);
@@ -651,7 +653,7 @@ export default function Bus() {
                   </View>
                   {planParty ? <Muted>{busPartyHint(planParty)}</Muted> : null}
                   <TripHint visible={prefill.filled} onClear={clearPrefill} />
-                  <Button title={tx('Ara')} disabled={!from.trim() || !to.trim()} onPress={searchTrips} />
+                  <Button title={tx('Ara')} disabled={!from.trim() || !to.trim()} onPress={searchTrips} loading={!!q && trips.loading} busyTitle={tx('Aranıyor...')} />
                 </SearchCard>
                 <RecentSearches items={recent.items} text={(e) => chipText('bus', e, tx)} label={(e) => chipLabel('bus', e, tx)} onPick={pickRecent} onClear={recent.clear} />
                 {q && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} emptyText={tx('Sefer yok')} /> : null}

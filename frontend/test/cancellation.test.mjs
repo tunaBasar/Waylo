@@ -32,7 +32,7 @@ const NOW = new Date(2026, 10, 26, 10, 0, 0); // local 26.11.2026
 
 test('offer text: future deadline, same-day check-in, past, non refundable', async () => {
   const { offerPolicyText } = await load();
-  assert.equal(offerPolicyText('FREE_CANCELLATION', 2, '2026-12-05', NOW), '02.12.2026 gün sonuna kadar ücretsiz iptal');
+  assert.equal(offerPolicyText('FREE_CANCELLATION', 2, '2026-12-05', NOW), 'Girişten 2 gün öncesine, 02.12.2026 gün sonuna kadar ücretsiz iptal');
   assert.equal(offerPolicyText('FREE_CANCELLATION', 2, '2026-11-26', NOW), 'İade edilmez (ücretsiz iptal süresi geçti)');
   assert.equal(offerPolicyText('FREE_CANCELLATION', 2, '2026-11-27', NOW), 'İade edilmez (ücretsiz iptal süresi geçti)');
   assert.equal(offerPolicyText('NON_REFUNDABLE', null, '2026-12-05', NOW), 'İade edilmez');
@@ -44,7 +44,7 @@ test('order text', async () => {
   assert.equal(orderPolicyText('FREE_UNTIL', 48, '2026-11-29T21:00:00Z', now), '29.11.2026 gün sonuna kadar ücretsiz iptal');
   assert.equal(orderPolicyText('FREE_UNTIL', 48, '2026-11-24T21:00:00Z', now), 'İade edilmez (ücretsiz iptal süresi geçti)');
   assert.equal(orderPolicyText('FREE_CANCELLATION', null, '2026-11-25T21:00:00Z', now), 'İade edilmez (ücretsiz iptal süresi geçti)');
-  assert.equal(orderPolicyText('FREE_UNTIL', 24, '2026-11-27T10:30:00Z', now), '27.11.2026 13:30 saatine kadar ücretsiz iptal');
+  assert.equal(orderPolicyText('FREE_UNTIL', 24, '2026-11-27T10:30:00Z', now), 'Başlangıçtan 24 saat öncesine, 27.11.2026 13:30 saatine kadar ücretsiz iptal');
 });
 test('platform rule before booking: generic, dated, past, override', async () => {
   const { platformPolicyText } = await load();
@@ -54,7 +54,7 @@ test('platform rule before booking: generic, dated, past, override', async () =>
   assert.equal(platformPolicyText('CAR', f), 'Araç alışından 24 saat öncesine kadar ücretsiz iptal');
   assert.equal(platformPolicyText('BUS', { policy: 'FREE_UNTIL', freeHoursBefore: 12 }),
     'Kalkıştan 12 saat öncesine kadar tam iade. Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.');
-  assert.equal(platformPolicyText('FLIGHT', f, '2026-11-28T08:45:00Z', now), '27.11.2026 11:45 saatine kadar ücretsiz iptal');
+  assert.equal(platformPolicyText('FLIGHT', f, '2026-11-28T08:45:00Z', now), 'Kalkıştan 24 saat öncesine, 27.11.2026 11:45 saatine kadar ücretsiz iptal');
   assert.equal(platformPolicyText('FLIGHT', f, '2026-11-20T10:00:00Z', now), 'İade edilmez (ücretsiz iptal süresi geçti)');
   assert.equal(platformPolicyText('FLIGHT', null), null);
   assert.equal(platformPolicyText('CAR', { policy: 'NON_REFUNDABLE', freeHoursBefore: null }), 'İade edilmez');
@@ -63,7 +63,7 @@ test('bus rule (BUS-COMPLIANCE 5.1-5.3): refund until the deadline, then open ti
   const { busPolicyText } = await load();
   const r = { policy: 'FREE_UNTIL', freeHoursBefore: 12 };
   const dep = '2027-03-10T17:00:00Z'; // 20:00 Istanbul, deadline 08:00
-  assert.match(busPolicyText(r, dep, new Date('2027-03-10T04:59:00Z')), /^10\.03\.2027 08:00 saatine kadar tam iade\. Sonrasında .*6 ay geçerli açık bilet/);
+  assert.match(busPolicyText(r, dep, new Date('2027-03-10T04:59:00Z')), /^Kalkıştan 12 saat öncesine, 10\.03\.2027 08:00 saatine kadar tam iade\. Sonrasında .*6 ay geçerli açık bilet/);
   assert.equal(busPolicyText(r, dep, new Date('2027-03-10T05:00:00Z')), 'Tam iade süresi geçti: kalkışa kadar iptalde 6 ay geçerli açık bilet verilir');
   assert.equal(busPolicyText(r, dep, new Date('2027-03-10T17:00:00Z')), 'Kalkış gerçekleşti, iptal yapılamaz');
   assert.equal(busPolicyText({ policy: 'FREE_CANCELLATION', freeHoursBefore: null }), 'Kalkışa kadar tam iade');
@@ -86,7 +86,7 @@ test('English: whole sentences with a date, a time and singular or plural hours 
   const en = JSON.parse(await readFile(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
   const t = (s, v) => translate(en, 'en', s, v);
   const NOW = new Date('2026-11-25T12:00:00');
-  assert.equal(offerPolicyText('FREE_CANCELLATION', 2, '2026-12-05', NOW, t), 'Free cancellation until the end of 02/12/2026');
+  assert.equal(offerPolicyText('FREE_CANCELLATION', 2, '2026-12-05', NOW, t), 'Free cancellation up to 2 days before check-in, until the end of 02/12/2026');
   assert.equal(orderPolicyText('FREE_UNTIL', 1, null, NOW, t), 'Free cancellation up to 1 hour before the start');
   assert.equal(orderPolicyText('FREE_UNTIL', 24, null, NOW, t), 'Free cancellation up to 24 hours before the start');
   assert.equal(platformPolicyText('FLIGHT', { policy: 'FREE_UNTIL', freeHoursBefore: 24 }, null, NOW, t), 'Free cancellation up to 24 hours before departure');

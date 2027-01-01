@@ -75,7 +75,7 @@ class OrderPaidEventPassengersTest {
     void cancellationLineMatchesTheOrderCard() {
         Instant now = Instant.parse("2027-01-01T10:00:00Z");
         OrderItem bus = busItem(UUID.randomUUID()); // free until 12 h before 05.01.2027 09:00 Istanbul
-        assertThat(OrderServiceImpl.cancelRuleText(bus, now)).isEqualTo("04.01.2027 21:00 saatine kadar ücretsiz iptal");
+        assertThat(OrderServiceImpl.cancelRuleText(bus, now)).isEqualTo("Kalkıştan 12 saat öncesine, 04.01.2027 21:00 saatine kadar ücretsiz iptal");
         assertThat(OrderServiceImpl.cancelRuleText(bus, Instant.parse("2027-01-05T00:00:00Z")))
                 .isEqualTo("İade edilmez (ücretsiz iptal süresi geçti)");
         bus.setCancellationPolicy("NON_REFUNDABLE");

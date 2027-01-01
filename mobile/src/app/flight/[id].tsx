@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BirthDateField } from '@/components/BirthDateField';
 import { firstPassengerProblem } from '@/features/flights/passengerGate';
 import { announceLegalMissing } from '@/features/legal/payGate';
@@ -315,6 +315,8 @@ export default function FlightOfferScreen() {
   const cartLabel = (o: FlightOffer) => (mixed ? `${o.flightNumber} ${o.departureAirport} → ${o.arrivalAirport}, ${partyText(party, t)}` : flightCartLabel(o, adults));
   const [msg, setMsg] = useState<string | null>(null);
   const toast = useToast();
+  // y10: the form toast goes once the passenger fields change
+  useEffect(() => { toast.clearForm(); }, [typed, toast]);
   const { plan, setLeg } = usePlan();
   const inPlan = !!activeStay(plan) && plan?.transport === 'FLIGHT';
   const back = () => (router.canGoBack() ? router.back() : router.replace('/hotels'));
@@ -325,7 +327,7 @@ export default function FlightOfferScreen() {
   const addFlight = (o: FlightOffer, withRound: boolean) => {
     // dead buttons: the button stays pressable and names the first missing thing (message next to it, announced)
     const problem = isDuffelOffer(o) ? duffelProblem(o) : firstPassengerProblem(forms, t) ?? internalBirthProblem();
-    if (problem) { setMsg(problem); announceLegalMissing(problem); toast.show(problem); return; } // z8 #6: also where it is seen
+    if (problem) { setMsg(problem); announceLegalMissing(problem); toast.show(problem, { form: true }); return; } // z8 #6: also where it is seen
     if (!user) { keepDraft(); setReturnTo(`/flight/${id}?${partyQs}`); router.navigate('/(auth)/login'); return; }
     const trip0 = tripOf(o, total);
     const trip = trip0 && mixed ? { ...trip0, party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : trip0;

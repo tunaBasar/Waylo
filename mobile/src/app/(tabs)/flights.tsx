@@ -257,7 +257,7 @@ export default function Flights() {
           </View>
           <ErrorBanner message={formError} />
           <TripHint visible={prefill.filled} onClear={clearPrefill} />
-          <Button title={t('Ara')} disabled={!from.trim() || !to.trim()} onPress={search} />
+          <Button title={t('Ara')} disabled={!from.trim() || !to.trim()} onPress={search} loading={!!q && state.loading} busyTitle={t('Aranıyor...')} />
         </SearchCard>
         <RecentSearches items={recent.items} text={(e) => chipText('flight', e, t)} label={(e) => chipLabel('flight', e, t)} onPick={pickRecent} onClear={recent.clear} />
         {q && !round ? (

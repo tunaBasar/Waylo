@@ -1,20 +1,22 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { announce } from '@/a11y/focus';
+import { usePathname } from 'expo-router';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH, space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 
-export type ToastOptions = { actionLabel?: string; onAction?: () => void };
-type ToastApi = { show(message: string, opts?: ToastOptions): void };
+/** `form`: a form message (y10/y5/i2): gone when the screen changes or the form calls clearForm() once the field is right. */
+export type ToastOptions = { actionLabel?: string; onAction?: () => void; form?: boolean };
+type ToastApi = { show(message: string, opts?: ToastOptions): void; clearForm(): void };
 type Item = { id: number; message: string } & ToastOptions;
 
 export const TOAST_DURATION_MS = 4000;
 /** Clears the bottom tab bar (64 pt bar + floating gap). */
 const TAB_BAR_CLEARANCE = 80;
 
-const ToastCtx = createContext<ToastApi>({ show: () => {} });
+const ToastCtx = createContext<ToastApi>({ show: () => {}, clearForm: () => {} });
 
 /** One toast at a time: a newer message replaces the shown one. */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -25,7 +27,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setItem({ id: seq.current, message, ...opts });
     announce(message); // i5: the one live region of the app (web build), AccessibilityInfo on phones
   }, []);
-  const api = useMemo<ToastApi>(() => ({ show }), [show]);
+  const clearForm = useCallback(() => setItem((cur) => (cur?.form ? null : cur)), []);
+  const api = useMemo<ToastApi>(() => ({ show, clearForm }), [show, clearForm]);
+  // a form message never follows the user to another screen (login, register, ...)
+  const path = usePathname();
+  useEffect(() => { clearForm(); }, [path, clearForm]); // eslint-disable-line react-hooks/set-state-in-effect
   const hide = useCallback((id: number) => setItem((cur) => (cur?.id === id ? null : cur)), []);
   return (
     <ToastCtx.Provider value={api}>
