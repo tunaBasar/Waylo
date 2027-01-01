@@ -11,6 +11,8 @@ export const ordersApi = {
   list: () => api.get<Order[]>('/api/orders'),
   get: (id: string) => api.get<Order>(`/api/orders/${e(id)}`),
   vouchers: (id: string) => api.get<Voucher[]>(`/api/orders/${e(id)}/vouchers`),
+  /** y10-3: plates of the bus items, only from 24 hours before the departure */
+  busPlates: (id: string) => api.get<{ orderItemId: string; plate: string; readAt: string }[]>(`/api/orders/${e(id)}/bus-plates`),
   cancelPreview: (id: string) => api.get<CancellationPreview>(`/api/orders/${e(id)}/cancellation-preview`),
   cancel: (id: string) => api.post(`/api/orders/${e(id)}/cancel`, {}),
   /** HOTEL, CAR and BUS item cancel (ITEM-CANCEL-CONTRACT 1): the quote has no quoteId, the cancel needs no body. */

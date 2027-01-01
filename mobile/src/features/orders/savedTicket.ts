@@ -4,7 +4,8 @@ import type { Order, Voucher } from '@/api';
  * y10 01.01.2027: a paid order of a coming trip opens without internet ("Kaydedilmiş bilet"). Pure part: what is kept,
  * until when, and what is never kept (identity numbers). Storage in features/orders/ticketStore.ts.
  */
-export interface SavedTicket { savedAt: string; keepUntil: string; order: Order; vouchers: Voucher[] | null }
+export interface BusPlate { orderItemId: string; plate: string; readAt: string }
+export interface SavedTicket { savedAt: string; keepUntil: string; order: Order; vouchers: Voucher[] | null; plates?: BusPlate[] | null }
 
 export const KEEP_AFTER_TRIP_MS = 7 * 86_400_000;
 

@@ -13,8 +13,18 @@ import java.util.UUID;
 public class InternalBoardingController {
 
     private final BoardingService boarding;
+    private final com.waylo.busservice.service.BusPlateService plates;
 
-    public InternalBoardingController(BoardingService boarding) { this.boarding = boarding; }
+    public InternalBoardingController(BoardingService boarding, com.waylo.busservice.service.BusPlateService plates) {
+        this.boarding = boarding;
+        this.plates = plates;
+    }
+
+    /** y10-3: the plate of the bus of this booking's trip (read at display time, the company may change the bus). */
+    @GetMapping("/{bookingId}/plate")
+    public ApiResponse<com.waylo.busservice.service.BusPlateService.Plate> plate(@PathVariable UUID bookingId) {
+        return ApiResponse.of(plates.plate(bookingId));
+    }
 
     public record ArrivedRequest(UUID userId) { }
 

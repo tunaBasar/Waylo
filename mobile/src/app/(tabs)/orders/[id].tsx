@@ -55,6 +55,7 @@ import { canOfferCancel } from '@/features/orders/actions';
 import { checkinApi, checkinWindow, CHECKED_IN_NO_CANCEL_TEXT, hasCheckedInFlight, type OrderCheckin } from '@/features/checkin/api';
 import { orderTravelText } from '@/features/travelTime';
 import { busETicketHref } from '@/features/bus/eticket';
+import { BusPlateLine } from '@/features/bus/BusPlateLine';
 import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/features/flights/serviceFee';
 import { joinSentences } from '@/features/cart/display';
 import { OrderLoyaltyLines } from '@/features/loyalty/LoyaltySection';
@@ -440,6 +441,7 @@ export default function OrderDetail() {
                       o.ownerDisplayName ? t("E-bilet PDF'i sipariş sahibinde ({owner}).", { owner: o.ownerDisplayName }) : t("E-bilet PDF'i sipariş sahibinde."),
                     ].filter(Boolean).join(' ')}</Text>
                   ) : null}
+                  {i.vertical === 'BUS' && o.status === 'CONFIRMED' && !i.cancelOutcome ? <BusPlateLine orderId={o.id} itemId={i.id} /> : null}
                   {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') && !o.shared ? (
                     <ActionButton kind="secondary" title={t('E-bileti göster')}
                       onPress={() => router.push(busETicketHref(i.fulfillmentRef as string, i.cancellationPolicy, i.cancelFreeHoursBefore, o.id, i.id) as Href)} />

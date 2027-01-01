@@ -1,4 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { BusPlateLine } from '@/features/bus/BusPlateLine';
 import QRCode from 'react-native-qrcode-svg';
 import { ordersApi } from '@/features/orders/api';
 import { StyleSheet, Text, View } from 'react-native';
@@ -120,6 +121,7 @@ export default function BusETicketScreen() {
                 </View>
               ) : null}
               <BusETicketCard ticket={t} policy={rule ? busPolicyText(rule, boardingInstant(t.boardingAt), undefined, tx) : null} />
+              {order && item ? <BusPlateLine orderId={order} itemId={item} /> : null}
               <Muted>{tx('Biniş sırasında bu ekranı ve kimliğinizi gösterin.')}</Muted>
             </>
           )}

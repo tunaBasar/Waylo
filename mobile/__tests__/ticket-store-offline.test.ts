@@ -16,10 +16,11 @@ jest.mock('../src/features/orders/api', () => ({
   ordersApi: {
     vouchers: async () => { if (!mockOnline) throw mockOfflineError(); return [{ voucherId: 'v1', payload: 'WAYLO1:abc', shortCode: '6J2P-THRC', status: 'ACTIVE' }]; },
     get: async () => { if (!mockOnline) throw mockOfflineError(); throw new Error('not used'); },
+    busPlates: async () => { if (!mockOnline) throw mockOfflineError(); return [{ orderItemId: 'eea67452-i', plate: '34 ABC 123', readAt: '2027-01-14T09:00:00Z' }]; },
   },
 }));
 
-import { clearTickets, loadOrderOrTicket, loadVouchersOrTicket, saveTicketsFromList, toSaveFromList } from '../src/features/orders/ticketStore';
+import { clearTickets, loadPlatesOrTicket, loadOrderOrTicket, loadVouchersOrTicket, saveTicketsFromList, toSaveFromList } from '../src/features/orders/ticketStore';
 
 const NOW = Date.parse('2027-01-01T12:03:00+03:00');
 const bus = (id: string, status: string, pickupAt: string) => ({
@@ -46,5 +47,14 @@ describe('offline ticket from the list', () => {
     expect(v[0].payload).toBe('WAYLO1:abc');
     await clearTickets();
     await expect(loadOrderOrTicket('eea67452')).rejects.toBeTruthy();
+  });
+
+  it('keeps the last plate read with its time for the offline ticket', async () => {
+    await saveTicketsFromList([bus('eea67452', 'CONFIRMED', '2027-01-15T08:00:00')], NOW);
+    expect((await loadPlatesOrTicket('eea67452')).saved).toBe(false);
+    mockOnline = false;
+    const r = await loadPlatesOrTicket('eea67452');
+    expect(r.saved).toBe(true);
+    expect(r.plates[0].plate).toBe('34 ABC 123');
   });
 });

@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Order, Voucher } from '@/api';
 import { ApiError } from '@/api/client';
 import { ordersApi } from './api';
-import { chunks, stillKept, ticketFor, tripEndMs, tripStartMs, type SavedTicket } from './savedTicket';
+import { chunks, stillKept, ticketFor, tripEndMs, tripStartMs, type BusPlate, type SavedTicket } from './savedTicket';
 
 /**
  * y10: saved tickets in the OS keystore (expo-secure-store, like the session tokens), split into small parts. Written
@@ -50,12 +50,21 @@ export async function readTicket(id: string, nowMs = Date.now()): Promise<SavedT
   } catch { return null; }
 }
 
+async function write(id: string, t: SavedTicket): Promise<void> {
+  const parts = chunks(JSON.stringify(t));
+  await remove(id);
+  for (let i = 0; i < parts.length; i++) await SecureStore.setItemAsync(part(id, i), parts[i]);
+  await SecureStore.setItemAsync(part(id, 'n'), String(parts.length));
+}
+
 export async function saveTicket(order: Order, vouchers: Voucher[] | null, nowMs = Date.now()): Promise<void> {
   if (!enabled) return;
   try {
-    const prev = vouchers ?? latestVouchers.get(order.id) ?? (await readTicket(order.id, nowMs))?.vouchers ?? null;
-    const t = ticketFor(order, prev, nowMs);
-    if (!t) { await remove(order.id); return; }
+    const old = await readTicket(order.id, nowMs);
+    const prev = vouchers ?? latestVouchers.get(order.id) ?? old?.vouchers ?? null;
+    const made = ticketFor(order, prev, nowMs);
+    if (!made) { await remove(order.id); return; }
+    const t = old?.plates ? { ...made, plates: old.plates } : made;
     const parts = chunks(JSON.stringify(t));
     await remove(order.id);
     for (let i = 0; i < parts.length; i++) await SecureStore.setItemAsync(part(order.id, i), parts[i]);
@@ -104,6 +113,22 @@ export async function saveTicketsFromList(orders: Order[], nowMs = Date.now()): 
       latestVouchers.set(o.id, v);
       await saveTicket(o, v, nowMs);
     } catch { /* this one stays as it was; the next list load tries again */ }
+  }
+}
+
+/**
+ * y10-3: the plate of the bus (from 24 hours before the departure, read at display time). Online it is read and kept
+ * with the saved ticket; offline the last one read is shown with its time.
+ */
+export async function loadPlatesOrTicket(id: string): Promise<{ plates: BusPlate[]; saved: boolean }> {
+  try {
+    const plates = await ordersApi.busPlates(id);
+    const t = await readTicket(id);
+    if (t) await write(id, { ...t, plates }).catch(() => {});
+    return { plates, saved: false };
+  } catch (e) {
+    if (offline(e)) { const t = await readTicket(id); if (t?.plates) return { plates: t.plates, saved: true }; }
+    return { plates: [], saved: false };
   }
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { BusPlateLine } from '@/components/BusPlateLine';
 import { dateTimeText } from '@/lib/short-date';
 import { pageLocale } from '@/lib/page-locale';
 
@@ -862,7 +863,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
               money={v => money(v, order.currency)} onChanged={onChanged} />
           )}
           {item.vertical === 'BUS' && item.fulfillmentRef && canShowTicket(order.status, item) && (isOwner
-            ? <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />
+            ? <><BusETicketView bookingId={item.fulfillmentRef} rule={busRule} /><BusPlateLine orderId={order.id} itemId={item.id} /></>
             // i1: the e-ticket (passenger list, PNR) belongs to the owner; a payer boards with the order's QR (SPLIT-BILL 2.6)
             // i1-3: what is true for the payer: his seats and the code on this page; only the PDF is with the owner
             : <p className="text-sm text-on-surface" data-testid="bus-eticket-owner-note">{[
