@@ -86,8 +86,20 @@ public class GroupRequestEventListener {
             case "EXPIRED" -> t.t("Grup teklifinin süresi doldu");
             case "CLOSED" -> t.t("Grup talebiniz kapatıldı");
             case "MESSAGE" -> t.t("Grup talebinize operasyon ekibinden mesaj var");
+            case "STEP" -> t.t("Grup talebinizde bir adım tamamlandı");
             default -> null;
         };
+    }
+
+    /** D152 (3): the step operations ticked; sıradaki adımlar talep sayfasında. */
+    static String stepText(String step, com.waylo.notificationservice.text.MailText t) {
+        String done = switch (step == null ? "" : step) {
+            case "CONTRACT_SENT" -> t.t("Sözleşme ve ödeme bilgisi size gönderildi.");
+            case "DEPOSIT_RECEIVED" -> t.t("Kaporanız operasyon ekibimize ulaştı.");
+            case "CONFIRMED" -> t.t("Grup yolculuğunuz kesinleşti.");
+            default -> t.t("Grup talebinizde bir adım tamamlandı.");
+        };
+        return done + " " + t.t("Sıradaki adımları talep sayfanızda tarihleriyle görürsünüz.");
     }
 
     static String body(GroupRequestUpdatedEvent e, String appBaseUrl) {
@@ -106,6 +118,7 @@ public class GroupRequestEventListener {
             case "DECLINED" -> t.t("Teklifi reddettiniz. Yeni bir teklif isterseniz talep sayfanızdan bize yazabilirsiniz.");
             case "EXPIRED" -> t.t("Teklifin geçerlilik süresi doldu. Yeni bir teklif için bizimle iletişime geçebilirsiniz.");
             case "MESSAGE" -> t.t("Operasyon ekibimiz grup talebinize yazdı. Mesajı okumak ve yanıtlamak için talep sayfanızı açın.");
+            case "STEP" -> stepText(e.getStep(), t);
             default -> t.t("Grup talebiniz kapatıldı.");
         });
         if ("OFFERED".equals(e.getKind()) && e.getOffer() != null) sb.append("\n\n").append(offerText(e.getOffer(), t));

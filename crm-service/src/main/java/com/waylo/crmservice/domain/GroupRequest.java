@@ -75,6 +75,13 @@ public class GroupRequest {
     private long version;
     @Embedded
     private GroupRequestExtra extra = new GroupRequestExtra();
+    /** D152 (3): steps after acceptance ticked by operations, null = not yet. */
+    @Column(name = "contract_sent_at")
+    private Instant contractSentAt;
+    @Column(name = "deposit_received_at")
+    private Instant depositReceivedAt;
+    @Column(name = "confirmed_at")
+    private Instant confirmedAt;
 
     protected GroupRequest() {}
 
@@ -131,6 +138,24 @@ public class GroupRequest {
         status = Status.CLOSED;
         updatedAt = now;
     }
+
+    /** D152 (3): the hand-ticked steps; only an accepted request has them. Untick clears the day. */
+    public enum Step { CONTRACT_SENT, DEPOSIT_RECEIVED, CONFIRMED }
+
+    public void tick(Step step, boolean done, Instant now) {
+        if (status != Status.ACCEPTED) throw illegal();
+        Instant at = done ? now : null;
+        switch (step) {
+            case CONTRACT_SENT -> contractSentAt = done && contractSentAt != null ? contractSentAt : at;
+            case DEPOSIT_RECEIVED -> depositReceivedAt = done && depositReceivedAt != null ? depositReceivedAt : at;
+            case CONFIRMED -> confirmedAt = done && confirmedAt != null ? confirmedAt : at;
+        }
+        updatedAt = now;
+    }
+
+    public Instant getContractSentAt() { return contractSentAt; }
+    public Instant getDepositReceivedAt() { return depositReceivedAt; }
+    public Instant getConfirmedAt() { return confirmedAt; }
 
     public void setInternalNote(String note, Instant now) {
         this.internalNote = note;

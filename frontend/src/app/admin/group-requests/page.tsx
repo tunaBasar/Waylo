@@ -189,7 +189,8 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
           Müşteri bu teklifi reddetti. İsterseniz yeni teklif gönderin ya da talebi kapatın.
         </p>
       )}
-      {r.offer && r.offer.status !== 'SUPERSEDED' && <GroupOfferDocument request={r} offer={r.offer} />}
+      {r.offer && r.offer.status !== 'SUPERSEDED' && <GroupOfferDocument request={r} offer={r.offer} busy={busy}
+        onTick={(k, done) => void act(() => api.put<GroupRequest>(groupPaths.adminStep(id, k), { done }), done ? 'Adım işaretlendi, müşteriye e-posta gidecek.' : 'Adımın işareti kaldırıldı.')} />}
       {!!r.previousOffers?.length && <p className="text-sm text-on-surface-variant">Önceki sürümler: {r.previousOffers.map(o => `sürüm ${o.versionNo ?? 1} (${formatKurus(Math.round(o.total * 100))}, ${o.status})`).join('; ')}</p>}
       {r.waitingForUs && <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container">Müşteri yanıt bekliyor: yanıtlayın ya da yeni teklif sürümü gönderin.</p>}
       {!closed && <GroupMessages operations messages={r.messages ?? []} path={groupOfferPaths.adminMessage(id)} kinds={['ANSWER', 'OPS_QUESTION']}

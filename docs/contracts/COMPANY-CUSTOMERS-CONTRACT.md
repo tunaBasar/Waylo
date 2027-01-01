@@ -109,3 +109,14 @@ itself (`termDay`, web and app twins). The form warns next to the field when fre
 the offer's validity day, and when the deposit day (payment terms) is over or after the free cancellation day. With a warning
 the offer goes only after "Tarih uyarılarını gördüm" is ticked; any change of the texts or the validity unticks it. The
 customer reads the day beside the sentence ("16.01.2027 gün sonuna kadar"). No server rule: the texts stay the employee's.
+
+6.3 Steps after acceptance (crm V20): Kabul edildi (day of the accepted offer), Sözleşme ve ödeme bilgisi gönderildi, Kapora
+alındı, Kesinleşti (operations tick and untick them, `PUT /api/admin/group-requests/{id}/steps/{step}` with `{done}`, the day of
+the tick is kept), Yolcu listesi tamam (follows the real list: as many passengers as people of the request, no day). Shown on the
+offer for both sides once accepted (`steps` in the response, empty before). No money moves, "Kapora alındı" only records what
+operations saw. A first tick sends the customer the usual group request mail (kind STEP with the step); unticking sends nothing.
+The app shows the steps in a later round.
+
+6.4 Support (D134 follow-up): while Waylo waits for the company (`companyAskedAt`), asking the company and writing to the customer
+keep the case OPEN, the operations list shows "Firmanın yanıtı bekleniyor". The company's answer makes it OPEN with a fresh
+`updatedAt`; the operations list is ordered by `updatedAt` (last moved first), so the answered case is on top again.

@@ -234,6 +234,32 @@ public class GroupRequestService {
         return view(r, true);
     }
 
+    /** D152 (3): operations tick or untick a step after acceptance; a tick mails the customer. Moves no money. */
+    @Transactional
+    public RequestResponse tickStep(UUID id, String rawStep, Boolean done) {
+        GroupRequest.Step step;
+        try {
+            step = GroupRequest.Step.valueOf(rawStep == null ? "" : rawStep.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw GroupRequestException.invalid("step", "Adım geçersiz.");
+        }
+        if (done == null) throw GroupRequestException.invalid("done", "Adımın yapıldı ya da geri alındı bilgisi eksik.");
+        GroupRequest r = any(id);
+        boolean was = switch (step) {
+            case CONTRACT_SENT -> r.getContractSentAt() != null;
+            case DEPOSIT_RECEIVED -> r.getDepositReceivedAt() != null;
+            case CONFIRMED -> r.getConfirmedAt() != null;
+        };
+        r.tick(step, done, clock.now());
+        requests.save(r);
+        if (done && !was) {
+            GroupRequestUpdatedEvent e = event(r, GroupRequestUpdatedEvent.Kind.STEP);
+            e.setStep(step.name());
+            outbox.write("GROUP_REQUEST", r.getId().toString(), TOPIC, r.getId().toString(), e);
+        }
+        return view(r, true);
+    }
+
     @Transactional
     public RequestResponse sendOffer(UUID adminId, UUID id, OfferRequest req) {
         GroupRequest r = any(id);

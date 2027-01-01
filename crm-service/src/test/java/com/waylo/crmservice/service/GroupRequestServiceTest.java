@@ -311,4 +311,25 @@ class GroupRequestServiceTest {
         verify(requests).findByStatusIn(eq(List.of(GroupRequest.Status.NEW, GroupRequest.Status.IN_REVIEW, GroupRequest.Status.OFFERED)), pageable.capture());
         assertThat(pageable.getValue().getSort().toString()).isEqualTo("createdAt: DESC,id: DESC");
     }
+
+    @Test
+    void d152StepsAfterAcceptanceAreTickedByHandAndMailOnce() {
+        RequestResponse r = offered();
+        assertThat(r.steps()).isEmpty();
+        assertThatThrownBy(() -> service.tickStep(r.id(), "CONTRACT_SENT", true)).hasMessageContaining("bu işlem yapılamaz");
+        service.accept(customer, r.id(), r.offer().id());
+        RequestResponse x = service.tickStep(r.id(), "contract_sent", true);
+        assertThat(x.steps()).extracting(GroupDtos.Step::key)
+                .containsExactly("ACCEPTED", "CONTRACT_SENT", "DEPOSIT_RECEIVED", "PASSENGERS_COMPLETE", "CONFIRMED");
+        assertThat(x.steps().get(1).done()).isTrue();
+        assertThat(x.steps().get(1).at()).isNotNull();
+        assertThat(x.steps().get(3).done()).isFalse();
+        service.tickStep(r.id(), "CONTRACT_SENT", true);   // again: no second mail
+        assertThat(service.tickStep(r.id(), "CONTRACT_SENT", false).steps().get(1).done()).isFalse();
+        assertThatThrownBy(() -> service.tickStep(r.id(), "PAID", true)).isInstanceOf(GroupRequestException.class);
+        org.mockito.ArgumentCaptor<Object> ev = org.mockito.ArgumentCaptor.forClass(Object.class);
+        org.mockito.Mockito.verify(outbox, org.mockito.Mockito.atLeastOnce()).write(any(), any(), any(), any(), ev.capture());
+        assertThat(ev.getAllValues().stream().filter(o -> o instanceof GroupRequestUpdatedEvent g
+                && g.getKind() == GroupRequestUpdatedEvent.Kind.STEP && "CONTRACT_SENT".equals(g.getStep())).count()).isEqualTo(1);
+    }
 }

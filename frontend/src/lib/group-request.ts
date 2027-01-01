@@ -25,6 +25,8 @@ export interface GroupRequest {
   createdAt: string; updatedAt: string; offer: GroupOffer | null; passengerCount: number;
   institution?: Institution | null; ageGroups?: AgeGroups | null; people?: number; previousOffers?: GroupOffer[];
   messages?: GroupMessage[]; waitingForUs?: boolean;
+  /** D152 (3): steps after acceptance, empty before. */
+  steps?: GroupStep[];
 }
 export interface PassengerView {
   position: number; firstName: string; lastInitial: string; birthYear: number | null; gender: 'MALE' | 'FEMALE';
@@ -321,6 +323,15 @@ export const groupPaths = {
   adminNote: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/note`,
   adminOffer: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/offers`,
   adminClose: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/close`,
+  adminStep: (id: string, step: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/steps/${encodeURIComponent(step)}`,
   adminPassengers: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/passengers`,
   adminExport: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/passengers.csv`,
+};
+
+/** D152 (3): what comes after acceptance. Operations tick the manual ones, the passenger list follows the real list. */
+export type GroupStepKey = 'ACCEPTED' | 'CONTRACT_SENT' | 'DEPOSIT_RECEIVED' | 'PASSENGERS_COMPLETE' | 'CONFIRMED';
+export interface GroupStep { key: GroupStepKey; done: boolean; at: string | null; manual: boolean }
+export const GROUP_STEP_LABEL: Record<GroupStepKey, string> = {
+  ACCEPTED: 'Kabul edildi', CONTRACT_SENT: 'Sözleşme ve ödeme bilgisi gönderildi', DEPOSIT_RECEIVED: 'Kapora alındı',
+  PASSENGERS_COMPLETE: 'Yolcu listesi tamam', CONFIRMED: 'Kesinleşti',
 };

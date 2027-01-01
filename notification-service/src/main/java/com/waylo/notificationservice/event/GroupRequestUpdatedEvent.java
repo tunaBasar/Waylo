@@ -34,6 +34,11 @@ public class GroupRequestUpdatedEvent extends BaseEvent {
                                java.math.BigDecimal perPerson, int people) {}
 
     private OfferSummary offer;
+    /** D152 (3): the ticked step of kind STEP. */
+    private String step;
+
+    public String getStep() { return step; }
+    public void setStep(String step) { this.step = step; }
 
     public OfferSummary getOffer() { return offer; }
     public void setOffer(OfferSummary offer) { this.offer = offer; }

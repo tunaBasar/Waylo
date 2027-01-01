@@ -7,7 +7,12 @@ import java.util.UUID;
  * data. OFFERED carries the offer summary (COMPANY-CUSTOMERS-CONTRACT 1.5), MESSAGE says operations wrote.
  */
 public class GroupRequestUpdatedEvent extends BaseEvent {
-    public enum Kind { RECEIVED, OFFERED, ACCEPTED, DECLINED, EXPIRED, CLOSED, MESSAGE }
+    public enum Kind { RECEIVED, OFFERED, ACCEPTED, DECLINED, EXPIRED, CLOSED, MESSAGE, STEP }
+
+    /** D152 (3): the step operations ticked (kind STEP): CONTRACT_SENT, DEPOSIT_RECEIVED or CONFIRMED. */
+    private String step;
+    public String getStep() { return step; }
+    public void setStep(String step) { this.step = step; }
 
     /** COMPANY-CUSTOMERS-CONTRACT 1.5: the offer itself for the OFFERED mail (no passenger or contact data). */
     /** base, vat, accommodationTax: w1-operasyon-4, the line's share of the sums (null on older events). */

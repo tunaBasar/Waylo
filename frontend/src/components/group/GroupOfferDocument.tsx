@@ -7,13 +7,19 @@ import {
   OFFER_BINDING_NOTE, PASSENGER_LIST_WHEN, PAYMENT_METHOD_LABEL, TO_BE_DECIDED, institutionLines, offerHotelPath, sellerLines, termDay,
 } from '@/lib/group-offer';
 import { COMPANY_LABELS, LEGAL_COMPANY } from '@/lib/legal-company';
+import { GroupSteps } from '@/components/group/GroupSteps';
+import type { GroupStepKey } from '@/lib/group-request';
 
 /**
  * DECISIONS-3112-CONTRACT 7.3 and COMPANY-CUSTOMERS-CONTRACT 1: the offer as a printable purchasing file. Seller (known
  * company values only) and buyer, lines, base, VAT per rate, accommodation tax, total, per person, hotel, transport,
  * programme, included and not included, terms, payment, contact, signing, validity. Printed alone on A4.
  */
-export function GroupOfferDocument({ request, offer }: { request: GroupRequest; offer: GroupOffer }) {
+export function GroupOfferDocument({ request, offer, onTick, busy }: {
+  request: GroupRequest; offer: GroupOffer;
+  /** D152 (3): operations tick the steps after acceptance. */
+  onTick?: (key: GroupStepKey, done: boolean) => void; busy?: boolean;
+}) {
   const { t, lang } = useT();
   const d = offer.details;
   const s = offer.sums;
@@ -132,6 +138,7 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
       {text('Ödeme ve vade', d?.paymentTerms, true)}
       {text('Sözleşme ve imza', d?.signing)}
       {text('Koşullar', offer.conditions)}
+      {offer.status === 'ACCEPTED' && <GroupSteps request={request} onTick={onTick} busy={busy} />}
       {(offer.status === 'SENT' && !offer.expired) || offer.status === 'ACCEPTED' ? (
         <>
           <p className="text-neutral-700">{t(GROUP_PAYMENT_NOTE)} {t(OFFER_BINDING_NOTE)}</p>

@@ -68,4 +68,17 @@ class GroupRequestEventListenerTest {
         assertThat(b).contains("Matrah 93.693,69 TL, KDV 9.369,37 TL, konaklama vergisi 936,94 TL");
         assertThat(GroupRequestEventListener.subject("MESSAGE")).isEqualTo("Grup talebinize operasyon ekibinden mesaj var");
     }
+
+    @org.junit.jupiter.api.Test
+    void d152StepMailSaysWhichStepIsDone() {
+        GroupRequestUpdatedEvent e = new GroupRequestUpdatedEvent();
+        e.setKind("STEP");
+        e.setStep("DEPOSIT_RECEIVED");
+        e.setRequestId(java.util.UUID.randomUUID());
+        assertThat(GroupRequestEventListener.subject("STEP")).isEqualTo("Grup talebinizde bir adım tamamlandı");
+        assertThat(GroupRequestEventListener.body(e, "https://waylo.test")).contains("Kaporanız operasyon ekibimize ulaştı.")
+                .contains("/kurumsal/talepler/");
+        assertThat(GroupRequestEventListener.body(e, "https://waylo.test", com.waylo.notificationservice.text.MailText.EN))
+                .contains("Our operations team has received your deposit.");
+    }
 }

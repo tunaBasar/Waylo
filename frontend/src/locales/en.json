@@ -4148,5 +4148,12 @@
   "Saatler yolculuğun olduğu yerin saatidir.": "Times are the local time of the place of travel.",
   "Takvime ekle": "Add to calendar",
   "Açılamadı, tekrar deneyin": "Could not open, please try again",
-  "{date} gün sonuna kadar": "until the end of {date}"
+  "{date} gün sonuna kadar": "until the end of {date}",
+  "Bekliyor": "Pending",
+  "Kapora alındı": "Deposit received",
+  "Kesinleşti": "Confirmed",
+  "Sonraki adımlar": "Next steps",
+  "Sözleşme ve ödeme bilgisi gönderildi": "Contract and payment details sent",
+  "Yolcu listesi tamam": "Passenger list complete",
+  "{done} / {people} kişi": "{done} of {people} people"
 }

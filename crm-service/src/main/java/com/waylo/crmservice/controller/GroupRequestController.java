@@ -166,6 +166,15 @@ public class GroupRequestController {
         return ResponseEntity.ok(ApiResponse.of(service.setNote(id, body == null ? null : body.internalNote())));
     }
 
+    /** D152 (3): tick or untick CONTRACT_SENT, DEPOSIT_RECEIVED or CONFIRMED of an accepted request. */
+    @PutMapping("/api/admin/group-requests/{id}/steps/{step}")
+    public ResponseEntity<ApiResponse<RequestResponse>> step(@RequestHeader(value = "X-User-Role", required = false) String role,
+                                                            @PathVariable UUID id, @PathVariable String step,
+                                                            @RequestBody(required = false) StepRequest body) {
+        SupportCaseController.requireAdmin(role);
+        return ResponseEntity.ok(ApiResponse.of(service.tickStep(id, step, body == null ? null : body.done())));
+    }
+
     @PostMapping("/api/admin/group-requests/{id}/offers")
     public ResponseEntity<ApiResponse<RequestResponse>> offer(@RequestHeader("X-User-Id") UUID userId,
                                                              @RequestHeader(value = "X-User-Role", required = false) String role,

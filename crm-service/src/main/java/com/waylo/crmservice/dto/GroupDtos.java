@@ -117,7 +117,8 @@ public final class GroupDtos {
                                   String budget, String note, String contactName, String contactPhone, String contactEmail,
                                   String internalNote, Instant createdAt, Instant updatedAt, OfferResponse offer,
                                   long passengerCount, Institution institution, AgeGroups ageGroups, int people,
-                                  List<OfferResponse> previousOffers, List<MessageResponse> messages, boolean waitingForUs) {
+                                  List<OfferResponse> previousOffers, List<MessageResponse> messages, boolean waitingForUs,
+                                  List<Step> steps) {
         public static RequestResponse of(GroupRequest r, OfferResponse offer, boolean admin, long passengers) {
             return of(r, offer, admin, passengers, List.of(), List.of(), false);
         }
@@ -137,8 +138,28 @@ public final class GroupDtos {
                     split(r.getNeeds()), r.getOrigin(), r.getDestination(), r.getStartDate(), r.getEndDate(), r.getFlexibility().name(),
                     r.getAdults(), ages(r.getChildrenAges()), r.getWheelchairUsers(), r.getSpecialNeeds(), r.getRooms(), r.getBudget(),
                     r.getNote(), r.getContactName(), r.getContactPhone(), r.getContactEmail(), admin ? r.getInternalNote() : null,
-                    r.getCreatedAt(), r.getUpdatedAt(), offer, passengers, inst, groups, GroupDtos.people(r), previous, messages, waitingForUs);
+                    r.getCreatedAt(), r.getUpdatedAt(), offer, passengers, inst, groups, GroupDtos.people(r), previous, messages, waitingForUs,
+                    GroupDtos.steps(r, offer, passengers));
         }
+    }
+
+    /**
+     * D152 (3): what comes after acceptance. key: ACCEPTED, CONTRACT_SENT, DEPOSIT_RECEIVED, PASSENGERS_COMPLETE, CONFIRMED.
+     * at: when it was done (null for the passenger list, which follows the real list). manual: operations tick it.
+     */
+    public record Step(String key, boolean done, Instant at, boolean manual) {}
+
+    public record StepRequest(Boolean done) {}
+
+    /** Empty unless the request is accepted. The passenger list is complete when it holds everybody of the request. */
+    static List<Step> steps(GroupRequest r, OfferResponse offer, long passengers) {
+        if (r.getStatus() != GroupRequest.Status.ACCEPTED) return List.of();
+        int people = GroupDtos.people(r);
+        return List.of(new Step("ACCEPTED", true, offer == null ? null : offer.decidedAt(), false),
+                new Step("CONTRACT_SENT", r.getContractSentAt() != null, r.getContractSentAt(), true),
+                new Step("DEPOSIT_RECEIVED", r.getDepositReceivedAt() != null, r.getDepositReceivedAt(), true),
+                new Step("PASSENGERS_COMPLETE", people > 0 && passengers >= people, null, false),
+                new Step("CONFIRMED", r.getConfirmedAt() != null, r.getConfirmedAt(), true));
     }
 
     /** Everybody of the request: adults, seniors, children of the age groups and the single ages of old requests. */
