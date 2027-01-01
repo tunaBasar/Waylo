@@ -19,7 +19,7 @@ Asked by the guide (notes/feedback/2027-01-01/z3-rehber-2.md). Built like the bu
 - `PUT` same path `{holdId, passengerIndex, state}` with state `ARRIVED`, `NO_SHOW` or null; answers the sheet. 404
   `PARTICIPANT_NOT_FOUND` for a hold of another departure, an unconfirmed hold or an index out of the passenger list.
 
-## 3. Data (V56)
+## 3. Data (V57)
 - `tour_attendance (id, hold_id, passenger_index, organization_id, state, marked_by, marked_at)`, unique per
   (hold, index), cascade with the hold. RLS like the other tenant tables: partner mode sees only its organizations.
 

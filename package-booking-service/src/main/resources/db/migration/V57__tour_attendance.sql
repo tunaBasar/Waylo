@@ -1,6 +1,6 @@
 -- D147 (01.01.2027): attendance of tour participants, like the bus boarding ticks (D126). One row per participant of a
 -- confirmed tour hold (hold + index in its passenger list), ARRIVED ("Geldi") or NO_SHOW ("Gelmedi"); no row = not marked.
--- Information only: no money, refund, earnings or loyalty path reads this table. V56 (goc.py, buffalo).
+-- Information only: no money, refund, earnings or loyalty path reads this table. V57 (goc.py, buffalo).
 CREATE TABLE IF NOT EXISTS tour_attendance (
     id               UUID PRIMARY KEY,
     hold_id          UUID        NOT NULL REFERENCES tour_holds (id) ON DELETE CASCADE,
