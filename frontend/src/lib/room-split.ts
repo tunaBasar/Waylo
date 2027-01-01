@@ -18,7 +18,7 @@ export const ALL_ROOMS_PREFIX = 'Bütün odalar için: ';
 
 export interface SplitQuote {
   quoteId: string; hotelId: string; roomTypeId: string; ratePlanId: string; checkIn: string; checkOut: string;
-  rooms: number; adults: number; childrenAges: number[]; roomGuests?: { adults: number; children: number }[] | null;
+  rooms: number; adults: number; childrenAges?: number[] | null; roomGuests?: { adults: number; children: number }[] | null;
   currency: string; totalAmount: number;
 }
 

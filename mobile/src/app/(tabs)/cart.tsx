@@ -50,6 +50,8 @@ import { PACKAGE_TAG_REMOVE_TEXT, tagText } from '@/features/packages/curatedPac
 import { isPackageUnavailable, PACKAGE_UNAVAILABLE_TEXT } from '@/features/packages/packagePlan';
 import { CarLicenceOrderNote } from '@/features/licence/CarLicenceNotes';
 import { useT } from '@/i18n/LanguageContext';
+import { expandSplitRooms } from '@/features/cart/room-split';
+import { hotelsApi } from '@/features/hotels/api';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { CarPriceLines } from '@/features/cars/CarPriceLines';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
@@ -122,10 +124,15 @@ export default function CartScreen() {
     const specialErr = cart.items.map((i) => draftProblem(i.special, t)).find(Boolean);
     if (specialErr) { setError(specialErr); return; }
     setBusy(true); setError(null); setLicenceError(false);
+    let sent = cart.items;
     try {
-      const o = await ordersApi.createPackage(cart.items, promo.trim() || undefined, user, pointsUse.points, cart.packageTag);
+      // D146: a ticked hotel line of 2+ rooms goes as one item per room when the room prices add up, else as one item
+      const split = await expandSplitRooms(cart.items, (qid) => hotelsApi.getQuote(qid), (body) => hotelsApi.createQuote(body), (a, c) => money(a, c), t);
+      sent = split.lines;
+      const o = await ordersApi.createPackage(split.lines, promo.trim() || undefined, user, pointsUse.points, cart.packageTag);
       // D129: special requests follow the order (SPECIAL-REQUESTS-CONTRACT 2); a failure leaves the order intact
-      await sendSpecialRequests(o.id, specialTargets(cart.items, o.items));
+      await sendSpecialRequests(o.id, specialTargets(split.lines, o.items));
+      for (const r of split.reasons) toast.show(r);
       // D114: save / update / mark the saved travellers of the bought passengers; never blocks the order.
       const after = takePending(cart.items);
       if (after.length > 0) void runAfterOrder(after).then((ok) => { if (!ok) toast.show(t(SAVE_FAILED_TEXT)); });
@@ -144,7 +151,7 @@ export default function CartScreen() {
       if (openText) { setError(openText); return; }
       const lt = e instanceof ApiError ? licenceErrorText(e, t) : null;
       setLicenceError(lt !== null);
-      setError(lt ?? (e instanceof ApiError ? itemFailPrefix(e, cart.items, t) + checkoutErrorMessage(e, 'cart', t) : t('Sepet satın alınamadı')));
+      setError(lt ?? (e instanceof ApiError ? itemFailPrefix(e, sent, t) + checkoutErrorMessage(e, 'cart', t) : t('Sepet satın alınamadı')));
     } finally { setBusy(false); }
   }
 

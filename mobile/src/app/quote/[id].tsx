@@ -5,7 +5,7 @@ import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ApiError, type Quote } from '@/api';
+import { api, ApiError, type Quote } from '@/api';
 import { hotelsApi } from '@/features/hotels/api';
 import { useAsync } from '@/features/useAsync';
 import { useCart } from '@/features/cart/CartContext';
@@ -19,7 +19,7 @@ import { Price } from '@/components/Price';
 import { useToast } from '@/components/Toast';
 import { fmtDate, parseIsoDate } from '@/features/dates';
 import { roomSplitText } from '@/features/hotels/roomsParty';
-import { offerPolicyText } from '@/features/format';
+import { offerPolicyText , money } from '@/features/format';
 import { checkoutErrorMessage } from '@/features/orders/api';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -28,6 +28,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
 import { cleanDraft, draftProblem, roomSlots, specialTargets, type SpecialDraft } from '@/features/specialRequests/specialRequests';
 import { sendSpecialRequests } from '@/features/specialRequests/api';
+import { expandSplitRooms, SPLIT_ROOMS_HINT, SPLIT_ROOMS_LABEL } from '@/features/cart/room-split';
 
 const day = (iso: string) => { const d = parseIsoDate(iso); return d ? fmtDate(d) : iso; };
 
@@ -47,6 +48,8 @@ export default function QuoteScreen() {
   const [sheet, setSheet] = useState(false);
   const [promo, setPromo] = useState('');
   const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
+  // D146: opt-in, 2 rooms and more: one booking per room, each cancellable alone
+  const [splitRooms, setSplitRooms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const q = state.data;
@@ -68,7 +71,7 @@ export default function QuoteScreen() {
         }
       }
       const slots = roomSlots(quote.roomGuests, quote.adults, 0);
-      const withSpecial = <T extends object>(item: T) => ({ ...item, special: { ...(cleanDraft(special) ?? { text: '' }), slots } });
+      const withSpecial = <T extends object>(item: T) => ({ ...item, ...(splitRooms && quote.rooms >= 2 ? { splitRooms: true } : {}), special: { ...(cleanDraft(special) ?? { text: '' }), slots } });
       const r = addHotelOnce(cart.items, quote, hotel.name, item => cart.add(withSpecial(item)), (rid, item) => cart.replace(rid, withSpecial(item)));
       if (!r.ok) { toast.show(t(HOTEL_CART_FULL_TEXT), { actionLabel: t('Sepete git'), onAction: () => router.push('/cart') }); return; }
       setStay(stayFromQuote(quote, hotel));
@@ -84,8 +87,19 @@ export default function QuoteScreen() {
     if (specialErr) { setError(specialErr); return; }
     setBusy(true); setError(null);
     try {
-      const o = await hotelsApi.orderFromQuote(id, promo.trim() ? promo.trim().toUpperCase() : undefined);
-      await sendSpecialRequests(o.id, specialTargets([{ vertical: 'HOTEL', special }], o.items));
+      const code = promo.trim() ? promo.trim().toUpperCase() : undefined;
+      // D146: ticked and the room prices add up: one package order with one HOTEL item per room, else as today
+      const split = q && splitRooms && q.rooms >= 2
+        ? await expandSplitRooms([{ vertical: 'HOTEL', request: { quoteId: id }, special, splitRooms: true }],
+          () => Promise.resolve(q), (body) => hotelsApi.createQuote(body), (a, c) => money(a, c), t)
+        : null;
+      const many = !!split && split.lines.length > 1;
+      const o = many
+        ? await api.post<{ id: string; items?: { id: string; vertical: string }[] }>('/api/orders/package', {
+          items: split!.lines.map((l) => ({ vertical: 'HOTEL', ...l.request })), ...(code ? { promoCode: code } : {}) })
+        : await hotelsApi.orderFromQuote(id, code);
+      await sendSpecialRequests(o.id, specialTargets(many ? split!.lines : [{ vertical: 'HOTEL', special }], o.items));
+      for (const r of split?.reasons ?? []) toast.show(r);
       setSheet(false);
       if (router.canDismiss()) router.dismissAll();
       router.navigate(`/orders/${o.id}?yeni=1` as Href);
@@ -121,6 +135,13 @@ export default function QuoteScreen() {
                 <SpecialRequestField vertical="HOTEL" value={special} onChange={setSpecial} compact
                   roomSlots={roomSlots(qq.roomGuests, qq.adults, 0)} />
               )}
+              {!qq.expired && qq.rooms >= 2 ? (
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: splitRooms }} accessibilityHint={t(SPLIT_ROOMS_HINT)}
+                  onPress={() => setSplitRooms((v) => !v)} testID="quote-split-rooms" style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
+                  <Text style={[type.bodyLg, { color: color.onSurface }]}>{`${splitRooms ? '\u2611' : '\u2610'} ${t(SPLIT_ROOMS_LABEL)}`}</Text>
+                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(SPLIT_ROOMS_HINT)}</Text>
+                </Pressable>
+              ) : null}
               {qq.expired ? (
                 <>
                   <ErrorBanner message={t('Teklifin süresi doldu. Lütfen yeniden arayın.')} />

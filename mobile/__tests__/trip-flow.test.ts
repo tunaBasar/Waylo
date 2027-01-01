@@ -5,7 +5,7 @@ import { translate } from '@/i18n/i18n';
 import en from '@/locales/en.json';
 
 const quote: Quote = {
-  quoteId: 'q1', hotelId: 'h1', roomTypeName: 'Deniz manzaralı', ratePlanName: 'Kahvaltı dahil', mealPlan: 'BB',
+  quoteId: 'q1', hotelId: 'h1', roomTypeId: 'rt1', ratePlanId: 'rp1', roomTypeName: 'Deniz manzaralı', ratePlanName: 'Kahvaltı dahil', mealPlan: 'BB',
   cancellationPolicy: 'FREE', freeCancellationDaysBefore: 3, checkIn: '2026-12-20', checkOut: '2026-12-23', nights: 3,
   rooms: 1, adults: 2, currency: 'TRY', totalAmount: 9000, expiresAt: '2026-12-09T12:00:00Z', expired: false,
 };

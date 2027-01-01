@@ -98,6 +98,9 @@ export interface Availability {
 export interface Quote {
   quoteId: string;
   hotelId: string;
+  /** sent by the server; D146 makes one-room quotes of the same room type and rate plan */
+  roomTypeId: string;
+  ratePlanId: string;
   roomTypeName: string;
   ratePlanName: string;
   mealPlan: string;
@@ -390,6 +393,8 @@ export interface CartItem {
   amount: number | null;
   currency: string | null;
   request: Record<string, unknown>;
+  /** D146 hotel items of 2 rooms and more: "Odaları ayrı ayrı iptal edebileyim" ticked (client only, never sent). */
+  splitRooms?: boolean;
   /** D129 HOTEL/CAR/BUS: special request and further guest names, sent after the order exists (never in `request`). */
   special?: import('@/features/specialRequests/specialRequests').SpecialDraft;
   /** Flight items added from an offer: lets the planner show the leg as in the cart. Old items lack it. */

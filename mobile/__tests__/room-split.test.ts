@@ -1,0 +1,21 @@
+import { expandSplitRooms, roomParties, roomSpecials, splitQuote } from '@/features/cart/room-split';
+
+const money = (a: number, c: string) => `${a.toFixed(2)} ${c}`;
+const quote = { quoteId: 'q', hotelId: 'h', roomTypeId: 'r', ratePlanId: 'p', checkIn: '2027-02-01', checkOut: '2027-02-03', rooms: 3,
+  adults: 5, childrenAges: [4, 9], roomGuests: [{ adults: 2, children: 1 }, { adults: 2, children: 1 }, { adults: 1, children: 0 }],
+  currency: 'TRY', totalAmount: 3000.01 };
+
+test('D146 twin: parties, specials, the kuruş check and the expansion', async () => {
+  expect(roomParties(quote)).toEqual([{ adults: 2, childrenAges: [4] }, { adults: 2, childrenAges: [9] }, { adults: 1, childrenAges: [] }]);
+  expect(roomSpecials({ text: 'Sessiz', guestNames: [['Can A'], []] }, 2)).toEqual([{ text: 'Bütün odalar için: Sessiz', guestNames: [['Can A']] }, undefined]);
+  let n = 0;
+  const prices = [1200.01, 1200, 600];
+  const create = async () => ({ quoteId: `s${n}`, totalAmount: prices[n++], currency: 'TRY' });
+  expect(await splitQuote(quote, 9, create, money)).toEqual({ ok: true, quoteIds: ['s0', 's1', 's2'] });
+  n = 0;
+  const off = await splitQuote({ ...quote, totalAmount: 3000 }, 9, create, money);
+  expect(off.ok).toBe(false);
+  n = 0;
+  const out = await expandSplitRooms([{ vertical: 'HOTEL', request: { quoteId: 'q' }, splitRooms: true }], async () => quote, create, money);
+  expect(out.lines.map((l) => l.request.quoteId)).toEqual(['s0', 's1', 's2']);
+});
