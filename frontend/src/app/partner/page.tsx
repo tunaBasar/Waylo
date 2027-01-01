@@ -39,6 +39,7 @@ import { organizationStatusText } from '@/lib/waiting-on-you';
 import { isOrgStaff } from '@/lib/business-staff';
 import { StaffHome } from '@/components/partner/StaffHome';
 import { HotelArrivals } from '@/components/partner/HotelArrivals';
+import { OpenRequestsLine } from '@/components/partner/OpenGuestRequests';
 
 /** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
 const COVER_LIMIT = 2;
@@ -525,6 +526,7 @@ export default function PartnerOrganizationsPage() {
       <WaitingOnYou items={waiting} />
       <BankReviewNote />
       {staff && <StaffHome />}
+      {!isBusOrg && !isCarRentalOrg && !isTourOrg && !isHotelStaffOnly(membership) && <OpenRequestsLine organizationId={organizationId} />}
       {isHotelStaffOnly(membership) && <HotelArrivals compact />}
       <section className="space-y-space-sm">
         <PageHeader

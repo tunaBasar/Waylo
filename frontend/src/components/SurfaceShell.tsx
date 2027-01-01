@@ -17,6 +17,8 @@ export interface NavItem {
   exact?: boolean;
   /** Rail heading the link sits under (PHOTO-LED-DESIGN-CONTRACT 8.1). Links without a group come first. */
   group?: string;
+  /** A count that waits for the user (e.g. open guest requests at "Gelenler"); shown only when above 0. */
+  badge?: number;
 }
 
 interface SurfaceShellProps {
@@ -93,6 +95,7 @@ function NavGroups({ nav, groupOrder, idPrefix, onNavigate }: {
                         {item.icon}
                       </span>
                       <span className="min-w-0 truncate">{item.label}</span>
+                      {item.badge ? <span className="ml-auto rounded-full bg-error px-2 text-xs font-semibold text-on-error" aria-label={`${item.badge} yanıt bekliyor`}>{item.badge}</span> : null}
                     </Link>
                   </li>
                 );

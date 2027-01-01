@@ -15,9 +15,13 @@ import { OWN_SALE_ANCHOR, OWN_SALE_BUTTON, type OwnSale } from '@/lib/own-sales'
 import { OwnSaleQuickForm } from './OwnSaleQuickForm';
 import { OwnSaleGuestEdit } from './OwnSaleGuestEdit';
 import { api } from '@/lib/api';
+import { PartnerOpenRequests, PartnerSpecialRequest } from './PartnerSpecialRequest';
+import { OPEN_REQUESTS_ANCHOR, OpenRequestsLine } from './OpenGuestRequests';
+import { openHotelRequests, openRequestsElsewhere } from '@/lib/open-guest-requests';
+import type { SpecialRequestView } from '@/lib/special-requests';
 import {
   ARRIVAL_KIND_LABEL, NO_SHOW_TEXT, mergeArrivals, ownRow, ownSaleOnList, scannedText, wayloRow,
-  type ArrivalKind, type ArrivalRow, type SpecialRequestLike, type WayloArrival,
+  type ArrivalKind, type ArrivalRow, type WayloArrival,
 } from '@/lib/hotel-arrivals';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +38,7 @@ const PRESETS: { key: string; label: string; kind: ArrivalKind; offset: number }
   { key: 'in', label: 'İçeride', kind: 'IN_HOUSE', offset: 0 },
 ];
 
-type Loaded = { key: string; rows: ArrivalRow[]; total: number; error: string | null; own: OwnSale[]; types: RoomType[] };
+type Loaded = { key: string; rows: ArrivalRow[]; total: number; error: string | null; own: OwnSale[]; types: RoomType[]; special: SpecialRequestView[] };
 
 export function HotelArrivals({ compact = false }: { compact?: boolean }) {
   const { organizationId, hotelId, hotel } = usePartner();
@@ -58,16 +62,16 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
     const own = page === 0 ? ownSalesApi.list(hotelId, plus(day, -1), day).then(r => r.data ?? [], () => []) : Promise.resolve([]);
     const types = partnerApi.roomTypes(hotelId).then(r => r.data ?? [], () => [] as RoomType[]);
     // goat's special requests (names per room, requests); an older server without the endpoint simply shows none
-    const special = api.get<SpecialRequestLike[]>(`/api/partner/organizations/${enc(organizationId)}/special-requests`)
-      .then(r => r.data ?? [], () => [] as SpecialRequestLike[]);
+    const special = api.get<SpecialRequestView[]>(`/api/partner/organizations/${enc(organizationId)}/special-requests`)
+      .then(r => r.data ?? [], () => [] as SpecialRequestView[]);
     Promise.all([waylo, own, types, special]).then(([w, o, t, sp]) => {
       if (!alive) return;
       const name = (id: string) => t.find(x => x.id === id)?.name ?? 'Oda';
       const rows = mergeArrivals(
         (w.data?.items ?? []).map(a => wayloRow(a, sp.find(s => s.orderItemId === a.orderItemId))),
         o.filter(s => ownSaleOnList(s, kind, day)).map(s => ownRow(s, name(s.roomTypeId))), query);
-      setData({ key, rows, total: w.data?.total ?? 0, error: null, own: o, types: t });
-    }, e => { if (alive) setData({ key, rows: [], total: 0, error: partnerErrorMessage(e, 'Liste yüklenemedi'), own: [], types: [] }); });
+      setData({ key, rows, total: w.data?.total ?? 0, error: null, own: o, types: t, special: sp });
+    }, e => { if (alive) setData({ key, rows: [], total: 0, error: partnerErrorMessage(e, 'Liste yüklenemedi'), own: [], types: [], special: [] }); });
     return () => { alive = false; };
   }, [organizationId, hotelId, kind, day, query, page, key]);
 
@@ -102,6 +106,7 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
         </Card></div>
       )}
       <div className="flex flex-wrap gap-2 print:hidden" role="group" aria-label="Liste">
+      <OpenRequestsLine organizationId={organizationId} />
         {PRESETS.map(p => {
           const on = kind === p.kind && day === plus(today, p.offset);
           return (
@@ -144,7 +149,9 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
                     {r.orderCode ? ` · Sipariş ${r.orderCode}` : ''}
                   </p>
                   {r.phone && <p className="text-on-surface-variant">Tel. {r.phone}</p>}
-                  {r.request && <p className="text-on-surface">Özel istek: {r.request}</p>}
+                  {r.source === 'WAYLO' && organizationId && current.special.some(s => `w:${s.orderItemId}` === r.key)
+                    ? <PartnerSpecialRequest organizationId={organizationId} row={current.special.find(s => `w:${s.orderItemId}` === r.key)} onAnswered={() => setReload(n => n + 1)} />
+                    : r.request && <p className="text-on-surface">Özel istek: {r.request}</p>}
                   {r.note && <p className="text-on-surface-variant">Not: {r.note}</p>}
                   {r.source === 'OWN' && editingId === r.key && (() => {
                     const sale = current.own.find(s => `o:${s.id}` === r.key);
@@ -173,6 +180,15 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
           <Button variant="secondary" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
         </div>
       )}
+      {current && organizationId && (() => {
+        const shown = new Set(current.rows.filter(r => r.source === 'WAYLO').map(r => r.key.slice(2)));
+        const later = openRequestsElsewhere(openHotelRequests(current.special), shown);
+        return later.length > 0 && (
+          <div id={OPEN_REQUESTS_ANCHOR} className="scroll-mt-4 print:hidden">
+            <PartnerOpenRequests organizationId={organizationId} rows={later} onAnswered={() => setReload(n => n + 1)} />
+          </div>
+        );
+      })()}
       <p className="text-xs text-on-surface-variant" data-testid="no-show-text">{NO_SHOW_TEXT}</p>
     </section>
   );

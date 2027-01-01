@@ -15,6 +15,7 @@ import { BUS_DOC_LABEL, missingBusDocumentsText, partnerBusApi, type BusPartnerS
 import { TOUR_NAV } from './tour/nav';
 import { TEAM_NAV_ITEM, businessStaffNav, isOrgStaff } from '@/lib/business-staff';
 import { onDocumentsChanged } from '@/lib/documents-changed';
+import { useOpenHotelRequests, withArrivalsBadge } from '@/components/partner/OpenGuestRequests';
 import { inReviewDocumentsText, splitDocumentBanner, type BannerDocument } from '@/lib/panel-labels';
 
 const UNSAVED_LEAVE_MESSAGE =
@@ -315,13 +316,14 @@ function PartnerChrome({ children }: { children: React.ReactNode }) {
 // ── Frame (selects nav based on businessType) ─────────────────────────────────
 
 function PartnerFrame({ children }: { children: React.ReactNode }) {
-  const { memberships, loading, error, membership, hotelId, isCarRentalOrg, isBusOrg, isTourOrg } = usePartner();
+  const { memberships, loading, error, membership, hotelId, isCarRentalOrg, isBusOrg, isTourOrg, organizationId } = usePartner();
   const hasMembership = loading || error ? null : memberships.length > 0;
 
   // Determine nav and subtitle
   const noOrg = !loading && !error && memberships.length === 0;
   const businessNav = (n: NavItem[]) => businessStaffNav(membership, n, TEAM_NAV_ITEM as NavItem);
-  const nav = packagesNavFor(membership, financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? businessNav(carNav) : isBusOrg ? businessNav(busNav) : isTourOrg ? businessNav(TOUR_NAV) : hotelNavFor(membership, hotelId, hotelNav)));
+  const openRequests = useOpenHotelRequests(organizationId, !loading && !error && !noOrg && !isCarRentalOrg && !isBusOrg && !isTourOrg).length;
+  const nav = withArrivalsBadge(openRequests, packagesNavFor(membership, financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? businessNav(carNav) : isBusOrg ? businessNav(busNav) : isTourOrg ? businessNav(TOUR_NAV) : hotelNavFor(membership, hotelId, hotelNav))));
 
   return (
     <SurfaceGuard hasMembership={hasMembership}>

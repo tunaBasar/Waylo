@@ -8,6 +8,7 @@ import {
 } from '@/lib/special-requests';
 import { partnerErrorMessage } from '@/lib/partner';
 import { usePartner } from '@/lib/partner-context';
+import { announceSpecialAnswered } from './OpenGuestRequests';
 
 /** D129 (SPECIAL-REQUESTS-CONTRACT.md 3): the organization's special requests of paid orders, reloaded after an answer. */
 export function usePartnerSpecialRequests(organizationId: string | null | undefined) {
@@ -50,6 +51,7 @@ export function PartnerSpecialRequest({ organizationId, row, onAnswered, answer 
       await specialRequestsApi.answer(organizationId, row!.orderItemId, decision, note);
       setOpen(false);
       onAnswered?.();
+      announceSpecialAnswered();
     } catch (e) {
       setError(partnerErrorMessage(e, 'Yanıt kaydedilemedi'));
     } finally { setBusy(false); }
@@ -116,7 +118,7 @@ export function PartnerOpenRequests({ organizationId, rows, onAnswered }: {
   if (open.length === 0) return null;
   return (
     <section className="rounded-xl border border-warning bg-warning-container/40 p-4" aria-labelledby="open-special-requests">
-      <h2 id="open-special-requests" className="font-semibold text-on-surface">Yanıt bekleyen istekler ({open.length})</h2>
+      <h2 id="open-special-requests" className="font-semibold text-on-surface">Yanıt bekleyenler ({open.length})</h2>
       <p className="text-xs text-on-surface-variant">Müşteri isteğin garanti olmadığını bilir. Ücretli bir istekse müşteriye önceden söyleyin.</p>
       <ul className="mt-2 divide-y divide-outline-variant">
         {open.map(r => (
