@@ -196,6 +196,11 @@ def main():
     s, d = js("POST", f"/api/admin/hotel-publications/{req.get('id')}/decisions",
               {"decision": "APPROVE_AND_PUBLISH", "reason": None, "expectedVersion": req.get("version", 0)}, admin)
     ok(s == 200, f"hotel published ({s})")
+    # the public projection caches the active organizations for 30 s: under traffic a new org shows up within that time
+    for _ in range(45):
+        if raw("GET", f"/api/hotels/{hotel}")[0] == 200:
+            break
+        time.sleep(1)
 
     s, b, h = raw("GET", f"/api/hotels/{hotel}/media/{mid}")
     ok(s == 200 and b[:4] == b"\x89PNG", f"approved photo of published hotel served ({s})")
