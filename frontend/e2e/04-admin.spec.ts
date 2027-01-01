@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminAccount, api, ensureHotelDocuments, expectNoRawIcons, isoDate, loadState, login, psql, signIn } from './helpers';
+import { adminAccount, api, ensureHotelDocuments, expectNoRawIcons, isoDate, loadState, login, psql, signIn, addPublicationPhotos } from './helpers';
 
 test.beforeEach(async ({ context }) => { await signIn(context, adminAccount()); });
 
@@ -94,7 +94,7 @@ test('admin hotel publications page lists the review queue', async ({ page }) =>
   // A second hotel left SUBMITTED so the queue has a row to render.
   const hp = (await login(s.hotelPartner)).token;
   const name = `E2E Queue ${Date.now().toString(36)}`;
-  const created = await api('POST', '/api/hotels', { name, city: s.hotelCity, country: 'TR', address: 'E2E only', starRating: 3, organizationId: s.hotelOrgId }, hp);
+  const created = await api('POST', '/api/hotels', { name, city: s.hotelCity, country: 'TR', address: 'E2E only', starRating: 3, organizationId: s.hotelOrgId, description: 'E2E otel açıklaması.' }, hp);
   expect(created.status).toBe(201);
   const hotelId = created.data.id as string;
   const room = await api('POST', `/api/hotels/${hotelId}/room-types`, { code: 'Q_DBL', name: 'Queue room', maxAdults: 2, maxChildren: 0, maxOccupancy: 2 }, hp);
@@ -104,6 +104,7 @@ test('admin hotel publications page lists the review queue', async ({ page }) =>
   await api('PUT', `/api/hotels/${hotelId}/rates`, { items: [{ roomTypeId: room.data.id, ratePlanId: plan.data.id, stayDate: day, occupancy: 2, currency: 'TRY', amount: 900 }] }, hp);
   const adminTok = (await login(adminAccount())).token;
   await ensureHotelDocuments(s.hotelOrgId, hotelId, hp, adminTok);
+  await addPublicationPhotos(hotelId, hp); // D137: description + 3 photos
   const sub = await api('POST', `/api/hotels/${hotelId}/publication-requests`, {}, hp);
   expect(sub.status).toBe(201);
 

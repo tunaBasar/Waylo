@@ -368,3 +368,13 @@ export async function pickReturnBranch(ret: Locator, branchName: string) {
   await expect(option).toHaveCount(1, { timeout: 15_000 });
   await ret.selectOption(await option.getAttribute('value') ?? '');
 }
+
+/** D137 (0ee84246): a publication request needs a description and at least 3 photos. Uploads 3 distinct PNGs of 800x600+. */
+export async function addPublicationPhotos(hotelId: string, token: string) {
+  for (const [w, hgt] of [[800, 600], [810, 605], [820, 610]]) {
+    const form = new FormData();
+    form.set('file', new Blob([new Uint8Array(pngBuffer(w, hgt))], { type: 'image/png' }), `e2e-pub-${w}.png`);
+    const up = await api('POST', `/api/hotels/${hotelId}/media`, undefined, token, form);
+    if (up.status !== 201) throw new Error(`publication photo upload ${up.status}`);
+  }
+}

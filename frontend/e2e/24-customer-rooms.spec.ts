@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { adminAccount, api, ensureHotelDocuments, expectNoRawIcons, isoDate, loadState, login, must } from './helpers';
+import { adminAccount, api, ensureHotelDocuments, expectNoRawIcons, isoDate, loadState, login, must, addPublicationPhotos } from './helpers';
 
 // PERSONA-FIXES 13: a group of six adults in the planner. The global fixture room takes two adults, so this spec
 // publishes its own hotel (own city, same fixture organisation, so the teardown removes it) with a room for three
@@ -28,13 +28,14 @@ test.beforeAll(async () => {
   const s = loadState();
   const hp = (await login(s.hotelPartner)).token;
   const admin = await login(adminAccount());
-  hotelId = (await must<{ id: string }>('POST', '/api/hotels', { name: hotelName, city, country: 'TR', address: 'E2E only', starRating: 4, organizationId: s.hotelOrgId }, hp)).id;
+  hotelId = (await must<{ id: string }>('POST', '/api/hotels', { name: hotelName, city, country: 'TR', address: 'E2E only', starRating: 4, organizationId: s.hotelOrgId, description: 'E2E otel açıklaması.' }, hp)).id;
   const room = await must<{ id: string }>('POST', `/api/hotels/${hotelId}/room-types`, { code: 'E2E_AILE', name: roomName, maxAdults: 3, maxChildren: 0, maxOccupancy: 3 }, hp);
   const plan = await must<{ id: string }>('POST', `/api/hotels/${hotelId}/rate-plans`, { code: 'E2E_AF', name: `E2E Aile Plan ${suffix}`, mealPlan: 'BREAKFAST', cancellationPolicy: 'FREE_CANCELLATION', freeCancellationDaysBefore: 2 }, hp);
   const nights = [nightIn, nightOut];
   await must('PUT', `/api/hotels/${hotelId}/inventory`, { items: nights.map(n => ({ roomTypeId: room.id, stayDate: n, allotment: 30, expectedVersion: null })), reason: 'e2e rooms fixture' }, hp);
   await must('PUT', `/api/hotels/${hotelId}/rates`, { items: nights.map((n, i) => ({ roomTypeId: room.id, ratePlanId: plan.id, stayDate: n, occupancy: 3, currency: 'TRY', amount: [900, 1400][i] })) }, hp);
   await ensureHotelDocuments(s.hotelOrgId, hotelId, hp, admin.token);
+  await addPublicationPhotos(hotelId, hp);
   const req = await must<{ id: string; version: number }>('POST', `/api/hotels/${hotelId}/publication-requests`, {}, hp);
   await must('POST', `/api/admin/hotel-publications/${req.id}/decisions`, { decision: 'APPROVE_AND_PUBLISH', expectedVersion: req.version }, admin.token);
   // the public list shows the new hotel after publication (cache and index delay)
