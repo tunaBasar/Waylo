@@ -232,11 +232,24 @@ export interface CatalogueHotel {
 }
 
 /** GET /api/hotels/search, dated with the request's stay and rooms so the cheapest offer comes along. */
+/** The public hotel search takes at most this party (hotel-service search limits). */
+export const PUBLIC_SEARCH_MAX_ROOMS = 10;
+export const PUBLIC_SEARCH_MAX_ADULTS = 20;
+
+/** hog 01.01.2027: a group bigger than the public search (44 people) is searched by city and dates only. */
+export function beyondPublicSearch(rooms: number, adults: number): boolean {
+  return Math.max(1, rooms) > PUBLIC_SEARCH_MAX_ROOMS || Math.max(Math.max(1, rooms), adults) > PUBLIC_SEARCH_MAX_ADULTS;
+}
+
+export const GROUP_SIZE_PRICE_NOTE = 'Bu grup büyüklüğü için sitede fiyat yok (sitede en fazla 10 oda ve 20 yetişkin aranabilir). Oda sayısını ve fiyatı otelle konuşun.';
+
 export function catalogueSearchPath(city: string, checkIn: string, checkOut: string, rooms: number, adults: number): string {
   const p = new URLSearchParams({ city: city.trim().slice(0, 80) });
   if (/^\d{4}-\d{2}-\d{2}$/.test(checkIn) && /^\d{4}-\d{2}-\d{2}$/.test(checkOut) && checkOut > checkIn) {
     p.set('checkIn', checkIn); p.set('checkOut', checkOut);
-    p.set('rooms', String(Math.max(1, rooms))); p.set('adults', String(Math.max(Math.max(1, rooms), adults)));
+    if (!beyondPublicSearch(rooms, adults)) {
+      p.set('rooms', String(Math.max(1, rooms))); p.set('adults', String(Math.max(Math.max(1, rooms), adults)));
+    }
   }
   return `/api/hotels/search?${p.toString()}`;
 }

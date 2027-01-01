@@ -5,7 +5,7 @@ import { Button, Field, inputClass } from '@/components/panel';
 import { api, ApiError } from '@/lib/api';
 import { formatTry, type GroupRequest } from '@/lib/group-request';
 import {
-  PAYMENT_METHOD_LABEL, PAYMENT_METHODS, ageGroupsText, catalogueSearchPath, filterCatalogue, institutionLines,
+  PAYMENT_METHOD_LABEL, PAYMENT_METHODS, ageGroupsText, beyondPublicSearch, catalogueSearchPath, GROUP_SIZE_PRICE_NOTE, filterCatalogue, institutionLines,
   missingSellerLabels, offerSumsPreview, pickHotel, type CatalogueHotel, type OfferDetailsDraft, type SumsLineDraft,
 } from '@/lib/group-offer';
 import { COMPANY_LABELS, LEGAL_COMPANY } from '@/lib/legal-company';
@@ -81,6 +81,7 @@ export function HotelPicker({ stay, onPick }: { stay: PickerStay; onPick: (h: Ca
         <Field label="Otel adı (isteğe bağlı)"><input value={name} onChange={e => setName(e.target.value)} maxLength={150} className={inputClass} data-testid="hp-name" /></Field>
         <Button variant="secondary" disabled={busy} onClick={() => void search()}>Otel ara</Button>
       </div>
+      {beyondPublicSearch(stay.rooms, stay.adults) && <p className="text-xs text-on-surface-variant" data-testid="hp-group-note">Bu grup için oteller şehir ve tarihlerle aranır. Oda sayısını ve fiyatı otelle konuşun.</p>}
       {err && <p role="alert" className="text-sm text-error">{err}</p>}
       {hits && !hits.length && <p role="status" className="text-sm text-on-surface-variant">Bu aramada yayındaki otel yok. Otel adını elle yazabilirsiniz.</p>}
       {hits && hits.length > 0 && (
@@ -98,8 +99,11 @@ export function HotelPicker({ stay, onPick }: { stay: PickerStay; onPick: (h: Ca
 }
 
 /** D152 (1): today's public price of the chosen hotel for the stay, a hint only. */
-export function SitePriceHint({ h, rooms }: { h: CatalogueHotel | null; rooms: number }) {
+export function SitePriceHint({ h, rooms, adults = 0 }: { h: CatalogueHotel | null; rooms: number; adults?: number }) {
   if (!h) return null;
+  if (beyondPublicSearch(rooms, adults)) {
+    return <p role="status" className="rounded-lg bg-surface-container-high px-3 py-2 text-sm text-on-surface" data-testid="site-price">{GROUP_SIZE_PRICE_NOTE}</p>;
+  }
   const o = h.cheapestOffer;
   return (
     <p role="status" className="rounded-lg bg-surface-container-high px-3 py-2 text-sm text-on-surface" data-testid="site-price">
@@ -129,7 +133,7 @@ export function OfferDetailsEditor({ d, onChange, stay, warnings = {}, confirmed
   return (
     <div className="space-y-3" data-testid="offer-details-editor">
       {stay && <HotelPicker stay={stay} onPick={h => { setPicked(h); onChange(pickHotel(d, h)); }} />}
-      {d.hotelId && picked?.id === d.hotelId && <SitePriceHint h={picked} rooms={stay?.rooms ?? 1} />}
+      {d.hotelId && picked?.id === d.hotelId && <SitePriceHint h={picked} rooms={stay?.rooms ?? 1} adults={stay?.adults ?? 0} />}
       <div className="grid gap-2 sm:grid-cols-[1fr_7rem_1fr]">
         <Field label="Otel adı (boşsa Belirlenecek)" hint={d.hotelId ? 'Waylo\'daki otel seçili, müşteri otelin sayfasını görür. Adı değiştirirseniz seçim kalkar.' : undefined}>
           <input value={d.hotelName} onChange={e => { setPicked(null); onChange({ ...d, hotelName: e.target.value, hotelId: '' }); }} maxLength={150} className={inputClass} data-testid="od-hotelName" />

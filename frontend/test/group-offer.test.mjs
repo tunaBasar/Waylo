@@ -69,7 +69,11 @@ test('D152 catalogue hotel: pick fills name, stars and id, typed names send no i
   assert.equal(web.validateOfferDetails({ ...d, hotelName: '' }).body.hotelId, null);
   assert.equal(web.offerHotelPath({ hotelId: d.hotelId }), `/hotels/${d.hotelId}`);
   assert.equal(web.offerHotelPath({ hotelId: null }), null);
-  assert.match(web.catalogueSearchPath('Çanakkale', '2027-02-10', '2027-02-12', 22, 44), /checkIn=2027-02-10&checkOut=2027-02-12&rooms=22&adults=44/);
+  // hog 01.01: a group of 44 (22 rooms) is beyond the public search (10 rooms, 20 adults): city and dates only
+  assert.equal(web.catalogueSearchPath('Çanakkale', '2027-02-10', '2027-02-12', 22, 44), '/api/hotels/search?city=%C3%87anakkale&checkIn=2027-02-10&checkOut=2027-02-12');
+  assert.match(web.catalogueSearchPath('Çanakkale', '2027-02-10', '2027-02-12', 10, 20), /rooms=10&adults=20/);
+  assert.equal(web.beyondPublicSearch(10, 21), true);
+  assert.equal(app.catalogueSearchPath('Çanakkale', '2027-02-10', '2027-02-12', 22, 44), web.catalogueSearchPath('Çanakkale', '2027-02-10', '2027-02-12', 22, 44));
   assert.doesNotMatch(web.catalogueSearchPath('Çanakkale', '', '', 0, 0), /checkIn/);
   assert.equal(web.filterCatalogue([{ id: 'a', name: 'İZMİR Palas', city: 'İzmir', starRating: 3 }], 'izmir').length, 1);
 });
