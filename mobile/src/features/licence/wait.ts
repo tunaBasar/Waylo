@@ -157,3 +157,16 @@ export function timeLeftText(deadlineIso: string | null | undefined, nowMs: numb
   if (days > 0) return t('{days} gün {hours} saat', { days, hours });
   return hours > 0 ? t('{hours} saat {minutes} dk', { hours, minutes }) : t('{minutes} dk', { minutes });
 }
+
+/**
+ * i6 (01.01.2027): while the licence is under review the car's QR code is not shown; in its place what is missing and until
+ * when. The company's scanner says the same first sentence (DRIVER_LICENCE_NOT_APPROVED, LICENCE_NOT_APPROVED_SCAN_TEXT).
+ */
+export const LICENCE_NOT_APPROVED_SCAN_TEXT = 'Ehliyet henüz onaylanmadı. Araç teslim edilemez.';
+export function carQrBlockedText(rental: RentalLicenceLike | null | undefined, t: TFn = trT): string | null {
+  if (!rental?.licencePending) return null;
+  const date = rental.licenceDeadlineAt ? formatIstanbul(Date.parse(rental.licenceDeadlineAt), t) : '';
+  return `${t(LICENCE_NOT_APPROVED_SCAN_TEXT)} ${date
+    ? t('Karekod ehliyetiniz onaylanınca burada görünür. Eksik: ehliyet onayı, en geç {date}.', { date })
+    : t('Karekod ehliyetiniz onaylanınca burada görünür. Eksik: ehliyet onayı.')}`;
+}

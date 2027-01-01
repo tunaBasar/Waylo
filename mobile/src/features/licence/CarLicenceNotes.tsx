@@ -5,7 +5,8 @@ import { useRouter, type Href } from 'expo-router';
 import { api } from '@/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useLicence } from './useLicence';
-import { licenceOrderNote, rentalLicenceText, type RentalLicenceLike } from './wait';
+import { carQrBlockedText, licenceOrderNote, rentalLicenceText, type RentalLicenceLike } from './wait';
+import type { ReactNode } from 'react';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
@@ -51,4 +52,24 @@ export function CarLicenceWaitNote({ rentalId }: { rentalId: string }) {
   const text = rentalLicenceText(rental, t);
   if (!text) return null;
   return <Text style={[type.bodyMd, { color: color.onSurface }]}>{text}</Text>;
+}
+
+/** i6: twin of the web CarQrGate: the car's QR only once the licence is approved, else what is missing and until when. */
+export function CarQrGate({ rentalId, children }: { rentalId: string | null | undefined; children: ReactNode }) {
+  const { t } = useT();
+  const { color, type } = useTheme();
+  const [rental, setRental] = useState<{ id: string; r: RentalLicenceLike | null } | null>(null);
+  useEffect(() => {
+    if (!rentalId) return;
+    let alive = true;
+    api.get<RentalLicenceLike>(`/api/rentals/${encodeURIComponent(rentalId)}`)
+      .then((r) => { if (alive) setRental({ id: rentalId, r: r ?? null }); })
+      .catch(() => { if (alive) setRental({ id: rentalId, r: null }); });
+    return () => { alive = false; };
+  }, [rentalId]);
+  if (!rentalId) return <>{children}</>;
+  if (!rental || rental.id !== rentalId) return null;
+  const blocked = carQrBlockedText(rental.r, t);
+  if (!blocked) return <>{children}</>;
+  return <Text testID="car-qr-blocked" style={[type.bodyMd, { color: color.onSurface }]}>{blocked}</Text>;
 }

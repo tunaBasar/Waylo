@@ -67,7 +67,7 @@ import { SavedTicketNote } from '@/features/orders/SavedTicketNote';
 import { dayMonthYearText } from '@/features/shortDate';
 import { departureMinimumLines } from '@/features/tours/tourMinimum';
 import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, orderStatusInfo, orderItemPolicyText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
-import { CarLicenceWaitNote } from '@/features/licence/CarLicenceNotes';
+import { CarLicenceWaitNote, CarQrGate } from '@/features/licence/CarLicenceNotes';
 import { tourOrderLines } from '@/features/tours/tours';
 import { eTicketText } from '@/features/orders/ticketNumbers';
 import { useT } from '@/i18n/LanguageContext';
@@ -260,7 +260,7 @@ function Vouchers({ orderId, items, checkedInItemIds, freeCancel }: { orderId: s
             </View>
             {v.payload || (v.orderItemId && freeCancel[v.orderItemId]) ? (
               <View style={s.inset}>
-                {v.payload ? <View style={s.qrBox} accessible accessibilityRole="image" accessibilityLabel={t('{text} için QR kod. Girişte görevliye bu ekranı gösterin.', { text })}><QRCode value={v.payload} size={180} color="black" backgroundColor="white" /></View> : null}
+                {v.payload ? <CarQrGate rentalId={item?.vertical === 'CAR' ? item.fulfillmentRef : null}><View style={s.qrBox} accessible accessibilityRole="image" accessibilityLabel={t('{text} için QR kod. Girişte görevliye bu ekranı gösterin.', { text })}><QRCode value={v.payload} size={180} color="black" backgroundColor="white" /></View></CarQrGate> : null}
                 {v.payload && partyQrNote(busSeatCount(v.description), t) ? <Text style={[type.labelLg, { color: color.onSurface }]}>{partyQrNote(busSeatCount(v.description), t)}</Text> : null}
                 {v.orderItemId && freeCancel[v.orderItemId] ? <Muted>{freeCancel[v.orderItemId]}</Muted> : null}
               </View>

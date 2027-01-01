@@ -42,7 +42,7 @@ export interface DocItem {
   pickupBranch?: { name?: string | null; address?: string | null } | null;
   returnBranch?: { name?: string | null; address?: string | null } | null;
   /** D125: the rental's price lines (GET /api/rentals/{fulfillmentRef}), resolved by the caller; shown only with more than one price. */
-  carPrice?: { dailyRate: number; priceLines?: { days: number; dailyRate: number }[] | null } | null;
+  carPrice?: { dailyRate: number; priceLines?: { days: number; dailyRate: number }[] | null; /** i6: no QR while pending */ licencePending?: boolean } | null;
   /** Bus booking id (fulfillmentRef) and, resolved by the caller from its e-ticket (`busDocOf`), every passenger with seat (PERSONA-FIXES 9.3). */
   fulfillmentRef?: string | null;
   bus?: { pnr?: string | null; passengers?: DocPassenger[] | null; /** DECISIONS-3112 3.1: "Koltuk 5: Ayşe Yılmaz" per minor */ guardians?: string[] | null } | null;
@@ -295,7 +295,10 @@ function itemSection(i: DocItem, vouchers: DocVoucher[], qr: QrSvg | undefined):
   const cancelled = !!i.cancelOutcome;
   const v = vouchers.find((x) => x.orderItemId === i.id && x.payload && x.status !== 'VOID');
   let code = '';
-  if (!cancelled && v?.payload) {
+  if (!cancelled && v?.payload && i.vertical === 'CAR' && i.carPrice?.licencePending) {
+    // i6: no code while the licence is under review, the scanner would refuse it too
+    code = `<div class="qr"><p>${escapeHtml(`${T('Ehliyet henüz onaylanmadı. Araç teslim edilemez.')} ${T('Karekod ehliyetiniz onaylanınca burada görünür. Eksik: ehliyet onayı.')}`)}</p></div>`;
+  } else if (!cancelled && v?.payload) {
     const svg = qr ? qr(v.payload) : null;
     // i3: one code for the whole bus party, scanned once at boarding (the company ticks each passenger)
     const seats = i.vertical === 'BUS' ? (i.bus?.passengers?.length || (/, koltuk ([0-9A-Za-z]+(?:, [0-9A-Za-z]+)*)$/u.exec(i.description ?? '')?.[1].split(', ').length ?? 0)) : 0;

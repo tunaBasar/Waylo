@@ -3429,5 +3429,8 @@
   "Başka bir şubeye teslim için önce alış şubesini seçin.": "To return at another branch, first choose the pick-up branch.",
   "Bu firma yalnız aldığınız şubeye teslim alıyor.": "This company only takes the car back at the pick-up branch.",
   "{branch} (aldığınız şube)": "{branch} (pick-up branch)",
-  "{branch}, tek yön +{fee}": "{branch}, one-way +{fee}"
+  "{branch}, tek yön +{fee}": "{branch}, one-way +{fee}",
+  "Ehliyet henüz onaylanmadı. Araç teslim edilemez.": "The driving licence is not approved yet. The car cannot be handed over.",
+  "Karekod ehliyetiniz onaylanınca burada görünür. Eksik: ehliyet onayı, en geç {date}.": "The QR code appears here once your licence is approved. Missing: licence approval, by {date} at the latest.",
+  "Karekod ehliyetiniz onaylanınca burada görünür. Eksik: ehliyet onayı.": "The QR code appears here once your licence is approved. Missing: licence approval."
 }

@@ -75,3 +75,11 @@ test('time left for the operations queue', () => {
   assert.equal(W.timeLeftText('2027-02-01T14:10:00Z', NOW), '5 saat 10 dk');
   assert.equal(W.timeLeftText('2027-02-01T08:00:00Z', NOW), 'Süre doldu');
 });
+
+test('i6: no QR while the licence is pending; the first sentence is the scanner text', () => {
+  assert.equal(W.carQrBlockedText({ licencePending: false }), null);
+  assert.equal(W.carQrBlockedText(null), null);
+  const text = W.carQrBlockedText({ licencePending: true, licenceDeadlineAt: '2027-01-30T07:00:00Z' });
+  assert.ok(text.startsWith(W.LICENCE_NOT_APPROVED_SCAN_TEXT));
+  assert.match(text, /Eksik: ehliyet onayı, en geç 30/);
+});

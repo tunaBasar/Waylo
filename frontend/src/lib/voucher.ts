@@ -28,6 +28,8 @@ const REDEEM_ERRORS: Record<string, string> = {
   ALREADY_REDEEMED: 'Bu kupon daha önce kullanılmış.',
   TOO_MANY_ATTEMPTS: 'Çok fazla başarısız deneme. Bir dakika sonra tekrar deneyin.',
   FORBIDDEN: 'Bu işletme için kupon okutma yetkiniz yok.',
+  // i6: the same first sentence the customer sees in place of the QR code (licence-wait LICENCE_NOT_APPROVED_SCAN_TEXT)
+  DRIVER_LICENCE_NOT_APPROVED: 'Ehliyet henüz onaylanmadı. Araç teslim edilemez.',
   PAYMENT_SERVICE_UNAVAILABLE: 'Ödeme servisi şu an kullanılamıyor, kupon kullanılmadı. Tekrar deneyin.',
 };
 

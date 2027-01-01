@@ -71,6 +71,7 @@ import { hostedPayApi, type CheckoutMode } from '@/lib/hosted-pay';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { TripPlanCard } from '@/components/trip/TripPlanEntry';
 import { CarLicenceWaitNote } from '@/components/CarLicenceWaitNote';
+import { CarQrGate } from '@/components/car/CarQrGate';
 import { eTicketText } from '@/lib/ticket-numbers';
 import { CarReturnPanel } from '@/components/car/CarReturnPanel';
 import { TermHelp } from '@/components/TermHelp';
@@ -233,7 +234,7 @@ function QrImage({ payload }: { payload: string }) {
   return src ? <img src={src} alt={t('Karekod: {payload}', { payload })} width={220} height={220} className="rounded-lg p-2" style={{ background: 'white' }} /> : null;
 }
 
-function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; order: { status: string; items?: ({ id: string; cancelOutcome?: string | null } & WindowItem)[] }; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
+function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; order: { status: string; items?: ({ id: string; cancelOutcome?: string | null; fulfillmentRef?: string | null } & WindowItem)[] }; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
   const { t, locale } = useT();
   const [now] = useState(() => Date.now()); // when the list was opened: before, inside or after the scan window
   const [vouchers, setVouchers] = useState<Voucher[] | null>(null);
@@ -265,18 +266,20 @@ function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; 
             {v.redeemedAt && ` · ${t('Kullanım: {redeemedAt}', { redeemedAt: fmt(v.redeemedAt) })}`}
           </p>
           {v.status === 'ACTIVE' && <p className="text-xs text-on-surface-variant" data-testid="voucher-window">{w.note}</p>}
-          {voucherShowsCode(v, order) && v.payload && <QrImage payload={v.payload} />}
-          {voucherShowsCode(v, order) && <p className="text-sm text-on-surface-variant">{t('Görevliye bu karekodu gösterin ya da kodu okuyun.')}</p>}
+          {voucherShowsCode(v, order) && (() => { const it = order.items?.find(i => i.id === v.orderItemId); return (
+            <CarQrGate rentalId={it?.vertical === 'CAR' ? it.fulfillmentRef : null}>
+              {v.payload && <QrImage payload={v.payload} />}
+              <p className="text-sm text-on-surface-variant">{t('Görevliye bu karekodu gösterin ya da kodu okuyun.')}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="num break-all rounded-lg bg-surface-container-lowest px-2 py-1 text-xs text-on-surface">{v.payload}</code>
+                  <button type="button" onClick={() => void navigator.clipboard?.writeText(v.payload ?? '')}
+                    className="min-h-11 rounded-lg bg-secondary-container px-3 py-1 text-xs font-semibold text-on-secondary-container">
+                    {t('Kodu kopyala')}
+                  </button>
+                </div>
+            </CarQrGate>
+          ); })()}
           {voucherShowsCode(v, order) && partyQrNote(busSeatCount(v.description), t) && <p className="text-sm font-semibold text-on-surface" data-testid="party-qr-note">{partyQrNote(busSeatCount(v.description), t)}</p>}
-          {voucherShowsCode(v, order) && (
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="num break-all rounded-lg bg-surface-container-lowest px-2 py-1 text-xs text-on-surface">{v.payload}</code>
-              <button type="button" onClick={() => void navigator.clipboard?.writeText(v.payload ?? '')}
-                className="min-h-11 rounded-lg bg-secondary-container px-3 py-1 text-xs font-semibold text-on-secondary-container">
-                {t('Kodu kopyala')}
-              </button>
-            </div>
-          )}
         </div>
         );
       })}
