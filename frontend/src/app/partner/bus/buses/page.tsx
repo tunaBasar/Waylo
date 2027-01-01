@@ -156,11 +156,11 @@ export default function BusesPage() {
               cell: b => (
                 <span className="flex flex-col gap-1 text-xs">
                   <label className="flex items-center gap-2">Tekerlekli sandalye yeri
-                    <select className="min-h-9 rounded border border-outline-variant bg-surface-container-lowest px-1" value={b.wheelchairSpace ?? ''} onChange={e => void setAccess(b, 'wheelchairSpace', e.target.value)}>
+                    <select className="min-h-11 rounded border border-outline-variant bg-surface-container-lowest px-1" value={b.wheelchairSpace ?? ''} onChange={e => void setAccess(b, 'wheelchairSpace', e.target.value)}>
                       {ACCESS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select></label>
                   <label className="flex items-center gap-2">Rampa ya da lift
-                    <select className="min-h-9 rounded border border-outline-variant bg-surface-container-lowest px-1" value={b.rampOrLift ?? ''} onChange={e => void setAccess(b, 'rampOrLift', e.target.value)}>
+                    <select className="min-h-11 rounded border border-outline-variant bg-surface-container-lowest px-1" value={b.rampOrLift ?? ''} onChange={e => void setAccess(b, 'rampOrLift', e.target.value)}>
                       {ACCESS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select></label>
                 </span>

@@ -63,9 +63,10 @@ export function NotificationBell() {
     setOpen(o => !o);
   };
 
+  // a11y round 2: the name carries what the badge shows ("9+"), so the visible text is part of the name (WCAG 2.5.3)
   return (
     <div ref={box} className="relative" data-testid="notification-bell">
-      <button type="button" onClick={toggle} aria-label={badge ? t('Bildirimler, {count} yeni', { count: unread }) : t('Bildirimler')}
+      <button type="button" onClick={toggle} aria-label={badge ? t('Bildirimler, {count} yeni', { count: badge }) : t('Bildirimler')}
         aria-expanded={open} data-testid="notification-bell-button"
         className="relative flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant transition hover:bg-surface-container">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
