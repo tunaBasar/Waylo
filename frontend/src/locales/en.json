@@ -3516,5 +3516,6 @@
   "Koltuk {seat}: adı ve soyadı yazın.": "Seat {seat}: enter the first and last name.",
   "Koltuk {seat}: yan koltuk kuralına uymuyor, başka bir koltuk seçin.": "Seat {seat}: does not meet the neighbouring seat rule, pick another seat.",
   "Yolcu aydınlatma metnini okuduğunuzu işaretleyin.": "Tick that you have read the passenger privacy notice.",
-  "Önce haritadan koltuk seçin.": "First pick a seat on the map."
+  "Önce haritadan koltuk seçin.": "First pick a seat on the map.",
+  "Payınız ödendi. Yerler {until} saatine kadar tutuluyor. Herkes öderse sipariş onaylanır. O saate kadar ödemeyen olursa sipariş iptal edilir ve ödediğiniz {amount} tutarın tamamı size iade edilir.": "Your share is paid. The places are held until {until}. When everyone has paid, the order is confirmed. If someone has not paid by then, the order is cancelled and your {amount} is refunded in full."
 }

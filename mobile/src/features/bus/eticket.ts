@@ -48,8 +48,10 @@ export function eTicketTime(iso: string | null | undefined, lang: 'tr' | 'en' = 
 }
 
 /** Route of the e-ticket screen; the item's cancellation rule travels along for the cancellation text. */
-export function busETicketHref(bookingId: string, policy?: string | null, freeHours?: number | null): string {
+export function busETicketHref(bookingId: string, policy?: string | null, freeHours?: number | null, orderId?: string | null, itemId?: string | null): string {
   const q = new URLSearchParams();
+  // i1: the order and item travel along, so the ticket shows the boarding QR of that item (the order page has it too)
+  if (orderId && itemId) { q.set('order', orderId); q.set('item', itemId); }
   if (policy) q.set('policy', policy);
   if (policy && freeHours != null) q.set('hours', String(freeHours));
   const qs = q.toString();

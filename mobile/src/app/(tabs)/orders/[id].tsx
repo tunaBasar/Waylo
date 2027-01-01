@@ -389,7 +389,7 @@ export default function OrderDetail() {
                   ) : null}
                   {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') && !o.shared ? (
                     <ActionButton kind="secondary" title={t('E-bileti göster')}
-                      onPress={() => router.push(busETicketHref(i.fulfillmentRef as string, i.cancellationPolicy, i.cancelFreeHoursBefore) as Href)} />
+                      onPress={() => router.push(busETicketHref(i.fulfillmentRef as string, i.cancellationPolicy, i.cancelFreeHoursBefore, o.id, i.id) as Href)} />
                   ) : null}
                   {i.vertical === 'FLIGHT' && i.flight ? (
                     <>

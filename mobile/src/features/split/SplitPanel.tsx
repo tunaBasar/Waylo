@@ -22,7 +22,7 @@ import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { LegalAcceptBox } from '@/features/legal/LegalAcceptBox';
 import { announceLegalMissing, legalGate } from '@/features/legal/payGate';
 import { legalAcceptTexts } from '@/features/legal/legalTexts';
-import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitBlockedText, splitErrorMessage, splitStatusText, splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD } from './rules';
+import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitBlockedText, splitErrorMessage, splitStatusText, splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD, paidShareWaitText } from './rules';
 
 type TFn = ReturnType<typeof useT>['t'];
 const errText = (e: unknown, fallback: string, t: TFn) => t(e instanceof ApiError ? splitErrorMessage(e) : fallback);
@@ -198,6 +198,7 @@ export function SplitPanel({ order, split, isOwner, onChanged, testMode = false 
   const deadline = split.deadlineAt;
   const left = deadlineText(deadline, now, t);
   const hasMine = split.shares.some((x) => x.shareId === split.myShareId);
+  const minePaid = split.shares.find((x) => x.shareId === split.myShareId && x.status === 'PAID');
 
   async function cancel() {
     setBusy(true); setMsg(null);
@@ -211,6 +212,7 @@ export function SplitPanel({ order, split, isOwner, onChanged, testMode = false 
       <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(splitStatusText(split.status))}</Text>
       {open && order.ownerDisplayName && !isOwner ? <Muted>{`${t('Sipariş sahibi')}: ${order.ownerDisplayName}`}</Muted> : null}
       {open ? <Text accessibilityLiveRegion="polite" style={[type.labelLg, { color: left ? color.onSurface : color.error }]}>{left ? `${t('Kalan süre')}: ${left}` : t('Süre doldu, sipariş kısa süre içinde iptal edilir.')}</Text> : null}
+      {open && minePaid ? <Muted>{paidShareWaitText(deadline, money(minePaid.amount, minePaid.currency, locale), t, locale)}</Muted> : null}
       {open ? <Muted>{t(SPLIT_OUTCOME_TEXT)}</Muted> : null}
       {open && hasMine && testMode ? <><TestBanner /><LiraPaymentNote /></> : null}
       <ErrorBanner message={msg} />

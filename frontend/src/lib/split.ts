@@ -206,3 +206,13 @@ export function splitRefundRows(shares: { displayName: string; paidByDisplayName
 }
 export const SPLIT_CANCEL_REFUND_HEAD = 'Ödenen paylar tam iade edilir:';
 export const SPLIT_CANCEL_NONE_PAID = 'Henüz ödenen pay yok, kimseden para çekilmedi.';
+
+/**
+ * i1 (01.01.2027): after his own payment a payer read only "Ödeme bekleniyor". What the code does: the places stay held
+ * until the split deadline; when every share is paid the order is confirmed; when the deadline passes first the split
+ * expires, the order is cancelled and every paid share is refunded in full (SPLIT-BILL-CONTRACT 2, deadline).
+ */
+export function paidShareWaitText(deadlineAt: string, amount: string, t: (text: string, values?: Readonly<Record<string, string | number>>) => string, locale = 'tr-TR'): string {
+  const until = new Date(deadlineAt).toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+  return t('Payınız ödendi. Yerler {until} saatine kadar tutuluyor. Herkes öderse sipariş onaylanır. O saate kadar ödemeyen olursa sipariş iptal edilir ve ödediğiniz {amount} tutarın tamamı size iade edilir.', { until, amount });
+}

@@ -7,7 +7,7 @@ import { friendsApi, type Friend } from '@/lib/friends';
 import {
   MAX_SPLIT_PARTICIPANTS, SPLIT_DEADLINE_NOTE, splitBlockedText, splitErrorText, deadlineCountdown, equalShares, isValidConsentCode,
   shareStatusLabel, splitApi, splitStatusLabel, type SplitShare, type SplitView,
-  splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD,
+  splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD, paidShareWaitText,
 } from '@/lib/split';
 import { HostedPay } from '@/components/HostedPay';
 import { ensureInvoiceSaved } from '@/lib/invoice-gate';
@@ -156,6 +156,10 @@ export function SplitPanel({ orderId, verticals = [], split, isOwner, onChanged 
         <span className="text-xs text-on-surface-variant">{t(splitStatusLabel(split.status))}</span>
       </div>
       {open && <p className="text-xs font-medium text-error" data-testid="split-countdown">{deadlineCountdown(split.deadlineAt, now, t)}</p>}
+      {open && (() => {
+        const minePaid = split.shares.find(x => x.shareId === split.myShareId && x.status === 'PAID');
+        return minePaid ? <p className="text-xs text-on-surface" data-testid="split-paid-wait">{paidShareWaitText(split.deadlineAt, new Intl.NumberFormat(locale, { style: 'currency', currency: minePaid.currency }).format(minePaid.amount), t, locale)}</p> : null;
+      })()}
       {split.shares.map(s => {
         const mine = s.shareId === split.myShareId;
         return (

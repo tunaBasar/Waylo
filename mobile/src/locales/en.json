@@ -3173,5 +3173,8 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Biniş karekodu": "Boarding QR code",
+  "Biniş karekodu. Binişte görevliye bu ekranı gösterin.": "Boarding QR code. Show this screen to the staff when boarding.",
+  "Payınız ödendi. Yerler {until} saatine kadar tutuluyor. Herkes öderse sipariş onaylanır. O saate kadar ödemeyen olursa sipariş iptal edilir ve ödediğiniz {amount} tutarın tamamı size iade edilir.": "Your share is paid. The places are held until {until}. When everyone has paid, the order is confirmed. If someone has not paid by then, the order is cancelled and your {amount} is refunded in full."
 }

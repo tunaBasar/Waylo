@@ -1,4 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import QRCode from 'react-native-qrcode-svg';
+import { ordersApi } from '@/features/orders/api';
 import { StyleSheet, Text, View } from 'react-native';
 import { busApi } from '@/features/bus/api';
 import { useT } from '@/i18n/LanguageContext';
@@ -97,8 +99,9 @@ export function BusETicketCard({ ticket, policy }: { ticket: BusETicket; policy?
 /** Bus e-ticket (BUS-COMPLIANCE-CONTRACT.md section 6.2), opened from the bus item of an order. id = bus booking id. */
 export default function BusETicketScreen() {
   const router = useRouter();
-  const { id, policy, hours } = useLocalSearchParams<{ id: string; policy?: string; hours?: string }>();
+  const { id, policy, hours, order, item } = useLocalSearchParams<{ id: string; policy?: string; hours?: string; order?: string; item?: string }>();
   const state = useAsync(() => busApi.eTicket(id), [id]);
+  const qr = useAsync(async () => (order && item ? (await ordersApi.vouchers(order)).find((v) => v.orderItemId === item) ?? null : null), [order, item], !!order && !!item);
   const rule = policy ? { policy, freeHoursBefore: hours ? Number(hours) : null } : null;
   const { t: tx } = useT();
   return (
@@ -109,6 +112,13 @@ export default function BusETicketScreen() {
         <AsyncView<BusETicket> state={state} emptyText={tx('E-bilet bulunamadı.')}>
           {(t) => (
             <>
+              {qr.data?.payload ? (
+                <View style={{ alignItems: 'center', gap: 8 }} accessible accessibilityRole="image"
+                  accessibilityLabel={tx('Biniş karekodu. Binişte görevliye bu ekranı gösterin.')}>
+                  <View style={{ backgroundColor: 'white', padding: 12, borderRadius: 12 }}><QRCode value={qr.data.payload} size={200} color="black" backgroundColor="white" /></View>
+                  <Muted>{tx('Biniş karekodu')}</Muted>
+                </View>
+              ) : null}
               <BusETicketCard ticket={t} policy={rule ? busPolicyText(rule, boardingInstant(t.boardingAt), undefined, tx) : null} />
               <Muted>{tx('Biniş sırasında bu ekranı ve kimliğinizi gösterin.')}</Muted>
             </>
