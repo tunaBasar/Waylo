@@ -298,7 +298,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
   };
 
   if (mode === null) return <p className="mt-3 text-xs text-on-surface-variant">{t('Ödeme seçenekleri hazırlanıyor…')}</p>;
-  const legalBox = <LegalAcceptBox orderId={order.id} onChange={setAccepted} />;
+  const legalBox = <LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map(i => i.vertical)} onChange={setAccepted} />;
   if (mode === 'HOSTED_PAGE') return <div className="mt-3 space-y-2">{legalBox}<HostedPay disabled={!accepted} invoiceOrderId={order.id} createIntent={async () => (await intentCreate()).id} /></div>;
 
   return (
@@ -803,7 +803,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       <OrderPackageChip packageId={order.curatedPackageId} />
       <p className="num text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString(locale)}</p>
       {split?.status === 'OPEN' && testMode && <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container" data-testid="split-test-banner">{t('TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.')}</p>}
-      {split && <SplitPanel orderId={order.id} split={split} isOwner={isOwner} onChanged={refreshAll} />}
+      {split && <SplitPanel orderId={order.id} verticals={(order.items ?? []).map(i => i.vertical)} split={split} isOwner={isOwner} onChanged={refreshAll} />}
       {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (
         <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} items={order.items} onCreated={refreshAll} />
       )}

@@ -1,10 +1,13 @@
 package com.waylo.packagebookingservice.service;
 
 import com.waylo.packagebookingservice.domain.Order;
+import com.waylo.packagebookingservice.domain.OrderItem;
+import com.waylo.packagebookingservice.domain.OrderItemVertical;
 import com.waylo.packagebookingservice.domain.OrderLegalAcceptance;
 import com.waylo.packagebookingservice.domain.OrderSplitShare;
 import com.waylo.packagebookingservice.exception.AccessDeniedException;
 import com.waylo.packagebookingservice.exception.BusinessRuleException;
+import com.waylo.packagebookingservice.repository.OrderItemRepository;
 import com.waylo.packagebookingservice.repository.OrderLegalAcceptanceRepository;
 import com.waylo.packagebookingservice.repository.OrderRepository;
 import com.waylo.packagebookingservice.repository.OrderSplitShareRepository;
@@ -29,6 +32,7 @@ class LegalAcceptanceServiceTest {
     OrderLegalAcceptanceRepository repo = mock(OrderLegalAcceptanceRepository.class);
     OrderRepository orders = mock(OrderRepository.class);
     OrderSplitShareRepository shares = mock(OrderSplitShareRepository.class);
+    OrderItemRepository items = mock(OrderItemRepository.class);
     Clock clock = Clock.fixed(Instant.parse("2026-12-31T12:00:00Z"), ZoneOffset.UTC);
     List<OrderLegalAcceptance> stored = new ArrayList<>();
 
@@ -47,7 +51,7 @@ class LegalAcceptanceServiceTest {
         when(repo.findByOrderIdAndUserIdOrderByAcceptedAtAsc(any(), any())).thenAnswer(inv ->
                 stored.stream().filter(a -> a.getOrderId().equals(inv.getArgument(0)) && a.getUserId().equals(inv.getArgument(1))).toList());
         doAnswer(inv -> { OrderLegalAcceptance a = inv.getArgument(0); stored.add(a); return a; }).when(repo).saveAndFlush(any());
-        return new LegalAcceptanceService(repo, orders, shares, clock, required);
+        return new LegalAcceptanceService(repo, orders, shares, items, clock, required);
     }
 
     @Test
@@ -92,5 +96,30 @@ class LegalAcceptanceServiceTest {
                 .extracting(e -> ((BusinessRuleException) e).getRuleCode()).isEqualTo("LEGAL_ACCEPTANCE_REQUIRED");
         on.accept(friend, orderId, new LegalAcceptanceService.AcceptRequest("v1", "APP", shareId));
         on.requireIfEnabled(friend, orderId, shareId);
+    }
+
+    static OrderItem item(OrderItemVertical v) {
+        OrderItem i = mock(OrderItem.class);
+        when(i.getVertical()).thenReturn(v);
+        return i;
+    }
+
+    @Test
+    void theServerNamesTheDocumentsFromTheItems() {
+        assertThat(LegalAcceptanceService.documentsOf(List.of(item(OrderItemVertical.HOTEL)))).isEqualTo("OBF+MSS");
+        assertThat(LegalAcceptanceService.documentsOf(List.of(item(OrderItemVertical.TOUR)))).isEqualTo("PT");
+        assertThat(LegalAcceptanceService.documentsOf(List.of(item(OrderItemVertical.TOUR), item(OrderItemVertical.FLIGHT)))).isEqualTo("OBF+MSS+PT");
+    }
+
+    @Test
+    void aTourOrderStoresThePackageTourDocuments() {
+        var svc = service(false);
+        var tour = item(OrderItemVertical.TOUR);
+        when(items.findByOrderId(orderId)).thenReturn(List.of(tour));
+        var a = svc.accept(owner, orderId, new LegalAcceptanceService.AcceptRequest("taslak-2027-01-01-1", "APP", null));
+        assertThat(a.documentVersion()).isEqualTo("taslak-2027-01-01-1|PT");
+        assertThat(a.documents()).containsExactly("PT");
+        assertThatThrownBy(() -> svc.accept(owner, orderId, new LegalAcceptanceService.AcceptRequest("x|PT", "APP", null)))
+                .isInstanceOf(BusinessRuleException.class);
     }
 }

@@ -7,7 +7,7 @@ import { api, ApiError } from '@/lib/api';
 import { docDateTime, docItemText, docMoney } from '@/lib/booking-document';
 import { orderItemPolicyText } from '@/lib/cancellation';
 import { taxLinesText } from '@/lib/tax-rates';
-import { orderContractSections, type ContractItemFacts, type LegalSection } from '@/lib/legal-texts';
+import { legalAcceptTexts, orderContractSections, type ContractItemFacts, type LegalSection } from '@/lib/legal-texts';
 import { sellerFacts } from '@/lib/seller-facts';
 import { splitApi } from '@/lib/split';
 import { useT } from '@/lib/i18n-context';
@@ -25,7 +25,7 @@ const KIND: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', BUS: 'Ot
 
 const PAGE_CSS = `@media print{body *{visibility:hidden}#order-contract,#order-contract *{visibility:visible}#order-contract{position:absolute;left:0;top:0;width:100%}.no-print{display:none!important}}`;
 
-type State = { kind: 'loading' } | { kind: 'error'; text: string } | { kind: 'ready'; sections: LegalSection[] };
+type State = { kind: 'loading' } | { kind: 'error'; text: string } | { kind: 'ready'; sections: LegalSection[]; title: string };
 
 /** DECISIONS-3112 6.3: the order's own pre-information form and distance sales contract, printable. Owner only (the order API decides). */
 export default function OrderContractPage() {
@@ -58,7 +58,7 @@ export default function OrderContractPage() {
           orderId: o.id, createdText: docDateTime(o.createdAt), totalText: docMoney(o.totalAmount, o.currency), items: facts,
           shareText: myShare ? docMoney(myShare.amount, myShare.currency ?? o.currency) : null,
         });
-        if (alive) setState({ kind: 'ready', sections });
+        if (alive) setState({ kind: 'ready', sections, title: legalAcceptTexts(items.map((i) => i.vertical)).title });
       })
       .catch((err: unknown) => {
         if (!alive) return;
@@ -83,7 +83,7 @@ export default function OrderContractPage() {
         )}
       </div>
       <article id="order-contract" className="space-y-space-md" data-testid="order-contract" lang="tr">
-        <h1 className="text-2xl font-semibold tracking-tight text-on-surface">Ön bilgilendirme formu ve mesafeli satış sözleşmesi</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-on-surface">{state.kind === 'ready' ? state.title : legalAcceptTexts([]).title}</h1>
         <DraftNote />
         {state.kind === 'loading' && <p className="text-sm text-on-surface-variant" role="status">{t('Hazırlanıyor...')}</p>}
         {state.kind === 'error' && <p className="text-sm text-error" role="alert">{t(state.text)}</p>}

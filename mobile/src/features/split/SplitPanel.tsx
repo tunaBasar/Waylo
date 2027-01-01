@@ -126,7 +126,7 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
             <RowButton tone="neutral" title={t('Reddet')} label={t('Payı reddet')} disabled={busy} onPress={() => run(() => splitApi.decline(order.id, share.shareId), 'Reddedilemedi')} />
           </>
         ) : null}
-        {mine && open && share.status === 'ACCEPTED' ? <LegalAcceptBox orderId={order.id} shareId={share.shareId} onChange={setAccepted} /> : null}
+        {mine && open && share.status === 'ACCEPTED' ? <LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map((i) => i.vertical)} shareId={share.shareId} onChange={setAccepted} /> : null}
         {mine && open && share.status === 'ACCEPTED' ? (
           <RowButton title={payMineTitle} disabled={busy || !online || !accepted} onPress={() => run(async () => { if (!(await ensureInvoiceSaved(order.id))) return; setHostedIntent(await payShareSandbox(order.id, share.shareId)); }, 'Ödeme başarısız')} />
         ) : null}
@@ -143,7 +143,7 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
         <View style={s.code}>
           <Muted>{t('Kod {name} kişisine gönderildi (10 dakika geçerli). Kodu ondan öğrenin.', { name: share.displayName })}</Muted>
           <Field label={t('6 haneli kod')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
-          <LegalAcceptBox orderId={order.id} shareId={share.shareId} onChange={setAccepted} />
+          <LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map((i) => i.vertical)} shareId={share.shareId} onChange={setAccepted} />
           <View style={s.wrap}>
             <RowButton title={t('Öde')} label={t('Kodla payı öde')} disabled={busy || !online || !isConsentCode(code) || !accepted}
               onPress={() => run(async () => { if (!(await ensureInvoiceSaved(order.id))) return; setHostedIntent(await payShareSandbox(order.id, share.shareId, code)); setCodeSent(false); setCode(''); }, 'Ödeme başarısız')} />

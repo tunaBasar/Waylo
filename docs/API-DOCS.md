@@ -1306,7 +1306,7 @@ notification-service) and read-only GET/HEAD by a gateway-verified ADMIN. Everyt
 
 | Method | Path | Who | Result |
 |---|---|---|---|
-| POST | `/api/orders/{id}/legal-acceptance` `{ documentVersion, channel: WEB\|APP, shareId? }` | order owner (no shareId) or a member of the split (shareId) | 200 the stored row `{ id, orderId, shareId, userId, documentVersion, channel, acceptedAt }`, idempotent per order, user, share and version. 403 not owner or member, 404 order or share, 422 `DOCUMENT_VERSION_INVALID`, `CHANNEL_INVALID`. |
+| POST | `/api/orders/{id}/legal-acceptance` `{ documentVersion, channel: WEB\|APP, shareId? }` | order owner (no shareId) or a member of the split (shareId) | 200 the stored row `{ id, orderId, shareId, userId, documentVersion, channel, acceptedAt, documents }`, idempotent per order, user, share and version. The server appends the accepted documents from the order's items to the version (`taslak-2027-01-01-1\|OBF+MSS+PT`; OBF pre-information form, MSS distance sales contract, PT package tour information form and contract); `documents` lists them. 403 not owner or member, 404 order or share, 422 `DOCUMENT_VERSION_INVALID` (empty, over 48 characters or containing `\|`), `CHANNEL_INVALID`. |
 | GET | `/api/orders/{id}/legal-acceptance` | signed in | 200 the caller's rows for the order. |
 | GET | `/internal/orders/{id}/legal-acceptance?userId=&shareId=` | service token | 200 `{ accepted, required }`. |
 

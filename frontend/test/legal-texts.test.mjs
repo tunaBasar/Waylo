@@ -43,7 +43,9 @@ test('no placeholder numbers, phone numbers or e-mail addresses in the texts', (
 });
 
 test('every number in the texts is a law, article, date or rule from the code', () => {
-  const allowed = new Set(['6502', '6698', '6563', '1618', '29188', '14', '30', '7', '6', '11', '13', '10', '5', '48', '68', '73', '9', '15', '2', '1', '18', '24', '20', '12', '16', '51', '4', '19'] );
+  const allowed = new Set(['6502', '6698', '6563', '1618', '29188', '14', '30', '7', '6', '11', '13', '10', '5', '48', '68', '73', '9', '15', '2', '1', '18', '24', '20', '12', '16', '51', '4', '19',
+    // own flights: children 2-17 pay 25% less (flight-service child fare rule, same text as the flight search)
+    '17', '25'] );
   const nums = (JSON.stringify(t.LEGAL_PAGES) + t.noWithdrawalText('HOTEL') + t.noWithdrawalText('BUS') + t.noWithdrawalText('TOUR')).match(/\d+/g) ?? [];
   for (const n of nums) assert.ok(allowed.has(n), `unexpected number ${n}`);
 });

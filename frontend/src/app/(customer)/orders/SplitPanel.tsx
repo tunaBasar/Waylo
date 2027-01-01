@@ -89,7 +89,7 @@ export function SplitCreate({ orderId, total, currency, items, onCreated }: { or
 }
 
 /** Shares with status, live countdown and the pay / consent / reassign / cancel actions. */
-export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: string; split: SplitView; isOwner: boolean; onChanged: () => void }) {
+export function SplitPanel({ orderId, verticals = [], split, isOwner, onChanged }: { orderId: string; verticals?: readonly string[]; split: SplitView; isOwner: boolean; onChanged: () => void }) {
   const { user } = useAuth();
   const { t, locale } = useT();
   const money = moneyIn(locale);
@@ -162,7 +162,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
             {open && (
               <div className="flex flex-wrap gap-2">
                 {mine && s.status === 'ACCEPTED' && testLabel && <div className="basis-full"><LiraPaymentNote /></div>}
-                {mine && s.status === 'ACCEPTED' && <div className="basis-full"><LegalAcceptBox orderId={orderId} shareId={s.shareId} onChange={acceptFor(s.shareId)} /></div>}
+                {mine && s.status === 'ACCEPTED' && <div className="basis-full"><LegalAcceptBox orderId={orderId} verticals={verticals} shareId={s.shareId} onChange={acceptFor(s.shareId)} /></div>}
                 {mine && s.status === 'ACCEPTED' && (
                   <button type="button" disabled={busy || !accepted[s.shareId]} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}><InvoicePayLabel orderId={orderId} suffix={testLabel}>{`${t('Payımı öde')}${testLabel}`}</InvoicePayLabel></button>
                 )}
@@ -186,7 +186,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
                 ) : (
                   <>
                   <p className="text-xs text-on-surface-variant" data-testid="split-code-sent">{t('Kod arkadaşının bildirimlerine ve e-postasına gönderildi. Kodu ondan iste.')}</p>
-                  <LegalAcceptBox orderId={orderId} shareId={s.shareId} onChange={acceptFor(s.shareId)} />
+                  <LegalAcceptBox orderId={orderId} verticals={verticals} shareId={s.shareId} onChange={acceptFor(s.shareId)} />
                   <div className="flex flex-wrap items-center gap-2">
                     <input inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
                       placeholder={t('6 haneli kod')} aria-label={t('Onay kodu')} data-testid="split-code" className={`w-32 ${input}`} />

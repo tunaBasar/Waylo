@@ -1,12 +1,15 @@
 package com.waylo.packagebookingservice.service;
 
 import com.waylo.packagebookingservice.domain.Order;
+import com.waylo.packagebookingservice.domain.OrderItem;
+import com.waylo.packagebookingservice.domain.OrderItemVertical;
 import com.waylo.packagebookingservice.domain.OrderLegalAcceptance;
 import com.waylo.packagebookingservice.domain.OrderSplitShare;
 import com.waylo.packagebookingservice.exception.AccessDeniedException;
 import com.waylo.packagebookingservice.exception.AuthenticationRequiredException;
 import com.waylo.packagebookingservice.exception.BusinessRuleException;
 import com.waylo.packagebookingservice.exception.ResourceNotFoundException;
+import com.waylo.packagebookingservice.repository.OrderItemRepository;
 import com.waylo.packagebookingservice.repository.OrderLegalAcceptanceRepository;
 import com.waylo.packagebookingservice.repository.OrderRepository;
 import com.waylo.packagebookingservice.repository.OrderSplitShareRepository;
@@ -25,6 +28,9 @@ import java.util.UUID;
  * contract. The whole order is accepted by its owner (shareId null); a split share by a member of the split who pays it.
  * {@code waylo.legal.require-acceptance} (default false while the texts are drafts) makes the share payment refuse without one;
  * the clients always ask regardless.
+ * Which documents were accepted is decided here from the order's items, not by the client: "OBF" (pre-information form) and
+ * "MSS" (distance sales contract) for hotel, flight, bus and car items, "PT" (package tour information form and contract,
+ * Paket Tur Sözleşmeleri Yönetmeliği) for a tour. They are stored after the text version: "taslak-2027-01-01-1|OBF+MSS+PT".
  */
 @Service
 public class LegalAcceptanceService {
@@ -35,25 +41,37 @@ public class LegalAcceptanceService {
     public record AcceptRequest(String documentVersion, String channel, UUID shareId) {}
 
     public record AcceptanceResponse(UUID id, UUID orderId, UUID shareId, UUID userId, String documentVersion, String channel,
-                                     java.time.Instant acceptedAt) {
+                                     java.time.Instant acceptedAt, List<String> documents) {
         static AcceptanceResponse from(OrderLegalAcceptance a) {
-            return new AcceptanceResponse(a.getId(), a.getOrderId(), a.getShareId(), a.getUserId(), a.getDocumentVersion(),
-                    a.getChannel(), a.getAcceptedAt());
+            String v = a.getDocumentVersion();
+            int bar = v.indexOf('|');
+            List<String> docs = bar < 0 ? List.of("OBF", "MSS") : List.of(v.substring(bar + 1).split("\\+"));
+            return new AcceptanceResponse(a.getId(), a.getOrderId(), a.getShareId(), a.getUserId(), v, a.getChannel(),
+                    a.getAcceptedAt(), docs);
         }
+    }
+
+    /** The documents the items need: OBF+MSS for every non-tour item, PT for a tour; both for a mixed order. */
+    static String documentsOf(List<OrderItem> items) {
+        boolean tour = items.stream().anyMatch(i -> i.getVertical() == OrderItemVertical.TOUR);
+        boolean other = items.isEmpty() || items.stream().anyMatch(i -> i.getVertical() != OrderItemVertical.TOUR);
+        return (other ? "OBF+MSS" : "") + (other && tour ? "+" : "") + (tour ? "PT" : "");
     }
 
     private final OrderLegalAcceptanceRepository repository;
     private final OrderRepository orderRepository;
     private final OrderSplitShareRepository shareRepository;
+    private final OrderItemRepository itemRepository;
     private final Clock clock;
     private final boolean required;
 
     public LegalAcceptanceService(OrderLegalAcceptanceRepository repository, OrderRepository orderRepository,
-                                  OrderSplitShareRepository shareRepository, Clock businessClock,
+                                  OrderSplitShareRepository shareRepository, OrderItemRepository itemRepository, Clock businessClock,
                                   @Value("${waylo.legal.require-acceptance:${WAYLO_LEGAL_REQUIRE_ACCEPTANCE:false}}") boolean required) {
         this.repository = repository;
         this.orderRepository = orderRepository;
         this.shareRepository = shareRepository;
+        this.itemRepository = itemRepository;
         this.clock = businessClock;
         this.required = required;
     }
@@ -64,10 +82,11 @@ public class LegalAcceptanceService {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
         String version = req == null || req.documentVersion() == null ? "" : req.documentVersion().trim();
         String channel = req == null || req.channel() == null ? "" : req.channel().trim().toUpperCase(java.util.Locale.ROOT);
-        if (version.isEmpty() || version.length() > 64) throw new BusinessRuleException("DOCUMENT_VERSION_INVALID", "documentVersion is required");
+        if (version.isEmpty() || version.length() > 48 || version.contains("|")) throw new BusinessRuleException("DOCUMENT_VERSION_INVALID", "documentVersion is required");
         if (!CHANNELS.contains(channel)) throw new BusinessRuleException("CHANNEL_INVALID", "channel must be WEB or APP");
         UUID shareId = req.shareId();
         authorize(userId, orderId, shareId);
+        version = version + "|" + documentsOf(itemRepository.findByOrderId(orderId));
         Optional<OrderLegalAcceptance> existing = find(orderId, userId, shareId, version);
         if (existing.isPresent()) return AcceptanceResponse.from(existing.get());
         OrderLegalAcceptance a = new OrderLegalAcceptance();
