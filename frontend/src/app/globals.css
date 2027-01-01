@@ -377,3 +377,12 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * i3-3 (01.01.2027): on the customer surface nothing that carries information is under 14 px (a reader at 130 % on a
+ * tablet still read 12 px labels). text-xs becomes 14 px there, the two arbitrary small sizes too; the partner and
+ * admin panels keep their dense tables. The counter badge on the bell keeps 12 px (its number is in the button name).
+ */
+.customer-type { --text-xs: 0.875rem; --text-xs--line-height: 1.25rem; }
+.customer-type .text-\[11px\] { font-size: 0.875rem; line-height: 1.25rem; }
+.customer-type .text-\[10px\] { font-size: 0.75rem; line-height: 1rem; }

@@ -45,5 +45,5 @@ const makeStyles = ({ color, radius }: Theme) => StyleSheet.create({
   login: { minHeight: MIN_TOUCH, paddingHorizontal: space.lg, borderRadius: radius.full, borderWidth: 1, borderColor: color.outlineVariant, justifyContent: 'center' },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: color.outlineVariant },
   badge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: space.xs, backgroundColor: color.error, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 11, lineHeight: 14, color: color.onError },
+  badgeText: { fontSize: 13, lineHeight: 16, color: color.onError },
 });

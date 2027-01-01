@@ -79,7 +79,7 @@ const makeStyles = ({ color, type, radius, name }: Theme) => StyleSheet.create({
   loginText: { ...type.labelLg, color: '#FFFFFF' },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 2, right: 0, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: space.xs, backgroundColor: color.error, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { ...type.labelSm, fontSize: 11, lineHeight: 14, color: color.onError },
+  badgeText: { ...type.labelSm, fontSize: 13, lineHeight: 16, color: color.onError },
   greeting: { ...type.bodyLg, color: '#FFFFFF' },
   title: { ...type.displayLgMobile, color: '#FFFFFF', marginTop: space.xs },
   credit: { left: space.xl, bottom: space.xxxl + space.xxl + space.sm - space.xl - 4 },

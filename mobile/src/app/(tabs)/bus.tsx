@@ -693,7 +693,7 @@ const makeStyles = ({ color, type, radius, card }: Theme) => StyleSheet.create({
   rowNo: { ...type.monoSm, color: color.onSurfaceVariant, width: 32, textAlign: 'center' },
   seat: { borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   seatNo: { ...type.monoSm },
-  seatLetter: { ...type.labelSm, fontSize: 10, lineHeight: 12 },
+  seatLetter: { ...type.labelSm, fontSize: 13, lineHeight: 16 },
   passHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   seatTitle: { ...type.titleMd, color: color.primary },
   conflict: { ...type.bodyMd, color: color.error },

@@ -37,7 +37,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
   return (
     <SurfaceGuard>
       {/* --customer-bottom-bar: height of the phone bottom bar (56 px row + 1 px border + safe area), 0 from 1024 px; fixed bars sit above it */}
-      <div className="min-h-screen overflow-x-clip bg-surface [--customer-bottom-bar:calc(57px+env(safe-area-inset-bottom))] lg:[--customer-bottom-bar:0px]">
+      <div className="customer-type min-h-screen overflow-x-clip bg-surface [--customer-bottom-bar:calc(57px+env(safe-area-inset-bottom))] lg:[--customer-bottom-bar:0px]">
         <a href="#icerik"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-primary">
           {t('İçeriğe geç')}

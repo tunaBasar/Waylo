@@ -91,7 +91,7 @@ const makeStyles = ({ color, type, radius, card }: Theme) => StyleSheet.create({
   loginText: { ...type.labelLg, color: color.onPrimary },
   bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 2, right: 0, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: space.xs, backgroundColor: color.error, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { ...type.labelSm, fontSize: 11, lineHeight: 14, color: color.onError },
+  badgeText: { ...type.labelSm, fontSize: 13, lineHeight: 16, color: color.onError },
   tabs: {
     flexDirection: 'row', gap: space.xs, marginHorizontal: space.xl, marginTop: -space.xxl, padding: space.xs, paddingBottom: space.sm,
     borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: card.backgroundColor,

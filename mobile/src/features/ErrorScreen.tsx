@@ -43,5 +43,5 @@ const s = StyleSheet.create({
   primary: { backgroundColor: '#006a6a', borderColor: '#006a6a' },
   primaryText: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   text: { color: '#1b1f24', fontWeight: '600', fontSize: 15 },
-  code: { fontSize: 12, color: '#5b636d', textAlign: 'center' },
+  code: { fontSize: 13, color: '#5b636d', textAlign: 'center' },
 });
