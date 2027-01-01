@@ -11,6 +11,7 @@
   ", başka bir yolcuda kullanıldı": ", used for another passenger",
   ", MERSİS {agentMersisNumber}": ", MERSIS {agentMersisNumber}",
   ", varsayılan": ", default",
+  "Bu mesajda fotoğraf var. Fotoğrafları Waylo web sitesindeki Destek sayfasında görebilirsiniz.": "This message has photos. You can see them on the Support page of the Waylo website.",
   "· {count} oda": {
     "one": "· {count} room",
     "other": "· {count} rooms"
