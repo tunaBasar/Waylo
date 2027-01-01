@@ -2,7 +2,7 @@
 
 Families asked where to write "bebek yatağı", "oto koltuğu", "yan yana oda", a blind customer where to say that he comes
 with a guide dog. Couples could enter only one guest name per room. This contract adds one optional "Özel istek" per
-HOTEL, CAR, BUS and TOUR order item (TOUR since V57, for the guide's departure list), further guest names per hotel room, and the company's answer. Owner: lane ozel-istek.
+HOTEL, CAR, BUS and TOUR order item (TOUR since V58, for the guide's departure list), further guest names per hotel room, and the company's answer. Owner: lane ozel-istek.
 
 ## 1. Data (package-booking-service, Flyway V45; V44 may be taken by lane ox)
 Table `order_item_special_requests`, one row per order item (primary key `order_item_id`, so at most one request per item):
