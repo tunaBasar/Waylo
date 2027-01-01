@@ -179,7 +179,7 @@ public class SupportCaseService {
         boolean answer = c.getCompanyAskedAt() != null;
         Instant now = Instant.now();
         c.onMessage(SupportMessage.Role.PARTNER, now);
-        if (answer) c.companyAnswered();
+        if (answer) c.companyAnswered(now);
         cases.save(c);
         SupportMessage m = messages.save(new SupportMessage(c.getId(), SupportMessage.Role.PARTNER, userId, body.trim(), now,
                 answer ? SupportMessage.Kind.COMPANY_ANSWER : SupportMessage.Kind.MESSAGE, false));
@@ -255,7 +255,7 @@ public class SupportCaseService {
 
     // ---- admin (role checked by the controller) ----
 
-    /** One page, newest first with a stable tie break; open = OPEN and ANSWERED (not closed). */
+    /** One page, last moved first (D152 (4): a company answer brings the case back on top), stable tie break; open = OPEN and ANSWERED. */
     public record CasePage(List<CaseResponse> items, long total) { }
 
     @Transactional(readOnly = true)
@@ -263,7 +263,7 @@ public class SupportCaseService {
         java.util.Collection<SupportCase.Status> statuses = status != null ? List.of(status)
                 : open ? List.of(SupportCase.Status.OPEN, SupportCase.Status.ANSWERED) : List.of(SupportCase.Status.values());
         var p = cases.findByStatusIn(statuses, org.springframework.data.domain.PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
-                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id")));
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "updatedAt", "id")));
         return new CasePage(p.getContent().stream().map(c -> CaseResponse.of(c, null)).toList(), p.getTotalElements());
     }
 

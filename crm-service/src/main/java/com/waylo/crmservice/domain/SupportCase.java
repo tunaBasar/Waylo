@@ -99,20 +99,30 @@ public class SupportCase {
         return c;
     }
 
-    /** A new message moves the case: customer -> OPEN, partner/admin -> ANSWERED. A CLOSED case accepts nothing. */
+    /**
+     * A new message moves the case: customer -> OPEN, partner/admin -> ANSWERED. D152 (4): while Waylo waits for the company
+     * (companyAskedAt set) a Waylo message keeps it OPEN, so it stays in the operations queue. A CLOSED case accepts nothing.
+     */
     public void onMessage(SupportMessage.Role role, Instant now) {
         if (status == Status.CLOSED) throw new BusinessRuleException("CASE_CLOSED", "This support case is closed");
-        status = role == SupportMessage.Role.CUSTOMER ? Status.OPEN : Status.ANSWERED;
+        boolean waitsForCompany = companyAskedAt != null && role == SupportMessage.Role.ADMIN;
+        status = role == SupportMessage.Role.CUSTOMER || waitsForCompany ? Status.OPEN : Status.ANSWERED;
         updatedAt = now;
     }
 
     public void askCompany(Instant now) {
         if (status == Status.CLOSED) throw new BusinessRuleException("CASE_CLOSED", "This support case is closed");
         companyAskedAt = now;
+        status = Status.OPEN;   // D152 (4): "firmanın yanıtı bekleniyor" is work of operations
         updatedAt = now;
     }
 
-    public void companyAnswered() { companyAskedAt = null; }
+    /** D152 (4): the company's answer is work for operations again: OPEN, and the fresh updatedAt puts it on top. */
+    public void companyAnswered(Instant now) {
+        companyAskedAt = null;
+        if (status != Status.CLOSED) status = Status.OPEN;
+        updatedAt = now;
+    }
 
     public void decide(Outcome outcome, java.math.BigDecimal amount, String currency, String reason, UUID by, Instant now) {
         this.outcome = outcome;

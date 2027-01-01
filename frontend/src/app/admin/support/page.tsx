@@ -131,6 +131,7 @@ export default function AdminSupportPage() {
                 <span className="inline-flex flex-wrap items-center justify-end gap-2 md:justify-start">
                   {isDelayed(c.status, c.updatedAt) && <span data-testid="support-delayed"><StatusChip tone="error">Gecikti</StatusChip></span>}
                   <SupportStatusPill status={c.status} />
+                  {c.companyAskedAt && c.status !== 'CLOSED' && <span data-testid="support-company-wait"><StatusChip tone="warning">Firmanın yanıtı bekleniyor</StatusChip></span>}
                 </span>
               ),
             },
