@@ -1,8 +1,13 @@
 import Link from 'next/link';
-import { useT } from '@/lib/i18n-context';
-import { fillCompany, LEGAL_COMPANY } from '@/lib/legal-company';
+import { companyKnown, fillCompany, LEGAL_COMPANY } from '@/lib/legal-company';
 import { LEGAL_PAGES, legalPath, type LegalSection } from '@/lib/legal-texts';
 import { LegalLangNote, LegalT } from '@/components/legal/LegalLangNote';
+
+/** 6.2 footer line of the company: only the values the company gave, nothing while all are missing (no placeholder). */
+function companyFooterLine(): string {
+  return [companyKnown('unvan') ? LEGAL_COMPANY.unvan.trim() : '', companyKnown('mersis') ? `MERSİS ${LEGAL_COMPANY.mersis.trim()}` : '',
+    companyKnown('adres') ? LEGAL_COMPANY.adres.trim() : ''].filter(Boolean).join(' · ');
+}
 
 /** "Taslak metin. Avukat onayından geçmedi." on top of every legal page and order document (DECISIONS-3112 6.1). */
 export function DraftNote() {
@@ -27,13 +32,13 @@ const footerLink = 'flex min-h-11 items-center rounded-lg font-semibold hover:te
 
 /** 6.2: legal links of the customer footer. */
 export function LegalFooterLinks() {
-  const { t } = useT();
+  const company = companyFooterLine();
   return (
     <>
       {LEGAL_PAGES.map((p) => (
         <Link key={p.slug} href={legalPath(p.slug)} className={footerLink}><LegalT text={p.title} /></Link>
       ))}
-      <p className="basis-full pb-2 text-xs" data-testid="footer-company">{fillCompany(t('{unvan} · MERSİS {mersis} · {adres}'), LEGAL_COMPANY, t)}</p>
+      {company && <p className="basis-full pb-2 text-xs" data-testid="footer-company">{company}</p>}
     </>
   );
 }

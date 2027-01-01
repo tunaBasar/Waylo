@@ -48,3 +48,21 @@ export function companyValue(key: CompanyKey, company: Record<CompanyKey, string
 export function fillCompany(text: string, company: Record<CompanyKey, string> = LEGAL_COMPANY, t: CompanyT = trCompany): string {
   return text.replace(/\{(\w+)\}/g, (all, k: string) => (k in COMPANY_LABELS ? companyValue(k as CompanyKey, company, t) : all));
 }
+
+/** True when the company gave this value (the drafts show a placeholder until then). */
+export function companyKnown(key: CompanyKey, company: Record<CompanyKey, string> = LEGAL_COMPANY): boolean {
+  return (company[key] ?? '').trim() !== '';
+}
+
+/**
+ * Outside the legal drafts (footer, seller box, mails): a missing company value is left out with its separator instead of
+ * showing "[... eklenecek]" ("Waylo, {unvan}" -> "Waylo"); null when nothing is left.
+ */
+export function fillCompanyKnown(text: string, company: Record<CompanyKey, string> = LEGAL_COMPANY): string | null {
+  const out = text.replace(/(,\s*|\s*·\s*)?\{(\w+)\}/g, (all, sep: string | undefined, k: string) => {
+    if (!(k in COMPANY_LABELS)) return all;
+    const v = (company[k as CompanyKey] ?? '').trim();
+    return v ? `${sep ?? ''}${v}` : '';
+  }).trim();
+  return out || null;
+}

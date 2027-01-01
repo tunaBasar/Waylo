@@ -31,6 +31,14 @@ test('company data is empty, no invented value', () => {
   assert.equal(c.fillCompany('{unvan}, {bilinmeyen}'), '[Şirket unvanı eklenecek], {bilinmeyen}');
 });
 
+test('outside the drafts a missing company value is left out, never shown as a placeholder', () => {
+  assert.equal(c.companyKnown('unvan'), false);
+  assert.equal(c.fillCompanyKnown('Waylo, {unvan}'), 'Waylo');
+  assert.equal(c.fillCompanyKnown('{acenteBelgeNo}'), null);
+  assert.equal(c.fillCompanyKnown('Waylo, {unvan}', { ...c.LEGAL_COMPANY, unvan: 'Waylo A.Ş.' }), 'Waylo, Waylo A.Ş.');
+  assert.equal(c.fillCompanyKnown('Ege Tur'), 'Ege Tur');
+});
+
 test('no placeholder numbers, phone numbers or e-mail addresses in the texts', () => {
   for (const [name, src] of [['legal-texts', textsSrc], ['legal-company', companySrc]]) {
     const code = src.replace(/^\s*(\/\*\*|\*|\/\/).*$/gm, ''); // comments may explain the rule

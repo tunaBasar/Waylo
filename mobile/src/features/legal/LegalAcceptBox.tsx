@@ -10,7 +10,7 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { legalAcceptApi } from './api';
 import { useT } from '@/i18n/LanguageContext';
 import { sellerFacts, type SellerFacts, type SellerItem } from './sellerFacts';
-import { fillCompany } from './legalCompany';
+import { fillCompanyKnown } from './legalCompany';
 import {
   LEGAL_ACCEPT_SAVE_ERROR, LEGAL_ACCEPT_SAVING, LEGAL_ACCEPT_SHARE_TEXT, LEGAL_TURKISH_BINDING_NOTE, legalAcceptTexts, WAYLO_ROLE_TEXT, sellerBoxLines,
 } from './legalTexts';
@@ -77,8 +77,8 @@ export function SellerBox({ vertical, provider, licence, supplier }: { vertical:
       {open ? (
         <View style={s.sellerBody}>
           {lang !== 'tr' ? <Text style={s.muted} testID="legal-binding-note">{t(LEGAL_TURKISH_BINDING_NOTE)}</Text> : null}
-          {sellerBoxLines({ vertical, provider, licence, supplier }).map((l) => (
-            <Text key={l.label} style={s.muted}>{`${l.label}: ${fillCompany(l.value)}`}</Text>
+          {sellerBoxLines({ vertical, provider, licence, supplier }).map((l) => ({ ...l, shown: fillCompanyKnown(l.value) })).filter((l) => l.shown).map((l) => (
+            <Text key={l.label} style={s.muted}>{`${l.label}: ${l.shown}`}</Text>
           ))}
           <Text style={s.muted}>{t(WAYLO_ROLE_TEXT)}</Text>
         </View>
