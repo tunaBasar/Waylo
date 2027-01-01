@@ -61,8 +61,13 @@ export function cheapestDates(days: FareDay[]): Set<string> {
   return lowest.length === 1 ? new Set([lowest[0].date]) : new Set();
 }
 
-/** PERSONA-FIXES-CONTRACT 7.7: `feePerPax` (TRY, per passenger) is in every TRY chip price, as in the list and the cart. */
-export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş yok', feePerPax = 0, t: TFn = trT, locale = 'tr-TR'): FareChip[] {
+/**
+ * PERSONA-FIXES-CONTRACT 7.7: `feePerPax` (TRY, per passenger) is in every TRY chip price, as in the list and the cart.
+ * Persona i6: the calendar knows only our own flights, other airlines may fly on a day without a price, so such a day
+ * never says "Uçuş yok" but "Fiyat için seçin" (FLIGHT_NO_PRICE_TEXT); the bus strip passes its own "Sefer yok".
+ */
+export const FLIGHT_NO_PRICE_TEXT = 'Fiyat için seçin';
+export function fareChips(days: FareDay[], selected: string, emptyWord = FLIGHT_NO_PRICE_TEXT, feePerPax = 0, t: TFn = trT, locale = 'tr-TR'): FareChip[] {
   const cheapest = cheapestDates(days);
   const chips: FareChip[] = [];
   const tr = locale === 'tr-TR';

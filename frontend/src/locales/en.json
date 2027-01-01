@@ -3430,5 +3430,6 @@
   "İstek yanıt bekliyor": "Request awaiting an answer",
   "İsteği değiştir": "Change the request",
   "İsteğiniz firmaya iletilir, garanti değildir. Ücretli ise firma size önceden söyler.": "Your request is passed on to the company, it is not guaranteed. If it costs extra, the company tells you beforehand.",
-  "İsteğinizde bağlantı, < > işaretleri veya fazla uzun metin var.": "Your request contains a link, < > characters or too much text."
+  "İsteğinizde bağlantı, < > işaretleri veya fazla uzun metin var.": "Your request contains a link, < > characters or too much text.",
+  "Fiyat için seçin": "Select for price"
 }

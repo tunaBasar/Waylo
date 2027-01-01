@@ -27,7 +27,7 @@ test('cheapest mark needs two priced days and a unique minimum', () => {
 test('chips: texts, labels, selected and sold out day', () => {
   const chips = fareChips([day('2026-12-01', 1250), day('2026-12-02', null), day('2026-12-03', 1000)], '2026-12-01');
   expect(chips[0]).toMatchObject({ title: 'Sal 01.12', priceText: '1.250 TL', label: 'Salı 1 Aralık, en düşük 1.250 TL', selected: true, cheapest: false });
-  expect(chips[1]).toMatchObject({ title: 'Çar 02.12', priceText: 'Uçuş yok', label: 'Çarşamba 2 Aralık, uçuş yok', hasPrice: false, selected: false });
+  expect(chips[1]).toMatchObject({ title: 'Çar 02.12', priceText: 'Fiyat için seçin', label: 'Çarşamba 2 Aralık, fiyat için seçin', hasPrice: false, selected: false });
   expect(chips[2]).toMatchObject({ title: 'Per 03.12', cheapest: true });
 });
 

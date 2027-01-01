@@ -39,8 +39,8 @@ test('chips: Turkish texts, labels, selected and sold out day', () => {
   assert.equal(chips[0].selected, true);
   assert.equal(chips[0].cheapest, false);
   assert.equal(chips[1].title, 'Çar 02.12');
-  assert.equal(chips[1].priceText, 'Uçuş yok');
-  assert.equal(chips[1].label, 'Çarşamba 2 Aralık, uçuş yok');
+  assert.equal(chips[1].priceText, 'Fiyat için seçin'); // persona i6: never "Uçuş yok", other airlines may fly
+  assert.equal(chips[1].label, 'Çarşamba 2 Aralık, fiyat için seçin');
   assert.equal(chips[2].cheapest, true);
 });
 
