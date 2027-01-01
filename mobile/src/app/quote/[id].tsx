@@ -20,6 +20,7 @@ import { PlanSteps } from '@/components/PlanSteps';
 import { Price } from '@/components/Price';
 import { useToast } from '@/components/Toast';
 import { HotelArrivalFacts } from '@/features/orders/HotelArrivalFacts';
+import { QuoteFacts } from '@/features/hotels/QuoteFacts';
 import { fmtDate, parseIsoDate } from '@/features/dates';
 import { roomSplitText } from '@/features/hotels/roomsParty';
 import { offerPolicyText , money } from '@/features/format';
@@ -139,6 +140,7 @@ export default function QuoteScreen() {
                 <HotelArrivalFacts hotelId={qq.hotelId ? String(qq.hotelId) : null} />
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{offerPolicyText(qq.cancellationPolicy, qq.freeCancellationDaysBefore, qq.checkIn, undefined, t)}</Text>
                 <Price amount={qq.totalAmount} currency={qq.currency} />
+                <QuoteFacts hotelId={qq.hotelId ? String(qq.hotelId) : null} total={qq.totalAmount} currency={qq.currency} checkIn={qq.checkIn} />
               </View>
               {qq.expired ? null : (
                 <>

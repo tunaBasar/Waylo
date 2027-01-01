@@ -50,3 +50,31 @@ export function hotelAlertQuery(a: HotelAlertFacts): string {
 /** Text of the optional wished total under the button. */
 export const WISHED_PRICE_LABEL = 'İstediğim toplam fiyat (isteğe bağlı)';
 export const HOTEL_ALERT_HINT = 'Konaklamanın en düşük toplamı şimdiki fiyatın ya da istediğiniz fiyatın altına inerse haber veririz, günde en çok bir kez.';
+
+/**
+ * o3 (Neslihan): where the notice arrives, said once and the same way everywhere (notification-service
+ * PriceAlertEventListener: a PUSH row for every alert, shown under the bell and sent to the phone when the app allows
+ * notifications; hotel alerts also by e-mail with the stop link).
+ */
+export function alertChannelText(vertical: string, t: T = fill): string {
+  return vertical === 'HOTEL'
+    ? t('Haberi Waylo bildirimlerine (zil simgesi), uygulamada bildirimler açıksa telefonunuza ve e-posta adresinize göndeririz.')
+    : t('Haberi Waylo bildirimlerine (zil simgesi) ve uygulamada bildirimler açıksa telefonunuza göndeririz.');
+}
+
+/** "Çıkış 2 Ocak 2027 · İstediğiniz fiyat ₺1.000" for a hotel alert of the list; null for flights and buses. */
+export function hotelAlertExtraText(a: HotelAlertFacts & { vertical?: string }, day: (iso: string) => string, amount: (n: number) => string, t: T = fill): string | null {
+  if (a.vertical !== 'HOTEL') return null;
+  const parts = [a.checkOut ? t('Çıkış {date}', { date: day(a.checkOut) }) : null,
+    a.wishedPrice && a.wishedPrice > 0 ? t('İstediğiniz fiyat {amount}', { amount: amount(a.wishedPrice) }) : t('İstediğiniz fiyat yok, her düşüşte')];
+  return parts.filter(Boolean).join(' · ');
+}
+
+/** The alert of the list that this request would create (the server answers 200 for it), null when none. */
+export function sameAlert<A extends HotelAlertFacts & { vertical: string; status?: string }>(alerts: readonly A[], r: { vertical: string; origin: string; destination: string; travelDate: string; hotelId?: string | null; checkOut?: string | null }): A | null {
+  const f = (s: string | null | undefined) => (s ?? '').trim().toLocaleLowerCase('tr');
+  return alerts.find(a => a.status !== 'EXPIRED' && a.vertical === r.vertical && f(a.origin) === f(r.origin) && f(a.destination) === f(r.destination)
+    && a.travelDate === r.travelDate && (r.vertical !== 'HOTEL' || ((a.hotelId ?? null) === (r.hotelId ?? null) && (a.checkOut ?? null) === (r.checkOut ?? null)))) ?? null;
+}
+
+export const ALERT_SET_TEXT = 'Alarm kurulu, düzenle';

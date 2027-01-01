@@ -21,6 +21,10 @@ import {
   stayQueryString,
 } from '@/lib/hotel-stay';
 import type { Quote } from '@/lib/hotel-stay';
+import { defaultSellerFetchers } from '@/lib/seller-facts';
+import { sellerWithOperator } from '@/lib/seller-name';
+import { taxLinesText } from '@/lib/tax-rates';
+import type { TaxLine } from '@/lib/pricing';
 import { formatCurrency } from '@/lib/utils';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { MEAL_PLAN_LABEL } from '@/lib/partner';
@@ -207,6 +211,21 @@ function QuoteContent() {
     });
   }, [quote?.hotelId]);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  // o3 (Neslihan): the decision screen names the seller and the taxes inside the total like the order page does
+  // (seller: GET /api/hotels/{id}/operator; taxes: the pricing preview the order uses, members only, else left out).
+  const [seller, setSeller] = useState<string | null>(null);
+  const [taxLines, setTaxLines] = useState<TaxLine[] | null>(null);
+  useEffect(() => {
+    if (!quote?.hotelId) return;
+    let live = true;
+    void defaultSellerFetchers.hotel(quote.hotelId).then(h => { if (live) setSeller(sellerWithOperator(h.name, h.operatorName, t)); }).catch(() => {});
+    void api.get<{ organizationId?: string | null }>(`/api/hotels/${quote.hotelId}`)
+      .then(h => h.data.organizationId ? api.post<{ taxLines?: TaxLine[] | null }>('/api/pricing/preview', { vertical: 'HOTEL', supplierOrganizationId: h.data.organizationId,
+        grossAmount: quote.totalAmount, currency: quote.currency, serviceDate: quote.checkIn }) : null)
+      .then(r => { if (live && r?.data.taxLines?.length) setTaxLines(r.data.taxLines); }).catch(() => {});
+    return () => { live = false; };
+  }, [quote?.hotelId, quote?.totalAmount, quote?.currency, quote?.checkIn, t]);
 
   const bookQuote = async () => {
     if (!user || !quote || bookingInFlight.current) return;
@@ -396,6 +415,8 @@ function QuoteContent() {
             {quote.nights > 1 && (
               <p className="num text-right text-xs text-on-surface-variant">{quote.nights} × {formatCurrency(perNight, quote.currency, locale)}</p>
             )}
+            {taxLines && <p className="num text-right text-xs text-on-surface-variant" data-testid="quote-tax-lines">{t('Vergiler dahil')}: {taxLinesText(taxLines, quote.currency, t, locale)}</p>}
+            {seller && <p className="text-right text-xs text-on-surface-variant" data-testid="quote-seller">{t('Satıcı')}: {seller}</p>}
             <p className="text-right text-xs text-on-surface-variant" data-testid="quote-party-line">{quotePartyLine(quote.adults, quote.childrenAges, t)}</p>
             {perPersonText(quote.totalAmount, quote.adults + quote.childrenAges.length, quote.currency, t, locale) && (
               <p className="num text-right text-xs text-on-surface-variant" data-testid="quote-per-person">{perPersonText(quote.totalAmount, quote.adults + quote.childrenAges.length, quote.currency, t, locale)}</p>

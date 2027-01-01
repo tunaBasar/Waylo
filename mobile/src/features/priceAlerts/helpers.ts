@@ -3,7 +3,7 @@ import { fmtDate, parseIsoDate } from '@/features/dates';
 import { money } from '@/features/format';
 import { fold } from '@/features/places/fold';
 import { buildBusReturn } from '@/features/returnState';
-import { hotelAlertParty, hotelAlertQuery, hotelAlertTitle, type HotelAlertRequest } from './hotelAlert';
+import { hotelAlertExtraText, hotelAlertParty, hotelAlertQuery, hotelAlertTitle, type HotelAlertRequest } from './hotelAlert';
 
 export type AlertVertical = 'FLIGHT' | 'BUS' | 'HOTEL';
 export type AlertStatus = 'ACTIVE' | 'EXPIRED';
@@ -30,7 +30,7 @@ export interface PriceAlert {
 export type PriceAlertRequest = { vertical: 'FLIGHT' | 'BUS'; origin: string; destination: string; travelDate: string; adults?: number } | HotelAlertRequest;
 
 // Turkish source texts: the screens pass them through their t().
-export const ALERT_CREATED_TEXT = translate(null, 'tr', 'Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.');
+export const ALERT_CREATED_TEXT = translate(null, 'tr', 'Fiyat alarmı kuruldu.');
 export const ALERT_EXISTS_TEXT = translate(null, 'tr', 'Bu arama için alarmınız zaten var.');
 export const ALERT_LIMIT_TEXT = translate(null, 'tr', 'En fazla 10 aktif fiyat alarmınız olabilir.');
 export const ALERT_FAILED_TEXT = translate(null, 'tr', 'Fiyat alarmı kurulamadı. Tekrar deneyin.');
@@ -87,7 +87,9 @@ export const alertStatusText = (a: Pick<PriceAlert, 'status'>, t: TFn = trT) => 
 /** Screen row: one line per fact, empty facts left out (no fake data). */
 export function alertRowLines(a: PriceAlert, t: TFn = trT, locale = 'tr-TR'): string[] {
   const who = alertPassengersText(a, t);
-  return [`${alertDateText(a.travelDate)}${who ? ` · ${who}` : ''}`, alertBaselineText(a, t, locale), alertNowText(a, t, locale)]
+  // o3: a hotel alert also names its check-out day and the wished total
+  const extra = hotelAlertExtraText(a, alertDateText, (n) => money(n, a.currency ?? 'TRY', locale), t);
+  return [`${alertDateText(a.travelDate)}${who ? ` · ${who}` : ''}`, extra, alertBaselineText(a, t, locale), alertNowText(a, t, locale)]
     .filter((x): x is string => x !== null);
 }
 

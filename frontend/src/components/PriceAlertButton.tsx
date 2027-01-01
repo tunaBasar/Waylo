@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ALERT_SET_TEXT, alertChannelText, sameAlert } from '@/lib/hotel-price-alert';
 import { useRouter } from 'next/navigation';
 import { useT } from '@/lib/i18n-context';
 import { useAuth } from '@/lib/auth';
@@ -22,6 +24,15 @@ export function PriceAlertButton({ request, context }: { request: PriceAlertRequ
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState('');
   const [failed, setFailed] = useState(false);
+  // o3: an alert already set for this search turns the button into "Alarm kurulu, düzenle" (to the alert list)
+  const [isSet, setIsSet] = useState(false);
+  const key = JSON.stringify(request);
+  useEffect(() => {
+    if (!user) return;
+    let live = true;
+    void priceAlertsApi.list().then(r => { if (live) setIsSet(!!sameAlert(r.data ?? [], JSON.parse(key))); }).catch(() => {});
+    return () => { live = false; };
+  }, [user, key]);
 
   async function click() {
     if (loading || busy) return;
@@ -30,13 +41,28 @@ export function PriceAlertButton({ request, context }: { request: PriceAlertRequ
     try {
       const res = await priceAlertsApi.create(request);
       setFailed(false);
-      setText(createResultText(res.status, t));
+      setText(`${createResultText(res.status, t)} ${alertChannelText(request.vertical, t)}`);
+      setIsSet(true);
     } catch (e) {
       setFailed(true);
       setText(createResultText((e as { code?: string | null }).code ?? null, t));
     } finally {
       setBusy(false);
     }
+  }
+
+  if (isSet) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/price-alerts" data-testid="price-alert-set"
+          aria-label={context ? `${t(ALERT_SET_TEXT)}: ${context}` : undefined}
+          className="flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant px-4 text-sm font-medium text-primary">
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">notifications_active</span>
+          {t(ALERT_SET_TEXT)}
+        </Link>
+        <p aria-live="polite" className="text-sm text-on-surface-variant">{text}</p>
+      </div>
+    );
   }
 
   return (

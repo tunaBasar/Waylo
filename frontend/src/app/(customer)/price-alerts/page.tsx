@@ -6,6 +6,7 @@ import {
   PRICE_ALERTS_EMPTY_TEXT, alertDateText, alertFirstPriceText, alertNowPriceText, alertPassengersText, alertRoute,
   alertSearchUrl, alertStatusText, priceAlertsApi,
 } from '@/lib/price-alerts';
+import { alertChannelText, hotelAlertExtraText } from '@/lib/hotel-price-alert';
 import type { PriceAlert } from '@/lib/price-alerts';
 import { useT } from '@/lib/i18n-context';
 import { errorText } from '@/lib/error-text';
@@ -46,6 +47,7 @@ export default function PriceAlertsPage() {
   return (
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold tracking-tight text-on-surface">{t('Fiyat alarmlarım')}</h2>
+      <p className="text-sm text-on-surface-variant" data-testid="price-alert-channel">{alertChannelText(alerts?.some(a => a.vertical === 'HOTEL') && alerts.every(a => a.vertical === 'HOTEL') ? 'HOTEL' : 'FLIGHT', t)}{alerts?.some(a => a.vertical === 'HOTEL') && !alerts.every(a => a.vertical === 'HOTEL') ? ` ${t('Otel alarmlarında e-posta adresinize de göndeririz.')}` : ''}</p>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {deleteError && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{deleteError}</p>}
       {!error && !alerts && <p className="py-12 text-center text-sm text-on-surface-variant">{t('Fiyat alarmları yükleniyor...')}</p>}
@@ -65,6 +67,9 @@ export default function PriceAlertsPage() {
                 <div className="space-y-1">
                   <p className="text-base font-semibold text-on-surface">{alertRoute(a, t)}</p>
                   <p className="text-xs text-on-surface-variant">{alertDateText(a.travelDate, locale)}{passengers ? ` · ${passengers}` : ''}</p>
+                  {hotelAlertExtraText(a, d => alertDateText(d, locale), n => new Intl.NumberFormat(locale, { style: 'currency', currency: a.currency ?? 'TRY', maximumFractionDigits: 0 }).format(n), t) && (
+                    <p className="text-sm text-on-surface" data-testid="price-alert-hotel-extra">{hotelAlertExtraText(a, d => alertDateText(d, locale), n => new Intl.NumberFormat(locale, { style: 'currency', currency: a.currency ?? 'TRY', maximumFractionDigits: 0 }).format(n), t)}</p>
+                  )}
                   <p className="text-sm text-on-surface">{first ? `${first} · ` : ''}{alertNowPriceText(a, t, locale)}</p>
                   <p className="text-xs font-medium text-on-surface-variant">{alertStatusText(a.status, t)}</p>
                 </div>

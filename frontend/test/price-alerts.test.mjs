@@ -24,7 +24,7 @@ test('alertRequestFromBusSearch trims cities and sends no adults', () => {
 });
 
 test('createResultText maps 201, 200, limit, invalid and others', () => {
-  assert.equal(m.createResultText(201), 'Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.');
+  assert.equal(m.createResultText(201), 'Fiyat alarmı kuruldu.');
   assert.equal(m.createResultText(200), 'Bu arama için alarmınız zaten var.');
   assert.equal(m.createResultText('PRICE_ALERT_LIMIT'), 'En fazla 10 aktif fiyat alarmınız olabilir.');
   assert.match(m.createResultText('PRICE_ALERT_INVALID'), /kurulamaz/);
@@ -34,7 +34,7 @@ test('createResultText maps 201, 200, limit, invalid and others', () => {
 
 test('createStatusFromAlert heuristic is gone, status comes from the response', () => {
   assert.equal(m.createStatusFromAlert, undefined);
-  assert.equal(m.createResultText(201), 'Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.');
+  assert.equal(m.createResultText(201), 'Fiyat alarmı kuruldu.');
   assert.equal(m.createResultText(200), 'Bu arama için alarmınız zaten var.');
 });
 

@@ -4159,5 +4159,14 @@
   "{count} firma": {
     "one": "{count} company",
     "other": "{count} companies"
-  }
+  },
+  "Alarm kurulu, düzenle": "Alert set, edit",
+  "Fiyat alarmı kuruldu.": "Price alert set.",
+  "Haberi Waylo bildirimlerine (zil simgesi) ve uygulamada bildirimler açıksa telefonunuza göndeririz.": "We send the notice to your Waylo notifications (the bell icon) and to your phone if notifications are on in the app.",
+  "Haberi Waylo bildirimlerine (zil simgesi), uygulamada bildirimler açıksa telefonunuza ve e-posta adresinize göndeririz.": "We send the notice to your Waylo notifications (the bell icon), to your phone if notifications are on in the app, and to your email address.",
+  "Otel alarmlarında e-posta adresinize de göndeririz.": "For hotel alerts we also send it to your email address.",
+  "Satıcı": "Seller",
+  "Çıkış {date}": "Check-out {date}",
+  "İstediğiniz fiyat yok, her düşüşte": "No wished price, on every drop",
+  "İstediğiniz fiyat {amount}": "Your wished price {amount}"
 }

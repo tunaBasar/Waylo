@@ -57,7 +57,7 @@ export function alertRequestFromBusSearch(s: { fromCity: string; toCity: string;
 
 /** Text under the button after a create call: 201 / 200 or the backend error code. */
 export function createResultText(result: number | string | null | undefined, t: TFn = trT): string {
-  if (result === 201) return t('Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.');
+  if (result === 201) return t('Fiyat alarmı kuruldu.');
   if (result === 200) return t('Bu arama için alarmınız zaten var.');
   if (result === 'PRICE_ALERT_LIMIT') return t('En fazla 10 aktif fiyat alarmınız olabilir.');
   if (result === 'PRICE_ALERT_INVALID') return t('Bu arama için alarm kurulamaz. Tarih ve yolcu sayısını kontrol edin.');

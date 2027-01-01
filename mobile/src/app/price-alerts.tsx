@@ -7,6 +7,7 @@ import {
   ALERT_DELETE_FAILED_TEXT, ALERT_EMPTY_TEXT, alertRoute, alertRowLabel, alertRowLines, alertSearchHref, alertStatusText, type PriceAlert,
 } from '@/features/priceAlerts/helpers';
 import { useAsync } from '@/features/useAsync';
+import { alertChannelText } from '@/features/priceAlerts/hotelAlert';
 import { EmptyNote, StackScreen } from '@/features/account/AccountUi';
 import { AsyncView } from '@/components/ui';
 import { StatusPill } from '@/components/StatusPill';
@@ -47,6 +48,7 @@ export default function PriceAlerts() {
   const router = useRouter();
   const { t } = useT();
   const state = useAsync(() => priceAlertsApi.list(), []);
+  const s = useStyles(makeStyles);
   const [removed, setRemoved] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -65,6 +67,7 @@ export default function PriceAlerts() {
   const rows = state.data ? state.data.filter((a) => !removed.includes(a.id)) : null;
   return (
     <StackScreen title={t('Fiyat alarmlarım')}>
+      <Text style={s.line}>{alertChannelText(rows?.length && rows.every((a) => a.vertical === 'HOTEL') ? 'HOTEL' : 'FLIGHT', t)}{rows?.some((a) => a.vertical === 'HOTEL') && !rows.every((a) => a.vertical === 'HOTEL') ? ` ${t('Otel alarmlarında e-posta adresinize de göndeririz.')}` : ''}</Text>
       <AsyncView<PriceAlert[]> state={{ ...state, data: rows }} isEmpty={(d) => d.length === 0} emptyText="">
         {(list) => list.map((a) => (
           <AlertRow key={a.id} alert={a} busy={busyId === a.id} error={errors[a.id] || null}
