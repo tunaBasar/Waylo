@@ -140,9 +140,11 @@ export interface BusPartnerStatus { sellable: boolean; missingOrgDocuments: BusD
  * Trip badge (D-BUS-TRIP, 2026-11-26): a PUBLISHED trip is only on sale when the company is sellable and its bus
  * is sellable; otherwise customers do not see it, so the partner must not read "Yayinda" as "selling".
  */
-export function tripBadge(tripStatus: string, companySellable: boolean | null, busSellable: boolean | null):
+export function tripBadge(tripStatus: string, companySellable: boolean | null, busSellable: boolean | null, departed = false):
   { label: string; tone: 'success' | 'warning' | 'neutral'; hint: string | null } {
   if (tripStatus !== 'PUBLISHED') return { label: 'İptal', tone: 'neutral', hint: null };
+  // s3-otobus-firmasi-3 (4): a trip whose departure hour has passed is no longer on sale
+  if (departed) return { label: 'Kalktı', tone: 'neutral', hint: null };
   if (companySellable === false) {
     return { label: 'Satışta değil', tone: 'warning', hint: 'Firma onayı ve firma belgeleri tamamlanmadan sefer müşterilere gösterilmez.' };
   }
@@ -630,6 +632,12 @@ export function sortTripsForPartner<T extends { status: string; stops: { departu
 }
 
 /** Current Europe/Istanbul wall time as "yyyy-MM-ddTHH:mm:ss" (fixed UTC+3, no DST), for sortTripsForPartner. */
+/** s3-otobus-firmasi-3 (4): the first departure (Istanbul local) is at or before now. */
+export function tripDeparted(t: Pick<Trip, 'stops'>, nowLocal: string): boolean {
+  const dep = t.stops[0]?.departureAt;
+  return !!dep && dep.slice(0, 19) <= nowLocal;
+}
+
 export function istanbulNowLocal(nowMs: number = Date.now()): string {
   return new Date(nowMs + 3 * 3600_000).toISOString().slice(0, 19);
 }

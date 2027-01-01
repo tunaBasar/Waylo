@@ -13,6 +13,7 @@ import { useToast } from '@/components/Toast';
 import { usePartner } from '@/lib/partner-context';
 import { partnerCarApi, type Branch, type BranchCreateRequest, type BranchUpdateRequest, branchHoursText, isValidTime, toHhmm } from '@/lib/partner-car';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
+import { firstProblem } from '@/lib/form-gate';
 
 function BranchForm({ branch, organizationId, onDone }: {
   branch?: Branch | null;
@@ -106,7 +107,7 @@ function BranchForm({ branch, organizationId, onDone }: {
 
         <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
-          <Button type="submit" icon="check" disabled={saving || !valid}>
+          <Button type="submit" icon="check" disabled={saving} blocked={firstProblem([[nameValid, 'Şube adını yazın.'], [cityValid, 'Şehri yazın.'], [openValid, 'Açılış saatini SS:DD biçiminde girin.'], [closeValid, 'Kapanış saatini SS:DD biçiminde girin.']])}>
             {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
           </Button>
         </div>

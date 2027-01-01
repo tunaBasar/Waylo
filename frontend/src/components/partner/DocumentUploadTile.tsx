@@ -8,6 +8,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { FileDrop } from '@/components/FileDrop';
 import { Button, Field, StatusPill, inputClass } from '@/components/partner/ui';
 import { REQUIREMENT_STATE_LABEL, REQUIREMENT_STATE_TONE, canUploadFor, type RequirementState } from '@/lib/hotel-documents';
+import { firstProblem } from '@/lib/form-gate';
 
 export interface TileUpload { file: File; documentNumber: string; validUntil: string | null }
 
@@ -99,7 +100,7 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
           </div>
           {error && <p role="alert" className="text-xs text-error">{error}</p>}
           <div className="flex gap-2">
-            <Button type="submit" icon="upload" disabled={!ready || saving}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
+            <Button type="submit" icon="upload" disabled={saving} blocked={firstProblem([[file, 'Belge dosyasını seçin.'], [documentNumber.trim(), 'Belge numarasını yazın.'], [!needsDate || validUntil, 'Geçerlilik bitiş tarihini girin.'], [!(docType === 'TOURISM_CERTIFICATE' && tourismNumberProblem(documentNumber)), tourismNumberProblem(documentNumber) || 'Belge numarası geçerli değil.']])}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
             {!saving && missing && <p role="status" className="self-center text-xs text-on-surface-variant">Yüklemek için eksik: {missing}</p>}
             {forceOpen && !canUploadFor(state) && (
               <Button type="button" variant="ghost" onClick={() => setForceOpen(false)}>Vazgeç</Button>

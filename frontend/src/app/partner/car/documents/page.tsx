@@ -29,6 +29,7 @@ import {
   carDocumentNeedsValidUntil,
 } from '@/lib/partner-car';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
+import { firstProblem } from '@/lib/form-gate';
 
 function UploadForm({ organizationId, legalType, vehicles, onDone }: {
   organizationId: string;
@@ -115,7 +116,7 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
         {error && <p role="alert" className="sm:col-span-2 text-sm text-error">{error}</p>}
         <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
-          <Button type="submit" icon="upload_file" disabled={saving || !file || !documentNumber.trim() || (needsDate && !validUntil)}>
+          <Button type="submit" icon="upload_file" disabled={saving} blocked={firstProblem([[file, 'Belge dosyasını seçin.'], [documentNumber.trim(), 'Belge numarasını yazın.'], [!needsDate || validUntil, 'Geçerlilik bitiş tarihini girin.']])}>
             {saving ? 'Yükleniyor' : 'Yükle'}
           </Button>
         </div>

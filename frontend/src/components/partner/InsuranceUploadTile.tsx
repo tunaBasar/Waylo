@@ -10,6 +10,7 @@ import { FileDrop } from '@/components/FileDrop';
 import { Button, Field, StatusPill, inputClass } from '@/components/partner/ui';
 import { notifyDocumentsChanged } from '@/lib/documents-changed';
 import { REQUIREMENT_STATE_LABEL, REQUIREMENT_STATE_TONE, canUploadFor, type RequirementState } from '@/lib/hotel-documents';
+import { firstProblem } from '@/lib/form-gate';
 
 export interface InsuranceUpload { file: File; policyNumber: string; insurer: string; validFrom: string; validUntil: string }
 
@@ -84,7 +85,7 @@ export function InsuranceUploadTile({ state, rejectReason, detail, onUpload }: {
           </div>
           {error && <p role="alert" className="text-xs text-error">{error}</p>}
           <div className="flex gap-2">
-            <Button type="submit" icon="upload" disabled={!ready || saving}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
+            <Button type="submit" icon="upload" disabled={saving} blocked={firstProblem([[file, 'Poliçe dosyasını seçin.'], [insurer.trim().length >= 2, 'Sigorta şirketinin adını yazın.'], [policyNumber.trim(), 'Poliçe numarasını yazın.'], [validFrom, 'Başlangıç tarihini girin.'], [validUntil, 'Bitiş tarihini girin.']])}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
             {forceOpen && !canUploadFor(state) && <Button type="button" variant="ghost" onClick={() => setForceOpen(false)}>Vazgeç</Button>}
           </div>
         </form>

@@ -12,6 +12,7 @@ import {
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
 import { Button, DataTable, EmptyState, Field, Section, StatusChip, inputClass } from '@/components/partner/ui';
+import { firstProblem } from '@/lib/form-gate';
 
 const HORIZONS = [14, 30, 60, 90];
 const emptyStop = (): ScheduleClockStop => ({ terminalId: '', arrival: '', arrivalNextDay: false, departure: '', departureNextDay: false });
@@ -167,7 +168,7 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
-          <Button type="submit" icon="check" disabled={saving || !busId || !code.trim() || !time || days.length === 0 || !validFrom || !stopsOk}>
+          <Button type="submit" icon="check" disabled={saving} blocked={firstProblem([[busId, 'Otobüs seçin.'], [code.trim(), 'Plan kodunu yazın.'], [time, 'Kalkış saatini girin.'], [days.length > 0, 'En az bir gün seçin.'], [validFrom, 'Başlangıç tarihini girin.'], [stopsOk, 'Her durağı seçin, ara duraklar için varış ve kalkış dakikasını, son durak için varış dakikasını yazın.']])}>
             {saving ? 'Kaydediliyor' : 'Planı oluştur'}
           </Button>
         </div>

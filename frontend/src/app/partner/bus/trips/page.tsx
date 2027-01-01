@@ -10,10 +10,11 @@ import {
 import { usePartner } from '@/lib/partner-context';
 import {
   busErrorMessage, partnerBusApi, formatTripTime, formatMoney, tripBadge, validateFares, istanbulNowLocal,
-  tripStopsText, groupTripsByDay, formatTripDay,
+  tripStopsText, groupTripsByDay, formatTripDay, tripDeparted,
   type BusUnit, type Terminal, type Trip, type TripFareInput,
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
+import { completeStops, tripFormProblem } from '@/lib/bus-trip-form';
 import { DateField } from '@/components/calendar/DateField';
 import ScheduleSection from './ScheduleSection';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, focusRing, inputClass } from '@/components/partner/ui';
@@ -45,6 +46,13 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
     const fares: TripFareInput[] = pairs
       .filter(([i, j]) => Number(prices[`${i}>${j}`]) > 0)
       .map(([i, j]) => ({ fromSeq: i, toSeq: j, price: Number(prices[`${i}>${j}`]) }));
+    // s3-otobus-firmasi-3: the button stays clickable, the first missing or wrong field is named and focused
+    const first = tripFormProblem({ busId, code, stops, fullPrice: prices[`0>${stops.length - 1}`] ?? '', now: istanbulNowLocal() });
+    if (first) {
+      setError(first.message);
+      document.getElementById(first.field)?.focus();
+      return;
+    }
     const problem = validateFares(stops.length, fares);
     if (problem) { setError(problem); return; }
     inFlight.current = true;
@@ -53,7 +61,7 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
     try {
       await partnerBusApi.createTrip(organizationId, {
         busId, code: code.trim(), currency: 'TRY', fares,
-        stops: stops.map(s => ({ terminalId: s.terminalId, arrivalAt: withSeconds(s.arrivalAt), departureAt: withSeconds(s.departureAt) })),
+        stops: completeStops(stops).map(s => ({ terminalId: s.terminalId, arrivalAt: withSeconds(s.arrivalAt), departureAt: withSeconds(s.departureAt) })),
       });
       onDone(true);
     } catch (err) {
@@ -64,31 +72,30 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
     }
   }
 
-  const stopsOk = stops.every(s => s.terminalId && s.arrivalAt && s.departureAt);
   return (
     <Section title="Yeni sefer">
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Otobüs">
-            <select className={inputClass} value={busId} onChange={e => setBusId(e.target.value)}>
+            <select id="trip-bus" className={inputClass} value={busId} onChange={e => setBusId(e.target.value)}>
               {buses.map(b => <option key={b.id} value={b.id}>{b.plateNumber} ({b.seatCount} koltuk)</option>)}
             </select>
           </Field>
-          <Field label="Sefer kodu"><input className={inputClass} value={code} maxLength={40} onChange={e => setCode(e.target.value)} /></Field>
+          <Field label="Sefer kodu"><input id="trip-code" className={inputClass} value={code} maxLength={40} onChange={e => setCode(e.target.value)} /></Field>
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-on-surface">Duraklar (ilk durak kalkış, son durak varış)</p>
+          <p className="text-sm font-medium text-on-surface">Duraklar (ilk durakta yalnız kalkış, son durakta yalnız varış yeterli)</p>
           {stops.map((s, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] items-end">
               <Field label={`Durak ${i + 1}`}>
-                <select className={inputClass} value={s.terminalId} onChange={e => setStop(i, { terminalId: e.target.value })}>
+                <select id={`trip-stop-${i}`} className={inputClass} value={s.terminalId} onChange={e => setStop(i, { terminalId: e.target.value })}>
                   <option value="">Seçin</option>
                   {terminals.map(t => <option key={t.id} value={t.id}>{t.city} - {t.name}</option>)}
                 </select>
               </Field>
-              <Field label="Varış"><input className={inputClass} type="datetime-local" value={s.arrivalAt}
+              <Field label={i === 0 ? 'Varış (boş kalabilir)' : 'Varış'}><input id={`trip-arr-${i}`} className={inputClass} type="datetime-local" value={s.arrivalAt}
                 onChange={e => setStop(i, { arrivalAt: e.target.value, departureAt: s.departureAt || e.target.value })} /></Field>
-              <Field label="Kalkış"><input className={inputClass} type="datetime-local" value={s.departureAt}
+              <Field label={i === stops.length - 1 ? 'Kalkış (boş kalabilir)' : 'Kalkış'}><input id={`trip-dep-${i}`} className={inputClass} type="datetime-local" value={s.departureAt}
                 onChange={e => setStop(i, { departureAt: e.target.value })} /></Field>
               {stops.length > 2 && <Button type="button" variant="ghost" icon="delete"
                 onClick={() => { setStops(x => x.filter((_, k) => k !== i)); setPrices({}); }}>Sil</Button>}
@@ -102,7 +109,7 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {pairs.map(([i, j]) => (
               <Field key={`${i}>${j}`} label={`${city(stops[i].terminalId)} - ${city(stops[j].terminalId)}${i === 0 && j === stops.length - 1 ? ' (tüm güzergah)' : ''}`}>
-                <input className={inputClass} type="number" min="0" step="0.01" value={prices[`${i}>${j}`] ?? ''}
+                <input id={i === 0 && j === stops.length - 1 ? 'trip-price-full' : undefined} className={inputClass} type="number" min="0" step="0.01" value={prices[`${i}>${j}`] ?? ''}
                   onChange={e => setPrices(p => ({ ...p, [`${i}>${j}`]: e.target.value }))} />
               </Field>
             ))}
@@ -111,7 +118,7 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
-          <Button type="submit" icon="check" disabled={saving || !busId || !code.trim() || !stopsOk}>{saving ? 'Kaydediliyor' : 'Seferi oluştur'}</Button>
+          <Button type="submit" icon="check" disabled={saving}>{saving ? 'Kaydediliyor' : 'Seferi oluştur'}</Button>
         </div>
       </form>
     </Section>
@@ -204,7 +211,11 @@ function TripsContent() {
   if (workspaceLoading || loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
   const canCreate = buses.length > 0 && terminals.length >= 2;
-  const groups = groupTripsByDay(trips);
+  const nowLocal = istanbulNowLocal();
+  // s3-otobus-firmasi-3 (4): trips already departed belong to Bugün or Geçmiş, not to Yaklaşan
+  const shown = params.view === 'upcoming' ? trips.filter(t => !tripDeparted(t, nowLocal)) : trips;
+  const departedHidden = trips.length - shown.length;
+  const groups = groupTripsByDay(shown);
   const count = countText(trips.length, total);
 
   return (
@@ -247,6 +258,7 @@ function TripsContent() {
         {groups.length === 0 && (total === 0 && params.view === 'upcoming' && !params.line
           ? !showForm && <EmptyState icon="route" title="Önümüzdeki 14 günde sefer yok" description="Yeni bir sefer oluşturun veya Geçmiş seferlere bakın." />
           : <p className="text-sm text-on-surface-variant">Seçilen filtrede sefer yok.</p>)}
+        {departedHidden > 0 && <p className="text-sm text-on-surface-variant" data-testid="trips-departed-hidden">Saati geçmiş {departedHidden} sefer burada gösterilmiyor, Bugün sekmesinde &quot;Kalktı&quot; olarak görünür.</p>}
         {groups.map(g => (
         <section key={g.day} aria-labelledby={`trip-day-${g.day}`} className="space-y-space-sm">
         <h2 id={`trip-day-${g.day}`} className="text-base font-semibold text-on-surface">{formatTripDay(g.day)}</h2>
@@ -295,7 +307,7 @@ function TripsContent() {
             {
               key: 'status', header: 'Durum',
               cell: t => {
-                const badge = tripBadge(t.status, companySellable, busSellable[t.busId] ?? null);
+                const badge = tripBadge(t.status, companySellable, busSellable[t.busId] ?? null, tripDeparted(t, nowLocal));
                 return (
                   <span className="inline-flex flex-col items-end gap-1 md:items-start">
                     <StatusChip tone={badge.tone}>{badge.label}</StatusChip>

@@ -44,6 +44,7 @@ import { HotelArrivalFields } from '@/components/partner/HotelArrivalFields';
 import { OpenRequestsLine } from '@/components/partner/OpenGuestRequests';
 import { STAR_OPTIONS } from '@/lib/org-application';
 import { HotelOutlookPanel } from '@/components/partner/HotelOutlookPanel';
+import { firstProblem } from '@/lib/form-gate';
 
 /** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
 const COVER_LIMIT = 2;
@@ -146,7 +147,7 @@ function NewHotelForm({ organizationId, onDone }: { organizationId: string; onDo
           </Field>
         </div>
         <div className="sm:col-span-2 flex gap-2">
-          <Button type="submit" icon="check" disabled={saving || !valid}>{saving ? 'Kaydediliyor' : 'Oteli ekle'}</Button>
+          <Button type="submit" icon="check" disabled={saving} blocked={firstProblem([[form.name.trim(), 'Otel adını yazın.'], [form.city.trim(), 'Şehri yazın.'], [form.country.trim(), 'Ülkeyi yazın.'], [form.address.trim(), 'Adresi yazın.']])}>{saving ? 'Kaydediliyor' : 'Oteli ekle'}</Button>
           <Button type="button" variant="ghost" onClick={onDone}>Vazgeç</Button>
         </div>
       </form>
@@ -237,7 +238,7 @@ function ContentForm({ hotel, view, onSaved, onCancel }: {
       <div className="sm:col-span-2"><Field label="Açıklama"><textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} /></Field></div>
       {stale && <p className="sm:col-span-2 text-xs text-error">Kayıt eskidi. Formu kapatıp yeniden açın.</p>}
       <div className="sm:col-span-2 flex gap-2">
-        <Button type="submit" icon="check" disabled={saving || !valid || stale}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
+        <Button type="submit" icon="check" disabled={saving} blocked={firstProblem([[form.name.trim(), 'Otel adını yazın.'], [form.city.trim(), 'Şehri yazın.'], [form.country.trim(), 'Ülkeyi yazın.'], [form.address.trim(), 'Adresi yazın.'], [!stale, 'Otel bilgisi bu arada değişti. Sayfayı yenileyip yeniden deneyin.']])}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>Vazgeç</Button>
       </div>
     </form>

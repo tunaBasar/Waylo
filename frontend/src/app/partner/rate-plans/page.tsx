@@ -19,6 +19,7 @@ import {
   CANCELLATION_POLICY_LABEL,
 } from '@/lib/partner';
 import { Button, DataTable, EmptyState, Field, LoadingRows, NeedsHotel, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
+import { firstProblem } from '@/lib/form-gate';
 
 type FormState = {
   code: string;
@@ -212,7 +213,7 @@ function RatePlanForm({
         <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
           <FormError id={errorId} message={formError} attempt={attempt} className="mr-auto text-sm text-error" />
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
-          <Button type="submit" icon="check" disabled={saving || !codeValid || !form.name.trim()}>
+          <Button type="submit" icon="check" disabled={saving} blocked={firstProblem([[form.name.trim(), 'Fiyat seçeneğinin adını yazın.'], [codeValid, 'Kod 2 ile 30 karakter olmalı: büyük harf, rakam ya da alt çizgi.']])}>
             {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
           </Button>
         </div>

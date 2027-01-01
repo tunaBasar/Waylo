@@ -13,6 +13,7 @@ import { PickupValuesForm } from '@/components/partner/car/PickupValuesForm';
 import { BusScanResult, type BusScan } from '@/components/partner/BusScanResult';
 import { PickupPhotosCard } from '@/components/car/HandoverPhotos';
 import { carReturnApi } from '@/lib/car-return-api';
+import { firstProblem } from '@/lib/form-gate';
 
 interface RedeemResult {
   voucherId: string;
@@ -176,7 +177,7 @@ export default function RedeemPage() {
               placeholder="ABCD-EFGH" autoCapitalize="characters" data-testid="redeem-code"
               className={`${inputClass} num`} />
           </Field>
-          <Button type="submit" disabled={busy || !manual.trim() || !organizationId}>
+          <Button type="submit" disabled={busy} blocked={firstProblem([[organizationId, 'İşletme yükleniyor, birkaç saniye sonra yeniden deneyin.'], [manual.trim(), 'Kodu yazın.']])}>
             {busy ? 'Kontrol ediliyor...' : 'Kodu kullan'}
           </Button>
         </form>

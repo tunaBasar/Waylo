@@ -9,6 +9,7 @@ import { STAFF_ROLE, STAFF_ROLE_TEXT, isOrgOwner, type StaffBusiness } from '@/l
 import { grantNotice } from '@/lib/team-grant';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, Card, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
+import { firstProblem } from '@/lib/form-gate';
 
 export default function PartnerTeamPage() {
   const { membership, organizationId, hotels, hotelId, isCarRentalOrg, isBusOrg, isTourOrg, businessType, loading: workspaceLoading } = usePartner();
@@ -112,7 +113,7 @@ export default function PartnerTeamPage() {
                 </select>
               </Field>
             )}
-            <Button type="submit" disabled={busy || (!staffOnly && !targetHotel) || !email.trim()}>Rol ver</Button>
+            <Button type="submit" disabled={busy} blocked={firstProblem([[email.trim(), 'E-posta adresini yazın.'], [staffOnly || targetHotel, 'Otel seçin.']])}>Rol ver</Button>
           </form>
           {staffOnly && businessType && businessType in STAFF_ROLE_TEXT && (
             <p className="mt-2 text-sm text-on-surface" data-testid="staff-role-text">{STAFF_ROLE_TEXT[businessType as StaffBusiness]}</p>

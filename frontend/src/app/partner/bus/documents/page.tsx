@@ -16,6 +16,7 @@ import {
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
+import { firstProblem } from '@/lib/form-gate';
 
 const ALL_TYPES: BusDocType[] = [...ORG_BUS_DOC_TYPES, ...BUS_BUS_DOC_TYPES];
 
@@ -93,7 +94,7 @@ function UploadForm({ organizationId, buses, onDone }: {
         {error && <p role="alert" className="sm:col-span-2 text-sm text-error">{error}</p>}
         <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
-          <Button type="submit" icon="upload_file" disabled={saving || !ready}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
+          <Button type="submit" icon="upload_file" disabled={saving} blocked={firstProblem([[file, 'Belge dosyasını seçin.'], [documentNumber.trim(), 'Belge numarasını yazın.'], [!busLevel || busId, 'Otobüs seçin.'], [!needsDate || validUntil, 'Geçerlilik bitiş tarihini girin.'], [!unscheduled, 'Bu belge şu an yüklenemiyor, sayfadaki açıklamaya bakın.']])}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
         </div>
       </form>
     </Section>

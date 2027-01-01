@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api';
 import { isRedeemCode, redeemCode } from '@/lib/voucher-redeem';
 import { redeemErrorMessage } from '@/lib/voucher';
 import { Button, inputClass } from '@/components/partner/ui';
+import { firstProblem } from '@/lib/form-gate';
 
 export function HandOverButton({ organizationId, onDone }: { organizationId: string; onDone: () => void }) {
   const [open, setOpen] = useState(false);
@@ -48,7 +49,7 @@ export function HandOverButton({ organizationId, onDone }: { organizationId: str
       </div>
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       <div className="flex gap-2">
-        <Button type="submit" disabled={busy || !code.trim()}>{busy ? 'Kontrol ediliyor...' : 'Teslim et'}</Button>
+        <Button type="submit" disabled={busy} blocked={firstProblem([[code.trim(), 'Teslim kodunu yazın.']])}>{busy ? 'Kontrol ediliyor...' : 'Teslim et'}</Button>
         <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Vazgeç</Button>
       </div>
     </form>

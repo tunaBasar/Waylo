@@ -7,6 +7,7 @@
  */
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useState as useBlockedState } from 'react';
 
 export const focusRing =
   'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
@@ -113,11 +114,17 @@ export function StatCard({ label, value, hint, icon, href }: {
 
 // ── Buttons and fields ────────────────────────────────────────────────────────
 
-export function Button({ children, variant = 'primary', icon, className, ...rest }:
+export function Button({ children, variant = 'primary', icon, className, blocked, ...rest }:
   React.ButtonHTMLAttributes<HTMLButtonElement> & {
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
     icon?: string;
+    /**
+     * s3-otobus-firmasi-3 (1): instead of a silent disabled button. While set the button stays clickable; a click names the
+     * first missing or wrong field (message) and moves the focus to it (field = element id). Use disabled only while saving.
+     */
+    blocked?: { message: string; field?: string } | null;
   }) {
+  if (blocked) return <BlockedButton blocked={blocked} variant={variant} icon={icon} className={className} {...rest}>{children}</BlockedButton>;
   const styles = {
     primary: 'bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed',
     secondary: 'border border-outline-variant bg-surface-container-lowest text-primary hover:bg-surface-container-low active:bg-surface-container',
@@ -136,6 +143,22 @@ export function Button({ children, variant = 'primary', icon, className, ...rest
       {icon && <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>}
       {children}
     </button>
+  );
+}
+
+function BlockedButton({ blocked, children, onClick, type, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  blocked: { message: string; field?: string }; variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; icon?: string;
+}) {
+  const [shown, setShown] = useBlockedState(false);
+  void onClick; void type;
+  return (
+    <span className="inline-flex flex-col items-end gap-1">
+      <Button {...rest} type="button" aria-describedby={shown ? 'blocked-reason' : undefined}
+        onClick={() => { setShown(true); if (blocked.field) document.getElementById(blocked.field)?.focus(); }}>
+        {children}
+      </Button>
+      {shown && <span id="blocked-reason" role="alert" className="max-w-prose text-right text-sm text-error" data-testid="blocked-reason">{blocked.message}</span>}
+    </span>
   );
 }
 

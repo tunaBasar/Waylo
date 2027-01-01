@@ -7,6 +7,7 @@ import { partnerBusApi, busErrorMessage, BUS_DOC_LABEL, LAYOUT_LABEL, type BusUn
 import { useToast } from '@/components/Toast';
 import { ACCESS_OPTIONS } from '@/lib/bus-access';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
+import { firstProblem } from '@/lib/form-gate';
 
 function BusForm({ organizationId, onDone }: { organizationId: string; onDone: (saved: boolean) => void }) {
   const [form, setForm] = useState({ plateNumber: '', brand: '', model: '', year: String(new Date().getFullYear()), layout: 'TWO_PLUS_TWO' as SeatLayout, rowCount: '10', wheelchairSpace: '', rampOrLift: '' });
@@ -67,7 +68,7 @@ function BusForm({ organizationId, onDone }: { organizationId: string; onDone: (
         {error && <p role="alert" className="sm:col-span-2 text-sm text-error">{error}</p>}
         <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
-          <Button type="submit" icon="check" disabled={saving || !valid}>{saving ? 'Kaydediliyor' : 'Otobüs ekle'}</Button>
+          <Button type="submit" icon="check" disabled={saving} blocked={firstProblem([[form.plateNumber.trim(), 'Plakayı yazın.'], [form.brand.trim(), 'Markayı yazın.'], [form.model.trim(), 'Modeli yazın.']])}>{saving ? 'Kaydediliyor' : 'Otobüs ekle'}</Button>
         </div>
       </form>
     </Section>
@@ -130,6 +131,8 @@ export default function BusesPage() {
       {buses.length === 0 ? (
         !showForm && <EmptyState icon="directions_bus" title="Henüz otobüs yok" description="İlk otobüsünüzü ekleyin, sonra belgelerini yükleyin." />
       ) : (
+        <div id="erisim" className="space-y-2">
+        <p className="text-sm text-on-surface-variant">Erişilebilirlik: tekerlekli sandalye yeri ve rampa ya da asansör bilgisini her otobüs için aşağıdaki sütundan seçin. Waylo bunu firmanın beyanı olarak gösterir.</p>
         <DataTable<BusUnit>
           caption="Otobüsler"
           rows={buses}
@@ -177,6 +180,7 @@ export default function BusesPage() {
           ]}
           actions={b => <Button variant="secondary" onClick={() => toggle(b)}>{b.active ? 'Pasife al' : 'Aktif et'}</Button>}
         />
+        </div>
       )}
     </div>
   );
