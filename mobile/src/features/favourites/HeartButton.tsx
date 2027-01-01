@@ -12,7 +12,7 @@ import { favouriteLabel, setPendingFavourite } from './api';
 import { useFavourites } from './FavouritesContext';
 
 /** Heart toggle. Guests go through the login gate and the favourite is added after sign-in. */
-export function HeartButton({ hotelId, returnTo, floating }: { hotelId: string; returnTo: string; floating?: boolean }) {
+export function HeartButton({ hotelId, returnTo, floating, hotelName }: { hotelId: string; returnTo: string; floating?: boolean; hotelName?: string | null }) {
   const { color } = useTheme();
   const { t } = useT();
   const s = useStyles(makeStyles);
@@ -30,7 +30,7 @@ export function HeartButton({ hotelId, returnTo, floating }: { hotelId: string; 
     void fav.toggle(hotelId);
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={favouriteLabel(on, t)} accessibilityState={{ selected: on }}
+    <Pressable accessibilityRole="button" accessibilityLabel={favouriteLabel(on, t, hotelName)} accessibilityState={{ selected: on }}
       onPress={press} style={[s.btn, floating && s.floating]}>
       <MaterialCommunityIcons name={on ? 'heart' : 'heart-outline'} size={24} color={on ? color.error : color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
     </Pressable>

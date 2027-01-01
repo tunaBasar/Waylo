@@ -25,7 +25,11 @@ export function favouriteErrorText(err: { status?: number; code?: string | null 
   return adding ? t('Favorilere eklenemedi.') : t('Favorilerden çıkarılamadı.');
 }
 
-export const favouriteLabel = (isFavourite: boolean, t: TFn = trT) => (isFavourite ? t('Favorilerden çıkar') : t('Favorilere ekle'));
+/** i5: with the hotel's name ("Favorilere ekle: Gümüş Çınar Çankaya") so a list of hearts is not a list of the same button. */
+export const favouriteLabel = (isFavourite: boolean, t: TFn = trT, hotelName?: string | null) => {
+  const verb = isFavourite ? t('Favorilerden çıkar') : t('Favorilere ekle');
+  return hotelName ? `${verb}: ${hotelName}` : verb;
+};
 
 /** A favourite a guest tapped before the login detour; applied once after sign-in (memory only). */
 let pendingHotelId: string | null = null;

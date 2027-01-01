@@ -79,7 +79,7 @@ export function HotelPhotoCard(p: HotelPhotoCardProps) {
           {p.detail ? <Text style={[p.detailMono ? type.monoSm : type.labelSm, { color: color.onSurfaceVariant }]}>{p.detail}</Text> : null}
         </View>
       </Pressable>
-      <HeartButton hotelId={p.hotelId} returnTo={p.returnTo} floating />
+      <HeartButton hotelId={p.hotelId} returnTo={p.returnTo} floating hotelName={p.name} />
     </View>
   );
 }

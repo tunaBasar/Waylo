@@ -134,7 +134,7 @@ export default function PlanHotel() {
             actions={(
               <>
                 <HeroCircle><ShareHotelButton hotel={okHotel} /></HeroCircle>
-                <HeroCircle><HeartButton hotelId={okHotel.id} returnTo={`/plan/hotel/${p.id}?${planHotelQuery(adults, ages, { checkIn, checkOut }, rooms)}`} /></HeroCircle>
+                <HeroCircle><HeartButton hotelId={okHotel.id} hotelName={okHotel.name} returnTo={`/plan/hotel/${p.id}?${planHotelQuery(adults, ages, { checkIn, checkOut }, rooms)}`} /></HeroCircle>
               </>
             )} />
         ) : null}

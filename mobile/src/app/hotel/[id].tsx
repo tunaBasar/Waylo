@@ -150,7 +150,7 @@ export default function HotelDetail() {
           actions={(
             <>
               <HeroCircle><ShareHotelButton hotel={h} /></HeroCircle>
-              <HeroCircle><HeartButton hotelId={h.id} returnTo={`/hotel/${p.id}?${stayQs()}`} /></HeroCircle>
+              <HeroCircle><HeartButton hotelId={h.id} hotelName={h.name} returnTo={`/hotel/${p.id}?${stayQs()}`} /></HeroCircle>
             </>
           )} />
         <View style={s.sheet} onLayout={(e) => { sheetY.current = e.nativeEvent.layout.y; }}>

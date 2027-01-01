@@ -23,6 +23,8 @@ describe('favouriteErrorText', () => {
 test('labels', () => {
   expect(favouriteLabel(false)).toBe('Favorilere ekle');
   expect(favouriteLabel(true)).toBe('Favorilerden çıkar');
+  // i5: the hotel's name follows the verb
+  expect(favouriteLabel(false, undefined, 'Gümüş Çınar')).toBe('Favorilere ekle: Gümüş Çınar');
 });
 
 test('pending favourite is taken once', () => {
