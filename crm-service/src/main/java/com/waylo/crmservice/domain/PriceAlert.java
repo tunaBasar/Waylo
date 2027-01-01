@@ -19,7 +19,8 @@ import java.util.UUID;
 @Table(name = "price_alerts")
 public class PriceAlert {
 
-    public enum Vertical { FLIGHT, BUS }
+    /** HOTEL (D130): origin = city, destination = hotel name or "*", travelDate = check-in. */
+    public enum Vertical { FLIGHT, BUS, HOTEL }
 
     public enum Status { ACTIVE, EXPIRED }
 
@@ -36,13 +37,13 @@ public class PriceAlert {
     @Column(name = "origin", nullable = false, length = 64, updatable = false)
     private String origin;
 
-    @Column(name = "destination", nullable = false, length = 64, updatable = false)
+    @Column(name = "destination", nullable = false, length = 200, updatable = false)
     private String destination;
 
     @Column(name = "origin_key", nullable = false, length = 64, updatable = false)
     private String originKey;
 
-    @Column(name = "destination_key", nullable = false, length = 64, updatable = false)
+    @Column(name = "destination_key", nullable = false, length = 200, updatable = false)
     private String destinationKey;
 
     @Column(name = "travel_date", nullable = false, updatable = false)
@@ -70,6 +71,22 @@ public class PriceAlert {
 
     @Column(name = "last_checked_at")
     private Instant lastCheckedAt;
+
+    /** D130 HOTEL only (V18): one hotel or null for the whole city, the stay and party, the wished total. */
+    @Column(name = "hotel_id")
+    private UUID hotelId;
+
+    @Column(name = "check_out")
+    private LocalDate checkOut;
+
+    @Column(name = "rooms")
+    private Integer rooms;
+
+    @Column(name = "children_ages", length = 64)
+    private String childrenAges;
+
+    @Column(name = "wished_price", precision = 12, scale = 2)
+    private BigDecimal wishedPrice;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -116,6 +133,16 @@ public class PriceAlert {
     public void setStatus(Status status) { this.status = status; }
     public Instant getLastCheckedAt() { return lastCheckedAt; }
     public void setLastCheckedAt(Instant v) { this.lastCheckedAt = v; }
+    public UUID getHotelId() { return hotelId; }
+    public void setHotelId(UUID v) { this.hotelId = v; }
+    public LocalDate getCheckOut() { return checkOut; }
+    public void setCheckOut(LocalDate v) { this.checkOut = v; }
+    public Integer getRooms() { return rooms; }
+    public void setRooms(Integer v) { this.rooms = v; }
+    public String getChildrenAges() { return childrenAges; }
+    public void setChildrenAges(String v) { this.childrenAges = v; }
+    public BigDecimal getWishedPrice() { return wishedPrice; }
+    public void setWishedPrice(BigDecimal v) { this.wishedPrice = v; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant v) { this.updatedAt = v; }

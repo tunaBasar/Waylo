@@ -25,7 +25,7 @@ class PriceAlertEventListenerTest {
     private final ProcessedEventRepository processed = mock(ProcessedEventRepository.class);
     private final NotificationService notifications = mock(NotificationService.class);
     private final Acknowledgment ack = mock(Acknowledgment.class);
-    private final PriceAlertEventListener listener = new PriceAlertEventListener(processed, notifications, "https://waylo.test/", null);
+    private final PriceAlertEventListener listener = new PriceAlertEventListener(processed, notifications, "https://waylo.test/", null, null);
     private final UUID customer = UUID.randomUUID();
 
     private PriceAlertEvent event(String vertical, String from, String to, int adults) {

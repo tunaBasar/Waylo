@@ -228,5 +228,9 @@
   "Yanıtın başı: \"{preview}\"": "Start of the reply: \"{preview}\"",
   "Masraf ya da proje kodu: {code}": "Cost or project code: {code}",
   "Matrah {base}, KDV {vat}": "Net amount {base}, VAT {vat}",
-  "Matrah {base}, KDV {vat}, konaklama vergisi {tax}": "Net amount {base}, VAT {vat}, accommodation tax {tax}"
+  "Matrah {base}, KDV {vat}, konaklama vergisi {tax}": "Net amount {base}, VAT {vat}, accommodation tax {tax}",
+  "Bu alarmı kapatmak için: {link}": "To stop this alert: {link}",
+  "Fiyat düştü: {place}, {dates}": "Price drop: {place}, {dates}",
+  "Konaklamanın en düşük toplamı {new}, istediğiniz {wish} fiyatın altında (önce {old}).": "The lowest total for the stay is {new}, below your wished {wish} (before {old}).",
+  "Konaklamanın en düşük toplamı {old}'den {new}'ye indi.": "The lowest total for the stay fell from {old} to {new}."
 }

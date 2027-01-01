@@ -58,6 +58,7 @@ public class PriceAlertService {
     public CreateResult create(UUID customerId, PriceAlertRequest req) {
         if (req == null) throw invalid("İstek gövdesi eksik.");
         PriceAlert.Vertical vertical = vertical(req.vertical());
+        if (vertical == PriceAlert.Vertical.HOTEL) return createHotel(customerId, req);
         String origin = place(vertical, req.origin());
         String destination = place(vertical, req.destination());
         String originKey = PlaceKeys.fold(origin);
@@ -88,6 +89,60 @@ public class PriceAlertService {
         return new CreateResult(PriceAlertResponse.of(alerts.save(alert)), true);
     }
 
+    /**
+     * D130: a hotel stay alert. City (origin) or one hotel, exact dates, the party and rooms, an optional wished total.
+     * The unique key is the city, the hotel (or "*"), the dates, rooms and the party, so the same stay is one alert.
+     */
+    private CreateResult createHotel(UUID customerId, PriceAlertRequest req) {
+        String city = place(PriceAlert.Vertical.BUS, req.origin());
+        LocalDate checkIn = travelDate(req.travelDate());
+        LocalDate checkOut;
+        try {
+            checkOut = LocalDate.parse(req.checkOut() == null ? "" : req.checkOut().trim());
+        } catch (DateTimeParseException e) {
+            throw invalid("Çıkış tarihi geçersiz (YYYY-AA-GG).");
+        }
+        long nights = java.time.temporal.ChronoUnit.DAYS.between(checkIn, checkOut);
+        if (nights < 1 || nights > 30) throw invalid("Konaklama 1 ile 30 gece arasında olmalı.");
+        int adults = req.adults() == null ? 2 : req.adults();
+        if (adults < 1 || adults > 10) throw invalid("Yetişkin sayısı 1 ile 10 arasında olmalı.");
+        int rooms = req.rooms() == null ? 1 : req.rooms();
+        if (rooms < 1 || rooms > 10 || rooms > adults) throw invalid("Oda sayısı 1 ile yetişkin sayısı arasında olmalı.");
+        List<Integer> ages = req.childrenAges() == null ? List.of() : req.childrenAges();
+        if (ages.size() > 10 || ages.stream().anyMatch(a -> a == null || a < 0 || a > 17)) throw invalid("Çocuk yaşları 0 ile 17 arasında olmalı.");
+        if (req.wishedPrice() != null && req.wishedPrice().signum() <= 0) throw invalid("İstenen fiyat sıfırdan büyük olmalı.");
+        String hotelName = req.hotelId() == null ? "*" : (req.hotelName() == null || req.hotelName().isBlank() ? req.hotelId().toString() : req.hotelName().trim());
+        if (hotelName.length() > 150) hotelName = hotelName.substring(0, 150);
+        String agesText = ages.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+        String destinationKey = (req.hotelId() == null ? "*" : req.hotelId().toString()) + "|" + checkOut + "|" + rooms + "|" + agesText;
+        String originKey = PlaceKeys.fold(city);
+        Optional<PriceAlert> existing = alerts.findByCustomerIdAndVerticalAndOriginKeyAndDestinationKeyAndTravelDateAndAdults(
+                customerId, PriceAlert.Vertical.HOTEL, originKey, destinationKey, checkIn, adults);
+        if (existing.isPresent()) {
+            if (existing.get().getStatus() != PriceAlert.Status.ACTIVE) throw invalid("Bu alarmın süresi doldu.");
+            return new CreateResult(PriceAlertResponse.of(existing.get()), false);
+        }
+        if (alerts.countByCustomerIdAndStatus(customerId, PriceAlert.Status.ACTIVE) >= MAX_ACTIVE) {
+            throw new BusinessRuleException("PRICE_ALERT_LIMIT", "En fazla " + MAX_ACTIVE + " aktif fiyat alarmınız olabilir.");
+        }
+        PriceAlert alert = new PriceAlert(customerId, PriceAlert.Vertical.HOTEL, city, hotelName, originKey, destinationKey,
+                checkIn, adults, Instant.now());
+        alert.setHotelId(req.hotelId());
+        alert.setCheckOut(checkOut);
+        alert.setRooms(rooms);
+        alert.setChildrenAges(agesText.isEmpty() ? null : agesText);
+        alert.setWishedPrice(req.wishedPrice() == null ? null : req.wishedPrice().setScale(2, java.math.RoundingMode.HALF_UP));
+        // Best effort, like flights and buses: the price seen now becomes the baseline; the job sets it otherwise.
+        FareLookup.Quote q = fares.hotel(alert);
+        if (q.kind() == FareLookup.Kind.OK && q.minPrice() != null) {
+            alert.setBaselinePrice(q.minPrice());
+            alert.setLastPrice(q.minPrice());
+            alert.setCurrency(q.currency());
+        }
+        if (q.kind() == FareLookup.Kind.OK) alert.setLastCheckedAt(Instant.now());
+        return new CreateResult(PriceAlertResponse.of(alerts.save(alert)), true);
+    }
+
     /** Own alerts only: another customer's id is 404. */
     @Transactional
     public void delete(UUID customerId, UUID id) {
@@ -97,11 +152,11 @@ public class PriceAlertService {
     }
 
     private static PriceAlert.Vertical vertical(String v) {
-        if (v == null) throw invalid("Alarm türü zorunlu (FLIGHT veya BUS).");
+        if (v == null) throw invalid("Alarm türü zorunlu (FLIGHT, BUS veya HOTEL).");
         try {
             return PriceAlert.Vertical.valueOf(v.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw invalid("Bilinmeyen alarm türü: FLIGHT veya BUS olmalı.");
+            throw invalid("Bilinmeyen alarm türü: FLIGHT, BUS veya HOTEL olmalı.");
         }
     }
 

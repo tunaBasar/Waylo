@@ -22,7 +22,10 @@ import java.text.DecimalFormatSymbols;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** price-alert-events (crm-service) -> one PUSH notification (also the in-app list), no e-mail. Deduplicated by eventId. */
+/**
+ * price-alert-events (crm-service) -> one PUSH notification (also the in-app list). D130: a HOTEL alert also sends an e-mail
+ * with the link (dates and party) and the way to stop the alert. Deduplicated by eventId.
+ */
 @Component
 public class PriceAlertEventListener {
 
@@ -35,15 +38,18 @@ public class PriceAlertEventListener {
     private final NotificationService notificationService;
     private final String appBaseUrl;
     private final com.waylo.notificationservice.service.RecipientLanguage languages;
+    private final com.waylo.notificationservice.client.CrmServiceClient crm;
 
     public PriceAlertEventListener(ProcessedEventRepository processedEventRepository,
                                    NotificationService notificationService,
                                    @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
-                                   com.waylo.notificationservice.service.RecipientLanguage languages) {
+                                   com.waylo.notificationservice.service.RecipientLanguage languages,
+                                   com.waylo.notificationservice.client.CrmServiceClient crm) {
         this.processedEventRepository = processedEventRepository;
         this.notificationService = notificationService;
         this.appBaseUrl = appBaseUrl;
         this.languages = languages;
+        this.crm = crm;
     }
 
     @KafkaListener(topics = "price-alert-events", groupId = GROUP, containerFactory = "kafkaListenerContainerFactory")
@@ -55,6 +61,11 @@ public class PriceAlertEventListener {
                 if (text != null && !processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) {
                     notificationService.send(new NotificationRequest(e.getCustomerId(), null, NotificationType.PUSH,
                             e.getCustomerId().toString(), text[0], text[1], t.stored()));
+                    String to = "HOTEL".equals(e.getVertical()) ? email(e.getCustomerId()) : null;
+                    if (to != null) {
+                        notificationService.send(new NotificationRequest(e.getCustomerId(), null, NotificationType.EMAIL,
+                                to, text[0], text[1] + "\n\n" + t.t("Bu alarmı kapatmak için: {link}", "link", stopLink(appBaseUrl)), t.stored()));
+                    }
                     processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
                 }
             }
@@ -77,6 +88,7 @@ public class PriceAlertEventListener {
                 || e.getOldPrice() == null || e.getNewPrice() == null) {
             return null;
         }
+        if ("HOTEL".equals(e.getVertical())) return hotelText(e, appBaseUrl, t);
         boolean bus = "BUS".equals(e.getVertical());
         String subject = t.t("Fiyat düştü: {from} → {to}, {date}", "from", e.getOrigin(), "to", e.getDestination(),
                 "date", t.dayMonth().format(e.getTravelDate()));
@@ -93,6 +105,48 @@ public class PriceAlertEventListener {
             body = body + "\n" + link;
         }
         return new String[]{subject, body};
+    }
+
+    /** D130: "Fiyat düştü: Kaleiçi Pansiyon, 12 Şubat - 15 Şubat" and the link with dates, party and rooms. */
+    static String[] hotelText(PriceAlertEvent e, String appBaseUrl, com.waylo.notificationservice.text.MailText t) {
+        String place = e.getHotelId() == null || "*".equals(e.getDestination()) ? e.getOrigin() : e.getDestination();
+        String dates = t.dayMonth().format(e.getTravelDate()) + (e.getCheckOut() == null ? "" : " - " + t.dayMonth().format(e.getCheckOut()));
+        String subject = t.t("Fiyat düştü: {place}, {dates}", "place", place, "dates", dates);
+        String body = e.getWishedPrice() != null && e.getNewPrice().compareTo(e.getWishedPrice()) <= 0
+                ? t.t("Konaklamanın en düşük toplamı {new}, istediğiniz {wish} fiyatın altında (önce {old}).",
+                    "new", t.money(e.getNewPrice(), e.getCurrency()), "wish", t.money(e.getWishedPrice(), e.getCurrency()), "old", t.money(e.getOldPrice(), e.getCurrency()))
+                : t.t("Konaklamanın en düşük toplamı {old}'den {new}'ye indi.",
+                    "old", t.money(e.getOldPrice(), e.getCurrency()), "new", t.money(e.getNewPrice(), e.getCurrency()));
+        String base = appBaseUrl == null ? "" : appBaseUrl.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (!base.isEmpty()) {
+            String q = "checkIn=" + e.getTravelDate() + (e.getCheckOut() == null ? "" : "&checkOut=" + e.getCheckOut())
+                    + "&adults=" + Math.max(1, e.getAdults()) + "&rooms=" + (e.getRooms() == null ? 1 : e.getRooms())
+                    + (e.getChildrenAges() == null || e.getChildrenAges().isBlank() ? ""
+                        : java.util.Arrays.stream(e.getChildrenAges().split(",")).map(String::trim).filter(x -> !x.isEmpty())
+                            .map(x -> "&childrenAges=" + x).collect(java.util.stream.Collectors.joining()));
+            String link = e.getHotelId() != null ? base + "/hotels/" + e.getHotelId() + "?" + q : base + "/hotels?city=" + enc(e.getOrigin()) + "&" + q;
+            body = body + "\n" + link;
+        }
+        return new String[]{subject, body};
+    }
+
+    /** The page where the customer deletes an alert (unsubscribe of the price alert mail). */
+    static String stopLink(String appBaseUrl) {
+        String base = appBaseUrl == null ? "" : appBaseUrl.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        return base + "/price-alerts";
+    }
+
+    private String email(java.util.UUID customerId) {
+        if (crm == null) return null;
+        try {
+            var r = crm.getById(customerId);
+            return r == null || !r.success() || r.data() == null ? null : r.data().email();
+        } catch (RuntimeException ex) {
+            log.warn("Customer lookup failed for the price alert mail of {}: {}", customerId, ex.getMessage());
+            return null;
+        }
     }
 
     /** Turkish money format "1.650,00 TL" (same as OrderEventListener). */

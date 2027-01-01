@@ -26,7 +26,7 @@ class PriceAlertControllerTest {
     private final UUID me = UUID.randomUUID();
     private final PriceAlertRequest req = new PriceAlertRequest("FLIGHT", "IST", "AYT", "2026-12-12", 1);
     private final PriceAlertResponse alert = new PriceAlertResponse(UUID.randomUUID(), "FLIGHT", "IST", "AYT",
-            LocalDate.of(2026, 12, 12), 1, null, null, null, null, "ACTIVE", null, Instant.now());
+            LocalDate.of(2026, 12, 12), 1, null, null, null, null, "ACTIVE", null, Instant.now(), null, null, null, java.util.List.of(), null);
 
     @Test
     void create_new_201() {

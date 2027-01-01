@@ -17,8 +17,25 @@ public class PriceAlertEvent extends BaseEvent {
     private BigDecimal oldPrice;
     private BigDecimal newPrice;
     private String currency;
+    /** D130 HOTEL only: the hotel (null = the whole city in origin), check-out, rooms, children ("5,9"), wished total. */
+    private UUID hotelId;
+    private LocalDate checkOut;
+    private Integer rooms;
+    private String childrenAges;
+    private BigDecimal wishedPrice;
 
     public PriceAlertEvent() { super(); }
+
+    public UUID getHotelId() { return hotelId; }
+    public void setHotelId(UUID v) { this.hotelId = v; }
+    public LocalDate getCheckOut() { return checkOut; }
+    public void setCheckOut(LocalDate v) { this.checkOut = v; }
+    public Integer getRooms() { return rooms; }
+    public void setRooms(Integer v) { this.rooms = v; }
+    public String getChildrenAges() { return childrenAges; }
+    public void setChildrenAges(String v) { this.childrenAges = v; }
+    public BigDecimal getWishedPrice() { return wishedPrice; }
+    public void setWishedPrice(BigDecimal v) { this.wishedPrice = v; }
 
     public PriceAlertEvent(UUID customerId, UUID alertId, String vertical, String origin, String destination,
                            LocalDate travelDate, int adults, BigDecimal oldPrice, BigDecimal newPrice, String currency) {

@@ -68,6 +68,9 @@ waylo:
   service-auth:
     routes:
       # TRIP-BUDGET-CONTRACT (D141): cheapest stay per city for the trip ideas; before /internal/hotels (first match wins)
+      # D130: hotel price alerts read the stay prices; before /internal/hotels (first match wins)
+      - path: /internal/hotels/stay-prices
+        callers: [crm-service]
       - path: /internal/hotels/cheapest-stays
         callers: [package-booking-service]
       - path: /internal/hotels

@@ -30,6 +30,8 @@ public class PriceAlertJob {
     static final int BATCH = 200;
     static final BigDecimal MIN_DROP = new BigDecimal("25.00");
     static final BigDecimal DROP_RATE = new BigDecimal("0.05");
+    /** D130: a hotel alert is checked at most once a day. */
+    static final java.time.Duration HOTEL_EVERY = java.time.Duration.ofHours(24);
 
     public enum Outcome { EXPIRED, SKIPPED, CLIENT_ERROR, CHECKED, BASELINE, DROPPED }
 
@@ -52,11 +54,25 @@ public class PriceAlertJob {
                initialDelayString = "${waylo.price-alerts.initial-delay-ms:120000}")
     public void run() {
         LocalDate today = LocalDate.now(PriceAlertService.ISTANBUL);
-        List<PriceAlert> due = alerts.findDue(PriceAlert.Status.ACTIVE, PageRequest.of(0, BATCH));
+        Instant started = Instant.now();
+        // D130: a hotel alert is checked at most once a day; its prices come in one call per distinct stay (batch)
+        List<PriceAlert> due = alerts.findDue(PriceAlert.Status.ACTIVE, PageRequest.of(0, BATCH)).stream()
+                .filter(a -> a.getVertical() != PriceAlert.Vertical.HOTEL || a.getLastCheckedAt() == null
+                        || a.getLastCheckedAt().isBefore(started.minus(HOTEL_EVERY)))
+                .toList();
+        java.util.Map<FareLookup.Stay, java.util.List<com.waylo.crmservice.client.HotelStayPriceClient.StayPrice>> stays = new java.util.HashMap<>();
+        for (PriceAlert a : due) {
+            if (a.getVertical() == PriceAlert.Vertical.HOTEL && !a.getTravelDate().isBefore(today)) {
+                FareLookup.Stay key = FareLookup.Stay.of(a);
+                if (!stays.containsKey(key)) stays.put(key, fares.hotelPrices(key));
+            }
+        }
         int drops = 0;
         for (PriceAlert a : due) {
             try {
-                CheckResult r = check(a, today, Instant.now());
+                CheckResult r = a.getVertical() == PriceAlert.Vertical.HOTEL
+                        ? check(a, today, Instant.now(), FareLookup.pick(a, stays.get(FareLookup.Stay.of(a))))
+                        : check(a, today, Instant.now());
                 if (r.outcome() == Outcome.SKIPPED) continue;
                 tx.executeWithoutResult(s -> {
                     // Deleted by the customer meanwhile: do not re-insert it through save().
@@ -76,12 +92,17 @@ public class PriceAlertJob {
 
     /** Checks one alert and updates it in memory (nothing is saved here). */
     public CheckResult check(PriceAlert a, LocalDate today, Instant now) {
+        if (a.getTravelDate().isBefore(today)) return check(a, today, now, null);
+        return check(a, today, now, fares.current(a.getVertical(), a.getOrigin(), a.getDestination(), a.getTravelDate(), a.getAdults()));
+    }
+
+    /** The same with the current quote already known (hotel alerts get theirs from the batch of their stay). */
+    public CheckResult check(PriceAlert a, LocalDate today, Instant now, FareLookup.Quote q) {
         if (a.getTravelDate().isBefore(today)) {
             a.setStatus(PriceAlert.Status.EXPIRED);
             a.setUpdatedAt(now);
             return new CheckResult(Outcome.EXPIRED, null);
         }
-        FareLookup.Quote q = fares.current(a.getVertical(), a.getOrigin(), a.getDestination(), a.getTravelDate(), a.getAdults());
         if (q.kind() == FareLookup.Kind.UNAVAILABLE) {
             // 5xx / timeout: untouched, so it stays at the front of the queue for the next run.
             return new CheckResult(Outcome.SKIPPED, null);
@@ -104,12 +125,22 @@ public class PriceAlertJob {
             return new CheckResult(Outcome.CHECKED, null);
         }
         BigDecimal reference = a.getLastNotifiedPrice() != null ? a.getLastNotifiedPrice() : a.getBaselinePrice();
-        if (price.compareTo(threshold(reference)) <= 0) {
+        // D130: a wished total is reached once it is at or below it (and lower than the last notice)
+        boolean wished = a.getWishedPrice() != null && price.compareTo(a.getWishedPrice()) <= 0
+                && (a.getLastNotifiedPrice() == null || price.compareTo(a.getLastNotifiedPrice()) < 0);
+        if (wished || price.compareTo(threshold(reference)) <= 0) {
             a.setLastNotifiedPrice(price);
             PriceAlertEvent e = new PriceAlertEvent(a.getCustomerId(), a.getId(), a.getVertical().name(), a.getOrigin(),
                     a.getDestination(), a.getTravelDate(), a.getAdults(), reference.setScale(2, RoundingMode.HALF_UP),
                     price, a.getCurrency());
             e.setOccurredAt(now);
+            if (a.getVertical() == PriceAlert.Vertical.HOTEL) {
+                e.setHotelId(a.getHotelId());
+                e.setCheckOut(a.getCheckOut());
+                e.setRooms(a.getRooms());
+                e.setChildrenAges(a.getChildrenAges());
+                e.setWishedPrice(a.getWishedPrice());
+            }
             return new CheckResult(Outcome.DROPPED, e);
         }
         return new CheckResult(Outcome.CHECKED, null);
