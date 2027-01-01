@@ -10,6 +10,17 @@ export interface ApiResponse<T> {
 let refreshPromise: Promise<boolean> | null = null;
 
 /**
+ * lib/session-share plugs in here (AuthProvider): the browser-wide refresh lock and the "new tokens" message to the
+ * other tabs. Without it (tests, server) a refresh runs alone. Kept as a hook so api.ts stays import-free.
+ */
+let refreshGate: (seen: string | null, run: () => Promise<boolean>) => Promise<boolean> = (_seen, run) => run();
+let announceTokens: (token: string, refresh: string) => void = () => {};
+export function setRefreshSharing(gate: typeof refreshGate, announce: typeof announceTokens): void {
+  refreshGate = gate;
+  announceTokens = announce;
+}
+
+/**
  * DECISIONS-3112-CONTRACT 9: the sentences api.ts makes itself (connection, timeout, closed sales) in the chosen
  * language. LanguageProvider sets the translator; without it (tests, server) the Turkish text stays. Import-free on purpose.
  */
@@ -67,7 +78,9 @@ export async function refreshAccessToken(): Promise<boolean> {
     return refreshPromise;
   }
 
-  refreshPromise = (async () => {
+  // A sessionStorage session lives in several tabs (lib/session-share): one refresh at a time, browser-wide
+  const seen = getSessionItem('waylo_refresh');
+  refreshPromise = refreshGate(seen, async () => {
     try {
       const refreshToken = getSessionItem('waylo_refresh');
       if (!refreshToken) {
@@ -89,16 +102,15 @@ export async function refreshAccessToken(): Promise<boolean> {
       if (data.success && data.data) {
         setSessionItem('waylo_token', data.data.token);
         setSessionItem('waylo_refresh', data.data.refreshToken);
+        announceTokens(data.data.token, data.data.refreshToken);
         return true;
       }
 
       return false;
     } catch {
       return false;
-    } finally {
-      refreshPromise = null;
     }
-  })();
+  }).finally(() => { refreshPromise = null; });
 
   return refreshPromise;
 }

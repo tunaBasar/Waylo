@@ -9,7 +9,8 @@ import { isPublicBrowsePath, loginUrl, postLoginTarget } from './surface';
 import { AuthError, verifyPath } from './email-verification';
 import { clearPendingNext, readPendingNext, savePendingNext } from './pending-next';
 import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
-import { clearSession, getSessionItem, saveSession, sessionArea, setSessionItem } from './api';
+import { clearSession, getSessionItem, saveSession, sessionArea, setRefreshSharing, setSessionItem } from './api';
+import { announceLogout, announceTokens, askOpenTabs, listenToOtherTabs, withRefreshLock } from './session-share';
 import { formDraftUserChanged } from './form-draft';
 import { pageLang, storedLang, syncAccountLanguage } from './account-language';
 import { clearRedirectDraft, restoreDraftAfterRedirect } from './form-draft-redirect';
@@ -99,9 +100,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let storage: Storage | null = null;
     try { storage = sessionArea(); } catch { storage = null; }
     const stored = readStoredSession(storage);
-    // A login/applyAuthResponse that already ran wins over the stored snapshot.
-    setSession(prev => (prev.loading ? stored : prev));
     restoreDraftAfterRedirect(); // a booking form kept through a Google sign-in redirect (lib/form-draft-redirect)
+    // A login/applyAuthResponse that already ran wins over the stored snapshot.
+    if (stored.user) { setSession(prev => (prev.loading ? stored : prev)); return; }
+    // D73 session of another tab (sessionStorage is per tab): ask the open tabs before counting as signed out
+    let alive = true;
+    void askOpenTabs().then(values => {
+      if (!alive) return;
+      const next = values ? readStoredSession(sessionArea()) : stored;
+      setSession(prev => (prev.loading ? next : prev));
+    });
+    return () => { alive = false; };
+  }, []);
+
+  // The tabs of this browser share the session: answer new tabs, follow a sign-out and new tokens of another tab.
+  useEffect(() => {
+    setRefreshSharing(withRefreshLock, announceTokens);
+    return listenToOtherTabs({
+      logout: () => { formDraftUserChanged(null); clearSession(); setSession({ user: null, token: null, loading: false }); },
+      tokens: token => setSession(prev => (prev.user ? { ...prev, token } : prev)),
+    });
   }, []);
 
   useEffect(() => {
@@ -190,6 +208,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearCart(); // before waylo_user goes away: the cart is keyed by it
     setSession({ user: null, token: null, loading: false });
     clearSession();
+    announceLogout(); // every other tab of this browser signs out too
     clearPendingNext();
     router.push(redirectTo);
   }, [router]);
