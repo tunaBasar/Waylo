@@ -22,6 +22,13 @@ import { WITHHOLDING_EXPLAIN, withholdingLine, withholdingTotalLine } from '@/li
 import { deductionsLine, earningsCsv, earningsCsvName, netFormula } from '@/lib/earnings-csv';
 import { BANK_REVIEW_NOTE } from '@/lib/waiting-on-you';
 import { carEarningLabel } from '@/lib/car-return';
+import { todayInIstanbul } from '@/lib/istanbul-time';
+
+/** today minus 89 days: with today the 90 days the server shows without a range. */
+function defaultEarningsFrom(today: string): string {
+  const [y, m, d] = today.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 89)).toISOString().slice(0, 10);
+}
 
 /** Download of the rows shown (the chosen period) for the accountant. */
 function downloadEarningsCsv(items: PartnerEarnings['items'], currency: string | null, from: string, to: string) {
@@ -63,8 +70,9 @@ export default function PartnerEarningsGate() {
 function PartnerEarningsPage() {
   const { organizationId, membership, businessType, loading: workspaceLoading } = usePartner();
   const isOwner = !!membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // hog 01.01.2027: the last 90 days by default (the server answers at most one year per request)
+  const [from, setFrom] = useState(() => defaultEarningsFrom(todayInIstanbul()));
+  const [to, setTo] = useState(() => todayInIstanbul());
   const key = `${organizationId}|${from}|${to}`;
   const [result, setResult] = useState<{ key: string; data: PartnerEarnings | null; error: string | null } | null>(null);
   const [payout, setPayout] = useState<{ org: string; state: PayoutState } | null>(null);

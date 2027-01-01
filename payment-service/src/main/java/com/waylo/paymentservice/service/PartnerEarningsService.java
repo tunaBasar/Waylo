@@ -24,7 +24,8 @@ import java.util.UUID;
 public class PartnerEarningsService {
 
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
-    private static final Instant FAR_FUTURE = Instant.parse("9999-01-01T00:00:00Z");
+    static final int DEFAULT_DAYS = 90;
+    static final int MAX_DAYS = 366;
 
     private final EscrowItemRepository escrowRepository;
     private final AuthAccessClient authAccessClient;
@@ -42,8 +43,16 @@ public class PartnerEarningsService {
         if (decision == null || !decision.allowed()) {
             throw new AccessDeniedException("Not allowed to view earnings of this organization");
         }
-        Instant fromTs = from == null ? Instant.EPOCH : from.atStartOfDay(ZoneOffset.UTC).toInstant();
-        Instant toTs = to == null ? FAR_FUTURE : to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        // hog 01.01.2027: default the last 90 days, at most one year per request; a chosen range up to a year stays complete
+        // (the CSV of the page is built from these rows)
+        LocalDate toDay = to != null ? to : LocalDate.now(ZoneOffset.UTC);
+        LocalDate fromDay = from != null ? from : toDay.minusDays(DEFAULT_DAYS - 1);
+        if (fromDay.isAfter(toDay) || fromDay.isBefore(toDay.minusDays(MAX_DAYS - 1))) {
+            throw new com.waylo.paymentservice.exception.BadRequestException("INVALID_RANGE",
+                    "Tarih aralığı en fazla " + MAX_DAYS + " gün olabilir, başlangıç bitişten sonra olamaz.");
+        }
+        Instant fromTs = fromDay.atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant toTs = toDay.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         List<EscrowItem> items = escrowRepository.findForSupplier(organizationId, fromTs, toTs);
 
         List<PartnerEarningsResponse.Row> rows = items.stream().map(e -> new PartnerEarningsResponse.Row(

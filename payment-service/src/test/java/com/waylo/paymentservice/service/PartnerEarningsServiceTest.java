@@ -5,6 +5,7 @@ import com.waylo.paymentservice.domain.EscrowItem;
 import com.waylo.paymentservice.domain.EscrowStatus;
 import com.waylo.paymentservice.domain.Vertical;
 import com.waylo.paymentservice.exception.AccessDeniedException;
+import com.waylo.paymentservice.exception.BadRequestException;
 import com.waylo.paymentservice.repository.EscrowItemRepository;
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -38,6 +40,27 @@ class PartnerEarningsServiceTest {
         e.setCurrency("TRY");
         e.setStatus(status);
         return e;
+    }
+
+    @Test
+    void withoutARangeTheLast90Days_aChosenYearIsComplete_moreIsRefused() {
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
+        when(repo.findForSupplier(eq(org), any(), any())).thenReturn(List.of());
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+
+        service.earnings(user, org, null, null);
+        verify(repo).findForSupplier(org, today.minusDays(89).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
+                today.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant());
+
+        java.time.LocalDate to = java.time.LocalDate.of(2026, 12, 31);
+        service.earnings(user, org, to.minusDays(365), to);
+        verify(repo).findForSupplier(org, to.minusDays(365).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
+                to.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant());
+
+        assertThatThrownBy(() -> service.earnings(user, org, to.minusDays(366), to))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("366 gün");
+        assertThatThrownBy(() -> service.earnings(user, org, to, to.minusDays(1)))
+                .isInstanceOf(BadRequestException.class);
     }
 
     @Test
