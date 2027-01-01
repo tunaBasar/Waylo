@@ -25,11 +25,12 @@ public record PartnerEarningsResponse(String currency, Totals totals, List<Curre
      * withholdingTaxAmount: e-ticaret stopajı ("Stopaj (%1)", IYZICO-CONTRACT.md 9.1), already deducted from partnerNet.
      * wayloPayableAmount is 0 for a REFUNDED or open-ticket item (never paid out). commissionRate: snapshot at capture.
      * orderId (D137, s6): the partner finds the booking of the row on its orders page.
+     * hotelId, hotelName (D150): the hotel of the item from package-booking, null when not a hotel item or not known.
      */
     public record Row(UUID orderItemId, Vertical vertical, BigDecimal gross, BigDecimal commission,
                       BigDecimal partnerNet, EscrowStatus escrowState, Instant heldAt, Instant releasedAt,
                       BigDecimal providerSettledAmount, BigDecimal wayloPayableAmount, BigDecimal withholdingTaxAmount,
-                      BigDecimal commissionRate, UUID orderId) {}
+                      BigDecimal commissionRate, UUID orderId, UUID hotelId, String hotelName) {}
 
     public record Totals(BigDecimal held, BigDecimal released, BigDecimal refunded) {}
 }

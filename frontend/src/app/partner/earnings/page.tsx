@@ -12,7 +12,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { formatTrAmountInput } from '@/lib/amount';
 import { formatMoney } from '@/lib/partner-car';
-import { canViewFinance, FINANCE_FORBIDDEN_TEXT } from '@/lib/partner-permissions';
+import { canViewCompanyMoney, canViewFinance, COMPANY_MONEY_FORBIDDEN_TEXT, FINANCE_FORBIDDEN_TEXT } from '@/lib/partner-permissions';
 import { formatDate } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, Section, StatCard, StatusChip, Toolbar } from '@/components/partner/ui';
@@ -67,16 +67,25 @@ export default function PartnerEarningsGate() {
   if (!canViewFinance(membership)) {
     return <EmptyState icon="lock" title="Erişim yok" description={FINANCE_FORBIDDEN_TEXT} />;
   }
+  if (!canViewCompanyMoney(membership)) {
+    // D148: hotel manager / hotel owner; his hotels are in "Otel otel" on Raporlar (D150)
+    return <EmptyState icon="lock" title="Erişim yok" description={`${COMPANY_MONEY_FORBIDDEN_TEXT} Otellerinizin satış, komisyon ve net tutarlarını Raporlar sayfasındaki "Otel otel" tablosunda görürsünüz.`}
+      action={<Link href="/partner/reports" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary">Raporlara git</Link>} />;
+  }
   return <PartnerEarningsPage />;
 }
 
 function PartnerEarningsPage() {
-  const { organizationId, membership, businessType, loading: workspaceLoading } = usePartner();
+  const { organizationId, membership, businessType, hotels, loading: workspaceLoading } = usePartner();
   const isOwner = !!membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER');
   // hog 01.01.2027: the last 90 days by default (the server answers at most one year per request)
   const [from, setFrom] = useState(() => defaultEarningsFrom(todayInIstanbul()));
   const [to, setTo] = useState(() => todayInIstanbul());
-  const key = `${organizationId}|${from}|${to}`;
+  // D150: the owner of a chain narrows the rows to one hotel (the server filters, the totals follow)
+  const [hotelFilter, setHotelFilter] = useState('');
+  const showHotelFilter = isOwner && businessType === 'HOTEL' && hotels.length > 1;
+  const hotelId = showHotelFilter ? hotelFilter : '';
+  const key = `${organizationId}|${from}|${to}|${hotelId}`;
   const [result, setResult] = useState<{ key: string; data: PartnerEarnings | null; error: string | null } | null>(null);
   const [payout, setPayout] = useState<{ org: string; state: PayoutState } | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -96,11 +105,11 @@ function PartnerEarningsPage() {
   useEffect(() => {
     if (!organizationId) return;
     let alive = true;
-    partnerApi.earnings(organizationId, { from, to })
+    partnerApi.earnings(organizationId, { from, to, hotelId: hotelId || undefined })
       .then(res => { if (alive) setResult({ key, data: res.data, error: null }); })
       .catch(e => { if (alive) setResult({ key, data: null, error: partnerErrorMessage(e, 'Kazançlar yüklenemedi') }); });
     return () => { alive = false; };
-  }, [organizationId, from, to, key]);
+  }, [organizationId, from, to, hotelId, key]);
 
   const loadPayouts = useCallback(async (org: string): Promise<PayoutState> => {
     const [bal, list, bank] = await Promise.allSettled([
@@ -214,6 +223,14 @@ function PartnerEarningsPage() {
       <Toolbar>
         <Field label="Başlangıç"><DateField kind="filter" ariaLabel="Başlangıç" value={from} onChange={setFrom} /></Field>
         <Field label="Bitiş"><DateField kind="filter" ariaLabel="Bitiş" value={to} onChange={setTo} min={from || undefined} /></Field>
+        {showHotelFilter && (
+          <Field label="Otel">
+            <select className={`${inputClass} min-h-11`} aria-label="Otel" value={hotelFilter} onChange={e => setHotelFilter(e.target.value)} data-testid="earnings-hotel-filter">
+              <option value="">Tüm oteller</option>
+              {hotels.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
+            </select>
+          </Field>
+        )}
       </Toolbar>
 
       {loading ? <LoadingRows /> : error ? (
@@ -254,7 +271,7 @@ function PartnerEarningsPage() {
                   key: 'item', header: 'Kalem', primary: true,
                   cell: r => (
                     <div className="min-w-0">
-                      <p className="font-semibold text-on-surface">{VERTICAL_LABEL[r.vertical] ?? r.vertical}</p>
+                      <p className="font-semibold text-on-surface">{VERTICAL_LABEL[r.vertical] ?? r.vertical}{r.hotelName ? ` · ${r.hotelName}` : ''}</p>
                       <p className="num text-xs font-normal text-on-surface-variant">
                         {r.heldAt ? formatDate(r.heldAt) : ''}{r.releasedAt ? ` · Serbest: ${formatDate(r.releasedAt)}` : ''}
                       </p>

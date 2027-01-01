@@ -15,7 +15,7 @@ import { AGENCY_DOC_LABEL, partnerTourApi, type AgencyDocType } from '@/lib/tour
 import { HOTEL_DOC_LABEL, hotelDocumentsApi, type HotelDocumentType } from '@/lib/hotel-documents';
 import { onDocumentsChanged } from '@/lib/documents-changed';
 import { usePartner } from '@/lib/partner-context';
-import { canManageHotel, canViewFinance } from '@/lib/partner-permissions';
+import { canManageHotel, canViewCompanyMoney } from '@/lib/partner-permissions';
 import { ApplicationNotice } from './ApplicationNotice';
 import { profileApi } from '@/lib/payout-profile';
 import { bankReviewNote, rejectedBankAccount, rejectedDocuments, rejectedPublication, rejectedTours, type WaitingItem } from '@/lib/waiting-on-you';
@@ -100,7 +100,7 @@ export function WaitingOnYou({ items }: { items: WaitingItem[] | null }) {
 /** The application band of every partner page: "sizden bekleniyor" while a rejected item waits, else the usual text. */
 export function PendingApplicationNotice() {
   const { membership, hotels } = usePartner();
-  const waiting = useWaitingOnYou(membership ?? null, hotels, canViewFinance(membership));
+  const waiting = useWaitingOnYou(membership ?? null, hotels, canViewCompanyMoney(membership));
   if (!membership) return null;
   return <ApplicationNotice membership={membership} waiting={waiting?.length ?? 0} />;
 }
@@ -109,7 +109,7 @@ export function PendingApplicationNotice() {
 export function BankReviewNote() {
   const { membership } = usePartner();
   const org = membership?.organizationId ?? null;
-  const finance = canViewFinance(membership);
+  const finance = canViewCompanyMoney(membership);
   const [state, setState] = useState<{ org: string; text: string | null } | null>(null);
   useEffect(() => {
     if (!org || !finance) return;

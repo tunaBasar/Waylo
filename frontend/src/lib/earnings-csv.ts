@@ -15,6 +15,7 @@ export interface EarningsCsvRow {
   currency?: string | null;
   heldAt: string | null;
   releasedAt: string | null;
+  hotelName?: string | null;
 }
 
 export function csvCell(v: string | null | undefined): string {
@@ -32,12 +33,14 @@ const dec = (v: number | string | null | undefined): string => {
 const day = (iso: string | null) => (iso ? new Date(Date.parse(iso) + 3 * 3_600_000).toISOString().slice(0, 10).split('-').reverse().join('.') : '');
 
 export function earningsCsv(rows: EarningsCsvRow[], fallbackCurrency: string | null, label: (r: EarningsCsvRow) => { vertical: string; state: string }): string {
-  const lines = [['Sipariş kalemi', 'Tür', 'Brüt satış', 'Komisyon oranı (%)', 'Komisyon', 'Stopaj', 'Size kalan (net)', 'Para birimi', 'Durum', 'Ödeme alındı', 'Size aktarıldı']];
+  // D150: the hotel column only when the server named a hotel (chains), so other companies keep their columns
+  const withHotel = rows.some(r => r.hotelName);
+  const lines = [['Sipariş kalemi', 'Tür', 'Brüt satış', 'Komisyon oranı (%)', 'Komisyon', 'Stopaj', 'Size kalan (net)', 'Para birimi', 'Durum', 'Ödeme alındı', 'Size aktarıldı', ...(withHotel ? ['Otel'] : [])]];
   for (const r of rows) {
     const l = label(r);
     const rate = r.commissionRate === null || r.commissionRate === undefined || r.commissionRate === '' ? '' : dec(Number(r.commissionRate) * 100);
     lines.push([r.orderItemId, l.vertical, dec(r.gross), rate, dec(r.commission), dec(r.withholdingTaxAmount ?? 0),
-      dec(r.partnerNet), r.currency ?? fallbackCurrency ?? '', l.state, day(r.heldAt), day(r.releasedAt)]);
+      dec(r.partnerNet), r.currency ?? fallbackCurrency ?? '', l.state, day(r.heldAt), day(r.releasedAt), ...(withHotel ? [r.hotelName ?? ''] : [])]);
   }
   return '\uFEFF' + lines.map(c => c.map(csvCell).join(';')).join('\r\n') + '\r\n';
 }

@@ -520,6 +520,9 @@ export interface EarningsRow {
   commissionRate?: Money | null;
   /** D137: the order of the row (payment-service since D137), absent on older servers. */
   orderId?: string | null;
+  /** D150: hotel of the item (package-booking), absent when not known. */
+  hotelId?: string | null;
+  hotelName?: string | null;
   heldAt: string | null;
   releasedAt: string | null;
 }
@@ -546,7 +549,7 @@ export const partnerApi = {
     api.get<TeamMember[]>(`/api/organizations/${enc(organizationId)}/members`),
   orders: (organizationId: string, f: { status?: string; from?: string; to?: string; page?: number; size?: number }) =>
     api.get<PartnerOrderPage>(`/api/partner/organizations/${enc(organizationId)}/order-items${qs(f)}`),
-  earnings: (organizationId: string, f: { from?: string; to?: string }) =>
+  earnings: (organizationId: string, f: { from?: string; to?: string; hotelId?: string }) =>
     api.get<PartnerEarnings>(`/api/partner/organizations/${enc(organizationId)}/earnings${qs(f)}`),
   // partner payouts (PAYOUT-CONTRACT.md sec. 6.1)
   payoutBalance: (organizationId: string) =>

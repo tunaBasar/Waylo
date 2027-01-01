@@ -26,7 +26,8 @@ class PartnerEarningsServiceTest {
 
     EscrowItemRepository repo = mock(EscrowItemRepository.class);
     AuthAccessClient auth = mock(AuthAccessClient.class);
-    PartnerEarningsService service = new PartnerEarningsService(repo, auth);
+    ItemHotels itemHotels = mock(ItemHotels.class);
+    PartnerEarningsService service = new PartnerEarningsService(repo, auth, itemHotels);
     UUID user = UUID.randomUUID();
     UUID org = UUID.randomUUID();
 

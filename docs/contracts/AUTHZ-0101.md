@@ -84,6 +84,7 @@ and redeemed the bookings of hotel B of the same company. Now:
 | crm support cases of a company | a case stores the hotel of its item (V17 `support_cases.hotel_id`, set at opening from the item, or from the only hotel of that company in the order). List filtered in the query, detail, reply, photos of another hotel 404. Cases opened before V17 have no hotel: only organization-wide roles see them |
 | payment earnings, payouts, balance, bank account | escrow rows carry no hotel, so a hotel-scoped caller (HOTEL_MANAGER, HOTEL_OWNER of one hotel) gets 403 `HOTEL_SCOPED`; the owner reads as before. Commission rates stay readable (no money rows) |
 | hotel-service | unchanged, HotelAccessGuard already checks the hotel |
+| payment "Otel otel" (D150) | GET `/earnings/by-hotel(.csv)?month=`: the hotel of each escrow row comes from package-booking `/internal/orders/item-hotels`, so a HOTEL_MANAGER / HOTEL_OWNER reads the rows of his `hotelIds` only; Otel personeli 403 (no FINANCE_READ). Balance, payouts, bank account unchanged. HOTEL-EARNINGS-0150.md |
 
 Live: `test-authz-0101.py` section "D148" (two hotels A and B of one company, Otel personeli and Otel müdürü of A against
 B, owner against both). WRONG_HOTEL at the scan is a unit test (it needs a paid booking of B).

@@ -21,6 +21,7 @@ import {
   type PublicationRequestSummary, type HotelContentView, type HotelContent, type HotelMediaItem,
 } from '@/lib/partner';
 import Link from 'next/link';
+import { useAuth } from '@/lib/auth';
 import { HotelPhotosPanel } from './HotelPhotosPanel';
 import { WIZARD_PATH } from '@/lib/org-application';
 import { DOCUMENTS_MISSING_MESSAGE, hotelDocumentsApi, isDocumentsMissing } from '@/lib/hotel-documents';
@@ -32,7 +33,7 @@ import { PACKAGE_PARTNER_EMPTY_TEXT, PACKAGE_SHELF_TITLE, curatedPackagePaths, t
 import { ApiError, api } from '@/lib/api';
 import { HOTEL_INCOMPLETE_MESSAGE, MISSING_LABEL, publicationMissing } from '@/lib/publication-missing';
 import { publicationRequirements, submitLabel } from '@/lib/publication-requirements';
-import { canViewFinance, isHotelStaffOnly } from '@/lib/partner-permissions';
+import { canViewCompanyMoney, canViewFinance, isHotelStaffOnly } from '@/lib/partner-permissions';
 import { labelOf, PUBLICATION_REQUEST_STATUS_LABEL } from '@/lib/panel-labels';
 import { BankReviewNote, WaitingOnYou, useWaitingOnYou } from '@/components/partner/WaitingOnYou';
 import { organizationStatusText } from '@/lib/waiting-on-you';
@@ -513,13 +514,15 @@ function PackagesCard({ organizationId }: { organizationId: string }) {
 
 export default function PartnerOrganizationsPage() {
   const { loading, error, memberships, membership, organizationId, hotels, hotelId, hotel, selectHotel, isBusOrg, isCarRentalOrg, isTourOrg } = usePartner();
+  const { user } = useAuth();
   const [showHotelForm, setShowHotelForm] = useState(false);
   const [photosVersion, setPhotosVersion] = useState(0);
 
   const isOwner = membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER') ?? false;
   const staff = isOrgStaff(membership);
   // z3: the waiting list reads documents and status (owner calls, 403 for a "Çalışan"): not for staff
-  const waiting = useWaitingOnYou(staff ? null : membership ?? null, hotels, canViewFinance(membership));
+  // D148: the bank account check is for the owner only (payment answers 403 HOTEL_SCOPED to hotel roles)
+  const waiting = useWaitingOnYou(staff ? null : membership ?? null, hotels, canViewCompanyMoney(membership));
 
   if (loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
@@ -541,7 +544,7 @@ export default function PartnerOrganizationsPage() {
         />
         {memberships.length === 0 ? (
           <EmptyState icon="storefront" title="Henüz bir işletmeniz yok"
-            description="İşletmenizi başvuru sihirbazıyla ekleyin: işletme türünü seçin, firma bilgilerinizi girin ve belgelerinizi yükleyin. Başvurunuz Waylo ekibi tarafından incelenir."
+            description={`İşletmenizi başvuru sihirbazıyla ekleyin: işletme türünü seçin, firma bilgilerinizi girin ve belgelerinizi yükleyin. Başvurunuz Waylo ekibi tarafından incelenir.${user?.email ? ` Bir işletmede çalışıyorsanız yetkiyi işletmenin sahibi verir, ona bu e-posta adresini söyleyin: ${user.email}` : ''}`}
             action={<Link href={WIZARD_PATH} className={`inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed ${focusRing}`}>İşletme başvurusu yap</Link>} />
         ) : (
           <div className="grid gap-3 md:grid-cols-2">

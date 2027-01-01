@@ -39,6 +39,15 @@ public interface OrderClient {
 
     record LegalAcceptanceDto(boolean accepted, boolean required) {}
 
+    /** D150 (HOTEL-EARNINGS-0150.md): the hotel of each item (at most 1000 ids). Unknown ids are left out. */
+    @PostMapping("/item-hotels")
+    Envelope<List<ItemHotelDto>> itemHotels(@RequestBody ItemIdsRequest body);
+
+    record ItemIdsRequest(List<UUID> itemIds) {}
+
+    /** nights: room nights (nights x rooms) of a hotel item, null for other verticals. */
+    record ItemHotelDto(UUID orderItemId, UUID supplierOrganizationId, UUID hotelId, String hotelName, Integer nights) {}
+
     record Envelope<T>(boolean success, T data, String message) {}
 
     record OrderDto(UUID id, UUID customerId, String status, String currency, BigDecimal totalAmount,

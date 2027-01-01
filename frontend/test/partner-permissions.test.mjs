@@ -43,10 +43,15 @@ test('canViewFinance: owner, hotel owner and manager only', () => {
   assert.equal(perms.canViewFinance(null), false);
 });
 
-test('financeNavFor hides Kazançlar from staff only', () => {
+test('financeNavFor: Kazançlar only for the organization owner (D148: hotel roles get 403 HOTEL_SCOPED there)', () => {
   const full = ['/partner', '/partner/orders', '/partner/earnings', '/partner/redeem'].map(href => ({ href }));
   assert.equal(perms.financeNavFor(owner, full).length, full.length);
-  assert.equal(perms.financeNavFor(manager, full).length, full.length);
+  assert.deepEqual(hrefs(perms.financeNavFor(manager, full)), ['/partner', '/partner/orders', '/partner/redeem']);
+  assert.deepEqual(hrefs(perms.financeNavFor(otherHotelOwner, full)), ['/partner', '/partner/orders', '/partner/redeem']);
+  assert.equal(perms.canViewCompanyMoney(owner), true);
+  assert.equal(perms.canViewCompanyMoney(manager), false);
+  assert.equal(perms.canViewCompanyMoney(otherHotelOwner), false);
+  assert.match(perms.COMPANY_MONEY_FORBIDDEN_TEXT, /yalnız işletmenin sahibi/);
   assert.deepEqual(hrefs(perms.financeNavFor(staff, full)), ['/partner', '/partner/orders', '/partner/redeem']);
   assert.equal(perms.financeNavFor(null, full), full);
 });
