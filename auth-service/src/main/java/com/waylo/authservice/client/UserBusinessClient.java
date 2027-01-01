@@ -16,7 +16,9 @@ import java.util.UUID;
 @FeignClient(name = "package-booking-service", contextId = "userBusiness")
 public interface UserBusinessClient {
 
-    record Business(boolean blocking, List<Map<String, Object>> paidFuture, List<Map<String, Object>> unpaid, List<Map<String, Object>> splits) {}
+    /** refunds: on their way to the card, a warning only (D144, hog). */
+    record Business(boolean blocking, List<Map<String, Object>> paidFuture, List<Map<String, Object>> unpaid, List<Map<String, Object>> splits,
+                    List<Map<String, Object>> refunds) {}
     record Envelope(boolean success, Business data) {}
 
     @GetMapping("/internal/user-business/{userId}")

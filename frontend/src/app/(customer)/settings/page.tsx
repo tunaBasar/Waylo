@@ -10,7 +10,9 @@ import { applyThemePreference, readThemePreference, type ThemePreference } from 
 import { useT } from '@/lib/i18n-context';
 import { LanguageSettings } from '@/components/i18n/LanguageChoice';
 import { ClosingOverview } from '@/components/account/ClosingOverview';
-import { CLOSING_PATH, isOpenBusiness, PERSONAL_DATA_PATH_WEB, PERSONAL_DATA_TEXT, PERSONAL_DATA_TITLE, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/lib/account-closing';
+import { CLOSING_PATH, closingWarnings, isOpenBusiness, PERSONAL_DATA_PATH_WEB, PERSONAL_DATA_TEXT, PERSONAL_DATA_TITLE, WARNINGS_READ_TEXT, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/lib/account-closing';
+import { supportApi } from '@/lib/support';
+import { isDispute } from '@/lib/support-dispute';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] = [
   { value: 'light', label: 'Açık', hint: 'Varsayılan' },
@@ -71,12 +73,18 @@ export default function SettingsPage() {
   const [open, setOpen] = useState<OpenBusiness | null>(null);
   const [points, setPoints] = useState(0);
   const [checking, setChecking] = useState(false);
+  // D144 (hog): refunds on their way and open disputes warn, with a tick before the password
+  const [disputes, setDisputes] = useState(0);
+  const [warningsRead, setWarningsRead] = useState(false);
   const startClosing = async () => {
     setDeleteError(null);
     setChecking(true);
     try {
-      const [b, l] = await Promise.all([api.get<OpenBusiness>(CLOSING_PATH), api.get<{ points: number }>('/api/customers/me/loyalty?size=1').catch(() => null)]);
+      const [b, l, cases] = await Promise.all([api.get<OpenBusiness>(CLOSING_PATH), api.get<{ points: number }>('/api/customers/me/loyalty?size=1').catch(() => null),
+        supportApi.myList().catch(() => null)]);
       setOpen(b.data);
+      setDisputes((cases?.data ?? []).filter(c => c.status !== 'CLOSED' && isDispute(c)).length);
+      setWarningsRead(false);
       setPoints(l?.data?.points ?? 0);
       setConfirmingDelete(true);
     } catch (error) {
@@ -85,6 +93,7 @@ export default function SettingsPage() {
       setChecking(false);
     }
   };
+  const warnings = closingWarnings(open, disputes, t);
   const [password, setPassword] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -241,11 +250,19 @@ export default function SettingsPage() {
         ) : (
           <div className="space-y-3">
             {open && <ClosingOverview business={open} points={points} onLater={() => { setConfirmingDelete(false); setOpen(null); }} />}
+            {warnings.length > 0 && (
+              <div className="rounded-xl bg-warning-container/60 p-3 space-y-1" data-testid="closing-warnings">
+                {warnings.map(w => <p key={w} className="text-xs text-on-surface">{w}</p>)}
+                <label className="flex min-h-11 items-center gap-2 text-xs font-medium text-on-surface">
+                  <input type="checkbox" checked={warningsRead} onChange={e => setWarningsRead(e.target.checked)} /> {t(WARNINGS_READ_TEXT)}
+                </label>
+              </div>
+            )}
             <label className="block text-xs font-medium text-on-surface" htmlFor="delete-password">{t('Mevcut şifreniz')}</label>
             <input id="delete-password" type="password" value={password} onChange={event => setPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest text-sm text-on-surface outline-none" autoComplete="current-password" />
             {deleteError && <p className="text-xs text-error">{deleteError}</p>}
             <div className="flex gap-2">
-              <button onClick={deleteAccount} disabled={deleting || !password} className="px-4 py-2 rounded-xl bg-error text-on-error text-xs font-medium disabled:opacity-50">
+              <button onClick={deleteAccount} disabled={deleting || !password || (warnings.length > 0 && !warningsRead)} className="px-4 py-2 rounded-xl bg-error text-on-error text-xs font-medium disabled:opacity-50">
                 {deleting ? t('Siliniyor...') : t('Silmeyi onayla')}
               </button>
               <button onClick={() => { setConfirmingDelete(false); setPassword(''); setDeleteError(null); }} disabled={deleting} className="px-4 py-2 rounded-xl bg-surface-container text-on-surface text-xs font-medium">

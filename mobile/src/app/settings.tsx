@@ -1,11 +1,13 @@
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { ClosingOverview } from '@/features/account/ClosingOverview';
-import { CLOSING_PATH, PERSONAL_DATA_PATH_APP, PERSONAL_DATA_TEXT, PERSONAL_DATA_TITLE, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/features/account/closing';
+import { CLOSING_PATH, closingWarnings, PERSONAL_DATA_PATH_APP, PERSONAL_DATA_TEXT, PERSONAL_DATA_TITLE, WARNINGS_READ_TEXT, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/features/account/closing';
+import { supportApi } from '@/features/support/api';
+import { OBJECTION_TOPIC } from '@/features/orders/car-return';
 import { loyaltyApi } from '@/features/loyalty/api';
 import { useRef, useState } from 'react';
 import { announceLegalMissing } from '@/features/legal/payGate';
 import { emailChangeGap } from '@/features/auth/formGate';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { useAuth } from '@/features/auth/AuthContext';
 import { leaveForPlanner, logoutExit } from '@/features/auth/gate';
@@ -80,10 +82,16 @@ export default function Settings() {
   // D144 1: what is still open (server) before the password is asked; the password only when nothing blocks
   const [open, setOpen] = useState<OpenBusiness | null>(null);
   const [points, setPoints] = useState(0);
+  // D144 (hog): refunds on their way and open disputes warn, with a switch before the password
+  const [disputes, setDisputes] = useState(0);
+  const [warningsRead, setWarningsRead] = useState(false);
+  const warnings = closingWarnings(open, disputes, t);
   async function startClosing() {
     setBusy(true); setError(null);
     try {
-      const [b, l] = await Promise.all([api.get<OpenBusiness>(CLOSING_PATH), loyaltyApi.mine(1).catch(() => null)]);
+      const [b, l, cases] = await Promise.all([api.get<OpenBusiness>(CLOSING_PATH), loyaltyApi.mine(1).catch(() => null), supportApi.myList().catch(() => null)]);
+      setDisputes((cases ?? []).filter((c) => c.status !== 'CLOSED' && c.subject === OBJECTION_TOPIC && !!c.orderId).length);
+      setWarningsRead(false);
       setOpen(b); setPoints(l?.points ?? 0); setConfirming(true);
     } catch (e) {
       setError(e instanceof Error ? t(e.message) : t('Açık siparişleriniz şu an kontrol edilemiyor. Lütfen biraz sonra tekrar deneyin.'));
@@ -151,9 +159,18 @@ export default function Settings() {
           : open?.blocking ? <ClosingOverview business={open} points={points} onLater={() => { setConfirming(false); setOpen(null); }} /> : (
           <>
             {open ? <ClosingOverview business={open} points={points} onLater={() => { setConfirming(false); setOpen(null); }} /> : null}
+            {warnings.length > 0 ? (
+              <View testID="closing-warnings">
+                {warnings.map((w) => <Hint key={w}>{w}</Hint>)}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+                  <Switch value={warningsRead} onValueChange={setWarningsRead} accessibilityLabel={t(WARNINGS_READ_TEXT)} />
+                  <Text style={{ flex: 1 }}>{t(WARNINGS_READ_TEXT)}</Text>
+                </View>
+              </View>
+            ) : null}
             <Field label={t('Şifreniz')} value={password} onChangeText={setPassword} secureTextEntry />
             <ErrorBanner message={error} />
-            <Button kind="danger" title={t('Hesabı kalıcı olarak sil')} disabled={busy || !password} onPress={deleteAccount} />
+            <Button kind="danger" title={t('Hesabı kalıcı olarak sil')} disabled={busy || !password || (warnings.length > 0 && !warningsRead)} onPress={deleteAccount} />
             <Button kind="secondary" title={t('Vazgeç')} onPress={() => { setConfirming(false); setPassword(''); }} />
           </>
         )}

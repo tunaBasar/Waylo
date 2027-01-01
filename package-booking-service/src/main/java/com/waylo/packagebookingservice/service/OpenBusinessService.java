@@ -57,7 +57,13 @@ public class OpenBusinessService {
 
     public record OpenOrder(UUID orderId, String code, String status, BigDecimal totalAmount, String currency, Instant startsAt, List<String> items) {}
     public record OpenShare(UUID orderId, UUID shareId, String role, String shareStatus) {}
-    public record OpenBusiness(boolean blocking, List<OpenOrder> paidFuture, List<OpenOrder> unpaid, List<OpenShare> splits) {}
+    /** D144 (hog): a refund of the last REFUND_ON_ITS_WAY_DAYS days, still on its way to the card. Warns, never blocks. */
+    public record RefundUnderway(UUID orderId, String code, BigDecimal amount, String currency, Instant refundedAt) {}
+    public record OpenBusiness(boolean blocking, List<OpenOrder> paidFuture, List<OpenOrder> unpaid, List<OpenShare> splits,
+                               List<RefundUnderway> refunds) {}
+
+    /** Banks take some business days to show a refund on the card; two weeks covers it. */
+    static final java.time.Duration REFUND_ON_ITS_WAY = java.time.Duration.ofDays(14);
 
     /** The first service moment of an item still to come, null when it is over, cancelled or has no date (then: ahead). */
     static Instant startOf(OrderItem i) {
@@ -114,7 +120,20 @@ public class OpenBusinessService {
         }
         // a paid share inside a split that is not finished: the payer's money is still on its way
         boolean blocking = !paidFuture.isEmpty() || open.stream().anyMatch(s -> "PAYER".equals(s.role()) && "PAID".equals(s.shareStatus()));
-        return new OpenBusiness(blocking, paidFuture, unpaid, open);
+        List<RefundUnderway> refunds = new ArrayList<>();
+        if (!ids.isEmpty()) {
+            Map<UUID, Order> byId = mine.stream().collect(Collectors.toMap(Order::getId, Function.identity()));
+            Instant since = now.minus(REFUND_ON_ITS_WAY);
+            for (OrderItem i : items.findByOrderIdIn(ids)) {
+                if ("REFUND".equals(i.getCancelOutcome()) && i.getRefundAmount() != null && i.getRefundAmount().signum() > 0
+                        && i.getCancelledAt() != null && i.getCancelledAt().isAfter(since)) {
+                    Order o = byId.get(i.getOrderId());
+                    refunds.add(new RefundUnderway(i.getOrderId(), i.getOrderId().toString().substring(0, 8), i.getRefundAmount(),
+                            o == null ? "TRY" : o.getCurrency(), i.getCancelledAt()));
+                }
+            }
+        }
+        return new OpenBusiness(blocking, paidFuture, unpaid, open, refunds);
     }
 
     /**

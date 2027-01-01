@@ -3882,5 +3882,8 @@
   "Vejetaryen yemek": "Vegetarian meal",
   "Vejetaryen yemek rica ediyoruz.": "We would like a vegetarian meal.",
   "Yavaş yürüyorum": "I walk slowly",
-  "Yavaş yürüyorum, molalar rica ediyorum.": "I walk slowly and would like breaks."
+  "Yavaş yürüyorum, molalar rica ediyorum.": "I walk slowly and would like breaks.",
+  "Açık itirazınız var, kapatırsanız yanıtı göremezsiniz.": "You have an open dispute. If you close your account, you will not see the answer.",
+  "Bu uyarıları okudum, yine de kapatmak istiyorum.": "I have read these warnings and still want to close my account.",
+  "Yolda olan bir iadeniz var ({amount}, #{code}). Para kartınıza yine gelir, ama hesabınız kapanınca durumunu buradan izleyemezsiniz.": "You have a refund on its way ({amount}, #{code}). The money still reaches your card, but once your account is closed you cannot follow it here."
 }

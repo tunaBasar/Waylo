@@ -23,7 +23,7 @@ class MeControllerDeleteTest {
     private com.waylo.authservice.client.UserBusinessClient business;
     private MockMvc mvc;
     private static final com.waylo.authservice.client.UserBusinessClient.Envelope NOTHING =
-            new com.waylo.authservice.client.UserBusinessClient.Envelope(true, new com.waylo.authservice.client.UserBusinessClient.Business(false, java.util.List.of(), java.util.List.of(), java.util.List.of()));
+            new com.waylo.authservice.client.UserBusinessClient.Envelope(true, new com.waylo.authservice.client.UserBusinessClient.Business(false, java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of()));
 
     @BeforeEach
     void setUp() {
@@ -62,7 +62,7 @@ class MeControllerDeleteTest {
     void d144_aPaidOrderAheadRefusesTheClosing_409WithTheList_nothingDeleted() throws Exception {
         var order = java.util.Map.<String, Object>of("orderId", UUID.randomUUID().toString(), "code", "7b573d2b", "status", "CONFIRMED");
         when(business.get(id)).thenReturn(new com.waylo.authservice.client.UserBusinessClient.Envelope(true,
-                new com.waylo.authservice.client.UserBusinessClient.Business(true, java.util.List.of(order), java.util.List.of(), java.util.List.of())));
+                new com.waylo.authservice.client.UserBusinessClient.Business(true, java.util.List.of(order), java.util.List.of(), java.util.List.of(), java.util.List.of())));
         del("{\"password\":\"pw\"}").andExpect(status().isConflict())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("OPEN_BUSINESS"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.paidFuture[0].code").value("7b573d2b"));

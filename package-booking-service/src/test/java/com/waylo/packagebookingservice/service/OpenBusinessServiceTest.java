@@ -83,4 +83,26 @@ class OpenBusinessServiceTest {
         service.closeUnpaid(user);
         verify(orderService).cancel(eq(user), eq(pending.getId()), isNull());
     }
+
+    @Test
+    void aRecentRefundIsListedAsAWarning_anOldOneIsNot_andNeitherBlocks() {
+        Order cancelled = order(OrderStatus.CANCELLED), old = order(OrderStatus.CANCELLED);
+        OrderItem recent = hotel(cancelled, LocalDate.of(2027, 1, 20), LocalDate.of(2027, 1, 22));
+        recent.setCancelOutcome("REFUND");
+        recent.setRefundAmount(new BigDecimal("1800.00"));
+        recent.setCancelledAt(NOW.minus(java.time.Duration.ofDays(3)));
+        OrderItem gone = hotel(old, LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 22));
+        gone.setCancelOutcome("REFUND");
+        gone.setRefundAmount(new BigDecimal("900.00"));
+        gone.setCancelledAt(NOW.minus(java.time.Duration.ofDays(40)));
+        when(orders.findByCustomerId(user)).thenReturn(List.of(cancelled, old));
+        when(items.findByOrderIdIn(any())).thenReturn(List.of(recent, gone));
+
+        var b = service.of(user);
+        assertThat(b.blocking()).isFalse();
+        assertThat(b.refunds()).singleElement().satisfies(r -> {
+            assertThat(r.orderId()).isEqualTo(cancelled.getId());
+            assertThat(r.amount()).isEqualByComparingTo("1800.00");
+        });
+    }
 }

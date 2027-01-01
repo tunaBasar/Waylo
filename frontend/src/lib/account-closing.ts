@@ -4,7 +4,9 @@
  */
 export interface OpenOrder { orderId: string; code: string; status: string; totalAmount: number; currency: string; startsAt: string | null; items: string[] }
 export interface OpenShare { orderId: string; shareId: string | null; role: 'OWNER' | 'PAYER'; shareStatus: string }
-export interface OpenBusiness { blocking: boolean; paidFuture: OpenOrder[]; unpaid: OpenOrder[]; splits: OpenShare[] }
+/** D144 (hog): a refund of the last 14 days, still on its way to the card; a warning, never a block. */
+export interface RefundUnderway { orderId: string; code: string; amount: number; currency: string; refundedAt: string }
+export interface OpenBusiness { blocking: boolean; paidFuture: OpenOrder[]; unpaid: OpenOrder[]; splits: OpenShare[]; refunds?: RefundUnderway[] }
 
 export const CLOSING_PATH = '/api/me/closing';
 export const BLOCKED_TEXT = 'Hesabınızı kapatmadan önce aşağıdaki siparişleri tamamlayın ya da iptal edin. Ödenmiş ve tarihi gelmemiş bir sipariş varken hesap kapatılamaz.';
@@ -42,3 +44,20 @@ export const PERSONAL_DATA_PATH_WEB = '/support?topic=PERSONAL_DATA';
 export const PERSONAL_DATA_PATH_APP = '/support/new?topic=PERSONAL_DATA';
 export const PERSONAL_DATA_TITLE = 'Verilerimi iste';
 export const PERSONAL_DATA_TEXT = 'KVKK madde 13 gereği başvurunuzu en geç 30 gün içinde yanıtlarız. Size hesabınızdaki kişisel verileri (ad, e-posta, telefon, kayıtlı yolcular, siparişler, ehliyet bilgileri, yorumlar) ve bunları neden, ne kadar süre sakladığımızı e-posta ile göndeririz.';
+
+/**
+ * D144 (hog): refunds on their way and open disputes do not block the closing, but the customer must see them and tick
+ * that he read them. One sentence each; empty when there is nothing to warn about.
+ */
+export const DISPUTE_WARNING_TEXT = 'Açık itirazınız var, kapatırsanız yanıtı göremezsiniz.';
+export const REFUND_WARNING_TEXT = 'Yolda olan bir iadeniz var ({amount}, #{code}). Para kartınıza yine gelir, ama hesabınız kapanınca durumunu buradan izleyemezsiniz.';
+export const WARNINGS_READ_TEXT = 'Bu uyarıları okudum, yine de kapatmak istiyorum.';
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const plain: TFn = (raw, v) => (v ? raw.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : raw);
+const money = (n: number, c: string) => `${n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${c === 'TRY' ? 'TL' : c}`;
+export function closingWarnings(b: Pick<OpenBusiness, 'refunds'> | null, openDisputes: number, t: TFn = plain): string[] {
+  const out: string[] = [];
+  if (openDisputes > 0) out.push(t(DISPUTE_WARNING_TEXT));
+  for (const r of b?.refunds ?? []) out.push(t(REFUND_WARNING_TEXT, { amount: money(r.amount, r.currency), code: r.code }));
+  return out;
+}
