@@ -175,8 +175,17 @@ public class PartnerEarningsService {
         int nights = live.stream().map(e -> hotels.get(e.getOrderItemId()))
                 .mapToInt(h -> h == null || h.nights() == null ? 0 : h.nights()).sum();
         return new HotelEarningsResponse.Row(hotel, name, currency, list.size(), nights,
-                add(live, EscrowItem::getGrossAmount), add(live, EscrowItem::getCommissionAmount), withheld(list),
+                add(live, PartnerEarningsService::sales), add(live, EscrowItem::getCommissionAmount), withheld(list),
                 sum(list, EscrowStatus.HELD).add(sum(list, EscrowStatus.RELEASED)), sum(list, EscrowStatus.REFUNDED));
+    }
+
+    /**
+     * What the guest paid for the company's sale, the D136 month end rule (MonthEndService): the charged amount when the
+     * company funded the discount (its share is computed on that), else the gross. So brüt - komisyon - stopaj = net.
+     */
+    static BigDecimal sales(EscrowItem e) {
+        if ("PARTNER".equals(e.getDiscountFundedBy()) && e.getChargedAmount() != null) return e.getChargedAmount();
+        return e.getGrossAmount();
     }
 
     private static BigDecimal add(List<EscrowItem> list, java.util.function.Function<EscrowItem, BigDecimal> f) {

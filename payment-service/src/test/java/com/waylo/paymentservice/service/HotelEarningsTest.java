@@ -162,6 +162,17 @@ class HotelEarningsTest {
     }
 
     @Test
+    void companyFundedDiscount_salesAreTheChargedAmount_likeTheMonthEnd() {
+        owner();
+        EscrowItem d = item(kas, "Zincir Kaş", 1, EscrowStatus.HELD, "1000.00", "90.00", "8.10", "801.90");
+        d.setDiscountFundedBy("PARTNER");
+        d.setChargedAmount(new BigDecimal("900.00"));
+        HotelEarningsResponse.Row t = service.byHotel(user, org, feb).totals().get(0);
+        assertThat(t.gross()).isEqualByComparingTo("11600.00");
+        assertThat(t.gross().subtract(t.commission()).subtract(t.withholding())).isEqualByComparingTo(t.net());
+    }
+
+    @Test
     void csv_excelFriendly_totalLast() {
         owner();
         String csv = PartnerEarningsService.csv(service.byHotel(user, org, feb));
