@@ -1,5 +1,5 @@
 /** DECISIONS-3112 6.3/6.4 in the app: the box before paying and the seller box, same behaviour as the web components. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
@@ -17,9 +17,11 @@ import {
 } from './legalTexts';
 
 /** Never preticked. Ticking stores the acceptance (channel APP) and only then reports true. In a split each payer ticks his share. */
-export function LegalAcceptBox({ orderId, shareId, verticals = [], onChange }: { orderId: string; shareId?: string | null; onChange: (accepted: boolean) => void;
+export function LegalAcceptBox({ orderId, shareId, verticals = [], onChange, focusRef }: { orderId: string; shareId?: string | null; onChange: (accepted: boolean) => void;
   /** the order's item verticals: a tour names the package tour documents (the server stores the same list) */
-  verticals?: readonly string[] }) {
+  verticals?: readonly string[];
+  /** i3: the parent moves the screen reader here when the box is missing (lane fiyat) */
+  focusRef?: Ref<ComponentRef<typeof View>> }) {
   const docs = legalAcceptTexts(verticals);
   const { color } = useTheme();
   const s = useStyles(makeStyles);
@@ -28,27 +30,47 @@ export function LegalAcceptBox({ orderId, shareId, verticals = [], onChange }: {
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // i3 (01.01.2027), as the web box: only the newest tap counts, the server sees the taps in order, a fresh box reports false
+  const seq = useRef(0);
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const queue = <T,>(call: () => Promise<T>): Promise<T> => {
+    const p = chain.current.catch(() => undefined).then(call);
+    chain.current = p;
+    return p;
+  };
+  const report = useRef(onChange);
+  useEffect(() => { report.current = onChange; });
+  useEffect(() => { report.current(false); }, [orderId, shareId]);
 
   const toggle = async () => {
-    if (busy) return;
+    const mine = ++seq.current;
     setError(null);
-    if (checked) { setChecked(false); onChange(false); return; }
+    if (checked) {
+      setChecked(false);
+      report.current(false);
+      queue(() => legalAcceptApi.withdraw(orderId, shareId)).catch(() => { /* the button stays locked; a new tick stores again */ });
+      return;
+    }
+    setChecked(true);
+    report.current(false);
     setBusy(true);
     try {
-      await legalAcceptApi.accept(orderId, shareId);
-      setChecked(true);
-      onChange(true);
+      await queue(() => legalAcceptApi.accept(orderId, shareId));
+      if (mine !== seq.current) return;
+      report.current(true);
     } catch {
-      onChange(false);
+      if (mine !== seq.current) return;
+      setChecked(false);
+      report.current(false);
       setError(t(LEGAL_ACCEPT_SAVE_ERROR));
     } finally {
-      setBusy(false);
+      if (mine === seq.current) setBusy(false);
     }
   };
 
   return (
     <View style={s.box} testID="legal-accept">
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked, busy }} accessibilityLabel={t(docs.text)}
+      <Pressable ref={focusRef} accessibilityRole="checkbox" accessibilityState={{ checked, busy }} accessibilityLabel={t(docs.text)}
         onPress={() => void toggle()} style={s.check} testID="legal-accept-box">
         <MaterialCommunityIcons name={checked ? 'checkbox-marked' : 'checkbox-blank-outline'} size={24}
           color={checked ? color.primary : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />

@@ -1345,6 +1345,7 @@ notification-service) and read-only GET/HEAD by a gateway-verified ADMIN. Everyt
 |---|---|---|---|
 | POST | `/api/orders/{id}/legal-acceptance` `{ documentVersion, channel: WEB\|APP, shareId? }` | order owner (no shareId) or a member of the split (shareId) | 200 the stored row `{ id, orderId, shareId, userId, documentVersion, channel, acceptedAt, documents }`, idempotent per order, user, share and version. The server appends the accepted documents from the order's items to the version (`taslak-2027-01-01-1\|OBF+MSS+PT`; OBF pre-information form, MSS distance sales contract, PT package tour information form and contract); `documents` lists them. 403 not owner or member, 404 order or share, 422 `DOCUMENT_VERSION_INVALID` (empty, over 48 characters or containing `\|`), `CHANNEL_INVALID`. |
 | GET | `/api/orders/{id}/legal-acceptance` | signed in | 200 the caller's rows for the order. |
+| DELETE | `/api/orders/{id}/legal-acceptance?shareId=&channel=WEB\|APP` | as POST | 204. i3: the box was unticked. The stored acceptance stays as evidence, an untick row (V44 `order_legal_acceptance_changes`) makes it stop counting until the box is ticked again (POST then adds a tick row). `accepted` of the internal check and `LEGAL_ACCEPTANCE_REQUIRED` follow the newest change. No-op without an acceptance. |
 | GET | `/internal/orders/{id}/legal-acceptance?userId=&shareId=` | service token | 200 `{ accepted, required }`. |
 
 With `waylo.legal.require-acceptance=true` (package-booking, default false) `POST /api/payments/orders/{id}/intent` and

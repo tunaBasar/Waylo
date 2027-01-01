@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { legalAcceptApi } from '@/lib/legal-accept';
 import { useT } from '@/lib/i18n-context';
@@ -23,28 +23,51 @@ export function LegalAcceptBox({ orderId, shareId, verticals = [], onChange }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = `legal-accept-${shareId ?? orderId}`;
+  // i3 (01.01.2027): only the newest click counts. A reply that comes back after a later click must not tick the box or
+  // unlock the payment again; a fresh box (remount) also tells its parent "not accepted".
+  const seq = useRef(0);
+  // the server sees the clicks in click order: a withdraw never overtakes the acceptance it withdraws
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const queue = <T,>(call: () => Promise<T>): Promise<T> => {
+    const p = chain.current.catch(() => undefined).then(call);
+    chain.current = p;
+    return p;
+  };
+  const report = useRef(onChange);
+  useEffect(() => { report.current = onChange; });
+  useEffect(() => { report.current(false); }, [orderId, shareId]);
 
   const toggle = async (next: boolean) => {
+    const mine = ++seq.current;
     setError(null);
-    if (!next) { setChecked(false); onChange(false); return; }
+    if (!next) {
+      setChecked(false);
+      report.current(false);
+      // the stored acceptance stops counting on the server too (it stays as evidence); failing here keeps the box unticked
+      queue(() => legalAcceptApi.withdraw(orderId, shareId)).catch(() => { /* the button stays locked; a new tick stores again */ });
+      return;
+    }
+    setChecked(true);
+    report.current(false); // not before the server stored it
     setBusy(true);
     try {
-      await legalAcceptApi.accept(orderId, shareId);
-      setChecked(true);
-      onChange(true);
+      await queue(() => legalAcceptApi.accept(orderId, shareId));
+      if (mine !== seq.current) return; // unticked meanwhile
+      report.current(true);
     } catch {
+      if (mine !== seq.current) return;
       setChecked(false);
-      onChange(false);
+      report.current(false);
       setError(t(LEGAL_ACCEPT_SAVE_ERROR));
     } finally {
-      setBusy(false);
+      if (mine === seq.current) setBusy(false);
     }
   };
 
   return (
     <div className="space-y-1 rounded-xl bg-surface-container p-3" data-testid="legal-accept">
       <div className="flex items-start gap-3">
-        <input id={id} type="checkbox" checked={checked} disabled={busy} onChange={(e) => void toggle(e.target.checked)}
+        <input id={id} type="checkbox" checked={checked} onChange={(e) => void toggle(e.target.checked)} aria-busy={busy || undefined}
           aria-describedby={`${id}-hint`} data-testid="legal-accept-box"
           className="mt-0.5 h-6 w-6 shrink-0 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" />
         <label htmlFor={id} className="min-h-11 text-sm text-on-surface">{t(docs.text)}</label>

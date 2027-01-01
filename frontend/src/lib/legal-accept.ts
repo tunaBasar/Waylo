@@ -12,6 +12,9 @@ export const legalAcceptApi = {
   /** Idempotent; shareId for a split share, omitted for the whole order. */
   accept: (orderId: string, shareId?: string | null) =>
     api.post<LegalAcceptance>(path(orderId), { documentVersion: LEGAL_DOC_VERSION, channel: 'WEB', shareId: shareId ?? null }),
+  /** i3: the box was unticked, the acceptance stops counting until it is ticked again. */
+  withdraw: (orderId: string, shareId?: string | null) =>
+    api.del(`${path(orderId)}?channel=WEB${shareId ? `&shareId=${encodeURIComponent(shareId)}` : ''}`),
   mine: (orderId: string) => api.get<LegalAcceptance[]>(path(orderId)),
 };
 

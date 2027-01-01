@@ -88,6 +88,10 @@ public class LegalAcceptanceService {
         authorize(userId, orderId, shareId);
         version = version + "|" + documentsOf(itemRepository.findByOrderId(orderId));
         Optional<OrderLegalAcceptance> existing = find(orderId, userId, shareId, version);
+        // i3: a tick again after an untick counts from now (the V34 row stays as the evidence of the first acceptance)
+        if (Boolean.FALSE.equals(latest(orderId, userId, shareId))) {
+            repository.recordChange(UUID.randomUUID(), orderId, shareId, userId, true, channel, clock.instant());
+        }
         if (existing.isPresent()) return AcceptanceResponse.from(existing.get());
         OrderLegalAcceptance a = new OrderLegalAcceptance();
         a.setOrderId(orderId);
@@ -105,12 +109,32 @@ public class LegalAcceptanceService {
         return repository.findByOrderIdAndUserIdOrderByAcceptedAtAsc(orderId, userId).stream().map(AcceptanceResponse::from).toList();
     }
 
-    /** True when the user accepted this order (shareId null) or this share, any version. */
+    /**
+     * i3 (01.01.2027): the customer unticked the box. The acceptance stops counting until he ticks it again; nothing is
+     * deleted, the untick is one more row (V44). Idempotent, and a no-op without an acceptance.
+     */
+    @Transactional
+    public void withdraw(UUID userId, UUID orderId, UUID shareId, String channel) {
+        if (userId == null) throw new AuthenticationRequiredException("Authentication required");
+        String ch = channel == null ? "WEB" : channel.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!CHANNELS.contains(ch)) throw new BusinessRuleException("CHANNEL_INVALID", "channel must be WEB or APP");
+        authorize(userId, orderId, shareId);
+        if (!hasAccepted(userId, orderId, shareId)) return;
+        repository.recordChange(UUID.randomUUID(), orderId, shareId, userId, false, ch, clock.instant());
+    }
+
+    private Boolean latest(UUID orderId, UUID userId, UUID shareId) {
+        List<Boolean> l = repository.latestChange(orderId, userId, shareId);
+        return l == null || l.isEmpty() ? null : l.get(0);
+    }
+
+    /** True when the user accepted this order (shareId null) or this share, any version, and did not untick it since. */
     @Transactional(readOnly = true)
     public boolean hasAccepted(UUID userId, UUID orderId, UUID shareId) {
         if (userId == null) return false;
-        return repository.findByOrderIdAndUserIdOrderByAcceptedAtAsc(orderId, userId).stream()
+        boolean stored = repository.findByOrderIdAndUserIdOrderByAcceptedAtAsc(orderId, userId).stream()
                 .anyMatch(a -> java.util.Objects.equals(a.getShareId(), shareId));
+        return stored && !Boolean.FALSE.equals(latest(orderId, userId, shareId));
     }
 
     /** The server check, only when waylo.legal.require-acceptance is true. */

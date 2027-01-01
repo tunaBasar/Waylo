@@ -34,6 +34,14 @@ public class LegalAcceptanceController {
         return ResponseEntity.ok(ApiResponse.of(service.accept(userId, id, request), "Acceptance stored"));
     }
 
+    /** i3: the box was unticked; the acceptance stops counting until it is ticked again (kept as evidence). 204. */
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/orders/{id}/legal-acceptance")
+    public ResponseEntity<Void> withdraw(@RequestHeader(value = "X-User-Id", required = false) UUID userId, @PathVariable UUID id,
+            @RequestParam(required = false) UUID shareId, @RequestParam(required = false) String channel) {
+        service.withdraw(userId, id, shareId, channel);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/api/orders/{id}/legal-acceptance")
     public ResponseEntity<ApiResponse<List<AcceptanceResponse>>> mine(@RequestHeader(value = "X-User-Id", required = false) UUID userId,
             @PathVariable UUID id) {
