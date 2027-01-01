@@ -764,6 +764,7 @@
   "Bosna Hersek": "Bosnia and Herzegovina",
   "boş": "empty",
   "Boş": "Empty",
+  "Bölüşerek ödenmeyi bekleyen siparişleriniz sınıra ulaştı. Yeni bir siparişi bölüşmek için önce birinin ödenmesini bekleyin ya da birini iptal edin.": "You have reached the limit of orders waiting for a split payment. Wait until one is paid or cancel one before splitting a new order.",
   "Bölüşme artık açık değil.": "The split is no longer open.",
   "Bölüşme davetleri": "Split invitations",
   "Bölüşme iptal edildi": "Split cancelled",
@@ -2806,6 +2807,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Bölüşerek ödenmeyi bekleyen siparişleriniz sınıra ulaştı. Yeni bir siparişi bölüşmek için önce birinin ödenmesini bekleyin ya da birini iptal edin.": "You have reached the limit of orders waiting for a split payment. Wait until one is paid or cancel one before splitting a new order."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
