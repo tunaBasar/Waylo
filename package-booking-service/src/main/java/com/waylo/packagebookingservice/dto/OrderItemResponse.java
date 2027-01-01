@@ -82,9 +82,13 @@ public record OrderItemResponse(
         TourDepartureFacts tourDeparture,
         /** TOUR-TRUST-CONTRACT 1 and 3 (V48): TOUR items only, what the buyer was shown at the sale (insurance, price lines,
          * single rooms, hotel, meals); null on old rows and other verticals. */
-        JsonNode tourSale
+        JsonNode tourSale,
+        /** COMPANY-CANCEL-HELP-CONTRACT (D139, V53): CUSTOMER | SELLER | WAYLO, the seller's text, the time; null while active and on old rows. */
+        String cancelledBy,
+        String cancelReason,
+        Instant cancelledAt
 ) {
-    /** Before the tour sale facts (TOUR-TRUST-CONTRACT 1, V48). */
+    /** Before the tour sale facts (V48) and the cancel facts (V53). */
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
                              UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
                              String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
@@ -104,7 +108,7 @@ public record OrderItemResponse(
                 freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
                 serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, testMode, checkIn,
                 checkOut, hotelId, pickupBranchId, returnBranchId, tourId, agencyName, tursabNumber, tourTravellers,
-                tourMeetingPoint, roomGuests, tourDeparture, null);
+                tourMeetingPoint, roomGuests, tourDeparture, null, null, null, null);
     }
 
     /** Before the live tour departure facts. */

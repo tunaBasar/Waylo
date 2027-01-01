@@ -112,6 +112,11 @@ public class OrderItem {
     @Column(name = "service_fee_amount", precision = 12, scale = 2) private BigDecimal serviceFeeAmount;
     /** FLIGHT-AGENT 1.4: cancelled by the airline or Waylo, so the service fee is refunded too. */
     @Column(name = "carrier_cancelled", nullable = false) private boolean carrierCancelled;
+    /** COMPANY-CANCEL-HELP-CONTRACT (V53): CUSTOMER, SELLER (company, agency, airline) or WAYLO; null on older rows. */
+    @Column(name = "cancelled_by", length = 12) private String cancelledBy;
+    /** V53: the seller's or Waylo's text as the customer read it; null for a customer cancel. */
+    @Column(name = "cancel_reason", length = 1000) private String cancelReason;
+    @Column(name = "cancelled_at") private Instant cancelledAt;
     /** FLIGHT-AGENT 2: carrier name at the sale ("Taşıyıcı" line). */
     @Column(name = "airline_name", length = 100) private String airlineName;
     /** DUFFEL-ADAPTER-CONTRACT.md 6 (D93): international flight, no FLIGHT KDV, the exemption note instead. */
@@ -266,6 +271,12 @@ public class OrderItem {
     public void setServiceFeeAmount(BigDecimal v) { this.serviceFeeAmount = v; }
     public boolean isCarrierCancelled() { return carrierCancelled; }
     public void setCarrierCancelled(boolean v) { this.carrierCancelled = v; }
+    public String getCancelledBy() { return cancelledBy; }
+    public void setCancelledBy(String v) { this.cancelledBy = v; }
+    public String getCancelReason() { return cancelReason; }
+    public void setCancelReason(String v) { this.cancelReason = v; }
+    public Instant getCancelledAt() { return cancelledAt; }
+    public void setCancelledAt(Instant v) { this.cancelledAt = v; }
     public String getAirlineName() { return airlineName; }
     public void setAirlineName(String v) { this.airlineName = v; }
     public boolean isInternational() { return international; }

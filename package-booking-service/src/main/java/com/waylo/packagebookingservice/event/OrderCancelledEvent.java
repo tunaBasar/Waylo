@@ -74,4 +74,13 @@ public class OrderCancelledEvent extends BaseEvent {
     private List<com.waylo.packagebookingservice.dto.PayerRefund> payerRefunds = List.of();
     public List<com.waylo.packagebookingservice.dto.PayerRefund> getPayerRefunds() { return payerRefunds; }
     public void setPayerRefunds(List<com.waylo.packagebookingservice.dto.PayerRefund> v) { this.payerRefunds = v == null ? List.of() : v; }
+
+    /** COMPANY-CANCEL-HELP-CONTRACT (D139): SELLER or WAYLO when they cancelled (the mail adds "Şimdi ne yapabilirsiniz?"), else null. */
+    private String cancelledBy;
+    /** D139: the order still has an active item after this cancel (the mail points to it). */
+    private boolean orderActive;
+    public String getCancelledBy() { return cancelledBy; }
+    public void setCancelledBy(String v) { this.cancelledBy = v; }
+    public boolean isOrderActive() { return orderActive; }
+    public void setOrderActive(boolean v) { this.orderActive = v; }
 }

@@ -1496,6 +1496,7 @@ public class OrderServiceImpl implements OrderService {
         var r = paymentEscrowClient.cancel(item.getId(), policyOf(item)).data();
         item.setCancelOutcome(r.outcome());
         item.setRefundAmount(r.refundAmount());
+        CancelFacts.mark(item, CancelFacts.CUSTOMER, null); // D139
         orderItemRepository.save(item);
         if ("REFUND".equals(r.outcome())) pricingApplier.returnLoyalty(order.getId(), item, r.refundAmount()); // LOYALTY 4.1
         return r;
@@ -1589,6 +1590,7 @@ public class OrderServiceImpl implements OrderService {
             refunds.add(r);
             item.setCancelOutcome(r.outcome());
             item.setRefundAmount(r.refundAmount());
+            CancelFacts.mark(item, item.getVertical() == OrderItemVertical.CAR ? CancelFacts.WAYLO : CancelFacts.SELLER, message); // D139
             orderItemRepository.save(item);
             if (item.getVertical() == OrderItemVertical.CAR) voucherService.voidForItem(item.getId());
             if ("REFUND".equals(r.outcome())) pricingApplier.returnLoyalty(orderId, item, r.refundAmount()); // LOYALTY 4.1
@@ -1607,6 +1609,9 @@ public class OrderServiceImpl implements OrderService {
                         .map(OrderServiceImpl::eventItem).toList());
         e.setCancelReason(message);
         e.setPayerRefunds(payerRefunds(order, refunds));
+        e.setCancelledBy(vertical == OrderItemVertical.BUS && after.stream().filter(i -> busHoldIds.contains(i.getFulfillmentRef()))
+                .allMatch(i -> i.getVertical() == OrderItemVertical.CAR) ? CancelFacts.WAYLO : CancelFacts.SELLER); // D139
+        e.setOrderActive(order.getStatus() == OrderStatus.CONFIRMED);
         eventPublisher.publishOrderCancelled(e);
     }
 
@@ -1625,6 +1630,7 @@ public class OrderServiceImpl implements OrderService {
             item.setCancelOutcome(r.outcome());
             item.setRefundAmount(r.refundAmount());
             item.setCarrierCancelled(true);
+            CancelFacts.mark(item, CancelFacts.SELLER, message); // D139
             orderItemRepository.save(item);
             if ("REFUND".equals(r.outcome())) pricingApplier.returnLoyalty(orderId, item, r.refundAmount()); // LOYALTY 4.1
             if ("REFUND".equals(r.outcome()) && r.refundAmount() != null) refunded = refunded.add(r.refundAmount());
@@ -1642,6 +1648,8 @@ public class OrderServiceImpl implements OrderService {
             OrderCancelledEvent e = new OrderCancelledEvent(order.getId(), order.getCustomerId(), true, order.getCurrency(),
                     refunded.add(fees), hit.stream().map(OrderServiceImpl::eventItem).toList());
             e.setCancelReason(message);
+            e.setCancelledBy(CancelFacts.SELLER); // D139
+            e.setOrderActive(order.getStatus() == OrderStatus.CONFIRMED);
             eventPublisher.publishOrderCancelled(e);
         }
         return items.stream().filter(OrderItem::isCarrierCancelled)
@@ -1723,6 +1731,7 @@ public class OrderServiceImpl implements OrderService {
                 item.setRefundAmount(item.getNetAmount() != null ? item.getNetAmount() : item.getSubtotal());
                 // a failed ticket is Waylo's failure: the flight service fee goes back too (D81); payment refunds it per item
                 if (item.getVertical() == OrderItemVertical.FLIGHT) item.setCarrierCancelled(true);
+                CancelFacts.mark(item, CancelFacts.WAYLO, null); // D139
                 orderItemRepository.save(item);
                 releaseHoldQuietly(item.getVertical(), item.getFulfillmentRef());
             }
@@ -1941,6 +1950,7 @@ public class OrderServiceImpl implements OrderService {
                 item.setCancelOutcome("REFUND");
                 item.setRefundAmount(item.getNetAmount() != null ? item.getNetAmount() : item.getSubtotal());
                 item.setCarrierCancelled(true); // Waylo failed: the service fee goes back too (D81)
+                CancelFacts.mark(item, CancelFacts.WAYLO, null); // D139
                 orderItemRepository.saveAndFlush(item);
                 paymentEscrowClient.refund(item.getId()); // HELD -> REFUNDED, idempotent
                 pricingApplier.returnLoyalty(order.getId(), item, item.getRefundAmount());
@@ -2204,7 +2214,8 @@ public class OrderServiceImpl implements OrderService {
                 item.getVertical() == OrderItemVertical.TOUR ? tourTravellers(item) : null, item.getTourMeetingPoint(),
                 item.getVertical() == OrderItemVertical.HOTEL ? taxLines(item.getRoomGuestsJson()) : null,
                 item.getVertical() == OrderItemVertical.TOUR ? tourFacts : null,
-                item.getVertical() == OrderItemVertical.TOUR ? taxLines(item.getTourSaleJson()) : null
+                item.getVertical() == OrderItemVertical.TOUR ? taxLines(item.getTourSaleJson()) : null,
+                item.getCancelledBy(), item.getCancelReason(), item.getCancelledAt()
         );
     }
 

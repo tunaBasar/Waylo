@@ -76,6 +76,7 @@ public class DuffelItemCancelService {
             boolean first = item.getCancelOutcome() == null;
             item.setCancelOutcome("REFUND");
             item.setRefundAmount(refund);
+            CancelFacts.mark(item, CancelFacts.CUSTOMER, null); // D139
             items.saveAndFlush(item);
             Order order = orders.findById(orderId).orElseThrow();
             List<OrderItem> all = items.findByOrderId(orderId);
