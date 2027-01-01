@@ -68,11 +68,15 @@ export default function Hotels() {
   const { t, locale } = useT();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
-  const [city, setCity] = useState('');
+  // D139: "Aynı şehirde, aynı tarihlerde otel bul" opens this tab with city and stay (only valid future dates are taken)
+  const link = useLocalSearchParams<{ city?: string; checkIn?: string; checkOut?: string }>();
+  const linkStay = /^\d{4}-\d{2}-\d{2}$/.test(link.checkIn ?? '') && /^\d{4}-\d{2}-\d{2}$/.test(link.checkOut ?? '')
+    && (link.checkIn as string) >= istanbulToday() && (link.checkOut as string) > (link.checkIn as string);
+  const [city, setCity] = useState(() => (typeof link.city === 'string' ? link.city.slice(0, 80) : ''));
   const [citySel, setCitySel] = useState<Suggestion | null>(null);
   const [cityError, setCityError] = useState<string | undefined>(undefined);
-  const [checkIn, setCheckIn] = useState(() => addDays(istanbulToday(), 7));
-  const [checkOut, setCheckOut] = useState(() => addDays(istanbulToday(), 9));
+  const [checkIn, setCheckIn] = useState(() => (linkStay ? link.checkIn as string : addDays(istanbulToday(), 7)));
+  const [checkOut, setCheckOut] = useState(() => (linkStay ? link.checkOut as string : addDays(istanbulToday(), 9)));
   const [rooms, setRooms] = useState(1);
   const [adults, setAdults] = useState(2);
   const [ages, setAges] = useState<number[]>([]);

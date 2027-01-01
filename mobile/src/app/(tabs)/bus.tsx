@@ -36,6 +36,7 @@ import { useAsync } from '@/features/useAsync';
 import { AsyncView, Button, Card, ErrorBanner, Field, Muted, Screen } from '@/components/ui';
 import { PlaceField, PlacePair } from '@/components/PlaceField';
 import { busCitySuggestions } from '@/features/places/api';
+import { NoBusCityNote } from '@/features/bus/NoBusCityNote';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import { AppHeader } from '@/components/AppHeader';
 import { SearchCard, SearchHeader } from '@/components/SearchHeader';
@@ -540,6 +541,7 @@ export default function Bus() {
                     fetchSuggestions={(q) => busCitySuggestions(q, tx)}
                     onChangeText={(v) => { edit(); setTo(v); setToSel(null); setToError(undefined); }}
                     onSelect={(sg) => { edit(); setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
+                  <NoBusCityNote text={fromSel ? to : from} chosen={!!fromSel && !!toSel} />
                   <DateField label={busDateLabel(!!planStay, tripPlan?.leg, tx)} value={date} minimumDate={istanbulToday()} onChange={(d) => { edit(); setDate(d); }} />
                   <View style={s.quickRow}>
                     {([['Bugün', 0], ['Yarın', 1]] as const).map(([key, n]) => {
