@@ -262,7 +262,8 @@ def main():
         for p, m in ((f'/api/me/group-requests/{g}', 'GET'), (f'/api/me/group-requests/{g}/passengers', 'GET'),
                      (f'/api/me/group-requests/{g}/accept', 'POST'), (f'/api/me/group-requests/{g}/decline', 'POST'),
                      (f'/api/me/group-requests/{g}/passengers', 'DELETE')):
-            denied('stranger on a group request', m, p, S, [contact], body={} if m == 'POST' else None)
+            # a valid-looking offerId so the request reaches the ownership check, not the 422 for a missing offerId
+            denied('stranger on a group request', m, p, S, [contact], body={'offerId': str(uuid.uuid4())} if m == 'POST' else None)
         for p in ('/api/admin/group-requests', '/api/admin/group-requests/waiting', f'/api/admin/group-requests/{g}',
                   f'/api/admin/group-requests/{g}/passengers', f'/api/admin/group-requests/{g}/passengers.csv'):
             denied('customer on admin group requests', 'GET', p, S, [contact])
