@@ -222,20 +222,16 @@ public class HotelDocumentService {
     /** Hotels in one query and organization names in one auth call for the whole list (it was one call per company). */
     private List<AdminDocumentView> adminViews(List<HotelDocument> rows) {
         Map<UUID, Hotel> byId = hotelsOf(rows);
-        Map<UUID, String> orgNames = new HashMap<>();
         List<UUID> orgIds = rows.stream().map(d -> d.organizationId).distinct().toList();
-        for (int i = 0; i < orgIds.size(); i += 500) {
-            try {
-                List<OrgInfo> part = auth.organizations(orgIds.subList(i, Math.min(i + 500, orgIds.size())));
-                if (part != null) for (OrgInfo info : part) if (info != null && info.id() != null) orgNames.put(info.id(), info.name());
-            } catch (RuntimeException e) {
-                break; // auth cannot answer: the list still works, the names are null
-            }
-        }
+        // w1: auth cannot answer -> names null; auth answered without an id -> a deleted organization ("Silinmiş işletme")
+        com.waylo.hotelservice.client.OrgLookup<OrgInfo> lookup = com.waylo.hotelservice.client.OrgLookup.of(orgIds, auth::organizations, OrgInfo::id);
+        Map<UUID, String> orgNames = new HashMap<>();
+        lookup.found().forEach((id, info) -> orgNames.put(id, info.name()));
         return rows.stream().map(d -> {
             Hotel h = d.hotelId == null ? null : byId.get(d.hotelId);
             return AdminDocumentView.of(DocumentView.of(d, nameOf(byId, d)), d.organizationId,
-                    orgNames.get(d.organizationId), h == null ? null : h.getCity(), d.reviewedBy, d.approvalRevokedAt);
+                    orgNames.get(d.organizationId), h == null ? null : h.getCity(), d.reviewedBy, d.approvalRevokedAt,
+                    lookup.isGone(d.organizationId));
         }).toList();
     }
 

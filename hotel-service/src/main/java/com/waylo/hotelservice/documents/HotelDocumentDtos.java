@@ -23,17 +23,23 @@ public final class HotelDocumentDtos {
                                     String rejectReason, String fileName, String contentType, long sizeBytes,
                                     Instant createdAt, Instant reviewedAt, UUID organizationId,
                                     String organizationName, String hotelCity, UUID reviewedBy,
-                                    Instant approvalRevokedAt) {
+                                    Instant approvalRevokedAt,
+                                    /** w1: auth-service answered without this organization: "Silinmiş işletme" */ boolean organizationDeleted) {
         static AdminDocumentView of(DocumentView v, UUID organizationId, String organizationName, String hotelCity) {
             return of(v, organizationId, organizationName, hotelCity, null, null);
         }
 
         static AdminDocumentView of(DocumentView v, UUID organizationId, String organizationName, String hotelCity,
                                     UUID reviewedBy, Instant approvalRevokedAt) {
+            return of(v, organizationId, organizationName, hotelCity, reviewedBy, approvalRevokedAt, false);
+        }
+
+        static AdminDocumentView of(DocumentView v, UUID organizationId, String organizationName, String hotelCity,
+                                    UUID reviewedBy, Instant approvalRevokedAt, boolean organizationDeleted) {
             return new AdminDocumentView(v.id(), v.type(), v.hotelId(), v.hotelName(), v.documentNumber(),
                     v.validUntil(), v.status(), v.rejectReason(), v.fileName(), v.contentType(), v.sizeBytes(),
                     v.createdAt(), v.reviewedAt(), organizationId, organizationName, hotelCity, reviewedBy,
-                    approvalRevokedAt);
+                    approvalRevokedAt, organizationDeleted);
         }
     }
 

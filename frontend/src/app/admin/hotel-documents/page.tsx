@@ -7,7 +7,7 @@ import { FilterChips } from '@/components/admin/FilterChips';
 import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
 import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
 import { useUsers, userLabel } from '@/components/admin/useUsers';
-import { decisionLine } from '@/lib/admin-review';
+import { decisionLine, orgNameText } from '@/lib/admin-review';
 import {
   ADMIN_CHECK_HINT, DOCUMENT_STATUS_LABEL, DOCUMENT_STATUS_TONE, HOTEL_DOC_LABEL, adminHotelDocumentsApi, formatDocDate,
   type AdminHotelDocument, type HotelDocumentStatus,
@@ -139,7 +139,7 @@ export default function AdminHotelDocumentsPage() {
                 key: 'org', header: 'İşletme',
                 cell: d => (
                   <span className="block text-xs">
-                    <span className="block">{d.organizationName ?? '-'}</span>
+                    <span className="block">{orgNameText(d.organizationName, d.organizationDeleted)}</span>
                     {d.type === 'TOURISM_CERTIFICATE' && <span className="block text-on-surface-variant">Tesis: {d.hotelName ?? '-'}{d.hotelCity ? `, ${d.hotelCity}` : ''}</span>}
                   </span>
                 ),

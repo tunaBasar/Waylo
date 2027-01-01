@@ -131,7 +131,7 @@ export interface AgentProfileInput {
 export interface AgentProfile extends Partial<Record<keyof AgentProfileInput, string | null>> {
   complete: boolean; updatedBy: string | null; updatedAt: string | null;
 }
-export interface AdminBusDocument { document: BusDocument; organizationName: string | null; busLabel: string | null }
+export interface AdminBusDocument { document: BusDocument; organizationName: string | null; busLabel: string | null; organizationDeleted?: boolean }
 export interface BusPartnerStatus { sellable: boolean; missingOrgDocuments: BusDocType[]; salesEnabled: boolean }
 
 /**

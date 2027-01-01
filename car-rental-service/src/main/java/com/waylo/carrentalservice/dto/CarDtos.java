@@ -269,12 +269,13 @@ public final class CarDtos {
                                        String rejectReason, UUID reviewedBy, Instant reviewedAt,
                                        String fileName, String contentType, long sizeBytes, UUID uploadedBy,
                                        Instant createdAt, Instant updatedAt,
-                                       String organizationName, String legalType, String vehicleLabel) {
-        public static AdminDocumentResponse of(DocumentResponse dr, String orgName, String legalType, String vehicleLabel) {
+                                       String organizationName, String legalType, String vehicleLabel,
+                                       /** w1: auth-service answered without this organization: "Silinmiş işletme" */ boolean organizationDeleted) {
+        public static AdminDocumentResponse of(DocumentResponse dr, String orgName, String legalType, String vehicleLabel, boolean organizationDeleted) {
             return new AdminDocumentResponse(dr.id(), dr.organizationId(), dr.vehicleId(), dr.type(),
                     dr.documentNumber(), dr.validUntil(), dr.status(), dr.rejectReason(), dr.reviewedBy(),
                     dr.reviewedAt(), dr.fileName(), dr.contentType(), dr.sizeBytes(), dr.uploadedBy(),
-                    dr.createdAt(), dr.updatedAt(), orgName, legalType, vehicleLabel);
+                    dr.createdAt(), dr.updatedAt(), orgName, legalType, vehicleLabel, organizationDeleted);
         }
     }
 

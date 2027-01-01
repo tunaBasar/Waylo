@@ -13,7 +13,7 @@ import { ApiError } from '@/lib/api';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { approveCarDocument, rejectCarDocument, getAdminCarDocumentFile } from '@/lib/car';
 import { documentQueueEmptyText, formatLocalDate } from '@/lib/partner-car';
-import { decisionLine } from '@/lib/admin-review';
+import { decisionLine, orgNameText } from '@/lib/admin-review';
 
 type DocFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -21,6 +21,7 @@ type AdminCarDocument = {
   id: string;
   organizationId: string;
   organizationName?: string | null;
+  organizationDeleted?: boolean;
   legalType?: string | null;
   vehicleId: string | null;
   vehicleLabel?: string | null;
@@ -215,7 +216,7 @@ export default function CarDocumentsPage() {
               key: 'org', header: 'İşletme ve araç',
               cell: doc => (
                 <span className="block text-xs">
-                  <span className="block">{doc.organizationName || '-'}{doc.legalType ? <span className="text-on-surface-variant"> · {doc.legalType}</span> : null}</span>
+                  <span className="block">{orgNameText(doc.organizationName, doc.organizationDeleted)}{doc.legalType ? <span className="text-on-surface-variant"> · {doc.legalType}</span> : null}</span>
                   {doc.vehicleLabel && <span className="block text-on-surface-variant">{doc.vehicleLabel}</span>}
                 </span>
               ),

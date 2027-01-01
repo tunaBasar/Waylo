@@ -59,7 +59,7 @@ class BusDocumentAdminListTest {
             orgs.put(org, new OrgInfo(org, "Firma " + i, "ACTIVE", "BUS", "COMPANY"));
         }
         when(documents.findAllByOrderByCreatedAtDesc()).thenReturn(rows);
-        when(auth.organizations(any())).thenReturn(orgs);
+        when(auth.lookup(any())).thenReturn(new com.waylo.busservice.client.OrgLookup<>(orgs, java.util.Set.of()));
         when(buses.findAllById(any())).thenReturn(fleet);
 
         var list = service.adminList(null);
@@ -68,7 +68,7 @@ class BusDocumentAdminListTest {
             assertThat(r.organizationName()).startsWith("Firma ");
             assertThat(r.busLabel()).startsWith("06AB");
         });
-        verify(auth, times(1)).organizations(any());
+        verify(auth, times(1)).lookup(any());
         verify(auth, never()).organization(any());
         verify(buses, times(1)).findAllById(any());
         verify(buses, never()).findById(any());

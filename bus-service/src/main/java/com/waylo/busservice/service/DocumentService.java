@@ -214,7 +214,10 @@ public class DocumentService {
         Set<UUID> orgIds = raw.stream().map(d -> d.organizationId).collect(Collectors.toSet());
         Set<UUID> busIds = raw.stream().filter(d -> d.busId != null).map(d -> d.busId).collect(Collectors.toSet());
         // one auth call and one query for the whole list (it was one call per company and one query per bus)
-        Map<UUID, OrgInfo> orgCache = orgIds.isEmpty() ? Map.of() : auth.organizations(orgIds);
+        // w1: ids auth answered without are deleted organizations ("Silinmiş işletme"), not unknown ones
+        com.waylo.busservice.client.OrgLookup<OrgInfo> lookup = orgIds.isEmpty()
+                ? new com.waylo.busservice.client.OrgLookup<>(Map.of(), Set.of()) : auth.lookup(orgIds);
+        Map<UUID, OrgInfo> orgCache = lookup.found();
         Map<UUID, String> busLabels = new HashMap<>();
         for (Bus v : busIds.isEmpty() ? List.<Bus>of() : buses.findAllById(busIds)) {
             busLabels.put(v.id, v.plateNumber + " " + v.brand + " " + v.model);
@@ -232,7 +235,7 @@ public class DocumentService {
             String orgName = org != null ? org.name() : null;
                         String busLabel = (d.busId != null && busLabels.containsKey(d.busId))
                     ? busLabels.get(d.busId) : null;
-            return new AdminDocumentResponse(dr, orgName, busLabel);
+            return new AdminDocumentResponse(dr, orgName, busLabel, lookup.isGone(d.organizationId));
         }).toList();
     }
 

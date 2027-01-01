@@ -204,7 +204,10 @@ public class DocumentService {
         Set<UUID> orgIds = raw.stream().map(d -> d.organizationId).collect(Collectors.toSet());
         Set<UUID> vehicleIds = raw.stream().filter(d -> d.vehicleId != null).map(d -> d.vehicleId).collect(Collectors.toSet());
         // one auth call and one query for the whole list (it was one call per company and one query per vehicle)
-        Map<UUID, OrgInfo> orgCache = orgIds.isEmpty() ? Map.of() : auth.organizations(orgIds);
+        // w1: ids auth answered without are deleted organizations ("Silinmiş işletme"), not unknown ones
+        com.waylo.carrentalservice.client.OrgLookup<OrgInfo> lookup = orgIds.isEmpty()
+                ? new com.waylo.carrentalservice.client.OrgLookup<>(Map.of(), Set.of()) : auth.lookup(orgIds);
+        Map<UUID, OrgInfo> orgCache = lookup.found();
         Map<UUID, String> vehicleLabels = new HashMap<>();
         for (var v : vehicleIds.isEmpty() ? List.<com.waylo.carrentalservice.domain.Vehicle>of() : vehicles.findAllById(vehicleIds)) {
             vehicleLabels.put(v.id, v.plateNumber + " " + v.brand + " " + v.model);
@@ -223,7 +226,7 @@ public class DocumentService {
             String legalType = org != null ? org.legalType() : null;
             String vehicleLabel = (d.vehicleId != null && vehicleLabels.containsKey(d.vehicleId))
                     ? vehicleLabels.get(d.vehicleId) : null;
-            return AdminDocumentResponse.of(dr, orgName, legalType, vehicleLabel);
+            return AdminDocumentResponse.of(dr, orgName, legalType, vehicleLabel, lookup.isGone(d.organizationId));
         }).toList();
     }
 

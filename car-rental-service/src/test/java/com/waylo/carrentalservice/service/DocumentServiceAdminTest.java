@@ -70,7 +70,7 @@ class DocumentServiceAdminTest {
         UUID docId = UUID.randomUUID();
 
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        when(auth.organizations(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Map.of(orgId, new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY")));
+        when(auth.lookup(org.mockito.ArgumentMatchers.any())).thenReturn(new com.waylo.carrentalservice.client.OrgLookup<>(java.util.Map.of(orgId, new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY")), java.util.Set.of()));
 
         CarDocument d = new CarDocument();
         d.id = docId;
@@ -103,7 +103,7 @@ class DocumentServiceAdminTest {
         UUID docId = UUID.randomUUID();
 
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        when(auth.organizations(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Map.of(orgId, new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY")));
+        when(auth.lookup(org.mockito.ArgumentMatchers.any())).thenReturn(new com.waylo.carrentalservice.client.OrgLookup<>(java.util.Map.of(orgId, new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY")), java.util.Set.of()));
 
         CarDocument d = new CarDocument();
         d.id = docId;
@@ -132,7 +132,7 @@ class DocumentServiceAdminTest {
         assertThat(result.get(0).vehicleLabel()).isEqualTo("34WYL10 Toyota Corolla");
         assertThat(result.get(0).organizationName()).isEqualTo("AcmeRent");
         // hog 01.01.2027: one auth call and one vehicle query for the whole list, never one per row
-        verify(auth, times(1)).organizations(any());
+        verify(auth, times(1)).lookup(any());
         verify(auth, never()).organization(any());
         verify(vehicles, times(1)).findAllById(any());
         verify(vehicles, never()).findById(any());
@@ -144,7 +144,7 @@ class DocumentServiceAdminTest {
         UUID orgId = UUID.randomUUID();
 
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        when(auth.organizations(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Map.of(orgId, new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY")));
+        when(auth.lookup(org.mockito.ArgumentMatchers.any())).thenReturn(new com.waylo.carrentalservice.client.OrgLookup<>(java.util.Map.of(orgId, new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY")), java.util.Set.of()));
 
         CarDocument approved = new CarDocument();
         approved.id = UUID.randomUUID();
@@ -189,7 +189,7 @@ class DocumentServiceAdminTest {
         UUID orgId = UUID.randomUUID();
 
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        when(auth.organizations(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Map.of(orgId, new OrgInfo(orgId, "Acme", "ACTIVE", "CAR_RENTAL", "COMPANY")));
+        when(auth.lookup(org.mockito.ArgumentMatchers.any())).thenReturn(new com.waylo.carrentalservice.client.OrgLookup<>(java.util.Map.of(orgId, new OrgInfo(orgId, "Acme", "ACTIVE", "CAR_RENTAL", "COMPANY")), java.util.Set.of()));
 
         CarDocument pending = new CarDocument();
         pending.id = UUID.randomUUID();
@@ -214,7 +214,7 @@ class DocumentServiceAdminTest {
         UUID orgId = UUID.randomUUID();
 
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        when(auth.organizations(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Map.of()); // the gateway answers an empty map when auth is down
+        when(auth.lookup(org.mockito.ArgumentMatchers.any())).thenReturn(new com.waylo.carrentalservice.client.OrgLookup<>(java.util.Map.of(), java.util.Set.of())); // auth down: nothing found, nothing gone
 
         CarDocument d = new CarDocument();
         d.id = UUID.randomUUID();

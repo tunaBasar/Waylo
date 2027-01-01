@@ -13,7 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { adminBusApi, BUS_DOC_LABEL, type AdminBusDocument, type BusDocStatus } from '@/lib/bus';
 import { documentQueueEmptyText, formatLocalDate } from '@/lib/partner-car';
-import { decisionLine } from '@/lib/admin-review';
+import { decisionLine, orgNameText } from '@/lib/admin-review';
 
 type Filter = 'ALL' | BusDocStatus;
 const FILTER_LABEL: Record<Filter, string> = { ALL: 'Tümü', PENDING: 'Beklemede', APPROVED: 'Onaylı', REJECTED: 'Reddedilen' };
@@ -121,7 +121,7 @@ export default function AdminBusDocumentsPage() {
                   <span className="block">
                     <span className="block font-semibold">{BUS_DOC_LABEL[d.type] ?? d.type}</span>
                     <span className="block text-xs font-normal text-on-surface-variant">
-                      {i.organizationName ?? '-'}{i.busLabel ? ` / ${i.busLabel}` : ''} / Belge no: {d.documentNumber}
+                      {orgNameText(i.organizationName, i.organizationDeleted)}{i.busLabel ? ` / ${i.busLabel}` : ''} / Belge no: {d.documentNumber}
                     </span>
                     {d.type === 'TAX_CERTIFICATE' && <NumberUsageNote number={d.documentNumber} organizationId={d.organizationId} />}
                     {d.status === 'REJECTED' && d.rejectReason && <span className="block text-xs font-normal text-error">Red nedeni: {d.rejectReason}</span>}

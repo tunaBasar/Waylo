@@ -157,7 +157,8 @@ public final class BusDtos {
         }
     }
 
-    public record AdminDocumentResponse(DocumentResponse document, String organizationName, String busLabel) { }
+    /** organizationDeleted: auth-service answered without this organization (w1), the admin list says "Silinmiş işletme". */
+    public record AdminDocumentResponse(DocumentResponse document, String organizationName, String busLabel, boolean organizationDeleted) { }
 
     public record AdminBusResponse(BusResponse bus, String organizationName) { }
 

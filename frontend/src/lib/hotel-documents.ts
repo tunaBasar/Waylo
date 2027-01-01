@@ -72,6 +72,7 @@ export interface HotelDocument {
 export interface AdminHotelDocument extends HotelDocument {
   organizationId: string;
   organizationName: string | null;
+  organizationDeleted?: boolean;
   hotelCity: string | null;
 }
 

@@ -240,3 +240,6 @@ export function newestTaxNumbers(rows: TaxDocRow[]): Record<string, string> {
   }
   return Object.fromEntries(Object.entries(best).map(([k, v]) => [k, v.number]));
 }
+
+/** w1 (01.01.2027): company of an admin document row: the name, "Silinmiş işletme" when auth-service no longer has it, else "-". */
+export const orgNameText = (name: string | null | undefined, deleted?: boolean): string => name || (deleted ? 'Silinmiş işletme' : '-');
