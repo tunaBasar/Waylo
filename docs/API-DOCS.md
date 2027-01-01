@@ -3185,7 +3185,10 @@ escaped). Mails: topic `group-request-events` (RECEIVED, OFFERED, ACCEPTED, DECL
 `accommodationTaxRate` (0..10), plus `details {hotelName, hotelStars, transportCompany, programme, included, excluded,
 cancellationTerms, changeTerms, paymentMethods[HAVALE|KART|VADE|KAPORA], paymentTerms, contactPerson, signing}`. Responses add
 `offer.versionNo`, `offer.details`, `offer.sums {base, vat[{rate, base, amount}], vatTotal, accommodationTax, total, people,
-perPerson}`, `previousOffers`, `messages`, `waitingForUs`, `institution`, `ageGroups`, `people`. Accept needs `offerId` (422 `GROUP_REQUEST_INVALID` without, checked before the ownership; nothing about the request is told).
+perPerson}`, `previousOffers`, `messages`, `waitingForUs`, `institution`, `ageGroups`, `people`. Each `offer.lines[]` also carries
+`base`, `vat` and `accommodationTax` (w1-operasyon-4, same rule as the sums: taxes rounded per line, base = amount - taxes), so
+the lines add up to `sums.base`, `sums.vat[].base` and the taxes to the kuruş; the OFFERED event lines carry them too. Accept needs `offerId` (422
+`GROUP_REQUEST_INVALID` without, checked before the ownership; nothing about the request is told).
 `POST /api/me/group-requests/{id}/messages` `{kind: QUESTION|CHANGE|ANSWER, body, offerId}` and
 `POST /api/admin/group-requests/{id}/messages` `{kind: ANSWER|OPS_QUESTION, body}` (mail MESSAGE). The OFFERED event carries `offer`
 (lines, sums, validity) and the mail prints it. Unanswered customer messages count in `.../waiting`.

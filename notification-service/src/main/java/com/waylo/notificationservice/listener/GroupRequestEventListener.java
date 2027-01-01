@@ -128,6 +128,12 @@ public class GroupRequestEventListener {
             for (GroupRequestUpdatedEvent.OfferLine l : o.lines()) {
                 sb.append("- ").append(l.description()).append(", ").append(t.t("{count} adet", "count", l.quantity()))
                         .append(": ").append(t.money(l.amount(), "TRY")).append('\n');
+                // w1-operasyon-4: the line's base and taxes, so that the lines add up to the base below to the kuruş
+                if (l.base() != null && l.vat() != null) {
+                    sb.append("  ").append(l.accommodationTax() != null && l.accommodationTax().signum() > 0
+                            ? t.t("Matrah {base}, KDV {vat}, konaklama vergisi {tax}", "base", t.money(l.base(), "TRY"), "vat", t.money(l.vat(), "TRY"), "tax", t.money(l.accommodationTax(), "TRY"))
+                            : t.t("Matrah {base}, KDV {vat}", "base", t.money(l.base(), "TRY"), "vat", t.money(l.vat(), "TRY"))).append('\n');
+                }
             }
         }
         if (o.base() != null) sb.append(t.t("Matrah: {amount}", "amount", t.money(o.base(), "TRY"))).append('\n');

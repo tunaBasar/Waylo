@@ -46,7 +46,8 @@ export function OfferPurchasingFile({ r, offer }: { r: GroupRequest; offer: Grou
       <Muted>{`${t('Teklifi veren')}: ${seller.length ? seller.map((l) => `${l.label}: ${l.value}`).join(', ') : 'Waylo'}`}</Muted>
       <Muted>{`${t('Teklif verilen')}: ${[r.organizationName, ...institutionLines(r.institution).map((l) => `${t(l.label)}: ${l.value}`)].join(', ')}`}</Muted>
       {offer.lines.map((l) => (
-        <Muted key={l.position}>{t('{description}: {count} x {price} (KDV %{rate} dahil) = {amount}', { description: l.description, count: l.quantity, price: formatTry(l.unitPrice, lang), rate: l.vatRate, amount: formatTry(l.amount, lang) })}</Muted>
+        <Muted key={l.position}>{t('{description}: {count} x {price} (KDV %{rate} dahil) = {amount}', { description: l.description, count: l.quantity, price: formatTry(l.unitPrice, lang), rate: l.vatRate, amount: formatTry(l.amount, lang) })}
+          {l.base != null && l.vat != null ? `\n${l.accommodationTax ? t('Matrah {base}, KDV {vat}, konaklama vergisi {tax}', { base: formatTry(l.base, lang), vat: formatTry(l.vat, lang), tax: formatTry(l.accommodationTax, lang) }) : t('Matrah {base}, KDV {vat}', { base: formatTry(l.base, lang), vat: formatTry(l.vat, lang) })}` : ''}</Muted>
       ))}
       {s ? (
         <>

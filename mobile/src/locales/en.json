@@ -11,6 +11,8 @@
   ", başka bir yolcuda kullanıldı": ", used for another passenger",
   ", MERSİS {agentMersisNumber}": ", MERSIS {agentMersisNumber}",
   ", varsayılan": ", default",
+  "Matrah {base}, KDV {vat}": "Net {base}, VAT {vat}",
+  "Matrah {base}, KDV {vat}, konaklama vergisi {tax}": "Net {base}, VAT {vat}, accommodation tax {tax}",
   "· {count} oda": {
     "one": "· {count} room",
     "other": "· {count} rooms"

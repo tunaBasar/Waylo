@@ -71,6 +71,14 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
                   <td className="num py-2 pr-2 text-right">{pct(l.vatRate)}</td>
                   <td className="num py-2 text-right">{formatTry(l.amount, lang)}</td>
                 </tr>
+                {l.base != null && l.vat != null && (
+                  <tr className="break-inside-avoid border-b border-neutral-200 text-xs text-neutral-600" data-testid="offer-line-taxes">
+                    <td colSpan={5} className="num pb-2 pr-2 text-right">
+                      {l.accommodationTax ? t('Matrah {base}, KDV {vat}, konaklama vergisi {tax}', { base: formatTry(l.base, lang), vat: formatTry(l.vat, lang), tax: formatTry(l.accommodationTax, lang) })
+                        : t('Matrah {base}, KDV {vat}', { base: formatTry(l.base, lang), vat: formatTry(l.vat, lang) })}
+                    </td>
+                  </tr>
+                )}
               </Fragment>
             ))}
           </tbody>

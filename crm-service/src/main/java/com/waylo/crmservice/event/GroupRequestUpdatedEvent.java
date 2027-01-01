@@ -10,7 +10,9 @@ public class GroupRequestUpdatedEvent extends BaseEvent {
     public enum Kind { RECEIVED, OFFERED, ACCEPTED, DECLINED, EXPIRED, CLOSED, MESSAGE }
 
     /** COMPANY-CUSTOMERS-CONTRACT 1.5: the offer itself for the OFFERED mail (no passenger or contact data). */
-    public record OfferLine(String description, int quantity, java.math.BigDecimal amount) {}
+    /** base, vat, accommodationTax: w1-operasyon-4, the line's share of the sums (null on older events). */
+    public record OfferLine(String description, int quantity, java.math.BigDecimal amount, java.math.BigDecimal base,
+                            java.math.BigDecimal vat, java.math.BigDecimal accommodationTax) {}
     public record VatLine(java.math.BigDecimal rate, java.math.BigDecimal amount) {}
     public record OfferSummary(int versionNo, String validUntil, java.util.List<OfferLine> lines,
                                java.math.BigDecimal base, java.util.List<VatLine> vat, java.math.BigDecimal accommodationTax,

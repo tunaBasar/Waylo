@@ -9,7 +9,9 @@ export type OrganizationKind = 'COMPANY' | 'SCHOOL' | 'ASSOCIATION' | 'PUBLIC' |
 export type GroupNeed = 'HOTEL' | 'BUS' | 'FLIGHT' | 'CAR' | 'TOUR';
 export type Flexibility = 'EXACT' | 'FEW_DAYS' | 'FLEXIBLE';
 
-export interface OfferLine { position: number; description: string; quantity: number; unitPrice: number; vatRate: number; amount: number; accommodationTaxRate?: number }
+export interface OfferLine { position: number; description: string; quantity: number; unitPrice: number; vatRate: number; amount: number; accommodationTaxRate?: number;
+  /** w1-operasyon-4: the line's base and taxes from crm (GroupOfferSums.line); the lines add up to the sums. Older offers lack them. */
+  base?: number | null; vat?: number | null; accommodationTax?: number | null }
 export interface GroupOffer {
   id: string; status: 'SENT' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'SUPERSEDED'; lines: OfferLine[]; total: number; currency: string;
   validUntil: string; conditions: string | null; createdAt: string; decidedAt: string | null; expired: boolean;

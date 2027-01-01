@@ -23,7 +23,9 @@ public class GroupRequestUpdatedEvent extends BaseEvent {
 
     /** COMPANY-CUSTOMERS-CONTRACT 1.5: the offer itself on OFFERED (null on every other kind and on older events). */
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
-    public record OfferLine(String description, int quantity, java.math.BigDecimal amount) {}
+    /** base, vat, accommodationTax: w1-operasyon-4, the line's share of the sums (null on older events). */
+    public record OfferLine(String description, int quantity, java.math.BigDecimal amount, java.math.BigDecimal base,
+                            java.math.BigDecimal vat, java.math.BigDecimal accommodationTax) {}
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     public record VatLine(java.math.BigDecimal rate, java.math.BigDecimal amount) {}
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)

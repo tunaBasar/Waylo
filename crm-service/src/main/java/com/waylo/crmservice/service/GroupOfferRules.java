@@ -95,7 +95,7 @@ public final class GroupOfferRules {
 
     static GroupRequestUpdatedEvent.OfferSummary summary(OfferResponse o) {
         List<GroupRequestUpdatedEvent.OfferLine> lines = o.lines().stream()
-                .map(l -> new GroupRequestUpdatedEvent.OfferLine(l.description(), l.quantity(), l.amount())).toList();
+                .map(l -> new GroupRequestUpdatedEvent.OfferLine(l.description(), l.quantity(), l.amount(), l.base(), l.vat(), l.accommodationTax())).toList();
         List<GroupRequestUpdatedEvent.VatLine> vat = o.sums().vat().stream()
                 .map(v -> new GroupRequestUpdatedEvent.VatLine(v.rate(), v.amount())).toList();
         return new GroupRequestUpdatedEvent.OfferSummary(o.versionNo(), o.validUntil().toString(), lines, o.sums().base(), vat,

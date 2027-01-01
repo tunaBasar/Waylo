@@ -21,6 +21,20 @@ public final class GroupOfferSums {
 
     public record VatSum(BigDecimal rate, BigDecimal base, BigDecimal amount) {}
 
+    /** w1-operasyon-4: one line's base, VAT and accommodation tax; they add up to the line amount, the lines to the sums. */
+    public record LineSum(BigDecimal base, BigDecimal vat, BigDecimal accommodationTax) {}
+
+    /** Per line: B = amount / (1 + VAT + accommodation tax), each tax = B x rate HALF_UP to kuruş, base = amount - taxes. */
+    public static LineSum line(GroupOfferLine l) {
+        BigDecimal amount = l.amount().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal vr = l.getVatRate().divide(HUNDRED, 6, RoundingMode.HALF_UP);
+        BigDecimal ar = l.getAccommodationTaxRate().divide(HUNDRED, 6, RoundingMode.HALF_UP);
+        BigDecimal b = amount.divide(BigDecimal.ONE.add(vr).add(ar), 10, RoundingMode.HALF_UP);
+        BigDecimal vat = b.multiply(vr).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal tax = b.multiply(ar).setScale(2, RoundingMode.HALF_UP);
+        return new LineSum(amount.subtract(vat).subtract(tax), vat, tax);
+    }
+
     /** perPerson is null when the people count is 0. */
     public record Sums(BigDecimal base, List<VatSum> vat, BigDecimal vatTotal, BigDecimal accommodationTax, BigDecimal total,
                        int people, BigDecimal perPerson) {}
@@ -30,12 +44,10 @@ public final class GroupOfferSums {
         BigDecimal base = BigDecimal.ZERO, vatTotal = BigDecimal.ZERO, acc = BigDecimal.ZERO, total = BigDecimal.ZERO;
         for (GroupOfferLine l : lines) {
             BigDecimal amount = l.amount().setScale(2, RoundingMode.HALF_UP);
-            BigDecimal vr = l.getVatRate().divide(HUNDRED, 6, RoundingMode.HALF_UP);
-            BigDecimal ar = l.getAccommodationTaxRate().divide(HUNDRED, 6, RoundingMode.HALF_UP);
-            BigDecimal b = amount.divide(BigDecimal.ONE.add(vr).add(ar), 10, RoundingMode.HALF_UP);
-            BigDecimal vat = b.multiply(vr).setScale(2, RoundingMode.HALF_UP);
-            BigDecimal tax = b.multiply(ar).setScale(2, RoundingMode.HALF_UP);
-            BigDecimal lineBase = amount.subtract(vat).subtract(tax);
+            LineSum ls = line(l);
+            BigDecimal vat = ls.vat();
+            BigDecimal tax = ls.accommodationTax();
+            BigDecimal lineBase = ls.base();
             BigDecimal[] slot = byRate.computeIfAbsent(l.getVatRate().stripTrailingZeros(), k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
             slot[0] = slot[0].add(lineBase);
             slot[1] = slot[1].add(vat);

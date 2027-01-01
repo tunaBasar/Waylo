@@ -57,12 +57,15 @@ class GroupRequestEventListenerTest {
     void offered_mail_holds_the_offer_itself() {
         GroupRequestUpdatedEvent e = event("OFFERED");
         e.setOffer(new GroupRequestUpdatedEvent.OfferSummary(2, "2027-02-03",
-                java.util.List.of(new GroupRequestUpdatedEvent.OfferLine("Otel 40 oda", 40, new java.math.BigDecimal("104000.00"))),
+                java.util.List.of(new GroupRequestUpdatedEvent.OfferLine("Otel 40 oda", 40, new java.math.BigDecimal("104000.00"),
+                        new java.math.BigDecimal("93693.69"), new java.math.BigDecimal("9369.37"), new java.math.BigDecimal("936.94"))),
                 new java.math.BigDecimal("93693.69"), java.util.List.of(new GroupRequestUpdatedEvent.VatLine(new java.math.BigDecimal("10.00"), new java.math.BigDecimal("9369.37"))),
                 new java.math.BigDecimal("936.94"), new java.math.BigDecimal("104000.00"), new java.math.BigDecimal("1300.00"), 80));
         String b = GroupRequestEventListener.body(e, "https://waylo.test");
         assertThat(b).contains("Teklif, sürüm 2").contains("Otel 40 oda, 40 adet").contains("KDV %10:").contains("Konaklama vergisi:")
                 .contains("Son geçerlilik günü: 03.02.2027").contains("Kişi başı (80 kişi)").contains("/kurumsal/talepler/");
+        // w1-operasyon-4: the line's base and taxes stand under the line
+        assertThat(b).contains("Matrah 93.693,69 TL, KDV 9.369,37 TL, konaklama vergisi 936,94 TL");
         assertThat(GroupRequestEventListener.subject("MESSAGE")).isEqualTo("Grup talebinize operasyon ekibinden mesaj var");
     }
 }

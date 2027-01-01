@@ -9,6 +9,8 @@
   "Ehliyetiniz onay bekliyor. Onaylanınca bu aracı kiralayabilirsiniz.": "Your driving licence is being checked. You can rent this car once it has been approved.",
   "En ucuz gece": "Cheapest night",
   "Kirala: {car}": "Rent: {car}",
+  "Matrah {base}, KDV {vat}": "Net {base}, VAT {vat}",
+  "Matrah {base}, KDV {vat}, konaklama vergisi {tax}": "Net {base}, VAT {vat}, accommodation tax {tax}",
   "Sepete ekle: {car}": "Add to cart: {car}",
   "ek tutar yok": "no extra charges",
   "hasarlı": "damaged",

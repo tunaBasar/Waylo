@@ -77,10 +77,13 @@ public final class GroupDtos {
     public record PassengerUpload(String contentBase64, String text, Boolean dryRun) {}
 
     public record OfferLineResponse(int position, String description, int quantity, BigDecimal unitPrice, BigDecimal vatRate,
-                                    BigDecimal amount, BigDecimal accommodationTaxRate) {
+                                    BigDecimal amount, BigDecimal accommodationTaxRate, BigDecimal base, BigDecimal vat,
+                                    BigDecimal accommodationTax) {
+        /** w1-operasyon-4: base, VAT and accommodation tax of the line (GroupOfferSums.line), the lines add up to the sums. */
         static OfferLineResponse of(GroupOfferLine l) {
+            com.waylo.crmservice.service.GroupOfferSums.LineSum s = com.waylo.crmservice.service.GroupOfferSums.line(l);
             return new OfferLineResponse(l.getPosition(), l.getDescription(), l.getQuantity(), l.getUnitPrice(), l.getVatRate(), l.amount(),
-                    l.getAccommodationTaxRate());
+                    l.getAccommodationTaxRate(), s.base(), s.vat(), s.accommodationTax());
         }
     }
 
