@@ -101,6 +101,12 @@ public class Customer {
 
     public String getBillingAddress() { return billingAddress; }
     public void setBillingAddress(String billingAddress) { this.billingAddress = billingAddress; }
+    /** V16: contact only in writing (no phone calls), set by the customer. */
+    @Column(name = "written_only", nullable = false)
+    private boolean writtenOnly = false;
+
+    public boolean isWrittenOnly() { return writtenOnly; }
+    public void setWrittenOnly(boolean writtenOnly) { this.writtenOnly = writtenOnly; }
     public String getBillingCity() { return billingCity; }
     public void setBillingCity(String billingCity) { this.billingCity = billingCity; }
 

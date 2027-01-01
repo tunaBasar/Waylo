@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, StatusPill, inputClass } from '@/components/partner/ui';
 import {
-  BODY_MAX, STATUS_TONE, roleLabel, statusLabel, canClose, canReply, validateMessage,
+  BODY_MAX, STATUS_TONE, roleLabel, statusLabel, canClose, canReply, validateMessage, reopenHint, resolvedLabel,
   type SupportCase, type SupportRole,
 } from '@/lib/support';
 import { useT } from '@/lib/i18n-context';
@@ -121,6 +121,11 @@ export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNot
         <h3 className="text-sm font-semibold text-on-surface" data-testid="support-thread-subject">{detail.subject}</h3>
         <SupportStatusPill status={detail.status} />
       </div>
+      {role !== 'CUSTOMER' && detail.customerWrittenOnly && (
+        <p className="rounded-xl bg-secondary-container p-3 text-sm font-medium text-on-secondary-container" data-testid="support-written-only">
+          Müşteri yalnız yazılı iletişim istiyor: aramayın, bu talepten yazın.
+        </p>
+      )}
       {detail.outcome && <SupportOutcome outcome={detail.outcome} />}
       {detail.companyAskedAt && detail.status !== 'CLOSED' && (
         <p className="rounded-xl bg-tertiary-container p-3 text-sm text-on-tertiary-container" data-testid="support-company-asked">
@@ -173,11 +178,14 @@ export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNot
               )}
             </div>
           )}
+          {role === 'CUSTOMER' && detail.status === 'ANSWERED' && (
+            <p className="text-xs text-on-surface-variant" data-testid="support-reopen-hint">{reopenHint(t)}</p>
+          )}
           <div className="flex gap-2">
             <Button disabled={busy} onClick={send} data-testid="support-reply-send">{t('Gönder')}</Button>
             {onClose && canClose(detail.status, role) && (
               <Button variant="secondary" disabled={busy} data-testid="support-close"
-                onClick={() => void run(onClose)}>{t('Talebi kapat')}</Button>
+                onClick={() => void run(onClose)}>{role === 'CUSTOMER' ? resolvedLabel(t) : t('Talebi kapat')}</Button>
             )}
           </div>
         </div>

@@ -3494,5 +3494,11 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Bana yalnız yazın, aramayın.": "Contact me only in writing, do not call.",
+  "Destek ekibimiz ve işletmeler bu tercihi talebinizin yanında görür.": "Our support team and the businesses see this preference next to your request.",
+  "Sorunum çözüldü": "My problem is solved",
+  "Sorununuz çözüldüyse \"Sorunum çözüldü\" ile kapatın. Yeni bir mesaj talebi yeniden açar ve ekibimiz yeniden bakar.": "If your problem is solved, close the request with \"My problem is solved\". A new message reopens the request and our team looks at it again.",
+  "Tercih kaydedilemedi": "The preference could not be saved",
+  "Yeni yanıt": "New reply"
 }

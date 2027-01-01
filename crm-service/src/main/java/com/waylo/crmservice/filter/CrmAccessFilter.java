@@ -91,6 +91,12 @@ public class CrmAccessFilter extends OncePerRequestFilter {
             return;
         }
         // IYZICO-CONTRACT.md 3.1: own billing data (the controller uses the caller's X-User-Id)
+        // V16: own contact preference (the controller uses the caller's X-User-Id)
+        if ("/api/customers/me/contact-preference".equals(request.getRequestURI())
+                && ("GET".equals(request.getMethod()) || "PUT".equals(request.getMethod()))) {
+            chain.doFilter(request, response);
+            return;
+        }
         if ("PUT".equals(request.getMethod()) && "/api/customers/me/billing".equals(request.getRequestURI())) {
             chain.doFilter(request, response);
             return;

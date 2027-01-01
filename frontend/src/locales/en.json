@@ -3837,5 +3837,11 @@
   "Siz, {n} kişi için: {amount}": "You, for {n} people: {amount}",
   "{name} kaç kişi için öder": "How many people {name} pays for",
   "{name}, {n} kişi için: {amount}": "{name}, for {n} people: {amount}",
-  "{n} kişi": "{n} people"
+  "{n} kişi": "{n} people",
+  "Bana yalnız yazın, aramayın.": "Contact me only in writing, do not call.",
+  "Destek ekibimiz ve işletmeler bu tercihi talebinizin yanında görür.": "Our support team and the businesses see this preference next to your request.",
+  "Sorunum çözüldü": "My problem is solved",
+  "Sorununuz çözüldüyse \"Sorunum çözüldü\" ile kapatın. Yeni bir mesaj talebi yeniden açar ve ekibimiz yeniden bakar.": "If your problem is solved, close the request with \"My problem is solved\". A new message reopens the request and our team looks at it again.",
+  "Tercih kaydedilemedi": "The preference could not be saved",
+  "Yeni yanıt": "New reply"
 }

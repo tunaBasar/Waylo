@@ -1,4 +1,4 @@
-import { BODY_MAX, canClose, canReply, capabilitiesText, caseOrigin, ROLE_LABEL, STATUS_LABEL, SUBJECT_MAX, supportErrorMessage, TOPIC_LABEL, TOPIC_ORDER, validateMessage, validateNewCase, validateNewTopicCase } from '../src/features/support/api';
+import { BODY_MAX, canClose, canReply, capabilitiesText, caseOrigin, hasNewAnswer, resolvedLabel, ROLE_LABEL, STATUS_LABEL, SUBJECT_MAX, supportErrorMessage, TOPIC_LABEL, TOPIC_ORDER, validateMessage, validateNewCase, validateNewTopicCase } from '../src/features/support/api';
 
 describe('support helpers', () => {
   it('labels', () => {
@@ -42,5 +42,12 @@ describe('support helpers', () => {
     expect(supportErrorMessage({ status: 0 })).toMatch(/bağlanılamıyor/);
     expect(supportErrorMessage({ status: 500, message: 'boom' })).toBe('boom');
     expect(supportErrorMessage({ status: 500 })).toBe('İşlem başarısız.');
+  });
+  it('A2 new answer mark and A3 close label (same rules as the web)', () => {
+    const c = { id: 'a', status: 'ANSWERED' as const, updatedAt: '2027-01-01T10:00:00Z' };
+    expect(hasNewAnswer(c, {})).toBe(true);
+    expect(hasNewAnswer(c, { a: '2027-01-01T10:05:00Z' })).toBe(false);
+    expect(hasNewAnswer({ ...c, status: 'OPEN' }, {})).toBe(false);
+    expect(resolvedLabel()).toBe('Sorunum çözüldü');
   });
 });

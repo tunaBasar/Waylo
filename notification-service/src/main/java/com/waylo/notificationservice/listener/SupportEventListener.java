@@ -31,12 +31,25 @@ public class SupportEventListener {
     private final NotificationService notificationService;
     private final String appBaseUrl;
     private final com.waylo.notificationservice.service.RecipientLanguage languages;
+    /** Support block A2: first sentence of the answer (null in tests and when crm is unreachable). */
+    private final com.waylo.notificationservice.client.CrmSupportClient support;
 
     public SupportEventListener(ProcessedEventRepository processedEventRepository,
                                 CrmServiceClient crmServiceClient,
                                 NotificationService notificationService,
                                 @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
                                 com.waylo.notificationservice.service.RecipientLanguage languages) {
+        this(processedEventRepository, crmServiceClient, notificationService, appBaseUrl, languages, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SupportEventListener(ProcessedEventRepository processedEventRepository,
+                                CrmServiceClient crmServiceClient,
+                                NotificationService notificationService,
+                                @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
+                                com.waylo.notificationservice.service.RecipientLanguage languages,
+                                com.waylo.notificationservice.client.CrmSupportClient support) {
+        this.support = support;
         this.processedEventRepository = processedEventRepository;
         this.crmServiceClient = crmServiceClient;
         this.notificationService = notificationService;
@@ -72,15 +85,16 @@ public class SupportEventListener {
         }
         com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, e.getCustomerId());
         String subjectKey = "CLOSED".equals(e.getKind()) ? CLOSED_SUBJECT : ANSWERED_SUBJECT;
-        String subject = t.t(subjectKey);
-        String body = body(e.getSubject(), e.getOrderId() == null ? topicLabel(e.getTopic(), t) : null, appBaseUrl, t);
+        String subject = subject(t.t(subjectKey), e.getSubject());
+        String topic = e.getOrderId() == null || "DATE_CHANGE".equals(e.getTopic()) ? topicLabel(e.getTopic(), t) : null;
+        String body = body(e.getSubject(), topic, "ANSWERED".equals(e.getKind()) ? preview(e) : null, appBaseUrl, t);
         sendCustomerEmail(e, subject, body, t.stored());
         processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
     }
 
     /**
      * Case subject, the hint and a direct link to the customer's support page (walkthrough F40: the mail named the
-     * Destek page but gave no link). The reply text itself stays out of the mail on purpose (contract section 1).
+     * Destek page but gave no link). Support block A2: only the first sentence of the answer is shown, read from crm.
      */
     static String body(String caseSubject, String appBaseUrl) {
         return body(caseSubject, null, appBaseUrl);
@@ -110,14 +124,39 @@ public class SupportEventListener {
 
     /** topic: the label of a case without an order, printed as "Talep türü: ..."; null leaves the line out. */
     static String body(String caseSubject, String topic, String appBaseUrl, com.waylo.notificationservice.text.MailText t) {
+        return body(caseSubject, topic, null, appBaseUrl, t);
+    }
+
+    /** preview: first sentence of the answer (A2), printed as "Yanıtın başı: ..."; null leaves the line out. */
+    static String body(String caseSubject, String topic, String preview, String appBaseUrl, com.waylo.notificationservice.text.MailText t) {
         StringBuilder sb = new StringBuilder();
         if (caseSubject != null && !caseSubject.isBlank()) sb.append(caseSubject).append("\n\n");
         if (topic != null) sb.append(t.t("Talep türü: {topic}", "topic", topic)).append("\n\n");
+        if (preview != null && !preview.isBlank()) sb.append(t.t("Yanıtın başı: \"{preview}\"", "preview", preview.strip())).append("\n\n");
         sb.append(t.t(HINT));
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         if (!base.isEmpty()) sb.append("\n").append(t.t("Destek taleplerim: {url}", "url", base + "/support"));
         return sb.toString();
+    }
+
+    /** Support block A2: the case name in the subject, so the mail and the bell say which case ("...: Tarih değişikliği"). */
+    static String subject(String base, String caseSubject) {
+        if (caseSubject == null || caseSubject.isBlank()) return base;
+        String name = caseSubject.strip();
+        return base + ": " + (name.length() > 80 ? name.substring(0, 79).strip() + "…" : name);
+    }
+
+    /** Fails soft: without the preview the mail still goes out. */
+    private String preview(SupportCaseUpdatedEvent e) {
+        if (support == null || e.getCaseId() == null) return null;
+        try {
+            com.waylo.notificationservice.client.CrmSupportClient.AnswerPreview p = support.answerPreview(e.getCaseId());
+            return p == null ? null : p.preview();
+        } catch (Exception ex) {
+            log.warn("Answer preview unavailable for case {}: {}", e.getCaseId(), ex.getMessage());
+            return null;
+        }
     }
 
     /** Fails soft like BookingEventListener: no e-mail found means log and skip, never fail the event. */

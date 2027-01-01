@@ -55,7 +55,7 @@ class SupportEventListenerTest {
         assertThat(r.type()).isEqualTo(NotificationType.EMAIL);
         assertThat(r.recipient()).isEqualTo("ada@waylo.com");
         assertThat(r.customerId()).isEqualTo(customerId);
-        assertThat(r.subject()).isEqualTo("Destek talebiniz yanıtlandı");
+        assertThat(r.subject()).isEqualTo("Destek talebiniz yanıtlandı: Bag question");
         assertThat(r.body()).contains("Bag question").contains("Yanıtı görmek için Waylo hesabınızda Destek sayfasını açın.");
         // walkthrough F40: a direct link to the customer's support page (trailing slash trimmed), as "Label: URL" so the
         // HTML mail shows the label as link text
@@ -71,7 +71,7 @@ class SupportEventListenerTest {
         handle(event("CLOSED"));
         ArgumentCaptor<NotificationRequest> c = ArgumentCaptor.forClass(NotificationRequest.class);
         verify(notifications).send(c.capture());
-        assertThat(c.getValue().subject()).isEqualTo("Destek talebiniz kapatıldı");
+        assertThat(c.getValue().subject()).isEqualTo("Destek talebiniz kapatıldı: Bag question");
     }
 
     @Test
@@ -97,5 +97,30 @@ class SupportEventListenerTest {
         f.setAccessible(true);
         assertThat((String) f.get(null)).contains(
                 "supportCaseUpdated:com.waylo.notificationservice.event.SupportCaseUpdatedEvent");
+    }
+
+    @Test
+    void answeredMailShowsTheFirstSentenceFromCrm() {
+        var support = mock(com.waylo.notificationservice.client.CrmSupportClient.class);
+        var withPreview = new SupportEventListener(processed, crm, notifications, "https://waylo.example/", null, support);
+        when(crm.getById(customerId)).thenReturn(new CrmServiceClient.CustomerLookupResponse(true,
+                new CrmServiceClient.CustomerDto(customerId, "Ada", "L", "ada@waylo.com", null)));
+        SupportCaseUpdatedEvent e = event("ANSWERED");
+        when(support.answerPreview(e.getCaseId())).thenReturn(new com.waylo.notificationservice.client.CrmSupportClient.AnswerPreview("Otel 19-22 Mart için onay verdi."));
+        withPreview.handleSupportEvent(new ConsumerRecord<>("support-events", 0, 0L, "k", e), ack);
+        ArgumentCaptor<NotificationRequest> c = ArgumentCaptor.forClass(NotificationRequest.class);
+        verify(notifications).send(c.capture());
+        assertThat(c.getValue().body()).contains("Yanıtın başı: \"Otel 19-22 Mart için onay verdi.\"");
+    }
+
+    @Test
+    void previewFailureStillSendsTheMail() {
+        var support = mock(com.waylo.notificationservice.client.CrmSupportClient.class);
+        var withPreview = new SupportEventListener(processed, crm, notifications, "https://waylo.example/", null, support);
+        when(crm.getById(customerId)).thenReturn(new CrmServiceClient.CustomerLookupResponse(true,
+                new CrmServiceClient.CustomerDto(customerId, "Ada", "L", "ada@waylo.com", null)));
+        when(support.answerPreview(any())).thenThrow(new RuntimeException("down"));
+        withPreview.handleSupportEvent(new ConsumerRecord<>("support-events", 0, 0L, "k", event("ANSWERED")), ack);
+        verify(notifications).send(any());
     }
 }

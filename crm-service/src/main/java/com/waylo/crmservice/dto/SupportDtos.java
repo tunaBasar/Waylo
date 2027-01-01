@@ -62,7 +62,14 @@ public final class SupportDtos {
     public record CaseResponse(UUID id, UUID customerId, UUID orderId, UUID orderItemId, UUID supplierOrganizationId,
                                String subject, SupportCase.Status status, Instant createdAt, Instant updatedAt,
                                List<MessageResponse> messages, SupportCase.Topic topic,
-                               Instant companyAskedAt, OutcomeResponse outcome) {
+                               Instant companyAskedAt, OutcomeResponse outcome,
+                               /** V16: the customer wants contact only in writing. Null in list views. */
+                               Boolean customerWrittenOnly) {
+        public CaseResponse withCustomerWrittenOnly(Boolean v) {
+            return new CaseResponse(id, customerId, orderId, orderItemId, supplierOrganizationId, subject, status, createdAt,
+                    updatedAt, messages, topic, companyAskedAt, outcome, v);
+        }
+
         public static CaseResponse of(SupportCase c, List<SupportMessage> messages) {
             return of(c, messages, java.util.Map.of());
         }
@@ -72,7 +79,7 @@ public final class SupportDtos {
             return new CaseResponse(c.getId(), c.getCustomerId(), c.getOrderId(), c.getOrderItemId(), c.getSupplierOrganizationId(),
                     c.getSubject(), c.getStatus(), c.getCreatedAt(), c.getUpdatedAt(),
                     messages == null ? null : messages.stream().map(m -> MessageResponse.of(m, photoIds.get(m.getId()))).toList(),
-                    c.getTopic(), c.getCompanyAskedAt(), OutcomeResponse.of(c));
+                    c.getTopic(), c.getCompanyAskedAt(), OutcomeResponse.of(c), null);
         }
     }
 

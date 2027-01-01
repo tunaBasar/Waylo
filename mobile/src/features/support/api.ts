@@ -55,6 +55,8 @@ export interface SupportCase {
   messages: SupportMessage[] | null;
   /** D134: outcome of a dispute, information only. */
   outcome?: { outcome: DisputeOutcome; amount: number | null; currency: string | null; reason: string; decidedAt: string } | null;
+  /** V16: the customer wants contact only in writing (shown to Waylo and the company). */
+  customerWrittenOnly?: boolean | null;
   /** Set while Waylo waits for the company's answer ("Firmaya sor"). */
   companyAskedAt?: string | null;
 }
@@ -91,6 +93,20 @@ export function canReply(status: SupportStatus, role: SupportRole = 'CUSTOMER'):
 }
 
 /** Partners cannot close cases. */
+/**
+ * Support block A2: "Yeni yanıt" mark in the customer's list. A case has a new answer while it is ANSWERED and was
+ * updated after the customer last opened it (seen: case id -> ISO time, kept on the device).
+ */
+export function hasNewAnswer(c: { id: string; status: SupportStatus; updatedAt: string }, seen: Readonly<Record<string, string>>): boolean {
+  if (c.status !== 'ANSWERED') return false;
+  const at = seen[c.id];
+  return !at || Date.parse(c.updatedAt) > Date.parse(at);
+}
+
+/** A3: the customer's close button and the rule that a new message reopens the case. */
+export const resolvedLabel = (t: TFn = trT) => t('Sorunum çözüldü');
+export const reopenHint = (t: TFn = trT) => t('Sorununuz çözüldüyse "Sorunum çözüldü" ile kapatın. Yeni bir mesaj talebi yeniden açar ve ekibimiz yeniden bakar.');
+
 export function canClose(status: SupportStatus, role: SupportRole = 'CUSTOMER'): boolean {
   return status !== 'CLOSED' && (role === 'CUSTOMER' || role === 'ADMIN');
 }
@@ -145,4 +161,7 @@ export const supportApi = {
   myGet: (id: string) => api.get<SupportCase>(`/api/me/support-cases/${enc(id)}`),
   myReply: (id: string, body: string) => api.post<SupportCase>(`/api/me/support-cases/${enc(id)}/messages`, { body }),
   myClose: (id: string) => api.post<SupportCase>(`/api/me/support-cases/${enc(id)}/close`, {}),
+  /** V16 (A4): "Bana yalnız yazın, aramayın". */
+  myContactPreference: () => api.get<{ writtenOnly: boolean }>('/api/customers/me/contact-preference'),
+  setMyContactPreference: (writtenOnly: boolean) => api.put<{ writtenOnly: boolean }>('/api/customers/me/contact-preference', { writtenOnly }),
 };

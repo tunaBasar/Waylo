@@ -5,7 +5,8 @@ import { defaultTokenStore } from '@/api/tokenStore';
 import { subHeading } from '@/components/a11y';
 import { useLocalSearchParams } from 'expo-router';
 import { useAsync } from '@/features/useAsync';
-import { OUTCOME_LABEL, OUTCOME_NOTICE, canClose, canReply, ROLE_LABEL, statusLabel, supportApi, supportErrorMessage, validateMessage, type SupportCase } from '@/features/support/api';
+import { markSeen } from '@/features/support/seen';
+import { OUTCOME_LABEL, OUTCOME_NOTICE, canClose, canReply, reopenHint, resolvedLabel, ROLE_LABEL, statusLabel, supportApi, supportErrorMessage, validateMessage, type SupportCase } from '@/features/support/api';
 import { AsyncView, Button, ErrorBanner, Field } from '@/components/ui';
 import { StatusPill } from '@/components/StatusPill';
 import { Hint, StackScreen, useAccountStyles } from '@/features/account/AccountUi';
@@ -27,6 +28,7 @@ export default function SupportThread() {
   const { t, locale } = useT();
   const accountStyles = useAccountStyles();
   const state = useAsync(() => supportApi.myGet(id), [id]);
+  useEffect(() => { if (state.data) void markSeen(state.data.id); }, [state.data]);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -96,7 +98,8 @@ export default function SupportThread() {
                 <Button title={busy ? t('Gönderiliyor...') : t('Yanıtla')} disabled={busy} onPress={reply} />
               </>
             ) : <Hint>{t('Bu talep kapatıldı.')}</Hint>}
-            {canClose(c.status, 'CUSTOMER') ? <Button kind="secondary" title={t('Talebi kapat')} disabled={busy} onPress={close} /> : null}
+            {c.status === 'ANSWERED' ? <Hint>{reopenHint(t)}</Hint> : null}
+            {canClose(c.status, 'CUSTOMER') ? <Button kind="secondary" title={resolvedLabel(t)} disabled={busy} onPress={close} /> : null}
           </>
         )}
       </AsyncView>

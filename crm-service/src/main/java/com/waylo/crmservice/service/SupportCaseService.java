@@ -49,6 +49,7 @@ public class SupportCaseService {
     private final AuthAccessClient accessClient;
     private final OutboxWriter outbox;
     private final SupportMessagePhotoRepository photos;
+    private final com.waylo.crmservice.repository.CustomerRepository customers;
 
     /** D134: subject of the customer's objection to a car return record (frontend lib/car-return.ts OBJECTION_TOPIC). */
     public static final String DISPUTE_SUBJECT = "Araç iadesi ve hasar";
@@ -62,6 +63,14 @@ public class SupportCaseService {
     public SupportCaseService(SupportCaseRepository cases, SupportMessageRepository messages,
                               OrderClient orderClient, AuthAccessClient accessClient, OutboxWriter outbox,
                               SupportMessagePhotoRepository photos) {
+        this(cases, messages, orderClient, accessClient, outbox, photos, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SupportCaseService(SupportCaseRepository cases, SupportMessageRepository messages,
+                              OrderClient orderClient, AuthAccessClient accessClient, OutboxWriter outbox,
+                              SupportMessagePhotoRepository photos, com.waylo.crmservice.repository.CustomerRepository customers) {
+        this.customers = customers;
         this.photos = photos;
         this.outbox = outbox;
         this.cases = cases;
@@ -371,7 +380,9 @@ public class SupportCaseService {
         Map<UUID, List<UUID>> byMessage = photos.findSentRefs(c.getId()).stream()
                 .collect(Collectors.groupingBy(SupportMessagePhotoRepository.PhotoRef::getMessageId,
                         Collectors.mapping(SupportMessagePhotoRepository.PhotoRef::getId, Collectors.toList())));
-        return CaseResponse.of(c, shown, byMessage);
+        CaseResponse r = CaseResponse.of(c, shown, byMessage);
+        return customers == null ? r
+                : r.withCustomerWrittenOnly(customers.findById(c.getCustomerId()).map(com.waylo.crmservice.domain.Customer::isWrittenOnly).orElse(false));
     }
 
     /** Foreign and unknown cases are indistinguishable (404). */

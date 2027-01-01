@@ -92,3 +92,19 @@ test('support: topicFromParam accepts only the four topics (/support?topic=BUSIN
   assert.equal(topicFromParam('x'), undefined);
   assert.equal(topicFromParam(null), undefined);
 });
+
+test('support A2: "Yeni yanıt" while an answered case was updated after the customer last opened it', async () => {
+  const { hasNewAnswer } = await mod();
+  const c = { id: 'a', status: 'ANSWERED', updatedAt: '2027-01-01T10:00:00Z' };
+  assert.equal(hasNewAnswer(c, {}), true);
+  assert.equal(hasNewAnswer(c, { a: '2027-01-01T10:05:00Z' }), false);
+  assert.equal(hasNewAnswer(c, { a: '2027-01-01T09:00:00Z' }), true);
+  assert.equal(hasNewAnswer({ ...c, status: 'OPEN' }, {}), false);
+  assert.equal(hasNewAnswer({ ...c, status: 'CLOSED' }, {}), false);
+});
+
+test('support A3: the customer closes with "Sorunum çözüldü" and is told that a new message reopens', async () => {
+  const { resolvedLabel, reopenHint } = await mod();
+  assert.equal(resolvedLabel(), 'Sorunum çözüldü');
+  assert.match(reopenHint(), /yeniden açar/);
+});
