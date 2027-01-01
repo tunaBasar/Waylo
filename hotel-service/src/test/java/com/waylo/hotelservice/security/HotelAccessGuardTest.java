@@ -43,7 +43,7 @@ class HotelAccessGuardTest {
     @Test
     void requireCreate_allowed_passes() {
         when(authAccessClient.check(eq(userId), eq(orgId), any(), eq("HOTEL_CREATE")))
-                .thenReturn(new AccessDecision(true, List.of("ADMIN")));
+                .thenReturn(new AccessDecision(true, List.of("ADMIN"), true, List.of()));
 
         guard.requireCreate(userId, orgId);
 
@@ -96,7 +96,7 @@ class HotelAccessGuardTest {
         hotel.setOrganizationId(orgId);
         when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
         when(authAccessClient.check(eq(userId), eq(orgId), eq(hotelId), eq("HOTEL_MANAGE")))
-                .thenReturn(new AccessDecision(true, List.of("MANAGER")));
+                .thenReturn(new AccessDecision(true, List.of("MANAGER"), true, List.of()));
 
         guard.requireHotelManage(userId, hotelId);
 
@@ -121,7 +121,7 @@ class HotelAccessGuardTest {
         hotel.setOrganizationId(orgId);
         when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
         when(authAccessClient.check(eq(userId), eq(orgId), eq(hotelId), eq("HOTEL_MANAGE")))
-                .thenReturn(new AccessDecision(true, List.of()));
+                .thenReturn(new AccessDecision(true, List.of(), true, List.of()));
 
         guard.requireHotelManage(userId, hotelId);
 
@@ -136,7 +136,7 @@ class HotelAccessGuardTest {
         hotel.setOrganizationId(orgId);
         when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
         when(authAccessClient.check(eq(userId), eq(orgId), eq(hotelId), eq("ROOM_MANAGE")))
-                .thenReturn(new AccessDecision(true, List.of("USER")));
+                .thenReturn(new AccessDecision(true, List.of("USER"), true, List.of()));
 
         guard.requireRoomManage(userId, hotelId);
 
@@ -151,7 +151,7 @@ class HotelAccessGuardTest {
 
     @Test
     void canReadOrganization_member_true() {
-        when(authAccessClient.check(userId, orgId, null, "HOTEL_READ")).thenReturn(new AccessDecision(true, List.of("HOTEL_STAFF")));
+        when(authAccessClient.check(userId, orgId, null, "HOTEL_READ")).thenReturn(new AccessDecision(true, List.of("HOTEL_STAFF"), true, List.of()));
         assertThat(guard.canReadOrganization(userId, "USER", orgId)).isTrue();
     }
 
@@ -204,7 +204,7 @@ class HotelAccessGuardTest {
     @Test
     void requireReadable_unpublished_memberAndAdmin_pass() {
         readableHotel(com.waylo.hotelservice.domain.PublicationStatus.DRAFT, true, orgId);
-        when(authAccessClient.check(userId, orgId, null, "HOTEL_READ")).thenReturn(new AccessDecision(true, List.of("OWNER")));
+        when(authAccessClient.check(userId, orgId, null, "HOTEL_READ")).thenReturn(new AccessDecision(true, List.of("OWNER"), true, List.of()));
         guard.requireReadable(userId, "USER", hotelId);
         guard.requireReadable(UUID.randomUUID(), "ADMIN", hotelId);
     }
@@ -230,7 +230,7 @@ class HotelAccessGuardTest {
     @Test
     void requireOwnSale_suspendedCompany_refused_activeCompany_passes() {
         readableHotel(com.waylo.hotelservice.domain.PublicationStatus.PUBLISHED, true, orgId);
-        when(authAccessClient.check(userId, orgId, hotelId, "RESERVATION_REDEEM")).thenReturn(new AccessDecision(true, List.of("HOTEL_STAFF")));
+        when(authAccessClient.check(userId, orgId, hotelId, "RESERVATION_REDEEM")).thenReturn(new AccessDecision(true, List.of("HOTEL_STAFF"), true, List.of()));
         when(authAccessClient.activeOrganizationIds()).thenReturn(List.of());
         assertThatThrownBy(() -> guard.requireOwnSale(userId, hotelId)).isInstanceOf(com.waylo.hotelservice.exception.AccessDeniedException.class)
                 .hasMessageContaining("askıya");
@@ -251,10 +251,73 @@ class HotelAccessGuardTest {
         Hotel hotel = new Hotel();
         hotel.setOrganizationId(orgId);
         when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
-        when(authAccessClient.check(userId, orgId, hotelId, "RESERVATION_READ")).thenReturn(new AccessDecision(true, List.of("HOTEL_STAFF")));
+        when(authAccessClient.check(userId, orgId, hotelId, "RESERVATION_READ")).thenReturn(new AccessDecision(true, List.of("HOTEL_STAFF"), true, List.of()));
 
         guard.requireReservationRead(userId, hotelId);
 
         verify(authAccessClient).check(userId, orgId, hotelId, "RESERVATION_READ");
+    }
+
+    // authz 01.01 (mosquito): staff and manager of hotel A read and wrote the own sales of hotel B of the same chain
+    private final UUID hotelB = UUID.randomUUID();
+
+    private void hotel(UUID id) {
+        Hotel h = new Hotel();
+        h.setId(id);
+        h.setOrganizationId(orgId);
+        lenient().when(hotelRepository.findById(id)).thenReturn(Optional.of(h));
+    }
+
+    private void answer(UUID hotel, String permission, AccessDecision d) {
+        when(authAccessClient.check(userId, orgId, hotel, permission)).thenReturn(d);
+    }
+
+    @Test
+    void staffOfHotelAReadsAButNotB() {
+        hotel(hotelId); hotel(hotelB);
+        AccessDecision staffA = new AccessDecision(true, List.of("HOTEL_STAFF"), false, List.of(hotelId));
+        answer(hotelId, "RESERVATION_READ", staffA);
+        answer(hotelB, "RESERVATION_READ", staffA);
+        guard.requireReservationRead(userId, hotelId);
+        assertThatThrownBy(() -> guard.requireReservationRead(userId, hotelB))
+                .isInstanceOf(AccessDeniedException.class).hasMessage("Not allowed to perform this action");
+    }
+
+    @Test
+    void managerOfHotelAWritesAButNotB() {
+        hotel(hotelId); hotel(hotelB);
+        AccessDecision managerA = new AccessDecision(true, List.of("HOTEL_MANAGER"), false, List.of(hotelId));
+        answer(hotelId, "RESERVATION_REDEEM", managerA);
+        answer(hotelB, "RESERVATION_REDEEM", managerA);
+        guard.requireReservationRedeem(userId, hotelId);
+        assertThatThrownBy(() -> guard.requireReservationRedeem(userId, hotelB)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> guard.requireOwnSale(userId, hotelB)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void ownerOfTheCompanyReachesEveryHotel() {
+        hotel(hotelB);
+        answer(hotelB, "RESERVATION_READ", new AccessDecision(true, List.of("ORGANIZATION_OWNER"), true, List.of()));
+        guard.requireReservationRead(userId, hotelB);
+    }
+
+    @Test
+    void anOldAuthAnswerWithoutScopeLetsOnlyCompanyRolesThrough() {
+        hotel(hotelB);
+        answer(hotelB, "RESERVATION_READ", new AccessDecision(true, List.of("HOTEL_STAFF")));
+        assertThatThrownBy(() -> guard.requireReservationRead(userId, hotelB)).isInstanceOf(AccessDeniedException.class);
+        reset(authAccessClient);
+        answer(hotelB, "RESERVATION_READ", new AccessDecision(true, List.of("ORGANIZATION_STAFF")));
+        guard.requireReservationRead(userId, hotelB);
+    }
+
+    @Test
+    void anUnpublishedHotelBIsNotReadableForStaffOfA() {
+        when(authAccessClient.check(userId, orgId, null, "HOTEL_READ"))
+                .thenReturn(new AccessDecision(true, List.of("HOTEL_STAFF"), false, List.of(hotelId)));
+        assertThat(guard.canReadHotel(userId, "PARTNER", orgId, hotelId)).isTrue();
+        assertThat(guard.canReadHotel(userId, "PARTNER", orgId, hotelB)).isFalse();
+        assertThat(guard.canReadOrganization(userId, "PARTNER", orgId)).isTrue();
+        assertThat(guard.canReadHotel(null, "ADMIN", orgId, hotelB)).isTrue();
     }
 }

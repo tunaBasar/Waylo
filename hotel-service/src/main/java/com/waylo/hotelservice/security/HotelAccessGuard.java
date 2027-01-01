@@ -79,22 +79,34 @@ public class HotelAccessGuard {
 
     /** True for ADMIN or any active member of the organization. Fails closed (false) on missing identity or auth outage. */
     public boolean canReadOrganization(UUID userId, String role, UUID organizationId) {
+        return canReadHotel(userId, role, organizationId, null);
+    }
+
+    /**
+     * authz 01.01: like {@link #canReadOrganization} for one hotel: a hotel role of the company reads only its own hotels
+     * (D148 scope of auth's answer; an old answer lets only the organization-wide roles through).
+     */
+    public boolean canReadHotel(UUID userId, String role, UUID organizationId, UUID hotelId) {
+        AccessDecision d = readDecision(userId, role, organizationId);
+        return d != null && d.covers(hotelId);
+    }
+
+    /** auth's HOTEL_READ answer for the organization, ADMIN sees all; null when not allowed or auth is down (fail closed). */
+    public AccessDecision readDecision(UUID userId, String role, UUID organizationId) {
         if ("ADMIN".equals(role)) {
-            return true;
+            return new AccessDecision(true, List.of("ADMIN"), true, List.of());
         }
         if (userId == null || organizationId == null) {
-            return false;
+            return null;
         }
         try {
             AccessDecision decision = authAccessClient.check(userId, organizationId, null, "HOTEL_READ");
-            boolean allowed = decision != null && decision.allowed();
-            if (allowed) {
-                TenantContext.authorizePartner(organizationId);
-            }
-            return allowed;
+            if (decision == null || !decision.allowed()) return null;
+            TenantContext.authorizePartner(organizationId);
+            return decision;
         } catch (RuntimeException e) {
             log.warn("Authorization service unavailable for userId={}, permission=HOTEL_READ", userId);
-            return false;
+            return null;
         }
     }
 
@@ -109,7 +121,7 @@ public class HotelAccessGuard {
                 && orgIsActive(hotel.getOrganizationId())) {
             return;
         }
-        if (!canReadOrganization(userId, role, hotel.getOrganizationId())) {
+        if (!canReadHotel(userId, role, hotel.getOrganizationId(), hotelId)) {
             throw new ResourceNotFoundException("Hotel", "id", hotelId);
         }
     }
@@ -137,7 +149,9 @@ public class HotelAccessGuard {
             throw new AuthorizationUnavailableException("Authorization service unavailable");
         }
 
-        if (decision == null || !decision.allowed()) {
+        // authz 01.01: auth allows a hotel role of the company for any hotel and names the hotels it covers (D148);
+        // a hotel outside them is refused here (staff of hotel A read and wrote the own sales of hotel B)
+        if (decision == null || !decision.allowed() || !decision.covers(hotelId)) {
             throw new AccessDeniedException("Not allowed to perform this action");
         }
         // RM-14: subsequent transactions in this request run in RLS partner mode scoped to this organization.

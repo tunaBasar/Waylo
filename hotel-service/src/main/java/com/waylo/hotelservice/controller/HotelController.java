@@ -69,7 +69,7 @@ public class HotelController {
                                                                @RequestHeader(value = "X-User-Role", required = false) String role,
                                                                @PathVariable UUID id) {
         HotelResponse response = hotelService.getById(id);
-        if (!hotelService.isPublic(id) && !accessGuard.canReadOrganization(userId, role, response.organizationId())) {
+        if (!hotelService.isPublic(id) && !accessGuard.canReadHotel(userId, role, response.organizationId(), id)) {
             // Unpublished hotels are invisible to everyone but the owning organization's members and ADMIN.
             throw new ResourceNotFoundException("Hotel", "id", id);
         }
@@ -85,8 +85,14 @@ public class HotelController {
         if (organizationId == null) {
             // Public catalogue: the customer list loads this first, so it needs the cover photo too (F61).
             return ResponseEntity.ok(ApiResponse.of(withCovers(reviewService.enrich(hotelService.getAll()))));
-        } else if (accessGuard.canReadOrganization(userId, role, organizationId)) {
-            hotels = hotelService.getByOrganization(organizationId);
+        } else if (accessGuard.readDecision(userId, role, organizationId) instanceof com.waylo.hotelservice.client.AccessDecision d) {
+            // authz 01.01: a hotel role sees its own hotels in full, the other hotels of the chain only when public
+            List<HotelResponse> own = hotelService.getByOrganization(organizationId).stream().filter(h -> d.covers(h.id())).toList();
+            List<UUID> ownIds = own.stream().map(HotelResponse::id).toList();
+            hotels = new java.util.ArrayList<>(own);
+            if (!Boolean.TRUE.equals(d.allHotels())) {
+                hotelService.getPublicByOrganization(organizationId).stream().filter(h -> !ownIds.contains(h.id())).forEach(hotels::add);
+            }
         } else {
             hotels = hotelService.getPublicByOrganization(organizationId);
         }

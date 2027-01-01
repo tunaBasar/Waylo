@@ -122,7 +122,7 @@ class HotelControllerTest {
     @Test
     void getAll_withOrganizationId_callsGetByOrganization() {
         HotelResponse response = buildResponse(hotelId);
-        when(accessGuard.canReadOrganization(userId, "ADMIN", orgId)).thenReturn(true);
+        when(accessGuard.readDecision(userId, "ADMIN", orgId)).thenReturn(new com.waylo.hotelservice.client.AccessDecision(true, List.of("ORGANIZATION_OWNER"), true, List.of()));
         when(hotelService.getByOrganization(orgId)).thenReturn(List.of(response));
 
         ResponseEntity<ApiResponse<List<HotelResponse>>> result = controller.getAll(userId, "ADMIN", orgId);
@@ -281,7 +281,7 @@ class HotelControllerTest {
     void getById_unpublished_nonMember_is404() {
         when(hotelService.getById(hotelId)).thenReturn(buildResponse(hotelId));
         when(hotelService.isPublic(hotelId)).thenReturn(false);
-        when(accessGuard.canReadOrganization(userId, "USER", orgId)).thenReturn(false);
+        when(accessGuard.canReadHotel(userId, "USER", orgId, hotelId)).thenReturn(false);
 
         assertThatThrownBy(() -> controller.getById(userId, "USER", hotelId))
                 .isInstanceOf(com.waylo.hotelservice.exception.ResourceNotFoundException.class);
@@ -300,14 +300,14 @@ class HotelControllerTest {
     void getById_unpublished_member_is200() {
         when(hotelService.getById(hotelId)).thenReturn(buildResponse(hotelId));
         when(hotelService.isPublic(hotelId)).thenReturn(false);
-        when(accessGuard.canReadOrganization(userId, "USER", orgId)).thenReturn(true);
+        when(accessGuard.canReadHotel(userId, "USER", orgId, hotelId)).thenReturn(true);
 
         assertThat(controller.getById(userId, "USER", hotelId).getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
     @Test
     void getAll_otherOrganization_nonMember_getsPublicOnly() {
-        when(accessGuard.canReadOrganization(userId, "USER", orgId)).thenReturn(false);
+        when(accessGuard.readDecision(userId, "USER", orgId)).thenReturn(null);
         when(hotelService.getPublicByOrganization(orgId)).thenReturn(List.of());
 
         controller.getAll(userId, "USER", orgId);
@@ -318,11 +318,23 @@ class HotelControllerTest {
 
     @Test
     void getAll_ownOrganization_member_getsAll() {
-        when(accessGuard.canReadOrganization(userId, "USER", orgId)).thenReturn(true);
+        when(accessGuard.readDecision(userId, "USER", orgId)).thenReturn(new com.waylo.hotelservice.client.AccessDecision(true, List.of("ORGANIZATION_OWNER"), true, List.of()));
         when(hotelService.getByOrganization(orgId)).thenReturn(List.of(buildResponse(hotelId)));
 
         assertThat(controller.getAll(userId, "USER", orgId).getBody().data()).hasSize(1);
         verify(hotelService, never()).getPublicByOrganization(any());
+    }
+
+    @Test
+    void getAll_staffOfHotelA_getsAInFullAndOnlyPublicOthers() {
+        // authz 01.01: a hotel role of a chain sees the other hotels of the company only as the public does
+        UUID hotelB = UUID.randomUUID();
+        when(accessGuard.readDecision(userId, "USER", orgId))
+                .thenReturn(new com.waylo.hotelservice.client.AccessDecision(true, List.of("HOTEL_STAFF"), false, List.of(hotelId)));
+        when(hotelService.getByOrganization(orgId)).thenReturn(List.of(buildResponse(hotelId), buildResponse(hotelB)));
+        when(hotelService.getPublicByOrganization(orgId)).thenReturn(List.of());
+
+        assertThat(controller.getAll(userId, "USER", orgId).getBody().data()).extracting(HotelResponse::id).containsExactly(hotelId);
     }
 
     @Test

@@ -46,7 +46,7 @@ public class HotelOperatorController {
                                                               @RequestHeader(value = "X-User-Role", required = false) String role,
                                                               @PathVariable UUID id) {
         HotelResponse hotel = hotelService.getById(id);
-        if (!hotelService.isPublic(id) && !accessGuard.canReadOrganization(userId, role, hotel.organizationId())) {
+        if (!hotelService.isPublic(id) && !accessGuard.canReadHotel(userId, role, hotel.organizationId(), id)) {
             throw new ResourceNotFoundException("Hotel", "id", id);
         }
         String operator = null;
