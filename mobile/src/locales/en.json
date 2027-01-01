@@ -1298,6 +1298,7 @@
   "Doğum tarihi geçersiz.": "The date of birth is not valid.",
   "Doğum tarihi geçmişte olmalıdır.": "The date of birth must be in the past.",
   "Doğum tarihini GG.AA.YYYY biçiminde girin.": "Enter the date of birth as DD.MM.YYYY.",
+  "Doğum tarihini gg.aa.yyyy olarak yazın, örneğin 12.03.1985.": "Enter the date of birth as dd.mm.yyyy, for example 12.03.1985.",
   "Doğum tarihini girin.": "Enter the date of birth.",
   "Doğum, veriliş ve geçerlilik tarihlerini seçin.": "Choose the dates of birth, issue and expiry.",
   "Dolap": "Wardrobe",
@@ -1435,6 +1436,7 @@
   "Ekim": "October",
   "Ekle": "Add",
   "Ekonomi": "Economy",
+  "Eksik ya da hatalı bilgi var, kırmızı alanlara bakın.": "Some information is missing or wrong, check the fields in red.",
   "Elektrik": "Electric",
   "En az {min} kişiyle kesinleşir, şu an {count} kişi.": {
     "one": "Confirmed with at least {min} people, {count} person booked so far.",
@@ -2154,6 +2156,7 @@
   "Koltuk {seat}, dolu, {gender} yolcu": "Seat {seat}, taken, {gender} passenger",
   "Koltuk {seat}, seçili": "Seat {seat}, selected",
   "Koltuk {seat}: adı ve soyadı yazın.": "Seat {seat}: enter the first and last name.",
+  "Koltuk {seat}: Doğum tarihini gg.aa.yyyy olarak yazın.": "Seat {seat}: enter the date of birth as dd.mm.yyyy.",
   "Koltuk {seat}: yan koltuk kuralına uymuyor, başka bir koltuk seçin.": "Seat {seat}: does not meet the neighbouring seat rule, pick another seat.",
   "Koltuk {seatNo}": "Seat {seatNo}",
   "Koltuk {seatNo} cinsiyet {gender}": "Seat {seatNo} gender {gender}",
@@ -3465,8 +3468,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Doğum tarihini gg.aa.yyyy olarak yazın, örneğin 12.03.1985.": "Enter the date of birth as dd.mm.yyyy, for example 12.03.1985.",
-  "Eksik ya da hatalı bilgi var, kırmızı alanlara bakın.": "Some information is missing or wrong, check the fields in red.",
-  "Koltuk {seat}: Doğum tarihini gg.aa.yyyy olarak yazın.": "Seat {seat}: enter the date of birth as dd.mm.yyyy."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
