@@ -19,9 +19,24 @@ import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHead
 import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection';
 import { BUSINESS_VERTICAL, MONEY_ARRIVAL_NOTE, REFUNDED_COMMISSION_TEXT, REFUNDED_ROW_NOTE, commissionNote, commissionRateApi, percentText, settlementLines, type EffectiveCommissionRate } from '@/lib/payout-profile';
 import { withholdingLine, withholdingTotalLine } from '@/lib/withholding';
+import { earningsCsv, earningsCsvName, netFormula } from '@/lib/earnings-csv';
 import { carEarningLabel } from '@/lib/car-return';
 
-const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
+/** Download of the rows shown (the chosen period) for the accountant. */
+function downloadEarningsCsv(items: PartnerEarnings['items'], currency: string | null, from: string, to: string) {
+  const csv = earningsCsv(items, currency, r => ({
+    vertical: VERTICAL_LABEL[r.vertical] ?? r.vertical,
+    state: carEarningLabel(r.vertical, r.escrowState as PartnerEarnings['items'][number]['escrowState']) ?? ESCROW_STATE_LABEL[r.escrowState as PartnerEarnings['items'][number]['escrowState']] ?? r.escrowState,
+  }));
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = earningsCsvName(from, to);
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs', TOUR: 'Tur' };
 
 function money(value: number | string | null | undefined, currency: string | null | undefined): string {
   if (value == null) return '';
@@ -118,7 +133,12 @@ function PartnerEarningsPage() {
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title="Kazançlar" subtitle="Komisyon sonrası net kazancınız" />
+      <PageHeader title="Kazançlar" subtitle="Komisyon sonrası net kazancınız"
+        actions={data && data.items.length > 0 ? (
+          <Button variant="secondary" icon="download" className="min-h-11" onClick={() => downloadEarningsCsv(data.items, rowCurrency({}), from, to)}>
+            Muhasebe için CSV indir
+          </Button>
+        ) : undefined} />
 
       {notice && (
         <p role={notice.tone === 'ok' ? 'status' : 'alert'}
@@ -254,6 +274,7 @@ function PartnerEarningsPage() {
                       {settlementLines(r).map(l => (
                         <span key={l.label} className="block text-xs text-on-surface-variant" data-testid="settlement-line">{l.label}: <span className="num">{money(l.amount, rowCurrency(r))}</span></span>
                       ))}
+                      <span className="block text-xs text-on-surface-variant num" data-testid="net-formula">{netFormula(r, n => money(n, rowCurrency(r)))}</span>
                     </span>
                   ),
                 },
