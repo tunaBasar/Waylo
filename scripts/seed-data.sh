@@ -366,7 +366,7 @@ if not any(r.get("type") == "TOURISM_CERTIFICATE" and r.get("hotelId") == os.env
 print(" ".join(need))')
   [ -n "$need" ] || return 0
   pdf=$(mktemp)
-  printf '%%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' > "$pdf"
+  python3 "$ROOT_DIR/scripts/sample_pdf.py" Waylo 'ÖRNEK BELGE' 'Demo belge' > "$pdf"
   for type in $need; do
     n=$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')
     if [ "$type" = "TAX_CERTIFICATE" ]; then

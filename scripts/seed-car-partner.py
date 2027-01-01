@@ -12,6 +12,8 @@ import os
 import pathlib
 import subprocess
 import sys
+
+import sample_pdf
 import time
 import urllib.error
 import urllib.request
@@ -20,7 +22,7 @@ import demo_tax
 
 BASE = os.environ.get('SEED_BASE', 'http://localhost:8080')
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PDF = b'%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
+PDF = sample_pdf.make_pdf(('Waylo', 'ÖRNEK BELGE', 'Demo isletme belgesi'))  # a real page, the preview shows it
 ORG_NAME = 'Waylo Filo Kiralama'
 
 

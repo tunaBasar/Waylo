@@ -6,7 +6,7 @@ import { adminPage } from '@/lib/admin-paging';
 import { MoreRows } from '@/components/admin/MoreRows';
 import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, Toolbar, type Tone } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
-import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
+import { DocumentPreviewDialog, ReasonDialog, type PreviewFact } from '@/components/admin/ReviewDialogs';
 import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
 import { useUsers, userLabel } from '@/components/admin/useUsers';
 import { useAuth } from '@/lib/auth';
@@ -45,7 +45,7 @@ export default function AdminBusDocumentsPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [rejectFor, setRejectFor] = useState<{ doc: Doc; revoke: boolean } | null>(null);
-  const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob> } | null>(null);
+  const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob>; facts: PreviewFact[]; id: string } | null>(null);
   const reviewers = useUsers(items.map(i => (i.document as Doc).reviewedBy));
 
   // one page of the chosen status on the server (hog 01.01.2027), the next with "Daha fazla göster"
@@ -95,6 +95,41 @@ export default function AdminBusDocumentsPage() {
   if (!isAdmin) {
     return <p className="text-center py-12 text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>;
   }
+  /** hog 01.01.2027: the file next to the typed data, and the decision inside the dialog. */
+  function openFile(i: AdminBusDocument) {
+    const d = i.document as Doc;
+    setPreview({
+      id: d.id, title: BUS_DOC_LABEL[d.type] ?? d.type, fileName: d.fileName, load: () => fileOf(d.id),
+      facts: [
+        { label: 'İşletme', value: i.organizationName ?? '-' },
+        ...(i.busLabel ? [{ label: 'Otobüs', value: i.busLabel }] : []),
+        { label: 'Belge no', value: d.documentNumber },
+        { label: 'Son kullanma', value: d.validUntil ? formatLocalDate(d.validUntil) : '-' },
+        { label: 'Durum', value: STATUS_LABEL[d.status] },
+        ...(d.type === 'TAX_CERTIFICATE' ? [{ label: 'Aynı numara', value: <NumberUsageNote number={d.documentNumber} organizationId={d.organizationId} /> }] : []),
+      ],
+    });
+  }
+
+  /** The decision buttons of a row; inDialog closes the preview first, the list reloads after the decision. */
+  function decide(d: Doc, inDialog = false) {
+    const then = (f: () => void) => () => { if (inDialog) setPreview(null); f(); };
+    return (
+      <>
+        {d.status === 'PENDING' && (
+          <>
+            <Button icon="check" disabled={busy === d.id} onClick={then(() => void approve(d.id))}>Onayla</Button>
+            <Button variant="danger" icon="close" disabled={busy === d.id} onClick={then(() => setRejectFor({ doc: d, revoke: false }))}>Reddet</Button>
+          </>
+        )}
+        {d.status === 'APPROVED' && (
+          <Button variant="secondary" icon="undo" disabled={busy === d.id} onClick={then(() => setRejectFor({ doc: d, revoke: true }))}>Onayı geri al</Button>
+        )}
+      </>
+    );
+  }
+
+  const previewDoc = preview ? items.find(i => i.document.id === preview.id)?.document as Doc | undefined : undefined;
   const shown = items.filter(i => filter === 'ALL' || i.document.status === filter);
 
   return (
@@ -137,19 +172,8 @@ export default function AdminBusDocumentsPage() {
             const d = i.document as Doc;
             return (
               <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
-                <Button variant="secondary" icon="visibility"
-                  onClick={() => setPreview({ title: BUS_DOC_LABEL[d.type] ?? d.type, fileName: d.fileName, load: () => fileOf(d.id) })}>
-                  Belgeyi aç
-                </Button>
-                {d.status === 'PENDING' && (
-                  <>
-                    <Button icon="check" disabled={busy === d.id} onClick={() => approve(d.id)}>Onayla</Button>
-                    <Button variant="danger" icon="close" disabled={busy === d.id} onClick={() => setRejectFor({ doc: d, revoke: false })}>Reddet</Button>
-                  </>
-                )}
-                {d.status === 'APPROVED' && (
-                  <Button variant="secondary" icon="undo" disabled={busy === d.id} onClick={() => setRejectFor({ doc: d, revoke: true })}>Onayı geri al</Button>
-                )}
+                <Button variant="secondary" icon="visibility" onClick={() => openFile(i)}>Belgeyi aç</Button>
+                {decide(d)}
               </div>
             );
           }}
@@ -168,7 +192,8 @@ export default function AdminBusDocumentsPage() {
           onConfirm={reason => void reject(rejectFor.doc.id, reason)}
         />
       )}
-      {preview && <DocumentPreviewDialog title={preview.title} fileName={preview.fileName} load={preview.load} onClose={() => setPreview(null)} />}
+      {preview && <DocumentPreviewDialog title={preview.title} fileName={preview.fileName} load={preview.load} onClose={() => setPreview(null)}
+        facts={preview.facts} actions={previewDoc ? decide(previewDoc, true) : undefined} />}
     </div>
   );
 }

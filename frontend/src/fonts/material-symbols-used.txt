@@ -377,3 +377,5 @@ width
 window
 work
 yard
+zoom_in
+zoom_out

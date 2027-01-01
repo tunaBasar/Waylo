@@ -7,6 +7,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Button, Field, focusRing, inputClass } from '@/components/panel';
 import { REJECT_REASON_MIN, previewKind, reasonValid } from '@/lib/admin-review';
+import { peekPdf, type PdfPeek } from '@/lib/pdf-peek';
 
 function Modal({ title, children, onClose, wide }: { title: string; children: React.ReactNode; onClose: () => void; wide?: boolean }) {
   const id = useId();
@@ -17,7 +18,7 @@ function Modal({ title, children, onClose, wide }: { title: string; children: Re
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="dialog" aria-modal="true" aria-labelledby={id}>
-      <div className={`flex max-h-[92vh] w-full flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 ${wide ? 'max-w-5xl' : 'max-w-md'}`}>
+      <div className={`flex max-h-[92vh] w-full flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 ${wide ? 'max-w-6xl' : 'max-w-md'}`}>
         <div className="flex items-center justify-between gap-3">
           <h3 id={id} className="font-semibold text-on-surface">{title}</h3>
           <button type="button" aria-label="Kapat" onClick={onClose}
@@ -54,70 +55,152 @@ export function ReasonDialog({ title, text, confirmLabel, busy, min = REJECT_REA
   );
 }
 
+/** One typed fact of the application shown beside the file, e.g. "Belge no" or "Vergi no". */
+export interface PreviewFact { label: string; value: React.ReactNode }
+
+const ZOOMS = [1, 1.5, 2, 3] as const;
+
+/** An image that fits the frame and zooms in steps (click or the buttons); scrolls when larger than the frame. */
+function ZoomImage({ src, alt }: { src: string; alt: string }) {
+  const [zoom, setZoom] = useState(0);
+  const z = ZOOMS[zoom];
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex items-center justify-end gap-1" role="group" aria-label="Yakınlaştırma">
+        <button type="button" aria-label="Uzaklaştır" disabled={zoom === 0} onClick={() => setZoom(zoom - 1)}
+          className={`flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low disabled:opacity-40 ${focusRing}`}>
+          <span className="material-symbols-outlined" aria-hidden="true">zoom_out</span>
+        </button>
+        <span className="num w-12 text-center text-sm text-on-surface-variant" aria-live="polite">%{z * 100}</span>
+        <button type="button" aria-label="Yakınlaştır" disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom(zoom + 1)}
+          className={`flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low disabled:opacity-40 ${focusRing}`}>
+          <span className="material-symbols-outlined" aria-hidden="true">zoom_in</span>
+        </button>
+      </div>
+      <div className="h-[70vh] overflow-auto rounded-lg border border-outline-variant bg-surface" data-testid="preview-image-frame">
+        {/* eslint-disable-next-line @next/next/no-img-element -- blob URL of a private file, next/image cannot load it */}
+        <img src={src} alt={alt} onClick={() => setZoom((zoom + 1) % ZOOMS.length)} data-testid="preview-image"
+          style={z === 1 ? undefined : { width: `${z * 100}%`, maxWidth: 'none', maxHeight: 'none' }}
+          className={`${z === 1 ? 'mx-auto max-h-full max-w-full object-contain cursor-zoom-in' : 'cursor-zoom-out'} rounded-lg`} />
+      </div>
+    </div>
+  );
+}
+
 /**
- * Loads the file with the admin token and shows it inside the dialog: PDF in an iframe, images large. Other types
- * get a download link. The object URL is released when the dialog closes.
+ * Loads the file with the admin token and shows it inside the dialog (hog 01.01.2027): PDF in the browser viewer, images
+ * with zoom, next to the typed data of the application and the decision buttons, so the employee decides without
+ * leaving the page. A browser without a PDF viewer gets the text and the scanned image read from the file, and a PDF
+ * without any page says so instead of an empty frame. The object URLs are released when the dialog closes.
+ * The PDF frame is not sandboxed: Chrome and Firefox do not run their PDF viewer in a sandboxed frame. The URL is a
+ * blob of our own origin with the PDF type, so nothing from the file runs in the page.
  */
-export function DocumentPreviewDialog({ title, fileName, load, onClose }: {
+export function DocumentPreviewDialog({ title, fileName, load, onClose, facts, actions }: {
   title: string; fileName?: string | null; load: () => Promise<Blob>; onClose: () => void;
+  facts?: PreviewFact[]; actions?: React.ReactNode;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [type, setType] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const [peek, setPeek] = useState<PdfPeek | null>(null);
+  const [scanUrl, setScanUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    let created: string | null = null;
+    const created: string[] = [];
     load()
-      .then(blob => {
+      .then(async blob => {
         if (cancelled) return;
         // the frame shows a PDF only with the PDF type on the blob (a file named .pdf from a generic download type)
-        const pdf = previewKind(blob.type, fileName) === 'pdf' && blob.type !== 'application/pdf';
-        const shown = pdf ? new Blob([blob], { type: 'application/pdf' }) : blob;
-        created = URL.createObjectURL(shown);
+        const pdf = previewKind(blob.type, fileName) === 'pdf';
+        const shown = pdf && blob.type !== 'application/pdf' ? new Blob([blob], { type: 'application/pdf' }) : blob;
+        if (pdf) {
+          const p = await peekPdf(new Uint8Array(await shown.arrayBuffer())).catch(() => null);
+          if (cancelled) return;
+          setPeek(p);
+          if (p?.jpeg) {
+            const u = URL.createObjectURL(new Blob([p.jpeg as BlobPart], { type: 'image/jpeg' }));
+            created.push(u);
+            setScanUrl(u);
+          }
+        }
+        const u = URL.createObjectURL(shown);
+        created.push(u);
         setType(shown.type);
-        setUrl(created);
+        setUrl(u);
       })
       .catch(e => { if (!cancelled) setError(e instanceof Error && e.message ? e.message : 'Belge açılamadı.'); });
     return () => {
       cancelled = true;
-      if (created) URL.revokeObjectURL(created);
+      created.forEach(u => URL.revokeObjectURL(u));
     };
   }, [load, fileName]);
 
   const kind = previewKind(type, fileName);
-  // a browser without a PDF viewer (headless test browsers, some phones) leaves the frame empty: say so instead
+  // a browser without a PDF viewer (headless test browsers, some phones) leaves the frame empty: show what we can read
   const noPdfViewer = typeof navigator !== 'undefined' && (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled === false;
-  return (
-    <Modal title={title} onClose={onClose} wide>
+  const emptyPdf = kind === 'pdf' && peek?.pages === 0;
+  const side = (facts && facts.length > 0) || actions;
+  const file = (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {!error && !url && <p className="py-12 text-center text-sm text-on-surface-variant">Belge yükleniyor...</p>}
-      {url && kind === 'pdf' && !noPdfViewer && (
-        <iframe title={title} src={url} className="h-[75vh] w-full rounded-lg border border-outline-variant bg-surface" />
-      )}
-      {url && kind === 'pdf' && (
-        <p className="text-sm text-on-surface-variant" data-testid="pdf-fallback">
-          {noPdfViewer ? 'Bu tarayıcı PDF dosyalarını sayfada gösteremiyor. ' : 'Belge yukarıda görünmüyorsa '}
-          <a href={url} download={fileName || 'belge.pdf'} className="font-semibold text-primary underline hover:no-underline">belgeyi indirip açın</a>.
+      {url && emptyPdf && (
+        <p role="alert" data-testid="pdf-empty" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container">
+          Bu PDF dosyasında hiç sayfa yok, yani dosya boş yüklenmiş. Belgeyi bu hâliyle onaylamayın, başvuru sahibinden yeniden yüklemesini isteyin.
         </p>
       )}
-      {url && kind === 'image' && (
-        <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto">
-          {/* eslint-disable-next-line @next/next/no-img-element -- blob URL of a private file, next/image cannot load it */}
-          <img src={url} alt={title} className="max-h-[75vh] w-auto max-w-full rounded-lg object-contain" />
+      {url && kind === 'pdf' && !emptyPdf && !noPdfViewer && (
+        <iframe title={title} src={url} className="h-[70vh] w-full rounded-lg border border-outline-variant bg-surface" data-testid="pdf-frame" />
+      )}
+      {url && kind === 'pdf' && !emptyPdf && noPdfViewer && (
+        <div className="space-y-3" data-testid="pdf-read">
+          <p className="text-sm text-on-surface-variant">Bu tarayıcı PDF dosyalarını gösteremiyor. Aşağıda dosyadan okunan içerik var.</p>
+          {scanUrl && <ZoomImage src={scanUrl} alt={`${title}, taranmış sayfa`} />}
+          {peek && peek.text.length > 0 && (
+            <div className="max-h-[50vh] overflow-auto rounded-lg border border-outline-variant bg-surface p-3 text-sm text-on-surface" data-testid="pdf-text">
+              {peek.text.map((l, i) => <p key={i}>{l}</p>)}
+            </div>
+          )}
+          {!scanUrl && !(peek && peek.text.length > 0) && (
+            <p className="text-sm text-on-surface-variant">Dosyadan metin okunamadı. Belgeyi indirip açın.</p>
+          )}
         </div>
       )}
+      {url && kind === 'image' && <ZoomImage src={url} alt={title} />}
       {url && kind === 'other' && (
         <p className="text-sm text-on-surface-variant">Bu dosya türü sayfada gösterilemiyor.</p>
       )}
       {url && (
         <div className="flex justify-end">
-          <a href={url} download={fileName || 'belge'}
+          <a href={url} download={fileName || (kind === 'pdf' ? 'belge.pdf' : 'belge')}
             className={`inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-sm font-semibold text-primary hover:bg-surface-container-low ${focusRing}`}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>İndir
           </a>
         </div>
       )}
+    </div>
+  );
+  return (
+    <Modal title={title} onClose={onClose} wide>
+      {side ? (
+        <div className="flex min-h-0 flex-col gap-4 overflow-auto md:flex-row">
+          {file}
+          <aside className="space-y-3 md:w-72 md:shrink-0" aria-label="Başvuru bilgileri" data-testid="preview-facts">
+            {facts && facts.length > 0 && (
+              <dl className="space-y-2 rounded-lg border border-outline-variant p-3 text-sm">
+                {facts.map(f => (
+                  <div key={f.label}>
+                    <dt className="text-on-surface-variant">{f.label}</dt>
+                    <dd className="break-words font-medium text-on-surface">{f.value || '-'}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {actions && <div className="flex flex-col gap-2">{actions}</div>}
+          </aside>
+        </div>
+      ) : file}
     </Modal>
   );
 }

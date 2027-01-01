@@ -69,7 +69,7 @@ export default function DriverLicencesPage() {
     return { ...o, [id]: next };
   });
   const rowsOf = (l: AdminDriverLicence) => licenceCheckRows(l, iso => fmt(iso), countryName, licenceClassLabel);
-  const [preview, setPreview] = useState<{ title: string; load: () => Promise<Blob> } | null>(null);
+  const [preview, setPreview] = useState<{ title: string; load: () => Promise<Blob>; licence: AdminDriverLicence } | null>(null);
   // DECISIONS-3112 2.5: '' all, TR, FOREIGN
   const [country, setCountry] = useState('');
   // w1-operasyon 01.01.2027: decided licences on their own tabs, search by name or e-mail
@@ -113,7 +113,7 @@ export default function DriverLicencesPage() {
   }
 
   function open(l: AdminDriverLicence, side: Side) {
-    setPreview({ title: `${l.fullName}, ${SIDE_LABEL[side]}`, load: () => driverLicenceApi.adminFile(l.id, side) });
+    setPreview({ title: `${l.fullName}, ${SIDE_LABEL[side]}`, load: () => driverLicenceApi.adminFile(l.id, side), licence: l });
   }
 
   if (!isAdmin) {
@@ -122,6 +122,28 @@ export default function DriverLicencesPage() {
         <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
         <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
       </div>
+    );
+  }
+
+  /** The decision buttons of a row; inDialog closes the preview first (hog 01.01.2027). */
+  function decide(l: AdminDriverLicence, inDialog = false) {
+    const then = (f: () => void) => () => { if (inDialog) setPreview(null); f(); };
+    // approving from the dialog keeps it open while a comparison tick is missing (the message shows beside the picture)
+    const ok = (cls?: string) => () => { if (inDialog && !firstUnticked(ticks[l.id])) setPreview(null); void approve(l.id, cls); };
+    if (l.status === 'APPROVED') {
+      return <Button variant="secondary" icon="undo" onClick={then(() => setRejectFor({ licence: l, revoke: true }))}>Onayı geri al</Button>;
+    }
+    if (l.status !== 'PENDING') return null;
+    return (
+      <>
+        {l.licenceClass === 'OTHER' ? (
+          <>
+            <Button icon="check" onClick={ok('B')}>B olarak onayla</Button>
+            <Button icon="check" onClick={ok('BE')}>BE olarak onayla</Button>
+          </>
+        ) : <Button icon="check" onClick={ok()}>Onayla</Button>}
+        <Button variant="danger" icon="close" onClick={then(() => setRejectFor({ licence: l, revoke: false }))}>Reddet</Button>
+      </>
     );
   }
 
@@ -207,20 +229,8 @@ export default function DriverLicencesPage() {
             },
             { key: 'status', header: 'Durum', cell: l => <StatusChip tone={LICENCE_TONE[l.status] ?? 'neutral'}>{statusLabel(l.status)}</StatusChip> },
           ]}
-          actions={l => l.status === 'PENDING' ? (
-            <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
-              {l.licenceClass === 'OTHER' ? (
-                <>
-                  <Button icon="check" onClick={() => approve(l.id, 'B')}>B olarak onayla</Button>
-                  <Button icon="check" onClick={() => approve(l.id, 'BE')}>BE olarak onayla</Button>
-                </>
-              ) : <Button icon="check" onClick={() => approve(l.id)}>Onayla</Button>}
-              <Button variant="danger" icon="close" onClick={() => setRejectFor({ licence: l, revoke: false })}>Reddet</Button>
-            </div>
-          ) : l.status === 'APPROVED' ? (
-            <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
-              <Button variant="secondary" icon="undo" onClick={() => setRejectFor({ licence: l, revoke: true })}>Onayı geri al</Button>
-            </div>
+          actions={l => l.status === 'PENDING' || l.status === 'APPROVED' ? (
+            <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">{decide(l)}</div>
           ) : null}
         />
       )}
@@ -236,7 +246,23 @@ export default function DriverLicencesPage() {
           onConfirm={reason => void reject(rejectFor.licence.id, reason)}
         />
       )}
-      {preview && <DocumentPreviewDialog title={preview.title} fileName="ehliyet.jpg" load={preview.load} onClose={() => setPreview(null)} />}
+      {preview && <DocumentPreviewDialog title={preview.title} fileName="ehliyet.jpg" load={preview.load} onClose={() => setPreview(null)}
+        facts={[
+          { label: 'Ad soyad', value: preview.licence.fullName },
+          // the same comparison ticks as in the row, next to the picture (w1-operasyon-3)
+          ...rowsOf(preview.licence).map(row => ({
+            label: row.label,
+            value: preview.licence.status === 'PENDING' ? (
+              <label className="flex min-h-8 items-center gap-2">
+                <input type="checkbox" checked={ticks[preview.licence.id]?.has(row.key) ?? false}
+                  onChange={e => tick(preview.licence.id, row.key, e.target.checked)} />
+                <span>{row.value}</span>
+              </label>
+            ) : row.value,
+          })),
+          ...(checkMsg?.id === preview.licence.id ? [{ label: 'Eksik', value: <span role="alert" className="text-error">{checkMsg.text}</span> }] : []),
+        ]}
+        actions={decide(preview.licence, true)} />}
     </div>
   );
 }

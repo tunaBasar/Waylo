@@ -5,7 +5,7 @@ import { adminPage } from '@/lib/admin-paging';
 import { MoreRows } from '@/components/admin/MoreRows';
 import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatCard, StatusChip, Toolbar, type Tone } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
-import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
+import { DocumentPreviewDialog, ReasonDialog, type PreviewFact } from '@/components/admin/ReviewDialogs';
 import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
 import { useUsers, userLabel } from '@/components/admin/useUsers';
 import { useAuth } from '@/lib/auth';
@@ -90,7 +90,7 @@ export default function CarDocumentsPage() {
   const [filter, setFilter] = useState<DocFilter>('PENDING');
   const [busy, setBusy] = useState<string | null>(null);
   const [rejectFor, setRejectFor] = useState<RejectTarget | null>(null);
-  const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob> } | null>(null);
+  const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob>; facts: PreviewFact[]; id: string } | null>(null);
   const [error, setError] = useState('');
   const reviewers = useUsers(documents.map(d => d.reviewedBy));
 
@@ -162,14 +162,44 @@ export default function CarDocumentsPage() {
 
   const openPreview = useCallback((doc: AdminCarDocument) => {
     setPreview({
+      id: doc.id,
       title: DOC_TYPE_LABEL[doc.type] || doc.type,
       fileName: doc.fileName,
       load: () => getAdminCarDocumentFile(doc.id),
+      facts: [
+        { label: 'İşletme', value: `${doc.organizationName || '-'}${doc.legalType ? ` · ${doc.legalType}` : ''}` },
+        ...(doc.vehicleLabel ? [{ label: 'Araç', value: doc.vehicleLabel }] : []),
+        { label: 'Belge no', value: shownNumber(doc) },
+        { label: 'Son kullanma', value: doc.validUntil ? formatLocalDate(doc.validUntil) : '-' },
+        ...(doc.type === 'TAX_CERTIFICATE' && doc.documentNumber
+          ? [{ label: 'Aynı numara', value: <NumberUsageNote number={doc.documentNumber} organizationId={doc.organizationId} /> }] : []),
+      ],
     });
   }, []);
 
   if (!isAdmin) return <AdminOnly />;
 
+  /** The decision buttons of a row; inDialog closes the preview first (hog 01.01.2027). */
+  function decide(doc: AdminCarDocument, inDialog = false) {
+    const then = (f: () => void) => () => { if (inDialog) setPreview(null); f(); };
+    return (
+      <>
+        {doc.status === 'PENDING' && (
+          <>
+            <Button icon="check" disabled={busy === doc.id} onClick={then(() => void handleApprove(doc.id))}>
+              {busy === doc.id ? 'Kaydediliyor...' : 'Onayla'}
+            </Button>
+            <Button variant="danger" icon="close" disabled={busy === doc.id} onClick={then(() => setRejectFor({ doc, revoke: false }))}>Reddet</Button>
+          </>
+        )}
+        {doc.status === 'APPROVED' && (
+          <Button variant="secondary" icon="undo" disabled={busy === doc.id} onClick={then(() => setRejectFor({ doc, revoke: true }))}>Onayı geri al</Button>
+        )}
+      </>
+    );
+  }
+
+  const previewDoc = preview ? documents.find(d => d.id === preview.id) : undefined;
   const filtered = documents.filter(d => filter === 'ALL' || d.status === filter);
 
   return (
@@ -242,17 +272,7 @@ export default function CarDocumentsPage() {
           actions={doc => (
             <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
               <Button variant="secondary" icon="visibility" onClick={() => openPreview(doc)}>Belgeyi aç</Button>
-              {doc.status === 'PENDING' && (
-                <>
-                  <Button icon="check" disabled={busy === doc.id} onClick={() => handleApprove(doc.id)}>
-                    {busy === doc.id ? 'Kaydediliyor...' : 'Onayla'}
-                  </Button>
-                  <Button variant="danger" icon="close" disabled={busy === doc.id} onClick={() => setRejectFor({ doc, revoke: false })}>Reddet</Button>
-                </>
-              )}
-              {doc.status === 'APPROVED' && (
-                <Button variant="secondary" icon="undo" disabled={busy === doc.id} onClick={() => setRejectFor({ doc, revoke: true })}>Onayı geri al</Button>
-              )}
+              {decide(doc)}
             </div>
           )}
         />
@@ -271,7 +291,8 @@ export default function CarDocumentsPage() {
           onConfirm={reason => void handleReject(rejectFor, reason)}
         />
       )}
-      {preview && <DocumentPreviewDialog title={preview.title} fileName={preview.fileName} load={preview.load} onClose={() => setPreview(null)} />}
+      {preview && <DocumentPreviewDialog title={preview.title} fileName={preview.fileName} load={preview.load} onClose={() => setPreview(null)}
+        facts={preview.facts} actions={previewDoc ? decide(previewDoc, true) : undefined} />}
     </div>
   );
 }

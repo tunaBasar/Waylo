@@ -16,9 +16,9 @@ import urllib.error
 import urllib.request
 
 import demo_tax
+import sample_pdf
 
-PDF = (b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
-       b'3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')
+PDF = sample_pdf.make_pdf(('Waylo', 'ÖRNEK BELGE', 'Demo otel belgesi'))  # a real page, the preview shows it
 
 
 def bearer(token):

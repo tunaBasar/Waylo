@@ -196,7 +196,22 @@ export default function AdminToursPage() {
       )}
       {preview && (
         <DocumentPreviewDialog title={AGENCY_DOC_LABEL[preview.type]} fileName={preview.fileName}
-          load={() => adminTourApi.documentBlob(preview.id)} onClose={() => setPreview(null)} />
+          load={() => adminTourApi.documentBlob(preview.id)} onClose={() => setPreview(null)}
+          facts={[
+            { label: 'İşletme', value: orgLabel(orgNames, preview.organizationId) },
+            { label: 'Belge no', value: preview.documentNumber },
+            ...(preview.type === 'PACKAGE_TOUR_INSURANCE' ? [{ label: 'Sigorta', value: `${preview.insurer ?? '-'}, ${preview.validFrom?.split('-').reverse().join('.') ?? ''}-${preview.validUntil?.split('-').reverse().join('.') ?? ''}` }] : []),
+            { label: 'Yüklendi', value: istanbulDateTime(preview.createdAt) },
+            ...(preview.type === 'TAX_CERTIFICATE' ? [{ label: 'Aynı numara', value: <NumberUsageNote number={preview.documentNumber} organizationId={preview.organizationId} /> }] : []),
+          ]}
+          actions={preview.status === 'APPROVED' ? (
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => { setRejectDoc(preview); setPreview(null); }}>Onayı geri al</Button>
+          ) : (
+            <>
+              <Button type="button" disabled={busy} onClick={() => { const id = preview.id; setPreview(null); void run(() => adminTourApi.approveDocument(id)); }}>Onayla</Button>
+              <Button type="button" variant="ghost" disabled={busy} onClick={() => { setRejectDoc(preview); setPreview(null); }}>Reddet</Button>
+            </>
+          )} />
       )}
     </div>
   );
