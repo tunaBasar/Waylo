@@ -3165,5 +3165,9 @@
   "Aracı acente: {name}, acente yetki belgesi {number}": "Agency: {name}, agency licence no. {number}",
   "Taşıyıcı: {name}. Bileti Waylo aracılığıyla satın alıyorsunuz.": "Carrier: {name}. You are buying the ticket through Waylo.",
   "Taşıyıcının yetki belgesi: {number}": "Carrier's licence no.: {number}",
-  "{place} (işletmeci: {operator})": "{place} (operated by {operator})"
+  "{place} (işletmeci: {operator})": "{place} (operated by {operator})",
+  "Koltuk {seat}: adı ve soyadı yazın.": "Seat {seat}: enter the first and last name.",
+  "Koltuk {seat}: yan koltuk kuralına uymuyor, başka bir koltuk seçin.": "Seat {seat}: does not meet the neighbouring seat rule, pick another seat.",
+  "Yolcu aydınlatma metnini okuduğunuzu işaretleyin.": "Tick that you have read the passenger privacy notice.",
+  "Önce haritadan koltuk seçin.": "First pick a seat on the map."
 }

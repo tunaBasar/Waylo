@@ -9,7 +9,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useBackToForm } from '@/features/nav/useBackToForm';
 import type { Gender, SeatMap, TripOffer } from '@/api';
 import { busApi } from '@/features/bus/api';
-import { busCartRequest, busErrorMessage, conflictSeats, contactReady, GENDER_LABEL, MAX_SEATS, newPassenger, NO_WITHDRAWAL_NOTE, passengersReady, saleInfoLines, SEAT_GENDER_CONFLICT_TEXT, seatPlaceText, seatRows, seatRuleText, type BusContact, type Picked } from '@/features/bus/seats';
+import { busCartRequest, busErrorMessage, conflictSeats, contactErrors, contactReady, nameComplete, GENDER_LABEL, MAX_SEATS, newPassenger, NO_WITHDRAWAL_NOTE, passengersReady, saleInfoLines, SEAT_GENDER_CONFLICT_TEXT, seatPlaceText, seatRows, seatRuleText, type BusContact, type Picked } from '@/features/bus/seats';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { ContactFields } from '@/features/bus/ContactFields';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
@@ -18,7 +18,9 @@ import { IdentityFields } from '@/features/bus/IdentityFields';
 import { useT } from '@/i18n/LanguageContext';
 import { GuardianFields } from '@/features/bus/GuardianFields';
 import { departureDay, guardianMissing, GENDER_FIRST_TEXT } from '@/features/bus/guardian';
-import { duplicateIdentityIndex } from '@/features/bus/identity';
+import { duplicateIdentityIndex, identityError } from '@/features/bus/identity';
+import { busBuyMissing } from '@/features/bus/buyGate';
+import { announceLegalMissing } from '@/features/legal/payGate';
 import { dropBusDraft, saveBusDraft, takeBusDraft } from '@/features/bus/draft';
 import { buildBusReturn, busReturnSignature, busTripKey, parseBusReturn } from '@/features/returnState';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -192,7 +194,17 @@ function SeatPicker({ offer, search, onBar, register }: {
   const patch = (seatNo: number, d: Partial<Picked>) => setPicked(picked.map((p) => (p.seatNo === seatNo ? { ...p, ...d } : p)));
 
   function addToCart() {
-    if (!ready) return;
+    if (!ready) {
+      // o3: the button stays pressable and names the first missing thing (like the pay gate)
+      const dup = duplicateIdentityIndex(picked);
+      const miss = busBuyMissing({
+        passengers: picked.map((p) => ({ seatNo: p.seatNo, nameOk: nameComplete(p), identityType: p.identityType, identityError: identityError(p), genderConflict: conflicts.has(p.seatNo) })),
+        duplicateSeatNo: dup >= 0 ? picked[dup]?.seatNo ?? null : null, guardian: guardianMissing(picked, tripDay),
+        phoneError: contactErrors(contact.phone, contact.email).phone ?? null, emailError: contactErrors(contact.phone, contact.email).email ?? null, consent: contact.kvkkConsent,
+      }, tx);
+      if (miss) { setMsg(miss.text); announceLegalMissing(miss.text); }
+      return;
+    }
     if (!user) { saveBusDraft(busTripKey(offer), picked); setReturnTo(buildBusReturn({ ...search, tripKey: busTripKey(offer) })); router.navigate('/(auth)/login'); return; }
     const ok = cart.add({
       vertical: 'BUS', label: `${offer.companyName ? `${offer.companyName} · ` : ''}${offer.fromCity} - ${offer.toCity}`,
@@ -610,7 +622,7 @@ export default function Bus() {
         </Screen>
       </View>
       {bar && selected !== null ? (
-        <StickyActionBar totalLabel={tx('Toplam ({count} koltuk)', { count: bar.count })} amount={bar.amount} currency={bar.currency} actionLabel={tx('Sepete ekle')} disabled={!bar.ready} onAction={() => { if (action) action(); }} />
+        <StickyActionBar totalLabel={tx('Toplam ({count} koltuk)', { count: bar.count })} amount={bar.amount} currency={bar.currency} actionLabel={tx('Sepete ekle')} disabled={false} onAction={() => { if (action) action(); }} />
       ) : null}
     </View>
   );

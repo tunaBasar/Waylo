@@ -144,7 +144,7 @@ export const newPassenger = (seatNo: number, gender: Gender): Picked =>
     birthDate: '', guardianSeatNo: null, guardianName: '', guardianPhone: '' });
 
 export const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName.trim()} ${p.lastName.trim()}`.trim();
-const nameComplete = (p: Picked) => p.firstName.trim().length >= 1 && p.lastName.trim().length >= 1 && fullName(p).length >= 2;
+export const nameComplete = (p: Picked) => p.firstName.trim().length >= 1 && p.lastName.trim().length >= 1 && fullName(p).length >= 2;
 
 export function conflictSeats(layout: SeatLayout, seats: SeatState[], picked: Picked[], allowMixed = false): Set<number> {
   const nos = picked.map((p) => p.seatNo);

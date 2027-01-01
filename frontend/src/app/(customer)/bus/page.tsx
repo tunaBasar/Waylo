@@ -49,6 +49,7 @@ import {
 } from '@/lib/bus';
 import { BusFront, BusBack } from '@/components/bus/BusEnds';
 import { TermHelp } from '@/components/TermHelp';
+import { busBuyMissing } from '@/lib/bus-buy-gate';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
 import { FilterFold, SEARCH_BUTTON, SearchSummaryButton, useSearchFold } from '@/components/search/SearchFold';
 import { formatDmy } from '@/components/calendar/calendar-utils';
@@ -352,6 +353,20 @@ function BusContent() {
     && identities.every(i => identityError(i) === null) && duplicateAt < 0
     && !contactErr.phone && !contactErr.email && kvkkConsent
     && picked.every(p => Object.keys(guardianErrors(p, picked, tripDay)).length === 0);
+  // o3: the buttons stay pressable; a press names the first missing thing and moves the focus there
+  const [buyMissing, setBuyMissing] = useState<string | null>(null);
+  const buyGate = (): boolean => {
+    const miss = busBuyMissing({
+      passengers: picked.map(p => ({ seatNo: p.seatNo, nameOk: nameComplete(p.firstName, p.lastName), identityType: p.identityType,
+        identityError: identityError(p), genderConflict: conflicts.has(p.seatNo) })),
+      duplicateSeatNo: duplicateAt >= 0 ? picked[duplicateAt]?.seatNo ?? null : null,
+      guardian: guardianMissing(picked, tripDay), phoneError: contactErr.phone ?? null, emailError: contactErr.email ?? null, consent: kvkkConsent,
+    }, t);
+    setBuyMissing(miss?.text ?? null);
+    if (miss?.focus) (document.querySelector(miss.focus) as HTMLElement | null)?.focus();
+    return miss === null;
+  };
+  useEffect(() => { if (ready) setBuyMissing(null); }, [ready]);
   const passengersPayload = () => picked.map(p => ({
     seatNo: p.seatNo, name: passengerFullName(p.firstName, p.lastName), gender: p.gender, ...identityPayload(p),
     ...(p.disabled ? { disabled: true } : {}), ...guardianPayload(p, tripDay),
@@ -359,7 +374,7 @@ function BusContent() {
   const contactPayload = () => ({ contactPhone: contactPhone.trim(), contactEmail: email.trim(), kvkkConsent });
 
   async function buy() {
-    if (!selected || !ready) return;
+    if (!selected || !buyGate() || !ready) return;
     if (authLoading) return; // F78: session not read yet, never bounce a member through /login
     if (!user) { keepDraft(); router.push(currentLoginUrl()); return; }
     if (draftProblem(special, t)) { setError(draftProblem(special, t)!); return; }
@@ -596,7 +611,7 @@ function BusContent() {
                 {contactPhone.trim() && contactErr.phone && <p role="alert" className="text-xs text-error">{t(contactErr.phone)}</p>}
                 {email.trim() && contactErr.email && <p role="alert" className="text-xs text-error">{t(contactErr.email)}</p>}
                 <label className="flex items-start gap-2 text-sm text-on-surface-variant">
-                  <input type="checkbox" className="mt-0.5" checked={kvkkConsent} onChange={e => setKvkkConsent(e.target.checked)} />
+                  <input id="bus-kvkk" type="checkbox" className="mt-0.5" checked={kvkkConsent} onChange={e => setKvkkConsent(e.target.checked)} />
                   <span>{t(BUS_PASSENGER_NOTICE_TEXT)}{' '}
                     <Link href={BUS_PRIVACY_PATH} target="_blank" className="text-primary underline">{t('Yolcu aydınlatma metni')}</Link>
                   </span>
@@ -620,17 +635,18 @@ function BusContent() {
                 {t('Koltuk {seatNo}: {text}', { seatNo: guardianMissing(picked, tripDay)!.seatNo, text: t(guardianMissing(picked, tripDay)!.text) })}
               </p>
             )}
+            {buyMissing && <p id="bus-buy-missing" role="alert" data-testid="bus-buy-missing" className="text-sm font-medium text-error">{buyMissing}</p>}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <span className="num-strong text-on-surface">{formatMoney(total, selected.currency, lang)} <ApproxForeign amount={selected.currency === 'TRY' ? total : null} />
                 {picked.length >= 2 && <span className="ml-1 text-xs font-normal text-on-surface-variant" data-testid="bus-per-person">({perPersonText(total, picked.length, selected.currency, t)})</span>}</span>
               <div className="flex flex-wrap items-center gap-2">
-              <AddToCartButton disabled={!ready || buying} onGuest={keepDraft} onAdded={() => {
+              <AddToCartButton disabled={buying} onGuest={keepDraft} onAdded={() => {
                 dropFormDraft(busDraftKey(selected));
                 // D114: the cart order (201) saves / updates / marks these travellers later (memory only).
                 const req = { tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq };
                 const actions = afterOrderActions();
                 picked.forEach((p, i) => setPending(busPassengerKey(req, p.seatNo), actions[i]));
-              }} next={nextAfterAdd(plan, 'BUS', { departureDay: selected.departureAt.slice(0, 10), arrivalDay: selected.arrivalAt.slice(0, 10) })} build={() => ({
+              }} next={nextAfterAdd(plan, 'BUS', { departureDay: selected.departureAt.slice(0, 10), arrivalDay: selected.arrivalAt.slice(0, 10) })} build={() => (!buyGate() || !ready ? null : {
                 vertical: 'BUS', label: `${selected.fromCity ?? ''} - ${selected.toCity ?? ''} koltuk ${picked.map(p => p.seatNo).join(', ')}`,
                 amount: total, currency: selected.currency,
                 ...(selected.companyName ? { place: selected.companyName } : {}),
@@ -641,8 +657,8 @@ function BusContent() {
                   passengers: passengersPayload(), ...contactPayload(),
                 },
               })} />
-              <button onClick={buy} disabled={!ready || buying} className={OUTLINE_BUTTON}
-                aria-describedby={guardianMissing(picked, tripDay) ? 'bus-guardian-missing' : undefined}>
+              <button onClick={buy} disabled={buying} className={OUTLINE_BUTTON}
+                aria-describedby={buyMissing ? 'bus-buy-missing' : guardianMissing(picked, tripDay) ? 'bus-guardian-missing' : undefined}>
                 {buying ? t('İşleniyor') : t('Satın al')}</button>
               </div>
             </div>
