@@ -3,11 +3,20 @@ package com.waylo.crmservice.event;
 import java.util.UUID;
 
 /**
- * group-request-events, token groupRequestUpdated (DECISIONS-3112-CONTRACT 7.3 mails). Carries no passenger, contact or
- * price data: the mail links to the request page.
+ * group-request-events, token groupRequestUpdated (DECISIONS-3112-CONTRACT 7.3 mails). Carries no passenger or contact
+ * data. OFFERED carries the offer summary (COMPANY-CUSTOMERS-CONTRACT 1.5), MESSAGE says operations wrote.
  */
 public class GroupRequestUpdatedEvent extends BaseEvent {
-    public enum Kind { RECEIVED, OFFERED, ACCEPTED, DECLINED, EXPIRED, CLOSED }
+    public enum Kind { RECEIVED, OFFERED, ACCEPTED, DECLINED, EXPIRED, CLOSED, MESSAGE }
+
+    /** COMPANY-CUSTOMERS-CONTRACT 1.5: the offer itself for the OFFERED mail (no passenger or contact data). */
+    public record OfferLine(String description, int quantity, java.math.BigDecimal amount) {}
+    public record VatLine(java.math.BigDecimal rate, java.math.BigDecimal amount) {}
+    public record OfferSummary(int versionNo, String validUntil, java.util.List<OfferLine> lines,
+                               java.math.BigDecimal base, java.util.List<VatLine> vat, java.math.BigDecimal accommodationTax,
+                               java.math.BigDecimal total, java.math.BigDecimal perPerson, int people) {}
+
+    private OfferSummary offer;
 
     private UUID requestId;
     private UUID customerId;
@@ -32,4 +41,6 @@ public class GroupRequestUpdatedEvent extends BaseEvent {
     public void setOrganizationName(String organizationName) { this.organizationName = organizationName; }
     public Kind getKind() { return kind; }
     public void setKind(Kind kind) { this.kind = kind; }
+    public OfferSummary getOffer() { return offer; }
+    public void setOffer(OfferSummary offer) { this.offer = offer; }
 }

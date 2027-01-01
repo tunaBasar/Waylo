@@ -1,6 +1,6 @@
 import { useT } from '@/i18n/LanguageContext';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { api, ApiError, lostAnswer, RELOADED_AFTER_DROP_TEXT } from '@/api';
 import { AsyncView, Button, ErrorBanner, Field, Muted } from '@/components/ui';
@@ -8,12 +8,12 @@ import { StatusPill } from '@/components/StatusPill';
 import { Section, StackScreen, SuccessNote } from '@/features/account/AccountUi';
 import { useAsync } from '@/features/useAsync';
 import { space } from '@/theme/theme';
-import { useTheme } from '@/theme/ThemeContext';
 import {
   GROUP_PAYMENT_NOTE, GROUP_SENT_TEXT, NEED_LABEL, PASSENGER_COLUMNS_TEXT, PASSENGER_LIST_NOTE, STATUS_LABEL, shownStatus, canAnswerOffer,
-  canUploadPassengers, formatDay, formatTry, groupPaths, passengerLine, peopleText,
+  canUploadPassengers, formatDay, groupPaths, passengerLine, peopleText,
   type GroupRequest, type PassengerCheck, type PassengerView,
 } from '@/features/group/groupRequest';
+import { GroupMessagesApp, OfferPurchasingFile, PassengerListWhen, PreviousOffers, RequestSentDetails } from '@/features/group/GroupOfferApp';
 
 const TONE = { NEW: 'warning', IN_REVIEW: 'neutral', OFFERED: 'warning', ACCEPTED: 'success', DECLINED: 'neutral', EXPIRED: 'neutral', CLOSED: 'neutral' } as const;
 
@@ -52,15 +52,11 @@ export default function GroupRequestScreen() {
                 <StatusPill tone={TONE[shownStatus(r)]} text={t(STATUS_LABEL[shownStatus(r)])} />
                 <Muted>{`${r.origin ? `${r.origin} - ` : ''}${r.destination}, ${formatDay(r.startDate, lang)} - ${formatDay(r.endDate, lang)}`}</Muted>
                 <Muted>{`${peopleText(r, t)}, ${r.needs.map((n) => t(NEED_LABEL[n])).join(', ')}`}</Muted>
+                <RequestSentDetails r={r} />
               </Section>
               {r.offer && r.offer.status !== 'SUPERSEDED' ? (
                 <Section title={t('Teklif')}>
-                  {r.offer.lines.map((l) => (
-                    <Muted key={l.position}>{t('{description}: {count} x {price} (KDV %{rate} dahil) = {amount}', { description: l.description, count: l.quantity, price: formatTry(l.unitPrice, lang), rate: l.vatRate, amount: formatTry(l.amount, lang) })}</Muted>
-                  ))}
-                  <OfferTotal text={t('Toplam (KDV dahil): {amount}', { amount: formatTry(r.offer.total, lang) })} />
-                  <Muted>{t('Son geçerlilik günü: {date}', { date: formatDay(r.offer.validUntil, lang) })}</Muted>
-                  {r.offer.conditions ? <Muted>{t('Koşullar: {text}', { text: r.offer.conditions })}</Muted> : null}
+                  <OfferPurchasingFile r={r} offer={r.offer} />
                   <Muted>{t(GROUP_PAYMENT_NOTE)}</Muted>
                   {r.offer.expired && r.status === 'OFFERED' ? <Muted>{t('Teklifin geçerlilik süresi doldu. Yeni teklif için bizimle iletişime geçin.')}</Muted> : null}
                   {canAnswerOffer(r) && !askDecline ? (
@@ -82,18 +78,16 @@ export default function GroupRequestScreen() {
               ) : (
                 <Muted>{t('Operasyon ekibimiz talebinizi inceliyor. Teklif hazır olduğunda e-posta ile haber vereceğiz.')}</Muted>
               )}
-              {canUploadPassengers(r) ? <Passengers id={id} /> : null}
+              {canUploadPassengers(r) ? <Passengers id={id} /> : r.status !== 'CLOSED' && r.status !== 'DECLINED' ? <PassengerListWhen /> : null}
+              <PreviousOffers r={r} />
+              {r.status !== 'CLOSED' ? <GroupMessagesApp r={r} onSaved={setOverride}
+                kinds={canAnswerOffer(r) ? ['QUESTION', 'CHANGE', 'ANSWER'] : ['QUESTION', 'ANSWER']} /> : null}
             </View>
           );
         }}
       </AsyncView>
     </StackScreen>
   );
-}
-
-function OfferTotal({ text }: { text: string }) {
-  const { color, type } = useTheme();
-  return <Text style={[type.titleMd, { color: color.onSurface }]}>{text}</Text>;
 }
 
 function Passengers({ id }: { id: string }) {

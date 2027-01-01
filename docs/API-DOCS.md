@@ -3148,3 +3148,12 @@ passenger}], fileErrors, saved, count}` and stores nothing when a row is wrong; 
 `POST .../{id}/review`, `PUT .../{id}/note`, `POST .../{id}/offers` `{lines:[{description, quantity, unitPrice (VAT incl.), vatRate}],
 validUntil, conditions}`, `POST .../{id}/close`, `GET|POST .../{id}/passengers`, `GET .../{id}/passengers.csv` (formula cells
 escaped). Mails: topic `group-request-events` (RECEIVED, OFFERED, ACCEPTED, DECLINED, EXPIRED, CLOSED).
+**Purchasing file (COMPANY-CUSTOMERS-CONTRACT 1).** Create body also takes `institution {title, taxOffice, taxNumber, phone}` and
+`ageGroups {infants, kids3to6, kids7to12, kids13to17, seniors, girls, boys, leaders}` (all optional). Offer body: lines take
+`accommodationTaxRate` (0..10), plus `details {hotelName, hotelStars, transportCompany, programme, included, excluded,
+cancellationTerms, changeTerms, paymentMethods[HAVALE|KART|VADE|KAPORA], paymentTerms, contactPerson, signing}`. Responses add
+`offer.versionNo`, `offer.details`, `offer.sums {base, vat[{rate, base, amount}], vatTotal, accommodationTax, total, people,
+perPerson}`, `previousOffers`, `messages`, `waitingForUs`, `institution`, `ageGroups`, `people`. Accept needs `offerId` (400 without).
+`POST /api/me/group-requests/{id}/messages` `{kind: QUESTION|CHANGE|ANSWER, body, offerId}` and
+`POST /api/admin/group-requests/{id}/messages` `{kind: ANSWER|OPS_QUESTION, body}` (mail MESSAGE). The OFFERED event carries `offer`
+(lines, sums, validity) and the mail prints it. Unanswered customer messages count in `.../waiting`.

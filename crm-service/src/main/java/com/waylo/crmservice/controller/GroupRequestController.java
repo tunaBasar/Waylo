@@ -68,6 +68,13 @@ public class GroupRequestController {
         return ResponseEntity.ok(ApiResponse.of(service.decline(userId, id, body == null ? null : body.offerId())));
     }
 
+    /** COMPANY-CUSTOMERS-CONTRACT 1.4: "Soru sor", "Değişiklik iste" or the answer to a question of operations. */
+    @PostMapping("/api/me/group-requests/{id}/messages")
+    public ResponseEntity<ApiResponse<RequestResponse>> myMessage(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID id,
+                                                                 @RequestBody(required = false) MessageRequest body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.customerMessage(userId, id, body)));
+    }
+
     @GetMapping("/api/me/group-requests/{id}/passengers")
     public ResponseEntity<ApiResponse<List<PassengerView>>> myPassengers(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.of(passengers.list(userId, id)));
@@ -134,6 +141,14 @@ public class GroupRequestController {
                                                              @PathVariable UUID id, @RequestBody OfferRequest body) {
         SupportCaseController.requireAdmin(role);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.sendOffer(userId, id, body)));
+    }
+
+    @PostMapping("/api/admin/group-requests/{id}/messages")
+    public ResponseEntity<ApiResponse<RequestResponse>> adminMessage(@RequestHeader("X-User-Id") UUID userId,
+                                                                    @RequestHeader(value = "X-User-Role", required = false) String role,
+                                                                    @PathVariable UUID id, @RequestBody(required = false) MessageRequest body) {
+        SupportCaseController.requireAdmin(role);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.operationsMessage(userId, id, body)));
     }
 
     @PostMapping("/api/admin/group-requests/{id}/close")

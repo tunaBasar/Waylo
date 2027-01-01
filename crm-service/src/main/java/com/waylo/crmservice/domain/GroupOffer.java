@@ -42,6 +42,11 @@ public class GroupOffer {
     @OrderBy("position ASC")
     private List<GroupOfferLine> lines = new ArrayList<>();
 
+    @Column(name = "version_no", nullable = false, updatable = false)
+    private int versionNo = 1;
+    @Embedded
+    private GroupOfferDetails details = new GroupOfferDetails();
+
     protected GroupOffer() {}
 
     public GroupOffer(UUID requestId, List<GroupOfferLine> lines, BigDecimal total, LocalDate validUntil, String conditions,
@@ -76,4 +81,13 @@ public class GroupOffer {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getDecidedAt() { return decidedAt; }
     public List<GroupOfferLine> getLines() { return lines; }
+    public int getVersionNo() { return versionNo; }
+    public GroupOfferDetails getDetails() { return details == null ? new GroupOfferDetails() : details; }
+
+    /** COMPANY-CUSTOMERS-CONTRACT 1.2/1.4: version number and purchasing-file content, set once before the first save. */
+    public GroupOffer withDetails(int versionNo, GroupOfferDetails details) {
+        this.versionNo = versionNo;
+        this.details = details;
+        return this;
+    }
 }

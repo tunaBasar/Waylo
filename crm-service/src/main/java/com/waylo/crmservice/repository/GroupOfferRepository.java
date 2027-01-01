@@ -10,5 +10,7 @@ import java.util.UUID;
 
 public interface GroupOfferRepository extends JpaRepository<GroupOffer, UUID> {
     Optional<GroupOffer> findFirstByRequestIdOrderByCreatedAtDesc(UUID requestId);
+    List<GroupOffer> findByRequestIdOrderByCreatedAtDesc(UUID requestId);
+    long countByRequestId(UUID requestId);
     List<GroupOffer> findByStatusAndValidUntilBefore(GroupOffer.Status status, LocalDate day);
 }

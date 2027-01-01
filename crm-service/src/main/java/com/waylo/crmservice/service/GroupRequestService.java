@@ -2,7 +2,14 @@ package com.waylo.crmservice.service;
 
 import com.waylo.crmservice.domain.GroupOffer;
 import com.waylo.crmservice.domain.GroupOfferLine;
+import com.waylo.crmservice.domain.GroupOfferDetails;
 import com.waylo.crmservice.domain.GroupRequest;
+import com.waylo.crmservice.domain.GroupRequestExtra;
+import com.waylo.crmservice.domain.GroupRequestMessage;
+import com.waylo.crmservice.dto.GroupDtos;
+import com.waylo.crmservice.dto.GroupDtos.MessageRequest;
+import com.waylo.crmservice.dto.GroupDtos.MessageResponse;
+import com.waylo.crmservice.repository.GroupRequestMessageRepository;
 import com.waylo.crmservice.dto.GroupDtos.CreateRequest;
 import com.waylo.crmservice.dto.GroupDtos.OfferLineRequest;
 import com.waylo.crmservice.dto.GroupDtos.OfferRequest;
@@ -52,14 +59,16 @@ public class GroupRequestService {
     private final GroupPassengerRepository passengers;
     private final OutboxWriter outbox;
     private final GroupClock clock;
+    private final GroupRequestMessageRepository messages;
 
     public GroupRequestService(GroupRequestRepository requests, GroupOfferRepository offers, GroupPassengerRepository passengers,
-                               OutboxWriter outbox, GroupClock clock) {
+                               OutboxWriter outbox, GroupClock clock, GroupRequestMessageRepository messages) {
         this.requests = requests;
         this.offers = offers;
         this.passengers = passengers;
         this.outbox = outbox;
         this.clock = clock;
+        this.messages = messages;
     }
 
     // ---- customer ----
@@ -101,8 +110,10 @@ public class GroupRequestService {
         for (Integer a : ages) {
             if (a == null || a < 0 || a > 17) throw GroupRequestException.invalid("childrenAges", "Her çocuğun yaşı 0 ile 17 arasında olmalı.");
         }
+        GroupRequestExtra extra = GroupOfferRules.extra(req.institution(), req.ageGroups(), adults, ages.size());
         int wheelchair = req.wheelchairUsers() == null ? 0 : req.wheelchairUsers();
-        if (wheelchair < 0 || wheelchair > adults + ages.size()) {
+        int everybody = adults + ages.size() + extra.groupChildren() + (extra.getSeniors() == null ? 0 : extra.getSeniors());
+        if (wheelchair < 0 || wheelchair > everybody) {
             throw GroupRequestException.invalid("wheelchairUsers", "Tekerlekli sandalye kullanan kişi sayısı grup sayısını aşamaz.");
         }
         String special = text(req.specialNeeds(), 0, 1000, false, "specialNeeds", "Diğer ihtiyaçlar en fazla 1000 karakter olabilir.");
@@ -122,6 +133,7 @@ public class GroupRequestService {
         r.describe(kind, orgName, String.join(",", needs), origin, destination, req.startDate(), req.endDate(), flex, adults,
                 ages.isEmpty() ? null : ages.stream().map(String::valueOf).collect(Collectors.joining(",")), wheelchair, special,
                 rooms, budget, note, contactName, phone, email);
+        r.setExtra(extra);
         requests.save(r);
         emit(r, GroupRequestUpdatedEvent.Kind.RECEIVED);
         return view(r, false);
@@ -140,6 +152,7 @@ public class GroupRequestService {
     /** Idempotent: accepting the accepted offer again returns it unchanged. No money moves. */
     @Transactional
     public RequestResponse accept(UUID customerId, UUID id, UUID offerId) {
+        if (offerId == null) throw GroupRequestException.invalid("offerId", "Kabul ettiğiniz teklif sürümü belirtilmedi. Sayfayı yenileyin.");
         return decide(own(customerId, id), offerId, true);
     }
 
@@ -165,7 +178,21 @@ public class GroupRequestService {
     @Transactional(readOnly = true)
     public WaitingResponse waiting() {
         List<GroupRequest> w = requests.findByStatusInOrderByCreatedAtAsc(WAITING);
-        return new WaitingResponse(w.size(), w.isEmpty() ? null : w.get(0).getCreatedAt());
+        Set<UUID> ids = w.stream().map(GroupRequest::getId).collect(Collectors.toCollection(java.util.HashSet::new));
+        Instant oldest = w.isEmpty() ? null : w.get(0).getCreatedAt();
+        long count = w.size();
+        for (GroupRequestMessage m : messages.findCustomerLast()) {
+            if (ids.contains(m.getRequestId())) continue;
+            GroupRequest r = requests.findById(m.getRequestId()).orElse(null);
+            if (r == null || r.getStatus() == GroupRequest.Status.CLOSED) continue;
+            boolean answeredByOffer = offers.findFirstByRequestIdOrderByCreatedAtDesc(r.getId())
+                    .map(o -> o.getCreatedAt().isAfter(m.getCreatedAt())).orElse(false);
+            if (answeredByOffer) continue;
+            ids.add(r.getId());
+            count++;
+            if (oldest == null || m.getCreatedAt().isBefore(oldest)) oldest = m.getCreatedAt();
+        }
+        return new WaitingResponse(count, oldest);
     }
 
     @Transactional
@@ -192,6 +219,7 @@ public class GroupRequestService {
         }
         LocalDate today = clock.today();
         if (req == null || req.lines() == null || req.lines().isEmpty()) throw GroupRequestException.invalid("lines", "Teklife en az bir satır ekleyin.");
+        GroupOfferDetails details = GroupOfferRules.details(req.details());
         if (req.lines().size() > 50) throw GroupRequestException.invalid("lines", "Bir teklifte en fazla 50 satır olabilir.");
         if (req.validUntil() == null || req.validUntil().isBefore(today)) {
             throw GroupRequestException.invalid("validUntil", "Geçerlilik tarihi bugün ya da sonrası olmalı.");
@@ -213,7 +241,12 @@ public class GroupRequestService {
             if (vat == null || vat.signum() < 0 || vat.compareTo(BigDecimal.valueOf(100)) > 0) {
                 throw GroupRequestException.invalid("lines", pos + ". satırın KDV oranı 0 ile 100 arasında olmalı.");
             }
-            GroupOfferLine line = new GroupOfferLine(pos, d, q, unit.setScale(2, RoundingMode.UNNECESSARY), vat.setScale(2, RoundingMode.HALF_UP));
+            BigDecimal acc = l.accommodationTaxRate() == null ? BigDecimal.ZERO : l.accommodationTaxRate();
+            if (acc.signum() < 0 || acc.compareTo(BigDecimal.TEN) > 0) {
+                throw GroupRequestException.invalid("lines", pos + ". satırın konaklama vergisi oranı 0 ile 10 arasında olmalı.");
+            }
+            GroupOfferLine line = new GroupOfferLine(pos, d, q, unit.setScale(2, RoundingMode.UNNECESSARY), vat.setScale(2, RoundingMode.HALF_UP))
+                    .withAccommodationTax(acc.setScale(2, RoundingMode.HALF_UP));
             lines.add(line);
             total = total.add(line.amount());
         }
@@ -222,10 +255,49 @@ public class GroupRequestService {
             o.decide(GroupOffer.Status.SUPERSEDED, now);
             offers.save(o);
         });
-        offers.save(new GroupOffer(id, lines, total.setScale(2, RoundingMode.HALF_UP), req.validUntil(), conditions, adminId, now));
+        GroupOffer saved = offers.save(new GroupOffer(id, lines, total.setScale(2, RoundingMode.HALF_UP), req.validUntil(), conditions, adminId, now)
+                .withDetails((int) offers.countByRequestId(id) + 1, details));
         r.offered(now);
         requests.save(r);
-        emit(r, GroupRequestUpdatedEvent.Kind.OFFERED);
+        GroupRequestUpdatedEvent e = event(r, GroupRequestUpdatedEvent.Kind.OFFERED);
+        e.setOffer(GroupOfferRules.summary(OfferResponse.of(saved, today, GroupDtos.people(r))));
+        outbox.write("GROUP_REQUEST", r.getId().toString(), TOPIC, r.getId().toString(), e);
+        return view(r, true);
+    }
+
+    /**
+     * COMPANY-CUSTOMERS-CONTRACT 1.4 "Soru sor" / "Değişiklik iste" / answer to "Teyit istenen". Goes to operations
+     * (waiting work). A change wish needs an offer that can still be answered.
+     */
+    @Transactional
+    public RequestResponse customerMessage(UUID customerId, UUID id, MessageRequest req) {
+        GroupRequest r = own(customerId, id);
+        GroupRequestMessage.Kind kind = GroupOfferRules.kind(req == null ? null : req.kind(), true);
+        String body = text(req == null ? null : req.body(), 2, 2000, true, "body", "Mesajınızı yazın (2 ile 2000 karakter).");
+        if (r.getStatus() == GroupRequest.Status.CLOSED) throw GroupRequestException.conflict("GROUP_REQUEST_STATE", "Kapatılmış talebe mesaj yazılamaz.");
+        if (messages.countByRequestIdAndAuthorRole(id, GroupRequestMessage.Role.CUSTOMER) >= 50) {
+            throw GroupRequestException.conflict("GROUP_MESSAGE_LIMIT", "Bu talepte en fazla 50 mesaj yazabilirsiniz. Destek talebi açın.");
+        }
+        GroupOffer latest = offers.findFirstByRequestIdOrderByCreatedAtDesc(id).orElse(null);
+        if (kind == GroupRequestMessage.Kind.CHANGE && (latest == null || latest.getStatus() != GroupOffer.Status.SENT)) {
+            throw GroupRequestException.conflict("GROUP_OFFER_CLOSED", "Değişiklik istemek için yanıt bekleyen bir teklif olmalı.");
+        }
+        UUID offerId = req.offerId() != null ? req.offerId() : latest == null ? null : latest.getId();
+        if (offerId != null && offers.findById(offerId).filter(o -> o.getRequestId().equals(id)).isEmpty()) offerId = null;
+        messages.save(new GroupRequestMessage(id, offerId, GroupRequestMessage.Role.CUSTOMER, customerId, kind, body, clock.now()));
+        return view(r, false);
+    }
+
+    /** Operations answer or ask ("Teyit istenen"); the customer gets a mail. */
+    @Transactional
+    public RequestResponse operationsMessage(UUID adminId, UUID id, MessageRequest req) {
+        GroupRequest r = any(id);
+        GroupRequestMessage.Kind kind = GroupOfferRules.kind(req == null ? null : req.kind(), false);
+        String body = text(req == null ? null : req.body(), 2, 2000, true, "body", "Mesajı yazın (2 ile 2000 karakter).");
+        if (r.getStatus() == GroupRequest.Status.CLOSED) throw GroupRequestException.conflict("GROUP_REQUEST_STATE", "Kapatılmış talebe mesaj yazılamaz.");
+        UUID offerId = offers.findFirstByRequestIdOrderByCreatedAtDesc(id).map(GroupOffer::getId).orElse(null);
+        messages.save(new GroupRequestMessage(id, offerId, GroupRequestMessage.Role.OPERATIONS, adminId, kind, body, clock.now()));
+        emit(r, GroupRequestUpdatedEvent.Kind.MESSAGE);
         return view(r, true);
     }
 
@@ -293,8 +365,19 @@ public class GroupRequestService {
 
     private RequestResponse view(GroupRequest r, boolean admin) {
         LocalDate today = clock.today();
-        OfferResponse offer = offers.findFirstByRequestIdOrderByCreatedAtDesc(r.getId()).map(o -> OfferResponse.of(o, today)).orElse(null);
-        return RequestResponse.of(r, offer, admin, passengers.countByRequestId(r.getId()));
+        int people = GroupDtos.people(r);
+        OfferResponse offer = offers.findFirstByRequestIdOrderByCreatedAtDesc(r.getId()).map(o -> OfferResponse.of(o, today, people)).orElse(null);
+        List<GroupOffer> all = offers.findByRequestIdOrderByCreatedAtDesc(r.getId());
+        List<OfferResponse> previous = all == null ? List.of() : all.stream()
+                .filter(o -> offer == null || !o.getId().equals(offer.id())).map(o -> OfferResponse.of(o, today, people)).toList();
+        java.util.Map<UUID, Integer> versions = new java.util.HashMap<>();
+        if (all != null) all.forEach(o -> versions.put(o.getId(), o.getVersionNo()));
+        List<GroupRequestMessage> list = messages.findByRequestIdOrderByCreatedAtAsc(r.getId());
+        List<MessageResponse> msgs = list == null ? List.of() : list.stream().map(m -> new MessageResponse(m.getId(), m.getAuthorRole().name(),
+                m.getKind().name(), m.getBody(), m.getOfferId(), m.getOfferId() == null ? null : versions.get(m.getOfferId()), m.getCreatedAt())).toList();
+        boolean waitingForUs = !msgs.isEmpty() && "CUSTOMER".equals(msgs.get(msgs.size() - 1).authorRole())
+                && (offer == null || offer.createdAt().isBefore(msgs.get(msgs.size() - 1).createdAt()));
+        return RequestResponse.of(r, offer, admin, passengers.countByRequestId(r.getId()), previous, msgs, waitingForUs);
     }
 
     GroupRequest own(UUID customerId, UUID id) {
@@ -307,8 +390,11 @@ public class GroupRequestService {
     }
 
     private void emit(GroupRequest r, GroupRequestUpdatedEvent.Kind kind) {
-        outbox.write("GROUP_REQUEST", r.getId().toString(), TOPIC, r.getId().toString(),
-                new GroupRequestUpdatedEvent(r.getId(), r.getCustomerId(), r.getOrganizationName(), kind));
+        outbox.write("GROUP_REQUEST", r.getId().toString(), TOPIC, r.getId().toString(), event(r, kind));
+    }
+
+    private static GroupRequestUpdatedEvent event(GroupRequest r, GroupRequestUpdatedEvent.Kind kind) {
+        return new GroupRequestUpdatedEvent(r.getId(), r.getCustomerId(), r.getOrganizationName(), kind);
     }
 
     private static String text(String raw, int min, int max, boolean required, String field, String message) {

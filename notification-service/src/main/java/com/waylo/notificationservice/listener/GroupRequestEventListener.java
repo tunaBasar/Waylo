@@ -85,6 +85,7 @@ public class GroupRequestEventListener {
             case "DECLINED" -> t.t("Grup teklifini reddettiniz");
             case "EXPIRED" -> t.t("Grup teklifinin süresi doldu");
             case "CLOSED" -> t.t("Grup talebiniz kapatıldı");
+            case "MESSAGE" -> t.t("Grup talebinize operasyon ekibinden mesaj var");
             default -> null;
         };
     }
@@ -104,13 +105,50 @@ public class GroupRequestEventListener {
             case "ACCEPTED" -> t.t("Teklifi kabul ettiniz. Ödeme bu aşamada alınmaz: operasyon ekibimiz ödeme ve sonraki adımlar için sizinle iletişime geçecek.");
             case "DECLINED" -> t.t("Teklifi reddettiniz. Yeni bir teklif isterseniz talep sayfanızdan bize yazabilirsiniz.");
             case "EXPIRED" -> t.t("Teklifin geçerlilik süresi doldu. Yeni bir teklif için bizimle iletişime geçebilirsiniz.");
+            case "MESSAGE" -> t.t("Operasyon ekibimiz grup talebinize yazdı. Mesajı okumak ve yanıtlamak için talep sayfanızı açın.");
             default -> t.t("Grup talebiniz kapatıldı.");
         });
+        if ("OFFERED".equals(e.getKind()) && e.getOffer() != null) sb.append("\n\n").append(offerText(e.getOffer(), t));
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         if (!base.isEmpty() && e.getRequestId() != null) {
             sb.append("\n").append(t.t("Talebiniz: {url}", "url", base + "/kurumsal/talepler/" + e.getRequestId()));
         }
+        return sb.toString();
+    }
+
+    /**
+     * COMPANY-CUSTOMERS-CONTRACT 1.5: the offer in the mail (lines, sums, validity). The seller stands on the offer page:
+     * this service does not hold the company values.
+     */
+    static String offerText(GroupRequestUpdatedEvent.OfferSummary o, com.waylo.notificationservice.text.MailText t) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(t.t("Teklif, sürüm {n}", "n", o.versionNo())).append('\n');
+        if (o.lines() != null) {
+            for (GroupRequestUpdatedEvent.OfferLine l : o.lines()) {
+                sb.append("- ").append(l.description()).append(", ").append(t.t("{count} adet", "count", l.quantity()))
+                        .append(": ").append(t.money(l.amount(), "TRY")).append('\n');
+            }
+        }
+        if (o.base() != null) sb.append(t.t("Matrah: {amount}", "amount", t.money(o.base(), "TRY"))).append('\n');
+        if (o.vat() != null) {
+            for (GroupRequestUpdatedEvent.VatLine v : o.vat()) {
+                sb.append(t.t("KDV %{rate}: {amount}", "rate", v.rate().stripTrailingZeros().toPlainString(), "amount", t.money(v.amount(), "TRY"))).append('\n');
+            }
+        }
+        if (o.accommodationTax() != null && o.accommodationTax().signum() > 0) {
+            sb.append(t.t("Konaklama vergisi: {amount}", "amount", t.money(o.accommodationTax(), "TRY"))).append('\n');
+        }
+        sb.append(t.t("Toplam (vergiler dahil): {amount}", "amount", t.money(o.total(), "TRY"))).append('\n');
+        if (o.perPerson() != null) {
+            sb.append(t.t("Kişi başı ({people} kişi): {amount}", "people", o.people(), "amount", t.money(o.perPerson(), "TRY"))).append('\n');
+        }
+        if (o.validUntil() != null && o.validUntil().matches("\\d{4}-\\d{2}-\\d{2}")) {
+            String[] p = o.validUntil().split("-");
+            String day = t.english() ? p[2] + "/" + p[1] + "/" + p[0] : p[2] + "." + p[1] + "." + p[0];
+            sb.append(t.t("Son geçerlilik günü: {date}", "date", day)).append('\n');
+        }
+        sb.append(t.t("Satıcı bilgisi, program, dahil olanlar ve koşullar teklif sayfasında yazar."));
         return sb.toString();
     }
 }

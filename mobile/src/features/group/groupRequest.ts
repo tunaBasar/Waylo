@@ -2,16 +2,18 @@
  * DECISIONS-3112-CONTRACT 7.2 to 7.4 group requests: pure helpers and texts. Twin of frontend/src/lib/group-request.ts
  * (same names, same behaviour). The server (crm-service GroupRequestService) checks the same rules again.
  */
+import type { AgeGroups, GroupMessage, Institution, OfferDetails, OfferSums } from './group-offer';
 
 export type GroupStatus = 'NEW' | 'IN_REVIEW' | 'OFFERED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CLOSED';
 export type OrganizationKind = 'COMPANY' | 'SCHOOL' | 'ASSOCIATION' | 'PUBLIC' | 'SPORTS' | 'FAMILY' | 'OTHER';
 export type GroupNeed = 'HOTEL' | 'BUS' | 'FLIGHT' | 'CAR' | 'TOUR';
 export type Flexibility = 'EXACT' | 'FEW_DAYS' | 'FLEXIBLE';
 
-export interface OfferLine { position: number; description: string; quantity: number; unitPrice: number; vatRate: number; amount: number }
+export interface OfferLine { position: number; description: string; quantity: number; unitPrice: number; vatRate: number; amount: number; accommodationTaxRate?: number }
 export interface GroupOffer {
   id: string; status: 'SENT' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'SUPERSEDED'; lines: OfferLine[]; total: number; currency: string;
   validUntil: string; conditions: string | null; createdAt: string; decidedAt: string | null; expired: boolean;
+  versionNo?: number; details?: OfferDetails | null; sums?: OfferSums | null;
 }
 export interface GroupRequest {
   id: string; status: GroupStatus; organizationKind: OrganizationKind; organizationName: string; needs: GroupNeed[];
@@ -19,6 +21,8 @@ export interface GroupRequest {
   childrenAges: number[]; wheelchairUsers: number; specialNeeds: string | null; rooms: number | null; budget: string | null;
   note: string | null; contactName: string; contactPhone: string; contactEmail: string; internalNote: string | null;
   createdAt: string; updatedAt: string; offer: GroupOffer | null; passengerCount: number;
+  institution?: Institution | null; ageGroups?: AgeGroups | null; people?: number; previousOffers?: GroupOffer[];
+  messages?: GroupMessage[]; waitingForUs?: boolean;
 }
 export interface PassengerView {
   position: number; firstName: string; lastInitial: string; birthYear: number | null; gender: 'MALE' | 'FEMALE';
@@ -85,8 +89,9 @@ export function parseChildAges(raw: string): number[] | null {
 const squash = (s: string) => s.trim().replace(/[ \t]+/g, ' ');
 const wholeOrNull = (s: string): number | null => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : null);
 
-/** today: yyyy-mm-dd in Europe/Istanbul. Returns the request body or the errors by field, in the server's order. */
-export function validateGroupForm(f: GroupForm, today: string): { body: Record<string, unknown> | null; errors: GroupErrors } {
+/** today: yyyy-mm-dd in Europe/Istanbul. extraPeople: the counts of the age groups (children and 65+, COMPANY-CUSTOMERS 1.6).
+ * Returns the request body or the errors by field, in the server's order. */
+export function validateGroupForm(f: GroupForm, today: string, extraPeople: number = 0): { body: Record<string, unknown> | null; errors: GroupErrors } {
   const e: GroupErrors = {};
   if (!f.organizationKind) e.organizationKind = 'Kurum türünü seçin.';
   const org = squash(f.organizationName);
@@ -103,7 +108,7 @@ export function validateGroupForm(f: GroupForm, today: string): { body: Record<s
   const ages = parseChildAges(f.childrenAges);
   if (ages === null) e.childrenAges = 'Her çocuğun yaşı 0 ile 17 arasında olmalı. Yaşları virgülle ayırın.';
   const wheel = f.wheelchairUsers.trim() === '' ? 0 : wholeOrNull(f.wheelchairUsers);
-  if (wheel === null || (adults !== null && ages !== null && wheel > adults + ages.length)) {
+  if (wheel === null || (adults !== null && ages !== null && wheel > adults + ages.length + extraPeople)) {
     e.wheelchairUsers = 'Tekerlekli sandalye kullanan kişi sayısı grup sayısını aşamaz.';
   }
   const rooms = f.rooms.trim() === '' ? null : wholeOrNull(f.rooms);
@@ -148,7 +153,7 @@ export function isWaiting(s: GroupStatus): boolean {
   return s === 'NEW' || s === 'IN_REVIEW';
 }
 
-export interface OfferLineDraft { description: string; quantity: string; unitPrice: string; vatRate: string }
+export interface OfferLineDraft { description: string; quantity: string; unitPrice: string; vatRate: string; accommodationTaxRate?: string }
 export const EMPTY_OFFER_LINE: OfferLineDraft = { description: '', quantity: '1', unitPrice: '', vatRate: '20' };
 
 /** "1.250,50" or "1250.50" gives 125050 kuruş; null when not a valid amount with at most two decimals. */
@@ -187,7 +192,9 @@ export function validateOffer(lines: OfferLineDraft[], validUntil: string, condi
     if (u === null) return { body: null, error: `${i + 1}. satırın birim fiyatı geçerli değil (KDV dahil, en fazla iki kuruş hanesi).` };
     const v = Number(l.vatRate.trim().replace(',', '.'));
     if (!/^\d+([.,]\d{1,2})?$/.test(l.vatRate.trim()) || v > 100) return { body: null, error: `${i + 1}. satırın KDV oranı 0 ile 100 arasında olmalı.` };
-    out.push({ description: d, quantity: q, unitPrice: (u / 100).toFixed(2), vatRate: v });
+    const a = (l.accommodationTaxRate ?? '').trim().replace(',', '.');
+    if (a !== '' && (!/^\d+(\.\d{1,2})?$/.test(a) || Number(a) > 10)) return { body: null, error: `${i + 1}. satırın konaklama vergisi oranı 0 ile 10 arasında olmalı.` };
+    out.push({ description: d, quantity: q, unitPrice: (u / 100).toFixed(2), vatRate: v, accommodationTaxRate: a === '' ? 0 : Number(a) });
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil) || validUntil < today) return { body: null, error: 'Geçerlilik tarihi bugün ya da sonrası olmalı.' };
   if (conditions.trim().length > 4000) return { body: null, error: 'Koşullar en fazla 4000 karakter olabilir.' };
@@ -222,7 +229,15 @@ export function istanbulToday(now: Date = new Date()): string {
 export type GroupTFn = (text: string, values?: Record<string, string | number>) => string;
 const fill: GroupTFn = (s, v) => s.replace(/\{(\w+)\}/g, (m, k: string) => (v && k in v ? String(v[k]) : m));
 
-export function peopleText(r: Pick<GroupRequest, 'adults' | 'childrenAges'>, t: GroupTFn = fill): string {
+export function peopleText(r: Pick<GroupRequest, 'adults' | 'childrenAges'> & { ageGroups?: AgeGroups | null }, t: GroupTFn = fill): string {
+  const g = r.ageGroups;
+  if (g) {
+    const kids = (g.infants ?? 0) + (g.kids3to6 ?? 0) + (g.kids7to12 ?? 0) + (g.kids13to17 ?? 0) + r.childrenAges.length;
+    const parts = [t('{count} yetişkin', { count: r.adults })];
+    if (g.seniors) parts.push(t('{count} kişi 65 yaş ve üstü', { count: g.seniors }));
+    if (kids) parts.push(t('{count} çocuk', { count: kids }));
+    return parts.join(', ');
+  }
   const kids = r.childrenAges.length;
   return kids > 0
     ? t('{adults} yetişkin, {count} çocuk ({ages} yaş)', { adults: r.adults, count: kids, ages: r.childrenAges.join(', ') })

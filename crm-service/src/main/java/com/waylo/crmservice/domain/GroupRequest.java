@@ -73,6 +73,8 @@ public class GroupRequest {
     private Instant updatedAt;
     @Version
     private long version;
+    @Embedded
+    private GroupRequestExtra extra = new GroupRequestExtra();
 
     protected GroupRequest() {}
 
@@ -163,4 +165,6 @@ public class GroupRequest {
     public String getInternalNote() { return internalNote; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public GroupRequestExtra getExtra() { return extra == null ? new GroupRequestExtra() : extra; }
+    public void setExtra(GroupRequestExtra extra) { this.extra = extra; }
 }

@@ -23,6 +23,9 @@ public class GroupOfferLine {
     @Column(name = "vat_rate", nullable = false, precision = 5, scale = 2)
     private BigDecimal vatRate;
 
+    @Column(name = "accommodation_tax_rate", nullable = false, precision = 5, scale = 2)
+    private BigDecimal accommodationTaxRate = BigDecimal.ZERO;
+
     protected GroupOfferLine() {}
 
     public GroupOfferLine(int position, String description, int quantity, BigDecimal unitPrice, BigDecimal vatRate) {
@@ -44,4 +47,11 @@ public class GroupOfferLine {
     public int getQuantity() { return quantity; }
     public BigDecimal getUnitPrice() { return unitPrice; }
     public BigDecimal getVatRate() { return vatRate; }
+    public BigDecimal getAccommodationTaxRate() { return accommodationTaxRate == null ? BigDecimal.ZERO : accommodationTaxRate; }
+
+    /** COMPANY-CUSTOMERS-CONTRACT 1.1: percent, the unit price includes it like the VAT. */
+    public GroupOfferLine withAccommodationTax(BigDecimal rate) {
+        this.accommodationTaxRate = rate == null ? BigDecimal.ZERO : rate;
+        return this;
+    }
 }

@@ -1,6 +1,9 @@
 package com.waylo.crmservice.dto;
 
 import com.waylo.crmservice.domain.GroupOffer;
+import com.waylo.crmservice.domain.GroupOfferDetails;
+import com.waylo.crmservice.domain.GroupRequestExtra;
+import com.waylo.crmservice.service.GroupOfferSums;
 import com.waylo.crmservice.domain.GroupOfferLine;
 import com.waylo.crmservice.domain.GroupRequest;
 
@@ -20,11 +23,53 @@ public final class GroupDtos {
     public record CreateRequest(String organizationKind, String organizationName, List<String> needs, String origin,
                                 String destination, LocalDate startDate, LocalDate endDate, String flexibility, Integer adults,
                                 List<Integer> childrenAges, Integer wheelchairUsers, String specialNeeds, Integer rooms,
-                                String budget, String note, String contactName, String contactPhone, String contactEmail) {}
+                                String budget, String note, String contactName, String contactPhone, String contactEmail,
+                                Institution institution, AgeGroups ageGroups) {
+        public CreateRequest(String organizationKind, String organizationName, List<String> needs, String origin,
+                             String destination, LocalDate startDate, LocalDate endDate, String flexibility, Integer adults,
+                             List<Integer> childrenAges, Integer wheelchairUsers, String specialNeeds, Integer rooms,
+                             String budget, String note, String contactName, String contactPhone, String contactEmail) {
+            this(organizationKind, organizationName, needs, origin, destination, startDate, endDate, flexibility, adults, childrenAges,
+                    wheelchairUsers, specialNeeds, rooms, budget, note, contactName, contactPhone, contactEmail, null, null);
+        }
+    }
 
-    public record OfferLineRequest(String description, Integer quantity, BigDecimal unitPrice, BigDecimal vatRate) {}
+    /** COMPANY-CUSTOMERS-CONTRACT 1.6: optional invoice identity of the institution, it stands on the offer. */
+    public record Institution(String title, String taxOffice, String taxNumber, String phone) {}
 
-    public record OfferRequest(List<OfferLineRequest> lines, LocalDate validUntil, String conditions) {}
+    /** COMPANY-CUSTOMERS-CONTRACT 1.6: counts instead of one age per child; leaders are counted within adults and seniors. */
+    public record AgeGroups(Integer infants, Integer kids3to6, Integer kids7to12, Integer kids13to17, Integer seniors,
+                            Integer girls, Integer boys, Integer leaders) {}
+
+    public record OfferLineRequest(String description, Integer quantity, BigDecimal unitPrice, BigDecimal vatRate,
+                                   BigDecimal accommodationTaxRate) {
+        public OfferLineRequest(String description, Integer quantity, BigDecimal unitPrice, BigDecimal vatRate) {
+            this(description, quantity, unitPrice, vatRate, null);
+        }
+    }
+
+    /** COMPANY-CUSTOMERS-CONTRACT 1.2: the purchasing-file content, all optional. paymentMethods: HAVALE, KART, VADE, KAPORA. */
+    public record OfferDetails(String hotelName, Integer hotelStars, String transportCompany, String programme, String included,
+                               String excluded, String cancellationTerms, String changeTerms, List<String> paymentMethods,
+                               String paymentTerms, String contactPerson, String signing) {
+        static OfferDetails of(GroupOfferDetails d) {
+            return new OfferDetails(d.getHotelName(), d.getHotelStars(), d.getTransportCompany(), d.getProgramme(), d.getIncluded(),
+                    d.getExcluded(), d.getCancellationTerms(), d.getChangeTerms(), split(d.getPaymentMethods()), d.getPaymentTerms(),
+                    d.getContactPerson(), d.getSigning());
+        }
+    }
+
+    public record OfferRequest(List<OfferLineRequest> lines, LocalDate validUntil, String conditions, OfferDetails details) {
+        public OfferRequest(List<OfferLineRequest> lines, LocalDate validUntil, String conditions) {
+            this(lines, validUntil, conditions, null);
+        }
+    }
+
+    /** kind: QUESTION or CHANGE (customer) or ANSWER; OPS_QUESTION (operations). offerId: the version the message is about. */
+    public record MessageRequest(String kind, String body, UUID offerId) {}
+
+    public record MessageResponse(UUID id, String authorRole, String kind, String body, UUID offerId, Integer offerVersion,
+                                  Instant createdAt) {}
 
     public record NoteRequest(String internalNote) {}
 
@@ -32,19 +77,26 @@ public final class GroupDtos {
     public record PassengerUpload(String contentBase64, String text, Boolean dryRun) {}
 
     public record OfferLineResponse(int position, String description, int quantity, BigDecimal unitPrice, BigDecimal vatRate,
-                                    BigDecimal amount) {
+                                    BigDecimal amount, BigDecimal accommodationTaxRate) {
         static OfferLineResponse of(GroupOfferLine l) {
-            return new OfferLineResponse(l.getPosition(), l.getDescription(), l.getQuantity(), l.getUnitPrice(), l.getVatRate(), l.amount());
+            return new OfferLineResponse(l.getPosition(), l.getDescription(), l.getQuantity(), l.getUnitPrice(), l.getVatRate(), l.amount(),
+                    l.getAccommodationTaxRate());
         }
     }
 
     /** expired: the validity has passed (Europe/Istanbul), it can no longer be accepted. */
     public record OfferResponse(UUID id, String status, List<OfferLineResponse> lines, BigDecimal total, String currency,
-                                LocalDate validUntil, String conditions, Instant createdAt, Instant decidedAt, boolean expired) {
+                                LocalDate validUntil, String conditions, Instant createdAt, Instant decidedAt, boolean expired,
+                                int versionNo, OfferDetails details, GroupOfferSums.Sums sums) {
         public static OfferResponse of(GroupOffer o, LocalDate today) {
+            return of(o, today, 0);
+        }
+
+        public static OfferResponse of(GroupOffer o, LocalDate today, int people) {
             return new OfferResponse(o.getId(), o.getStatus().name(), o.getLines().stream().map(OfferLineResponse::of).toList(),
                     o.getTotal(), o.getCurrency(), o.getValidUntil(), o.getConditions(), o.getCreatedAt(), o.getDecidedAt(),
-                    o.getStatus() == GroupOffer.Status.SENT && o.expiredOn(today));
+                    o.getStatus() == GroupOffer.Status.SENT && o.expiredOn(today), o.getVersionNo(), OfferDetails.of(o.getDetails()),
+                    GroupOfferSums.of(o.getLines(), people));
         }
     }
 
@@ -54,14 +106,35 @@ public final class GroupDtos {
                                   int adults, List<Integer> childrenAges, int wheelchairUsers, String specialNeeds, Integer rooms,
                                   String budget, String note, String contactName, String contactPhone, String contactEmail,
                                   String internalNote, Instant createdAt, Instant updatedAt, OfferResponse offer,
-                                  long passengerCount) {
+                                  long passengerCount, Institution institution, AgeGroups ageGroups, int people,
+                                  List<OfferResponse> previousOffers, List<MessageResponse> messages, boolean waitingForUs) {
         public static RequestResponse of(GroupRequest r, OfferResponse offer, boolean admin, long passengers) {
+            return of(r, offer, admin, passengers, List.of(), List.of(), false);
+        }
+
+        /** previousOffers: older versions, newest first. waitingForUs: the last message is the customer's. */
+        public static RequestResponse of(GroupRequest r, OfferResponse offer, boolean admin, long passengers,
+                                         List<OfferResponse> previous, List<MessageResponse> messages, boolean waitingForUs) {
+            GroupRequestExtra x = r.getExtra();
+            Institution inst = x.getBillingTitle() == null && x.getBillingTaxOffice() == null && x.getBillingTaxNumber() == null
+                    && x.getBillingPhone() == null ? null
+                    : new Institution(x.getBillingTitle(), x.getBillingTaxOffice(), x.getBillingTaxNumber(), x.getBillingPhone());
+            AgeGroups groups = x.getInfants() == null && x.getKids3to6() == null && x.getKids7to12() == null && x.getKids13to17() == null
+                    && x.getSeniors() == null && x.getGirls() == null && x.getBoys() == null && x.getLeaders() == null ? null
+                    : new AgeGroups(x.getInfants(), x.getKids3to6(), x.getKids7to12(), x.getKids13to17(), x.getSeniors(), x.getGirls(),
+                    x.getBoys(), x.getLeaders());
             return new RequestResponse(r.getId(), r.getStatus().name(), r.getOrganizationKind().name(), r.getOrganizationName(),
                     split(r.getNeeds()), r.getOrigin(), r.getDestination(), r.getStartDate(), r.getEndDate(), r.getFlexibility().name(),
                     r.getAdults(), ages(r.getChildrenAges()), r.getWheelchairUsers(), r.getSpecialNeeds(), r.getRooms(), r.getBudget(),
                     r.getNote(), r.getContactName(), r.getContactPhone(), r.getContactEmail(), admin ? r.getInternalNote() : null,
-                    r.getCreatedAt(), r.getUpdatedAt(), offer, passengers);
+                    r.getCreatedAt(), r.getUpdatedAt(), offer, passengers, inst, groups, GroupDtos.people(r), previous, messages, waitingForUs);
         }
+    }
+
+    /** Everybody of the request: adults, seniors, children of the age groups and the single ages of old requests. */
+    public static int people(GroupRequest r) {
+        GroupRequestExtra x = r.getExtra();
+        return r.getAdults() + (x.getSeniors() == null ? 0 : x.getSeniors()) + x.groupChildren() + ages(r.getChildrenAges()).size();
     }
 
     public record WaitingResponse(long count, Instant oldestAt) {}

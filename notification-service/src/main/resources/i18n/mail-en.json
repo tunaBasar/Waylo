@@ -182,5 +182,16 @@
   "Temizlik": "Cleaning",
   "Diğer": "Other",
   "Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.": "This code is for all {count} passengers and is scanned once at boarding.",
-  "{amount} iade edildi.": "{amount} refunded."
+  "{amount} iade edildi.": "{amount} refunded.",
+  "Grup talebinize operasyon ekibinden mesaj var": "Our operations team wrote about your group request",
+  "KDV %{rate}: {amount}": "VAT {rate}%: {amount}",
+  "Kişi başı ({people} kişi): {amount}": "Per person ({people} people): {amount}",
+  "Konaklama vergisi: {amount}": "Accommodation tax: {amount}",
+  "Matrah: {amount}": "Net amount: {amount}",
+  "Operasyon ekibimiz grup talebinize yazdı. Mesajı okumak ve yanıtlamak için talep sayfanızı açın.": "Our operations team wrote about your group request. Open your request page to read and answer the message.",
+  "Satıcı bilgisi, program, dahil olanlar ve koşullar teklif sayfasında yazar.": "The seller, the programme, what is included and the terms are on the offer page.",
+  "Son geçerlilik günü: {date}": "Valid until: {date}",
+  "Teklif, sürüm {n}": "Offer, version {n}",
+  "Toplam (vergiler dahil): {amount}": "Total (taxes included): {amount}",
+  "{count} adet": "quantity {count}"
 }

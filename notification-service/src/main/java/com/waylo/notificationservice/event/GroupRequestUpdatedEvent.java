@@ -2,7 +2,7 @@ package com.waylo.notificationservice.event;
 
 import java.util.UUID;
 
-/** group-request-events (DECISIONS-3112-CONTRACT 7.3). kind: RECEIVED | OFFERED | ACCEPTED | DECLINED | EXPIRED | CLOSED. */
+/** group-request-events (DECISIONS-3112-CONTRACT 7.3). kind: RECEIVED | OFFERED | ACCEPTED | DECLINED | EXPIRED | CLOSED | MESSAGE. */
 @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
 public class GroupRequestUpdatedEvent extends BaseEvent {
     private UUID requestId;
@@ -20,4 +20,19 @@ public class GroupRequestUpdatedEvent extends BaseEvent {
     public void setOrganizationName(String organizationName) { this.organizationName = organizationName; }
     public String getKind() { return kind; }
     public void setKind(String kind) { this.kind = kind; }
+
+    /** COMPANY-CUSTOMERS-CONTRACT 1.5: the offer itself on OFFERED (null on every other kind and on older events). */
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    public record OfferLine(String description, int quantity, java.math.BigDecimal amount) {}
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    public record VatLine(java.math.BigDecimal rate, java.math.BigDecimal amount) {}
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    public record OfferSummary(int versionNo, String validUntil, java.util.List<OfferLine> lines, java.math.BigDecimal base,
+                               java.util.List<VatLine> vat, java.math.BigDecimal accommodationTax, java.math.BigDecimal total,
+                               java.math.BigDecimal perPerson, int people) {}
+
+    private OfferSummary offer;
+
+    public OfferSummary getOffer() { return offer; }
+    public void setOffer(OfferSummary offer) { this.offer = offer; }
 }

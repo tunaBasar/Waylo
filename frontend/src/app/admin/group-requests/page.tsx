@@ -6,11 +6,14 @@ import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusCh
 import { DateField } from '@/components/calendar/DateField';
 import { GroupOfferDocument } from '@/components/group/GroupOfferDocument';
 import { PassengerListPanel } from '@/components/group/PassengerListPanel';
+import { AdminRequestExtras, OfferDetailsEditor, SellerWarning, SumsPreview } from '@/components/admin/GroupOfferAdmin';
+import { GroupMessages } from '@/components/group/GroupMessages';
+import { EMPTY_OFFER_DETAILS, groupOfferPaths, validateOfferDetails, type OfferDetailsDraft } from '@/lib/group-offer';
 import { cn } from '@/lib/utils';
 import { useWaitingWork } from '@/components/admin/WaitingWork';
 import {
   EMPTY_OFFER_LINE, FLEX_LABEL, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, shownStatus, STATUS_TONE, canUploadPassengers,
-  formatDay, formatKurus, groupPaths, istanbulToday, offerTotalKurus, peopleText, validateOffer,
+  formatDay, formatKurus, groupPaths, istanbulToday, peopleText, validateOffer,
   type GroupRequest, type GroupStatus, type OfferLineDraft,
 } from '@/lib/group-request';
 
@@ -78,6 +81,7 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
   const [lines, setLines] = useState<OfferLineDraft[]>([{ ...EMPTY_OFFER_LINE }]);
   const [validUntil, setValidUntil] = useState('');
   const [conditions, setConditions] = useState('');
+  const [details, setDetails] = useState<OfferDetailsDraft>({ ...EMPTY_OFFER_DETAILS });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -117,12 +121,12 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
 
   const sendOffer = () => {
     const { body, error } = validateOffer(lines, validUntil, conditions, today);
-    if (!body) { setMsg(error); return; }
-    void act(() => api.post<GroupRequest>(groupPaths.adminOffer(id), body), 'Teklif gönderildi, müşteriye e-posta gidecek.');
+    const more = validateOfferDetails(details);
+    if (!body || !more.body) { setMsg(error ?? more.error); return; }
+    void act(() => api.post<GroupRequest>(groupPaths.adminOffer(id), { ...body, details: more.body }), 'Teklif gönderildi, müşteriye teklifin kendisiyle e-posta gidecek.');
   };
 
   const setLine = (i: number, k: keyof OfferLineDraft, v: string) => setLines(ls => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
-  const total = offerTotalKurus(lines);
 
   if (!r) return msg ? <p role="alert" className="text-sm text-error">{msg}</p> : <LoadingRows rows={2} />;
   const closed = r.status === 'CLOSED';
@@ -142,6 +146,7 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
         {r.budget && <><dt className="text-on-surface-variant">Bütçe</dt><dd>{r.budget}</dd></>}
         {r.note && <><dt className="text-on-surface-variant">Müşteri notu</dt><dd className="whitespace-pre-line">{r.note}</dd></>}
         <dt className="text-on-surface-variant">İletişim</dt><dd>{r.contactName}, {r.contactPhone}, {r.contactEmail}</dd>
+        <AdminRequestExtras r={r} />
       </dl>
 
       <div className="flex flex-wrap gap-2">
@@ -165,27 +170,34 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
         </p>
       )}
       {r.offer && r.offer.status !== 'SUPERSEDED' && <GroupOfferDocument request={r} offer={r.offer} />}
+      {!!r.previousOffers?.length && <p className="text-sm text-on-surface-variant">Önceki sürümler: {r.previousOffers.map(o => `sürüm ${o.versionNo ?? 1} (${formatKurus(Math.round(o.total * 100))}, ${o.status})`).join('; ')}</p>}
+      {r.waitingForUs && <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container">Müşteri yanıt bekliyor: yanıtlayın ya da yeni teklif sürümü gönderin.</p>}
+      {!closed && <GroupMessages operations messages={r.messages ?? []} path={groupOfferPaths.adminMessage(id)} kinds={['ANSWER', 'OPS_QUESTION']}
+        onSaved={x => { setR(x); onChanged(); refresh(); }} />}
 
       {canOffer && (
         <fieldset className="space-y-3 rounded-xl bg-surface-container p-3" data-testid="offer-editor">
-          <legend className="px-1 text-base font-semibold text-on-surface">{r.offer ? 'Yeni teklif gönder (öncekinin yerine geçer)' : 'Teklif hazırla'}</legend>
+          <legend className="px-1 text-base font-semibold text-on-surface">{r.offer ? 'Yeni teklif sürümü gönder (öncekinin yerine geçer, eskisi okunur kalır)' : 'Teklif hazırla'}</legend>
+          <SellerWarning />
           {lines.map((l, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[minmax(12rem,1fr)_5.5rem_11rem_5.5rem_auto] sm:items-end">
+            <div key={i} className="grid gap-2 sm:grid-cols-[minmax(12rem,1fr)_5.5rem_11rem_5.5rem_7rem_auto] sm:items-end">
               <Field label={`${i + 1}. satır açıklama`}><input value={l.description} onChange={e => setLine(i, 'description', e.target.value)} maxLength={300} className={inputClass} /></Field>
               <Field label="Adet"><input value={l.quantity} onChange={e => setLine(i, 'quantity', e.target.value)} inputMode="numeric" className={inputClass} /></Field>
               <Field label="Birim fiyat (KDV dahil)"><input value={l.unitPrice} onChange={e => setLine(i, 'unitPrice', e.target.value)} inputMode="decimal" className={inputClass} /></Field>
               <Field label="KDV %"><input value={l.vatRate} onChange={e => setLine(i, 'vatRate', e.target.value)} inputMode="decimal" className={inputClass} /></Field>
+              <Field label="Konaklama vergisi %"><input value={l.accommodationTaxRate ?? ''} onChange={e => setLine(i, 'accommodationTaxRate', e.target.value)} inputMode="decimal" placeholder="0" className={inputClass} /></Field>
               <Button variant="secondary" disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} aria-label={`${i + 1}. satırı sil`}>Sil</Button>
             </div>
           ))}
           <Button variant="secondary" disabled={lines.length >= 50} onClick={() => setLines(ls => [...ls, { ...EMPTY_OFFER_LINE }])}>Satır ekle</Button>
-          <p className="text-sm text-on-surface" data-testid="offer-draft-total">Toplam (KDV dahil): {total === null ? 'satırları tamamlayın' : formatKurus(total)}</p>
+          <SumsPreview lines={lines} people={r.people ?? 0} />
           <div className="grid gap-2 sm:grid-cols-2">
             <Field label="Son geçerlilik günü">
               <DateField kind="travel" value={validUntil} onChange={setValidUntil} min={today} ariaLabel="Son geçerlilik günü" />
             </Field>
           </div>
-          <Field label="Koşullar">
+          <OfferDetailsEditor d={details} onChange={setDetails} />
+          <Field label="Diğer koşullar">
             <textarea value={conditions} onChange={e => setConditions(e.target.value)} rows={3} maxLength={4000} className={inputClass} />
           </Field>
           <Button disabled={busy} onClick={sendOffer} data-testid="offer-send">Teklifi gönder</Button>

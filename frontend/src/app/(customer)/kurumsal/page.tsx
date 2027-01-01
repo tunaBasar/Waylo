@@ -16,10 +16,16 @@ import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import {
   EMPTY_GROUP_FORM, FLEX_LABEL, FLEXIBILITIES, GROUP_PAGE_INTRO, GROUP_PAGE_TITLE, GROUP_PAYMENT_NOTE, GROUP_GUEST_TEXT, GROUP_SIGN_IN_AND_SEND,
   NEED_LABEL, NEEDS, ORG_KIND_LABEL, ORG_KINDS, groupPaths, istanbulToday, validateGroupForm,
-  type GroupErrors, type GroupField, type GroupForm, type GroupNeed, type GroupRequest,
+  type GroupField, type GroupForm, type GroupNeed, type GroupRequest,
 } from '@/lib/group-request';
+import {
+  AGE_GROUP_LABEL, EMPTY_AGE_GROUPS, EMPTY_INSTITUTION, validateAgeGroups, validateInstitution, type AgeGroupsDraft, type InstitutionDraft,
+} from '@/lib/group-offer';
+import { INVOICE_TAX_NUMBER_HINT, isValidInvoiceTaxNumber } from '@/lib/invoice';
 
 const GROUP_DRAFT_KEY = formDraftKey('group', 'kurumsal', '');
+const AGE_FIELDS: (keyof AgeGroupsDraft)[] = ['infants', 'kids3to6', 'kids7to12', 'kids13to17', 'seniors'];
+const ROOM_FIELDS: (keyof AgeGroupsDraft)[] = ['girls', 'boys', 'leaders'];
 
 const chip = (on: boolean) =>
   `min-h-11 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on
@@ -36,33 +42,46 @@ export default function CorporatePage() {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [form, setForm] = useState<GroupForm>({ ...EMPTY_GROUP_FORM });
-  const [errors, setErrors] = useState<GroupErrors>({});
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const [groupsDraft, setGroupsDraft] = useState<AgeGroupsDraft>({ ...EMPTY_AGE_GROUPS });
+  const [instDraft, setInstDraft] = useState<InstitutionDraft>({ ...EMPTY_INSTITUTION });
   const [busy, setBusy] = useState(false);
   const { error, attempt, setError } = useFormError();
   // Back from the sent request: an empty form, never the same request a second time.
   const sent = useRef(false);
-  usePageShown(() => { if (sent.current) { sent.current = false; setForm({ ...EMPTY_GROUP_FORM }); setErrors({}); } });
+  usePageShown(() => { if (sent.current) { sent.current = false; setForm({ ...EMPTY_GROUP_FORM }); setGroupsDraft({ ...EMPTY_AGE_GROUPS }); setInstDraft({ ...EMPTY_INSTITUTION }); setErrors({}); } });
   const today = istanbulToday();
 
   const set = <K extends GroupField>(k: K, v: GroupForm[K]) => setForm(f => ({ ...f, [k]: v }));
   const toggleNeed = (n: GroupNeed) => set('needs', form.needs.includes(n) ? form.needs.filter(x => x !== n) : [...form.needs, n]);
-  const err = (k: GroupField) => fieldErrorProps(`gr-${k}-error`, errors[k]);
+  const err = (k: string) => fieldErrorProps(`gr-${k.replace('.', '-')}-error`, errors[k]);
+  const errText = (k: string) => (errors[k] ? t(errors[k] as string) : undefined);
 
   // Back from the sign-in: the form the guest typed comes back once.
   const userId = user ? String(user.id) : null;
   useEffect(() => {
-    const d = takeFormDraft<GroupForm>(GROUP_DRAFT_KEY, userId);
-    if (d) setForm(d); // eslint-disable-line react-hooks/set-state-in-effect -- one restore after the sign-in
+    const d = takeFormDraft<GroupForm & { groupsDraft?: AgeGroupsDraft; instDraft?: InstitutionDraft }>(GROUP_DRAFT_KEY, userId);
+    if (d) {
+      const { groupsDraft: g, instDraft: i, ...f } = d;
+      setForm(f); // eslint-disable-line react-hooks/set-state-in-effect -- one restore after the sign-in
+      if (g) setGroupsDraft(g);
+      if (i) setInstDraft(i);
+    }
   }, [userId]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    const { body, errors: errs } = validateGroupForm(form, today);
-    setErrors(errs);
+    const adultsNum = /^\d+$/.test(form.adults.trim()) ? Number(form.adults.trim()) : null;
+    const groups = validateAgeGroups(groupsDraft, adultsNum);
+    const inst = validateInstitution(instDraft, isValidInvoiceTaxNumber);
+    const { body: base, errors: errs } = validateGroupForm(form, today, groups.children + groups.seniors);
+    const extraErrors = { ...inst.errors, ...groups.errors };
+    setErrors({ ...errs, ...extraErrors });
+    const body = base && Object.keys(extraErrors).length === 0 ? { ...base, institution: inst.body, ageGroups: groups.body } : null;
     if (!body) { setError(t('Formdaki işaretli alanları düzeltin.')); return; }
     if (!user) { // a guest keeps the typed form through the sign-in (in memory only, see lib/form-draft)
-      saveFormDraft(GROUP_DRAFT_KEY, form);
+      saveFormDraft(GROUP_DRAFT_KEY, { ...form, groupsDraft, instDraft });
       router.push(loginUrl('/kurumsal'));
       return;
     }
@@ -73,7 +92,7 @@ export default function CorporatePage() {
       sent.current = true;
       router.push(`/kurumsal/talepler/${encodeURIComponent(created.id)}?gonderildi=1`);
     } catch (ex) {
-      const field = ex instanceof ApiError ? (ex.body?.field as GroupField | undefined) : undefined;
+      const field = ex instanceof ApiError ? (ex.body?.field as string | undefined) : undefined;
       if (field) setErrors({ [field]: ex instanceof ApiError ? ex.message : '' });
       setError(ex instanceof ApiError ? t(ex.message) : t('Talep gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.'));
     } finally {
@@ -123,6 +142,25 @@ export default function CorporatePage() {
               <input value={form.organizationName} onChange={e => set('organizationName', e.target.value)} maxLength={150}
                 autoComplete="organization" className={inputClass} data-testid="gr-org" {...err('organizationName')} />
             </Field>
+            <p className="text-sm text-on-surface-variant">{t('Fatura ve teklif kurum adına olacaksa aşağıdaki bilgileri yazın, teklifte görünür (isteğe bağlı).')}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={t('Kurum unvanı')} error={errText('institution.title')}>
+                <input value={instDraft.title} onChange={e => setInstDraft(d => ({ ...d, title: e.target.value }))} maxLength={200}
+                  className={inputClass} data-testid="gr-inst-title" {...err('institution.title')} />
+              </Field>
+              <Field label={t('Vergi dairesi')} error={errText('institution.taxOffice')}>
+                <input value={instDraft.taxOffice} onChange={e => setInstDraft(d => ({ ...d, taxOffice: e.target.value }))} maxLength={100}
+                  className={inputClass} data-testid="gr-inst-office" {...err('institution.taxOffice')} />
+              </Field>
+              <Field label={t('Vergi numarası')} hint={t(INVOICE_TAX_NUMBER_HINT)} error={errText('institution.taxNumber')}>
+                <input value={instDraft.taxNumber} onChange={e => setInstDraft(d => ({ ...d, taxNumber: e.target.value }))} inputMode="numeric" maxLength={14}
+                  className={inputClass} data-testid="gr-inst-taxno" {...err('institution.taxNumber')} />
+              </Field>
+              <Field label={t('Kurum telefonu')} error={errText('institution.phone')}>
+                <input value={instDraft.phone} onChange={e => setInstDraft(d => ({ ...d, phone: e.target.value }))} inputMode="tel"
+                  className={inputClass} data-testid="gr-inst-phone" {...err('institution.phone')} />
+              </Field>
+            </div>
           </fieldset>
 
           <fieldset className="space-y-3 rounded-xl border border-outline-variant/60 p-4">
@@ -162,13 +200,16 @@ export default function CorporatePage() {
           <fieldset className="space-y-3 rounded-xl border border-outline-variant/60 p-4">
             <legend className="px-1 text-base font-semibold text-on-surface">{t('Kişiler')}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t('Yetişkin')} error={errors.adults ? t(errors.adults) : undefined}>
+              <Field label={t('Yetişkin (18-64 yaş)')} error={errors.adults ? t(errors.adults) : undefined}>
                 <input value={form.adults} onChange={e => set('adults', e.target.value)} inputMode="numeric" className={inputClass}
                   data-testid="gr-adults" {...err('adults')} />
               </Field>
-              <Field label={t('Çocukların yaşları')} hint={t('Örnek: 8, 12')} error={errors.childrenAges ? t(errors.childrenAges) : undefined}>
-                <input value={form.childrenAges} onChange={e => set('childrenAges', e.target.value)} className={inputClass} {...err('childrenAges')} />
-              </Field>
+              {AGE_FIELDS.map(k => (
+                <Field key={k} label={k === 'seniors' ? t(AGE_GROUP_LABEL[k]) : t('{label} çocuk', { label: t(AGE_GROUP_LABEL[k]) })} error={errText(`ageGroups.${k}`)}>
+                  <input value={groupsDraft[k]} onChange={e => setGroupsDraft(g => ({ ...g, [k]: e.target.value }))} inputMode="numeric"
+                    className={inputClass} data-testid={`gr-age-${k}`} {...err(`ageGroups.${k}`)} />
+                </Field>
+              ))}
               <Field label={t('Tekerlekli sandalye kullanan kişi')} error={errors.wheelchairUsers ? t(errors.wheelchairUsers) : undefined}>
                 <input value={form.wheelchairUsers} onChange={e => set('wheelchairUsers', e.target.value)} inputMode="numeric"
                   className={inputClass} {...err('wheelchairUsers')} />
@@ -176,6 +217,15 @@ export default function CorporatePage() {
               <Field label={t('Oda sayısı (isteğe bağlı)')} error={errors.rooms ? t(errors.rooms) : undefined}>
                 <input value={form.rooms} onChange={e => set('rooms', e.target.value)} inputMode="numeric" className={inputClass} {...err('rooms')} />
               </Field>
+            </div>
+            <p className="text-sm text-on-surface-variant">{t('Odaları planlamamız için (isteğe bağlı): kaç kız, kaç erkek, kaç öğretmen ya da grup lideri? Öğretmenler yetişkin sayısına dahildir.')}</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {ROOM_FIELDS.map(k => (
+                <Field key={k} label={t(AGE_GROUP_LABEL[k])} error={errText(`ageGroups.${k}`)}>
+                  <input value={groupsDraft[k]} onChange={e => setGroupsDraft(g => ({ ...g, [k]: e.target.value }))} inputMode="numeric"
+                    className={inputClass} data-testid={`gr-age-${k}`} {...err(`ageGroups.${k}`)} />
+                </Field>
+              ))}
             </div>
             <Field label={t('Diğer ihtiyaçlar')} hint={t('Erişilebilirlik, beslenme, ayrı odalar gibi')} error={errors.specialNeeds ? t(errors.specialNeeds) : undefined}>
               <textarea value={form.specialNeeds} onChange={e => set('specialNeeds', e.target.value)} maxLength={1000} rows={3}

@@ -1,16 +1,18 @@
 'use client';
 
 import { useT } from '@/lib/i18n-context';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { api, ApiError, connectionErrorText, RELOADED_AFTER_DROP_TEXT } from '@/lib/api';
 import { StatusChip } from '@/components/partner/ui';
 import { GroupOfferDocument, GROUP_OFFER_PRINT_CSS } from '@/components/group/GroupOfferDocument';
+import { GroupMessages } from '@/components/group/GroupMessages';
+import { ASK_HINT, PASSENGER_LIST_WHEN, ageGroupsText, groupOfferPaths, institutionLines } from '@/lib/group-offer';
 import { PassengerListPanel } from '@/components/group/PassengerListPanel';
 import {
   FLEX_LABEL, GROUP_PAYMENT_NOTE, GROUP_SENT_TEXT, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, shownStatus, STATUS_TONE, canAnswerOffer,
-  canUploadPassengers, formatDay, groupPaths, peopleText, type GroupRequest,
+  canUploadPassengers, formatDay, formatTry, groupPaths, peopleText, type GroupOffer, type GroupRequest,
 } from '@/lib/group-request';
 
 /** DECISIONS-3112-CONTRACT 7.3/7.4: one group request of the customer, the printable offer, the answer and the passenger list. */
@@ -27,6 +29,7 @@ function GroupRequestView() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmDecline, setConfirmDecline] = useState(false);
+  const [ask, setAsk] = useState<{ kind: 'QUESTION' | 'CHANGE'; n: number }>({ kind: 'QUESTION', n: 0 });
 
   const load = useCallback(() =>
     api.get<GroupRequest>(groupPaths.one(id)).then(x => setR(x.data))
@@ -71,6 +74,9 @@ function GroupRequestView() {
         <dt className="text-on-surface-variant">{t('Tarihler')}</dt><dd>{formatDay(r.startDate, lang)} - {formatDay(r.endDate, lang)}, {t(FLEX_LABEL[r.flexibility])}</dd>
         <dt className="text-on-surface-variant">{t('Kişiler')}</dt><dd>{peopleText(r, t)}{r.wheelchairUsers ? `, ${t('{count} tekerlekli sandalye kullanıcısı', { count: r.wheelchairUsers })}` : ''}</dd>
         {r.rooms != null && <><dt className="text-on-surface-variant">{t('Oda')}</dt><dd>{r.rooms}</dd></>}
+        {r.ageGroups && <><dt className="text-on-surface-variant">{t('Yaş grupları')}</dt><dd>{ageGroupsText(r.ageGroups, t)}</dd></>}
+        {r.ageGroups && r.childrenAges.length > 0 && <><dt className="text-on-surface-variant">{t('Çocukların yaşları')}</dt><dd>{r.childrenAges.join(', ')}</dd></>}
+        {institutionLines(r.institution).map(l => <Fragment key={l.label}><dt className="text-on-surface-variant">{t('Kurum')}: {t(l.label)}</dt><dd>{l.value}</dd></Fragment>)}
         {r.specialNeeds && <><dt className="text-on-surface-variant">{t('Diğer ihtiyaçlar')}</dt><dd className="whitespace-pre-line">{r.specialNeeds}</dd></>}
         {r.budget && <><dt className="text-on-surface-variant">{t('Bütçe')}</dt><dd>{r.budget}</dd></>}
         {r.note && <><dt className="text-on-surface-variant">{t('Not')}</dt><dd className="whitespace-pre-line">{r.note}</dd></>}
@@ -98,6 +104,14 @@ function GroupRequestView() {
                   className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary active:opacity-90 disabled:opacity-50">
                   {t('Teklifi kabul et')}
                 </button>
+                <button type="button" onClick={() => setAsk(a => ({ kind: 'QUESTION', n: a.n + 1 }))} data-testid="offer-ask"
+                  className="min-h-11 rounded-xl border border-outline px-4 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high">
+                  {t('Soru sor')}
+                </button>
+                <button type="button" onClick={() => setAsk(a => ({ kind: 'CHANGE', n: a.n + 1 }))} data-testid="offer-change"
+                  className="min-h-11 rounded-xl border border-outline px-4 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high">
+                  {t('Değişiklik iste')}
+                </button>
                 <button type="button" disabled={busy} onClick={() => setConfirmDecline(true)} data-testid="offer-decline"
                   className="min-h-11 rounded-xl px-4 text-sm font-semibold text-error hover:bg-error-container active:bg-error-container">
                   {t('Reddet')}
@@ -119,10 +133,47 @@ function GroupRequestView() {
         </section>
       )}
 
+      {!!r.previousOffers?.length && (
+        <details className="rounded-xl border border-outline-variant/40 p-4 text-sm" data-testid="previous-offers">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-on-surface">{t('Önceki sürümler ({count})', { count: r.previousOffers.length })}</summary>
+          <div className="space-y-3 pt-2">{r.previousOffers.map(o => <PreviousOffer key={o.id} request={r} offer={o} />)}</div>
+        </details>
+      )}
+
+      {r.status !== 'CLOSED' && (
+        <GroupMessages key={ask.n} initialKind={ask.kind} autoFocus={ask.n > 0} messages={r.messages ?? []} path={groupOfferPaths.message(id)} offerId={r.offer?.id ?? null} onSaved={setR}
+          kinds={canAnswerOffer(r) ? ['QUESTION', 'CHANGE', 'ANSWER'] : ['QUESTION', 'ANSWER']} hint={ASK_HINT} />
+      )}
+      {!canUploadPassengers(r) && r.status !== 'CLOSED' && r.status !== 'DECLINED' && (
+        <p className="text-sm text-on-surface-variant" data-testid="passenger-when">{t(PASSENGER_LIST_WHEN)}</p>
+      )}
+
       {canUploadPassengers(r) && (
         <PassengerListPanel path={groupPaths.passengers(id)} canUpload templatePath={groupPaths.template}
           importPath={groupPaths.travellerImport} onSaved={load} />
       )}
     </div>
+  );
+}
+
+const OFFER_STATUS_LABEL: Record<GroupOffer['status'], string> = {
+  SENT: 'Yanıt bekliyor', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi', EXPIRED: 'Süresi doldu', SUPERSEDED: 'Yerine yeni sürüm geldi',
+};
+
+/** An older version of the offer, readable but not answerable (COMPANY-CUSTOMERS-CONTRACT 1.4). */
+function PreviousOffer({ request, offer }: { request: GroupRequest; offer: GroupOffer }) {
+  const { t, lang } = useT();
+  return (
+    <section className="space-y-1 rounded-lg bg-surface-container-low p-3" aria-label={t('Sürüm {n}', { n: offer.versionNo ?? 1 })}>
+      <p className="font-semibold text-on-surface">
+        {t('Sürüm {n}', { n: offer.versionNo ?? 1 })}, {formatDay(offer.createdAt, lang)}, {t(OFFER_STATUS_LABEL[offer.status])}
+      </p>
+      <ul className="list-disc pl-5">
+        {offer.lines.map(l => <li key={l.position}>{l.description}: {l.quantity} x {formatTry(l.unitPrice, lang)} = {formatTry(l.amount, lang)}</li>)}
+      </ul>
+      <p>{t('Toplam (vergiler dahil)')}: {formatTry(offer.total, lang)}{offer.sums?.perPerson != null ? `, ${t('kişi başı {amount}', { amount: formatTry(offer.sums.perPerson, lang) })}` : ''}</p>
+      <p className="text-on-surface-variant">{t('Son geçerlilik günü: {date}', { date: formatDay(offer.validUntil, lang) })}, {request.organizationName}</p>
+      {offer.conditions && <p className="whitespace-pre-line text-on-surface-variant">{offer.conditions}</p>}
+    </section>
   );
 }

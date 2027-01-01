@@ -16,12 +16,18 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import {
   EMPTY_GROUP_FORM, FLEX_LABEL, FLEXIBILITIES, GROUP_PAGE_INTRO, GROUP_PAYMENT_NOTE, GROUP_GUEST_TEXT, GROUP_SIGN_IN_AND_SEND, NEED_LABEL, NEEDS,
   ORG_KIND_LABEL, ORG_KINDS, STATUS_LABEL, shownStatus, formatDay, groupPaths, istanbulToday, validateGroupForm,
-  type GroupErrors, type GroupField, type GroupForm, type GroupRequest,
+  type GroupField, type GroupForm, type GroupRequest,
 } from '@/features/group/groupRequest';
+import {
+  AGE_GROUP_LABEL, EMPTY_AGE_GROUPS, EMPTY_INSTITUTION, validateAgeGroups, validateInstitution, type AgeGroupsDraft, type InstitutionDraft,
+} from '@/features/group/group-offer';
+import { INVOICE_TAX_NUMBER_HINT, isValidInvoiceTaxNumber } from '@/features/orders/invoice';
 import { setReturnTo } from '@/features/auth/gate';
 import { formDraftKey, saveFormDraft, takeFormDraft } from '@/features/formDraft';
 
 const GROUP_DRAFT_KEY = formDraftKey('group', 'kurumsal', '');
+const AGE_FIELDS: (keyof AgeGroupsDraft)[] = ['infants', 'kids3to6', 'kids7to12', 'kids13to17', 'seniors'];
+const ROOM_FIELDS: (keyof AgeGroupsDraft)[] = ['girls', 'boys', 'leaders'];
 
 const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -37,28 +43,41 @@ export default function CorporateScreen() {
   const today = istanbulToday();
   const mine = useAsync(() => api.get<GroupRequest[]>(groupPaths.mine), [], !!user);
   const [form, setForm] = useState<GroupForm>({ ...EMPTY_GROUP_FORM, startDate: today, endDate: today });
-  const [errors, setErrors] = useState<GroupErrors>({});
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const [groupsDraft, setGroupsDraft] = useState<AgeGroupsDraft>({ ...EMPTY_AGE_GROUPS });
+  const [instDraft, setInstDraft] = useState<InstitutionDraft>({ ...EMPTY_INSTITUTION });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   // Back from the sent request: an empty form, never the same request a second time.
   const sent = useRef(false);
-  usePageShown(() => { if (sent.current) { sent.current = false; setForm({ ...EMPTY_GROUP_FORM, startDate: today, endDate: today }); setErrors({}); } });
+  usePageShown(() => { if (sent.current) { sent.current = false; setForm({ ...EMPTY_GROUP_FORM, startDate: today, endDate: today }); setGroupsDraft({ ...EMPTY_AGE_GROUPS }); setInstDraft({ ...EMPTY_INSTITUTION }); setErrors({}); } });
 
   // Back from the sign-in: the form the guest typed comes back once.
   const userId = user ? String(user.id) : null;
   useEffect(() => {
-    const d = takeFormDraft<GroupForm>(GROUP_DRAFT_KEY, userId);
-    if (d) setForm(d); // eslint-disable-line react-hooks/set-state-in-effect -- one restore after the sign-in
+    const d = takeFormDraft<GroupForm & { groupsDraft?: AgeGroupsDraft; instDraft?: InstitutionDraft }>(GROUP_DRAFT_KEY, userId);
+    if (d) {
+      const { groupsDraft: g, instDraft: i, ...f } = d;
+      setForm(f); // eslint-disable-line react-hooks/set-state-in-effect -- one restore after the sign-in
+      if (g) setGroupsDraft(g);
+      if (i) setInstDraft(i);
+    }
   }, [userId]);
 
   const set = <K extends GroupField>(k: K, v: GroupForm[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const errText = (k: string) => (errors[k] ? t(errors[k] as string) : null);
 
   async function submit() {
-    const { body, errors: errs } = validateGroupForm(form, today);
-    setErrors(errs);
+    const adultsNum = /^\d+$/.test(form.adults.trim()) ? Number(form.adults.trim()) : null;
+    const groups = validateAgeGroups(groupsDraft, adultsNum);
+    const inst = validateInstitution(instDraft, isValidInvoiceTaxNumber);
+    const { body: base, errors: errs } = validateGroupForm(form, today, groups.children + groups.seniors);
+    const extraErrors = { ...inst.errors, ...groups.errors };
+    setErrors({ ...errs, ...extraErrors });
+    const body = base && Object.keys(extraErrors).length === 0 ? { ...base, institution: inst.body, ageGroups: groups.body } : null;
     if (!body) { setMsg(t('Formdaki işaretli alanları düzeltin.')); return; }
     if (!user) { // a guest keeps the typed form through the sign-in (in memory only, see features/formDraft)
-      saveFormDraft(GROUP_DRAFT_KEY, form);
+      saveFormDraft(GROUP_DRAFT_KEY, { ...form, groupsDraft, instDraft });
       setReturnTo('/kurumsal');
       router.navigate('/(auth)/login');
       return;
@@ -69,7 +88,7 @@ export default function CorporateScreen() {
       sent.current = true;
       router.push(`/kurumsal/${created.id}?sent=1` as Href);
     } catch (e) {
-      const field = e instanceof ApiError ? (e.details?.field as GroupField | undefined) : undefined;
+      const field = e instanceof ApiError ? (e.details?.field as string | undefined) : undefined;
       if (field && e instanceof ApiError) setErrors({ [field]: e.message });
       setMsg(e instanceof ApiError ? t(e.message) : t('Talep gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.'));
     } finally { setBusy(false); }
@@ -114,6 +133,16 @@ export default function CorporateScreen() {
             <FieldError message={errors.organizationKind ? t(errors.organizationKind) : null} />
             <Field label={t('Kurum adı')} value={form.organizationName} onChangeText={(v) => set('organizationName', v)} autoCapitalize="words" maxLength={150} />
             <FieldError message={errors.organizationName ? t(errors.organizationName) : null} />
+            <Muted>{t('Fatura ve teklif kurum adına olacaksa aşağıdaki bilgileri yazın, teklifte görünür (isteğe bağlı).')}</Muted>
+            <Field label={t('Kurum unvanı')} value={instDraft.title} onChangeText={(v) => setInstDraft((d) => ({ ...d, title: v }))} maxLength={200} />
+            <FieldError message={errText('institution.title')} />
+            <Field label={t('Vergi dairesi')} value={instDraft.taxOffice} onChangeText={(v) => setInstDraft((d) => ({ ...d, taxOffice: v }))} maxLength={100} />
+            <FieldError message={errText('institution.taxOffice')} />
+            <Field label={t('Vergi numarası')} value={instDraft.taxNumber} onChangeText={(v) => setInstDraft((d) => ({ ...d, taxNumber: v }))} keyboardType="number-pad" maxLength={14} />
+            <Muted>{t(INVOICE_TAX_NUMBER_HINT)}</Muted>
+            <FieldError message={errText('institution.taxNumber')} />
+            <Field label={t('Kurum telefonu')} value={instDraft.phone} onChangeText={(v) => setInstDraft((d) => ({ ...d, phone: v }))} keyboardType="phone-pad" />
+            <FieldError message={errText('institution.phone')} />
           </Section>
 
           <Section title={t('Ne gerekiyor?')}>
@@ -136,14 +165,26 @@ export default function CorporateScreen() {
           </Section>
 
           <Section title={t('Kişiler')}>
-            <Field label={t('Yetişkin')} value={form.adults} onChangeText={(v) => set('adults', v)} keyboardType="number-pad" />
+            <Field label={t('Yetişkin (18-64 yaş)')} value={form.adults} onChangeText={(v) => set('adults', v)} keyboardType="number-pad" />
             <FieldError message={errors.adults ? t(errors.adults) : null} />
-            <Field label={t('Çocukların yaşları (ör. 8, 12)')} value={form.childrenAges} onChangeText={(v) => set('childrenAges', v)} keyboardType="numbers-and-punctuation" />
-            <FieldError message={errors.childrenAges ? t(errors.childrenAges) : null} />
+            {AGE_FIELDS.map((k) => (
+              <View key={k}>
+                <Field label={k === 'seniors' ? t(AGE_GROUP_LABEL[k]) : t('{label} çocuk', { label: t(AGE_GROUP_LABEL[k]) })} value={groupsDraft[k]}
+                  onChangeText={(v) => setGroupsDraft((g) => ({ ...g, [k]: v }))} keyboardType="number-pad" />
+                <FieldError message={errText(`ageGroups.${k}`)} />
+              </View>
+            ))}
             <Field label={t('Tekerlekli sandalye kullanan kişi')} value={form.wheelchairUsers} onChangeText={(v) => set('wheelchairUsers', v)} keyboardType="number-pad" />
             <FieldError message={errors.wheelchairUsers ? t(errors.wheelchairUsers) : null} />
             <Field label={t('Oda sayısı (isteğe bağlı)')} value={form.rooms} onChangeText={(v) => set('rooms', v)} keyboardType="number-pad" />
             <FieldError message={errors.rooms ? t(errors.rooms) : null} />
+            <Muted>{t('Odaları planlamamız için (isteğe bağlı): kaç kız, kaç erkek, kaç öğretmen ya da grup lideri? Öğretmenler yetişkin sayısına dahildir.')}</Muted>
+            {ROOM_FIELDS.map((k) => (
+              <View key={k}>
+                <Field label={t(AGE_GROUP_LABEL[k])} value={groupsDraft[k]} onChangeText={(v) => setGroupsDraft((g) => ({ ...g, [k]: v }))} keyboardType="number-pad" />
+                <FieldError message={errText(`ageGroups.${k}`)} />
+              </View>
+            ))}
             <Field label={t('Diğer ihtiyaçlar')} value={form.specialNeeds} onChangeText={(v) => set('specialNeeds', v)} multiline autoCapitalize="sentences" maxLength={1000} />
             <FieldError message={errors.specialNeeds ? t(errors.specialNeeds) : null} />
           </Section>
