@@ -75,7 +75,8 @@ function RatePlanForm({
     let ok = true;
     let first: { field: CatalogField; text: string } | null = null;
     const codeRegex = /^[A-Z0-9_]{2,30}$/;
-    if (!normalizeCode(form.code) || !codeRegex.test(normalizeCode(form.code))) {
+    // D137: an empty code is made from the name by the server; only a typed code is checked
+    if (normalizeCode(form.code) && !codeRegex.test(normalizeCode(form.code))) {
       setCodeError('2-30 karakter, sadece A-Z 0-9 _');
       first = first ?? { field: 'code', text: 'Kod: A-Z, 0-9 ve _ kullanın (2-30 karakter).' };
       ok = false;
@@ -126,7 +127,7 @@ function RatePlanForm({
         toast.success('Fiyat seçeneği güncellendi');
       } else {
         const createBody = {
-          code: normalizeCode(form.code),
+          ...(normalizeCode(form.code) ? { code: normalizeCode(form.code) } : {}),
           name: form.name.trim(),
           description: form.description.trim() || null,
           mealPlan: form.mealPlan,
@@ -154,18 +155,18 @@ function RatePlanForm({
     }
   };
 
-  const codeValid = /^[A-Z0-9_]{2,30}$/.test(normalizeCode(form.code));
+  const codeValid = !normalizeCode(form.code) || /^[A-Z0-9_]{2,30}$/.test(normalizeCode(form.code));
 
   return (
     <Section title={isEdit ? 'Fiyat seçeneğini düzenle' : 'Yeni fiyat seçeneği'}>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-        <Field label="Kod" error={codeError} hint={isEdit ? undefined : (codeHint(form.code) ?? 'Sadece harf ve rakam (ve _)')}>
+        <Field label={isEdit ? 'Kod' : 'Kod (Gelişmiş, isteğe bağlı)'} error={codeError} hint={isEdit ? undefined : (codeHint(form.code) ?? 'Boş bırakırsanız Waylo addan yapar.')}>
           <input
             {...fieldProps('code', codeError)}
             className={inputClass}
             value={form.code}
             onChange={set('code')}
-            autoFocus={!isEdit}
+            autoFocus={false}
             placeholder="KAHVALTI_ESNEK"
             disabled={isEdit}
             maxLength={30}

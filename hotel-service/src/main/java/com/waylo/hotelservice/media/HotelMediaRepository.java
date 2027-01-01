@@ -14,6 +14,9 @@ public interface HotelMediaRepository extends JpaRepository<HotelMedia, UUID>, J
 
     long countByHotelId(UUID hotelId);
 
+    /** D137: photos that count for a publication request (soft-deleted ones are excluded by @SQLRestriction). */
+    long countByHotelIdAndReviewStatusNot(UUID hotelId, HotelMedia.ReviewStatus status);
+
     List<HotelMedia> findByHotelIdOrderBySortOrderAscCreatedAtAsc(UUID hotelId);
 
     List<HotelMedia> findByHotelIdAndScanStatusAndReviewStatusOrderBySortOrderAscCreatedAtAsc(

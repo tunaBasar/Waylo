@@ -1,7 +1,7 @@
 /**
  * Feedback s6 (item 8): the request was refused for an empty description and a single photo after he had waited. The
- * list ticks itself before he sends. The photo minimum is not a server rule (the reviewers decide); MIN_PUBLICATION_PHOTOS
- * is the panel's number, chosen to match "tek fotoğraf" being refused.
+ * list ticks itself before he sends. Since D137 the server refuses the same (HOTEL_INCOMPLETE DESCRIPTION, PHOTOS with
+ * HotelPublicationService.MIN_PUBLICATION_PHOTOS = 3): keep both numbers equal.
  */
 export const MIN_PUBLICATION_PHOTOS = 3;
 

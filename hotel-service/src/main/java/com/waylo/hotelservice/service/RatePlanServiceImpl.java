@@ -85,15 +85,19 @@ public class RatePlanServiceImpl implements RatePlanService {
                     "Maximum of " + MAX_RATE_PLANS + " rate plans per hotel reached");
         }
 
-        if (ratePlanRepository.existsByHotelIdAndCode(hotelId, request.code())) {
-            throw new DuplicateResourceException("RatePlan", "code", request.code());
+        String code = request.code() == null || request.code().isBlank()
+                ? com.waylo.hotelservice.quickroom.CodeFromName.unique(com.waylo.hotelservice.quickroom.CodeFromName.base(request.name(), "FIYAT"),
+                        c -> ratePlanRepository.existsByHotelIdAndCode(hotelId, c))
+                : request.code();
+        if (ratePlanRepository.existsByHotelIdAndCode(hotelId, code)) {
+            throw new DuplicateResourceException("RatePlan", "code", code);
         }
 
         ensureCancellationRule(request.cancellationPolicy(), request.freeCancellationDaysBefore());
 
         RatePlan entity = new RatePlan();
         entity.setHotelId(hotelId);
-        entity.setCode(request.code());
+        entity.setCode(code);
         entity.setName(request.name());
         entity.setDescription(request.description());
         entity.setMealPlan(request.mealPlan());

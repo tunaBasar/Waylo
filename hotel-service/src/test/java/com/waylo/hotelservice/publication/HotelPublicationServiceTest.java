@@ -121,6 +121,8 @@ class HotelPublicationServiceTest {
         when(roomTypeRepository.findByHotelIdAndStatusOrderByNameAsc(hotelId, CatalogStatus.ACTIVE)).thenReturn(List.of(new HotelRoomType()));
         when(ratePlanRepository.findByHotelIdAndStatusOrderByNameAsc(hotelId, CatalogStatus.ACTIVE)).thenReturn(List.of(new RatePlan()));
         when(inventoryRepository.existsByHotelId(hotelId)).thenReturn(true);
+        // D137: a complete hotel also has a description (hotel()) and at least 3 photos that are not rejected
+        when(mediaRepository.countByHotelIdAndReviewStatusNot(eq(hotelId), any())).thenReturn(3L);
     }
 
     private HotelPublicationRequest openRequest(HotelPublicationRequest.Kind kind, UUID revisionId) {
@@ -202,6 +204,18 @@ class HotelPublicationServiceTest {
                     assertThat(e.getDetails().get("missing")).isEqualTo(List.of("ROOM_TYPE", "RATE_PLAN", "INVENTORY"));
                 });
         assertThat(hotel.getPublicationStatus()).isEqualTo(PublicationStatus.DRAFT);
+        verify(requestRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void submitInitial_withoutDescriptionAndWithTwoPhotos_listsBothFirst() {
+        hotel.setDescription("  ");
+        when(mediaRepository.countByHotelIdAndReviewStatusNot(hotelId, com.waylo.hotelservice.media.HotelMedia.ReviewStatus.REJECTED)).thenReturn(2L);
+        assertThatThrownBy(() -> service.submit(partnerId, hotelId, null))
+                .isInstanceOfSatisfying(PublicationException.class, e -> {
+                    assertThat(e.getCode()).isEqualTo("HOTEL_INCOMPLETE");
+                    assertThat(e.getDetails().get("missing")).isEqualTo(List.of("DESCRIPTION", "PHOTOS"));
+                });
         verify(requestRepository, never()).saveAndFlush(any());
     }
 

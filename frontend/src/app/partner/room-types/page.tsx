@@ -49,7 +49,7 @@ function RoomTypeForm({
   const children = Number(maxChildren);
   const occupancy = Number(maxOccupancy);
 
-  const codeValid = /^[A-Z0-9_]{2,30}$/.test(code);
+  const codeValid = code === '' || /^[A-Z0-9_]{2,30}$/.test(code);
   const nameValid = name.trim().length > 0;
   const adultsValid = inRange(maxAdults, 1, 20);
   const childrenValid = inRange(maxChildren, 0, 10);
@@ -113,7 +113,7 @@ function RoomTypeForm({
         toast.success('Oda tipi güncellendi');
       } else {
         await partnerApi.createRoomType(hotelId, {
-          code,
+          ...(code ? { code } : {}),
           name: name.trim(),
           description: description.trim() || null,
           maxAdults: adults,
@@ -145,9 +145,9 @@ function RoomTypeForm({
     <Section title={isEdit ? 'Oda tipini düzenle' : 'Yeni oda tipi'}>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field
-          label="Kod"
+          label={isEdit ? 'Kod' : 'Kod (Gelişmiş, isteğe bağlı)'}
           error={codeValid ? undefined : code.length > 0 ? 'Geçerli kod: A-Z, 0-9, _ (2-30 karakter)' : undefined}
-          hint={isEdit ? undefined : (codeHint(rawCode) ?? 'Sadece harf ve rakam (ve _)')}
+          hint={isEdit ? undefined : (codeHint(rawCode) ?? 'Boş bırakırsanız Waylo addan yapar.')}
         >
           <input
             ref={codeRef}
@@ -157,7 +157,7 @@ function RoomTypeForm({
             onChange={upper}
             maxLength={30}
             disabled={isEdit}
-            autoFocus={!isEdit}
+            autoFocus={false}
             readOnly={isEdit}
           />
         </Field>

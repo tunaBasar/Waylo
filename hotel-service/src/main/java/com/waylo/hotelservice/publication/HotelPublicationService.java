@@ -73,6 +73,9 @@ public class HotelPublicationService {
     private final Clock clock;
     private final com.waylo.hotelservice.event.OutboxWriter outbox;
 
+    /** Same number as the panel list (web MIN_PUBLICATION_PHOTOS): photos not rejected and not deleted. */
+    static final int MIN_PUBLICATION_PHOTOS = 3;
+
     public HotelPublicationService(HotelRepository hotelRepository,
                                    HotelPublicationRequestRepository requestRepository,
                                    HotelPublicationDecisionRepository decisionRepository,
@@ -155,7 +158,7 @@ public class HotelPublicationService {
         if (body != null && (body.revisionId() != null || body.expectedVersion() != null)) {
             throw PublicationException.validation("revisionId and expectedVersion are not allowed for an initial submission");
         }
-        requireComplete(hotelId);
+        requireComplete(hotel);
         requireOrganizationActive(orgId);
         documentRequirements.requireApproved(orgId, hotelId);
         List<UUID> mediaIds = mediaLinks.validate(hotelId, body == null ? null : body.mediaIds());
@@ -530,8 +533,16 @@ public class HotelPublicationService {
         }
     }
 
-    private void requireComplete(UUID hotelId) {
+    private void requireComplete(Hotel hotel) {
+        UUID hotelId = hotel.getId();
         List<String> missing = new ArrayList<>();
+        // D137 (s6, y8): the reviewers refused requests without a description or with a single photo; the server says it first
+        if (hotel.getDescription() == null || hotel.getDescription().isBlank()) {
+            missing.add("DESCRIPTION");
+        }
+        if (mediaLinks.livePhotoCount(hotelId) < MIN_PUBLICATION_PHOTOS) {
+            missing.add("PHOTOS");
+        }
         if (roomTypeRepository.findByHotelIdAndStatusOrderByNameAsc(hotelId, CatalogStatus.ACTIVE).isEmpty()) {
             missing.add("ROOM_TYPE");
         }

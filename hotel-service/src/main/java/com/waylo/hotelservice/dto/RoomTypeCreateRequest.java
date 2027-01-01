@@ -8,7 +8,7 @@ import jakarta.validation.constraints.*;
 import java.util.UUID;
 
 public record RoomTypeCreateRequest(
-        @NotBlank(message = "Code is required")
+        /** D137: optional; without it the server makes it from the name (CodeFromName, unique per hotel). */
         @Pattern(regexp = "^[A-Z0-9_]{2,30}$", message = "Code must be 2-30 uppercase alphanumeric or underscore characters")
         String code,
 

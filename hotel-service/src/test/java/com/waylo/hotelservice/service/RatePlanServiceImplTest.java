@@ -146,6 +146,22 @@ class RatePlanServiceImplTest {
     }
 
     @Test
+    void create_withoutCode_makesItFromTheName_uniquePerHotel() {
+        RatePlanCreateRequest request = new RatePlanCreateRequest(null, "Kahvaltılı İadesiz", null, MealPlan.BREAKFAST, CancellationPolicy.NON_REFUNDABLE, null);
+        when(hotelRepository.existsById(hotelId)).thenReturn(true);
+        when(ratePlanRepository.lockHotelById(hotelId)).thenReturn(Optional.of(testHotel));
+        when(ratePlanRepository.countByHotelId(hotelId)).thenReturn(0L);
+        when(ratePlanRepository.existsByHotelIdAndCode(hotelId, "KAHVALTILI_IADESIZ")).thenReturn(true);
+        when(ratePlanRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ratePlanService.create(hotelId, request);
+
+        var saved = org.mockito.ArgumentCaptor.forClass(RatePlan.class);
+        verify(ratePlanRepository).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getCode()).isEqualTo("KAHVALTILI_IADESIZ_2");
+    }
+
+    @Test
     void create_limitReached_throwsException() {
         RatePlanCreateRequest request = new RatePlanCreateRequest("STD", "Standard", "desc", MealPlan.BREAKFAST, CancellationPolicy.FREE_CANCELLATION, 7);
         when(hotelRepository.existsById(hotelId)).thenReturn(true);

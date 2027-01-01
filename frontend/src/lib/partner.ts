@@ -205,7 +205,8 @@ export interface RoomType {
 }
 
 export interface RoomTypeCreateRequest {
-  code: string;
+  /** D137: optional, the server makes it from the name */
+  code?: string;
   name: string;
   description?: string | null;
   maxAdults: number;
@@ -246,7 +247,8 @@ export interface RatePlan {
 }
 
 export interface RatePlanCreateRequest {
-  code: string;
+  /** D137: optional, the server makes it from the name */
+  code?: string;
   name: string;
   description?: string | null;
   mealPlan: MealPlan;

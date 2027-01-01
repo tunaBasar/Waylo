@@ -32,6 +32,11 @@ public class PublicationMediaLinks {
         this.mediaDecisions = mediaDecisions;
     }
 
+    /** D137: photos of the hotel that count for a publication request (not rejected, not deleted). */
+    public long livePhotoCount(UUID hotelId) {
+        return media.countByHotelIdAndReviewStatusNot(hotelId, com.waylo.hotelservice.media.HotelMedia.ReviewStatus.REJECTED);
+    }
+
     /** Validates the ids (400/404/409) and returns them as a safe list; nothing is written. */
     public List<UUID> validate(UUID hotelId, List<UUID> mediaIds) {
         if (mediaIds == null || mediaIds.isEmpty()) {

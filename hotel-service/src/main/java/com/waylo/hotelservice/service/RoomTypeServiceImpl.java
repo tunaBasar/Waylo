@@ -78,15 +78,19 @@ public class RoomTypeServiceImpl implements RoomTypeService {
                     "Maximum of " + MAX_ROOM_TYPES + " room types per hotel reached");
         }
 
-        if (roomTypeRepository.existsByHotelIdAndCode(hotelId, request.code())) {
-            throw new DuplicateResourceException("RoomType", "code", request.code());
+        String code = request.code() == null || request.code().isBlank()
+                ? com.waylo.hotelservice.quickroom.CodeFromName.unique(com.waylo.hotelservice.quickroom.CodeFromName.base(request.name(), "ODA"),
+                        c -> roomTypeRepository.existsByHotelIdAndCode(hotelId, c))
+                : request.code();
+        if (roomTypeRepository.existsByHotelIdAndCode(hotelId, code)) {
+            throw new DuplicateResourceException("RoomType", "code", code);
         }
 
         ensureOccupancyRule(request.maxAdults(), request.maxChildren(), request.maxOccupancy());
 
         HotelRoomType entity = new HotelRoomType();
         entity.setHotelId(hotelId);
-        entity.setCode(request.code());
+        entity.setCode(code);
         entity.setName(request.name());
         entity.setDescription(request.description());
         entity.setMaxAdults(request.maxAdults());

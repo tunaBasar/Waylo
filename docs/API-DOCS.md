@@ -2408,7 +2408,7 @@ Partner (permission `HOTEL_MANAGE` on the hotel; `HOTEL_STAFF` cannot):
 
 | Method | Path | Body / notes |
 |---|---|---|
-| POST | `/api/hotels/{hotelId}/publication-requests` | `{note?, revisionId?, expectedVersion?}`. 201 `{id, status: SUBMITTED, hotelPublicationStatus, version}`. 409 `ORGANIZATION_NOT_ACTIVE`, `HOTEL_INCOMPLETE` (message names ROOM_TYPE / RATE_PLAN / INVENTORY), `REQUEST_ALREADY_OPEN`, `INVALID_STATE_TRANSITION` |
+| POST | `/api/hotels/{hotelId}/publication-requests` | `{note?, revisionId?, expectedVersion?}`. 201 `{id, status: SUBMITTED, hotelPublicationStatus, version}`. 409 `ORGANIZATION_NOT_ACTIVE`, `HOTEL_INCOMPLETE` (details.missing lists DESCRIPTION / PHOTOS (fewer than 3 not rejected photos, D137) / ROOM_TYPE / RATE_PLAN / INVENTORY), `REQUEST_ALREADY_OPEN`, `INVALID_STATE_TRANSITION` |
 | GET | `/api/hotels/{hotelId}/publication-requests` | history, newest first, with decisions (reason, decision; never the admin's id) |
 | POST | `/api/hotels/{hotelId}/publication-requests/{requestId}/withdraw` | 200, request `WITHDRAWN` |
 | GET | `/api/hotels/{hotelId}/content` | live content + working revision + versions |
