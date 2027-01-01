@@ -117,7 +117,7 @@ public class OrderEventListener {
                 if ("ORDER_PAID".equals(e.getEventType())) {
                     handle(e, t -> new String[]{t.t("Siparişiniz onaylandı"), confirmationBody(e, appBaseUrl, sellerNames(e), t) + invoiceText(e, t)});
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
-                    handle(e, t -> new String[]{cancelSubject(e, t), refundBody(e, t)});
+                    handle(e, t -> new String[]{cancelSubject(e, t), refundBody(e, t), refundPush(e, t)});
                 } else if ("FLIGHT_TICKETED".equals(e.getEventType())) {
                     handle(e, t -> new String[]{t.t("Biletiniz kesildi"), ticketedBody(e, t)});
                 } else if ("FLIGHT_TICKETING_FAILED".equals(e.getEventType())) {
@@ -169,8 +169,9 @@ public class OrderEventListener {
                     NotificationType.EMAIL, recipient, subject, body, t.stored()));
         }
         // PUSH row is always recorded (SUPPRESSED when push is disabled or the user has no device), short text only
+        String push = st.length > 2 && st[2] != null ? st[2] : body.split("\n", 2)[0];
         notificationService.send(new NotificationRequest(e.getCustomerId(), e.getOrderId(),
-                NotificationType.PUSH, e.getCustomerId().toString(), subject, body.split("\n", 2)[0], t.stored()));
+                NotificationType.PUSH, e.getCustomerId().toString(), subject, push, t.stored()));
         processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
     }
 
@@ -363,7 +364,7 @@ public class OrderEventListener {
      * Item descriptions and cancellation rules come from the order as written there (Turkish free text).
      */
     static String confirmationBody(OrderEvent e, String appBaseUrl, java.util.Map<UUID, String> sellers, MailText t) {
-        StringBuilder sb = new StringBuilder(t.t("Siparişiniz onaylandı. Sipariş no: {orderId}", "orderId", e.getOrderId())).append("\n");
+        StringBuilder sb = new StringBuilder(t.t("Siparişiniz onaylandı. Sipariş no: {orderId}", "orderId", com.waylo.notificationservice.text.OrderCode.of(e.getOrderId()))).append("\n");
         if (e.getItems() != null) {
             for (OrderEvent.Item i : e.getItems()) {
                 sb.append("- ").append(CountWords.of(i.description(), t));
@@ -471,7 +472,7 @@ public class OrderEventListener {
 
     /** FLIGHT_TICKETED: the late "Biletiniz kesildi" mail of a DUFFEL ticket (fox 08.12). */
     static String ticketedBody(OrderEvent e, MailText t) {
-        StringBuilder sb = new StringBuilder(t.t("Biletiniz kesildi. Sipariş no: {orderId}", "orderId", e.getOrderId())).append("\n");
+        StringBuilder sb = new StringBuilder(t.t("Biletiniz kesildi. Sipariş no: {orderId}", "orderId", com.waylo.notificationservice.text.OrderCode.of(e.getOrderId()))).append("\n");
         if (e.getPnr() != null && !e.getPnr().isBlank()) sb.append(t.t("PNR: {pnr}", "pnr", e.getPnr().trim())).append("\n");
         String eTicket = eTicketLine(e.getTicketNumbers(), e.isTestMode(), t);
         if (eTicket != null) sb.append(eTicket).append("\n");
@@ -501,7 +502,7 @@ public class OrderEventListener {
 
     /** FLIGHT_TICKETING_FAILED: reason, refund incl. service fee, card timing (fox 08.12). */
     static String ticketFailedBody(OrderEvent e, MailText t) {
-        StringBuilder sb = new StringBuilder(t.t("Biletiniz kesilemedi. Sipariş no: {orderId}", "orderId", e.getOrderId())).append("\n");
+        StringBuilder sb = new StringBuilder(t.t("Biletiniz kesilemedi. Sipariş no: {orderId}", "orderId", com.waylo.notificationservice.text.OrderCode.of(e.getOrderId()))).append("\n");
         if (e.getCancelReason() != null && !e.getCancelReason().isBlank()) sb.append(ReadyText.of(e.getCancelReason(), t)).append("\n");
         sb.append(t.t("İade tutarı (hizmet bedeli dahil): {amount}", "amount", t.money(e.getRefundAmount(), e.getCurrency()))).append("\n");
         sb.append(t.t("Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir."));
@@ -523,18 +524,27 @@ public class OrderEventListener {
         return sb.toString();
     }
 
+    /** i3: the short notification of a cancel names the refund amount too (it was only in the mail). */
+    static String refundPush(OrderEvent e, MailText t) {
+        String first = refundBody(e, t).split("\n", 2)[0];
+        boolean refunded = e.getRefundAmount() != null && e.getRefundAmount().signum() > 0;
+        if (!refunded) return first;
+        String amount = t.lira(e.getRefundAmount(), e.getCurrency());
+        return first.contains(amount) ? first : first + " " + t.t("{amount} iade edildi.", "amount", amount);
+    }
+
     static String refundBody(OrderEvent e, MailText t) {
         boolean refunded = e.getRefundAmount() != null && e.getRefundAmount().signum() > 0;
         // BUS-COMPLIANCE section 5.4: the bus company cancelled the trip, the first line names it (push text too)
         String itemSubject = itemCancelSubject(e, t);
         String reason = e.getCancelReason() != null && !e.getCancelReason().isBlank() ? ReadyText.of(e.getCancelReason(), t) : null;
         String head = itemSubject != null
-                ? itemSubject + ". " + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n" + CountWords.of(e.getItems().get(0).description(), t) + "\n"
+                ? itemSubject + ". " + t.t("Sipariş no: {orderId}", "orderId", com.waylo.notificationservice.text.OrderCode.of(e.getOrderId())) + "\n" + CountWords.of(e.getItems().get(0).description(), t) + "\n"
                 + t.t("Siparişinizdeki diğer hizmetler geçerli.") + "\n"
                 + (reason != null ? reason + "\n" : "")
                 : e.getCancelReason() != null && !e.getCancelReason().isBlank()
-                ? (t.english() ? reason : e.getCancelReason()) + "\n" + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n"
-                : t.t("Siparişiniz iptal edildi. Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n" + cancelledItemLines(e, t);
+                ? (t.english() ? reason : e.getCancelReason()) + "\n" + t.t("Sipariş no: {orderId}", "orderId", com.waylo.notificationservice.text.OrderCode.of(e.getOrderId())) + "\n"
+                : t.t("Siparişiniz iptal edildi. Sipariş no: {orderId}", "orderId", com.waylo.notificationservice.text.OrderCode.of(e.getOrderId())) + "\n" + cancelledItemLines(e, t);
         // section 5.2: a late bus cancellation gives an open ticket instead of money
         String openTicket = e.getOpenTicketCode() == null ? ""
                 : "\n" + (e.getOpenTicketAmount() != null

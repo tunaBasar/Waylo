@@ -57,7 +57,7 @@ final class SplitRefundTexts {
     /** {subject, body} of one payer's own message; the first body line is the push text. */
     static String[] payerText(OrderEvent e, OrderEvent.PayerRefund p, MailText t) {
         String body = t.t("Payınızdan {amount} iade edildi.", "amount", t.lira(p.amount(), e.getCurrency())) + " " + t.t(BANK_NOTE)
-                + "\n" + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId());
+                + "\n" + t.t("Sipariş no: {orderId}", "orderId", com.waylo.notificationservice.text.OrderCode.of(e.getOrderId()));
         return new String[]{t.t(PAYER_SUBJECT), body};
     }
 }

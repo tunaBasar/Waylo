@@ -163,7 +163,7 @@ public class PartnerEventListener {
 
     static String orderBody(OrderEvent e, List<OrderEvent.Item> items, boolean paid, String appBaseUrl) {
         StringBuilder sb = new StringBuilder(paid ? "Yeni bir rezervasyonunuz var." : "Bir rezervasyon iptal edildi.")
-                .append(" Sipariş no: ").append(e.getOrderId()).append("\n");
+                .append(" Sipariş no: ").append(com.waylo.notificationservice.text.OrderCode.of(e.getOrderId())).append("\n");
         BigDecimal refund = BigDecimal.ZERO;
         for (OrderEvent.Item i : items) {
             sb.append("- ").append(i.description());
@@ -186,7 +186,7 @@ public class PartnerEventListener {
     static String supportBody(SupportCaseUpdatedEvent e, boolean created, String appBaseUrl) {
         return (created ? (e.getOrderId() == null ? "Yeni bir destek talebi açıldı." : "Siparişinizle ilgili yeni bir destek talebi açıldı.") : "Destek talebine müşteri yeni bir mesaj ekledi.")
                 + "\n" + (e.getSubject() == null ? "" : "Konu: " + e.getSubject() + "\n")
-                + (e.getOrderId() != null ? "Sipariş no: " + e.getOrderId() + "\n"
+                + (e.getOrderId() != null ? "Sipariş no: " + com.waylo.notificationservice.text.OrderCode.of(e.getOrderId()) + "\n"
                     : SupportEventListener.topicLabel(e.getTopic()) == null ? ""
                     : "Talep türü: " + SupportEventListener.topicLabel(e.getTopic()) + "\n")
                 + "Yanıtlamak için: " + base(appBaseUrl) + "/partner/support";

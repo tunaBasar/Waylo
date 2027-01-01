@@ -78,7 +78,7 @@ class SplitRefundNotificationTest {
             });
         }
         assertThat(sent.getAllValues().stream().filter(r -> r.type() == NotificationType.EMAIL))
-                .allSatisfy(r -> assertThat(r.body()).contains("Sipariş no: " + orderId));
+                .allSatisfy(r -> assertThat(r.body()).contains("Sipariş no: #" + orderId.toString().substring(0, 8)).doesNotContain(orderId.toString()));
         verify(processed, times(2)).save(any());
         verify(ack).acknowledge();
     }

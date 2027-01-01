@@ -181,5 +181,6 @@
   "Hasar": "Damage",
   "Temizlik": "Cleaning",
   "Diğer": "Other",
-  "Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.": "This code is for all {count} passengers and is scanned once at boarding."
+  "Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.": "This code is for all {count} passengers and is scanned once at boarding.",
+  "{amount} iade edildi.": "{amount} refunded."
 }
