@@ -139,9 +139,11 @@ public class HoldService {
         r.pickupAt = pickupAt;
         r.returnAt = returnAt;
         r.chargeableDays = days;
-        r.dailyRate = rate.dailyRate;
+        com.waylo.carrentalservice.rules.SeasonPricing.Price price = RatePrices.of(rates, rate, pickupAt, days, oneWayFee);
+        r.dailyRate = price.dailyRate();
         r.oneWayFee = oneWayFee;
-        r.totalAmount = RentalRules.total(days, rate.dailyRate, oneWayFee);
+        r.totalAmount = price.total();
+        r.priceLines = com.waylo.carrentalservice.dto.CarDtos.toStored(price);
         r.currency = rate.currency;
         r.depositAmount = rate.depositAmount;
         r.kmLimitPerDay = rate.kmLimitPerDay;
@@ -252,6 +254,7 @@ public class HoldService {
         return new HoldDto(r.id, r.organizationId, r.pickupBranchId, r.returnBranchId, r.category, r.transmission,
                 v.exampleModel(), com.waylo.carrentalservice.dto.CarDtos.local(r.pickupAt),
                 com.waylo.carrentalservice.dto.CarDtos.local(r.returnAt), r.chargeableDays, r.currency, r.totalAmount,
-                r.depositAmount, r.kmLimitPerDay, r.status, r.holdExpiresAt);
+                r.depositAmount, r.kmLimitPerDay, r.status, r.holdExpiresAt, r.dailyRate,
+                com.waylo.carrentalservice.dto.CarDtos.priceLines(r));
     }
 }

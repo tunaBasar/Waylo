@@ -50,5 +50,8 @@ public class Rental extends Audited {
     @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "pickup_fuel") public Integer pickupFuel;
     @Column(name = "return_reminders_sent", nullable = false) public int returnRemindersSent;
     @Column(name = "return_reminder_at") public Instant returnReminderAt;
+    /** D125 (V15): [{days, dailyRate, season}] in rental order; null for rentals before V15. */
+    @JdbcTypeCode(SqlTypes.JSON) @Column(name = "price_lines", columnDefinition = "jsonb")
+    public java.util.List<java.util.Map<String, Object>> priceLines;
     @Version public Long version;
 }

@@ -132,10 +132,12 @@ public class OfferService {
             if (rate.isEmpty() || driverAge < rate.get().minDriverAge) continue;
             CategoryRate r = rate.get();
             if (routeCurrency != null && !routeCurrency.equals(r.currency)) continue;
+            com.waylo.carrentalservice.rules.SeasonPricing.Price price = RatePrices.of(rates, r, pickupAt, days, oneWayFee);
             result.add(new OfferResponse(pickup.id, ret.id, pickup.organizationId, v.category, v.transmission,
-                    v.exampleModel(), v.seatCount, v.fuelType, days, r.dailyRate, oneWayFee,
-                    RentalRules.total(days, r.dailyRate, oneWayFee), r.currency, r.depositAmount, r.kmLimitPerDay,
-                    r.extraKmFee, r.minDriverAge, r.minLicenseYears, authNumber));
+                    v.exampleModel(), v.seatCount, v.fuelType, days, price.dailyRate(), oneWayFee,
+                    price.total(), r.currency, r.depositAmount, r.kmLimitPerDay,
+                    r.extraKmFee, r.minDriverAge, r.minLicenseYears, authNumber,
+                    com.waylo.carrentalservice.dto.CarDtos.lines(price)));
         }
         return result;
     }

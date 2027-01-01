@@ -117,20 +117,20 @@ public final class CarDtos {
                                  BigDecimal depositAmount, Integer kmLimitPerDay, int driverAge, RentalStatus status,
                                  Instant holdExpiresAt, Instant createdAt, Instant updatedAt,
                                  DriverLicenceSummary driverLicence, boolean licencePending, Instant licenceDeadlineAt,
-                                 String cancelReason, RentalProvider provider, String orderCorrelationId) {
+                                 String cancelReason, RentalProvider provider, String orderCorrelationId, List<PriceLine> priceLines) {
         public static RentalResponse of(Rental r) {
             return new RentalResponse(r.id, r.organizationId, r.customerId, r.vehicleId, r.pickupBranchId,
                     r.returnBranchId, r.category, r.transmission, local(r.pickupAt), local(r.returnAt),
                     r.chargeableDays, r.dailyRate, r.oneWayFee, r.totalAmount, r.currency, r.depositAmount,
                     r.kmLimitPerDay, r.driverAge, r.status, r.holdExpiresAt, r.createdAt, r.updatedAt, null,
-                    r.licencePending, r.licenceDeadlineAt, r.cancelReason, null, r.orderCorrelationId);
+                    r.licencePending, r.licenceDeadlineAt, r.cancelReason, null, r.orderCorrelationId, CarDtos.priceLines(r));
         }
 
         public RentalResponse withDriverLicence(DriverLicenceSummary summary) {
             return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
                     category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
                     currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    summary, licencePending, licenceDeadlineAt, cancelReason, provider, orderCorrelationId);
+                    summary, licencePending, licenceDeadlineAt, cancelReason, provider, orderCorrelationId, priceLines);
         }
 
         /** DECISIONS-3112 6.5: the rental detail names the company (seller box and order documents). */
@@ -138,7 +138,7 @@ public final class CarDtos {
             return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
                     category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
                     currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    driverLicence, licencePending, licenceDeadlineAt, cancelReason, p, orderCorrelationId);
+                    driverLicence, licencePending, licenceDeadlineAt, cancelReason, p, orderCorrelationId, priceLines);
         }
     }
 
@@ -212,7 +212,7 @@ public final class CarDtos {
                                 int chargeableDays, BigDecimal dailyRate, BigDecimal oneWayFee, BigDecimal totalAmount,
                                 String currency, BigDecimal depositAmount, Integer kmLimitPerDay,
                                 BigDecimal extraKmFee, int minDriverAge, int minLicenseYears,
-                                String authorizationDocumentNumber) { }
+                                String authorizationDocumentNumber, List<PriceLine> priceLines) { }
 
     /** An offer of the city search (SEARCH-DISCOVERY-CONTRACT 26): every OfferResponse field plus branch and company. */
     public record CityOfferResponse(UUID pickupBranchId, UUID returnBranchId, UUID organizationId, CarCategory category,
@@ -221,13 +221,13 @@ public final class CarDtos {
                                     String currency, BigDecimal depositAmount, Integer kmLimitPerDay,
                                     BigDecimal extraKmFee, int minDriverAge, int minLicenseYears,
                                     String authorizationDocumentNumber, String branchName, String branchAddress,
-                                    String companyName) {
+                                    String companyName, List<PriceLine> priceLines) {
         public static CityOfferResponse of(OfferResponse o, String branchName, String branchAddress, String companyName) {
             return new CityOfferResponse(o.pickupBranchId(), o.returnBranchId(), o.organizationId(), o.category(),
                     o.transmission(), o.exampleModel(), o.seatCount(), o.fuelType(), o.chargeableDays(), o.dailyRate(),
                     o.oneWayFee(), o.totalAmount(), o.currency(), o.depositAmount(), o.kmLimitPerDay(), o.extraKmFee(),
                     o.minDriverAge(), o.minLicenseYears(), o.authorizationDocumentNumber(), branchName, branchAddress,
-                    companyName);
+                    companyName, o.priceLines());
         }
     }
 
@@ -240,7 +240,39 @@ public final class CarDtos {
                           CarCategory category, Transmission transmission, String exampleModel,
                           LocalDateTime pickupAt, LocalDateTime returnAt, int chargeableDays, String currency,
                           BigDecimal totalAmount, BigDecimal depositAmount, Integer kmLimitPerDay,
-                          RentalStatus status, Instant expiresAt) { }
+                          RentalStatus status, Instant expiresAt, BigDecimal dailyRate, List<PriceLine> priceLines) { }
+
+    /** D125: one run of equal rental days; season null = the default price of the rate. */
+    public record PriceLine(int days, BigDecimal dailyRate, String season) {
+        public static PriceLine of(com.waylo.carrentalservice.rules.SeasonPricing.PriceLine l) {
+            return new PriceLine(l.days(), l.dailyRate(), l.season());
+        }
+    }
+
+    public static List<PriceLine> lines(com.waylo.carrentalservice.rules.SeasonPricing.Price p) {
+        return p.lines().stream().map(PriceLine::of).toList();
+    }
+
+    /** Stored lines of the rental (V15); a rental before V15 has one line of its daily rate. */
+    public static List<PriceLine> priceLines(Rental r) {
+        if (r.priceLines == null || r.priceLines.isEmpty()) {
+            return List.of(new PriceLine(r.chargeableDays, r.dailyRate, null));
+        }
+        return r.priceLines.stream().map(m -> new PriceLine(((Number) m.get("days")).intValue(),
+                new BigDecimal(String.valueOf(m.get("dailyRate"))).setScale(2, java.math.RoundingMode.HALF_UP),
+                (String) m.get("season"))).toList();
+    }
+
+    /** Form stored in rentals.price_lines. */
+    public static List<java.util.Map<String, Object>> toStored(com.waylo.carrentalservice.rules.SeasonPricing.Price p) {
+        return p.lines().stream().map(l -> {
+            java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("days", l.days());
+            m.put("dailyRate", l.dailyRate());
+            m.put("season", l.season());
+            return m;
+        }).toList();
+    }
 
     public static LocalDateTime local(Instant i) {
         return LocalDateTime.ofInstant(i, com.waylo.carrentalservice.config.CarSettings.ZONE);
