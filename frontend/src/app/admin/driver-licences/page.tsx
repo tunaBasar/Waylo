@@ -1,16 +1,23 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, focusRing, type Tone } from '@/components/panel';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, focusRing, inputClass, type Tone } from '@/components/panel';
 import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
 import { useUsers, userLabel } from '@/components/admin/useUsers';
-import { decisionLine } from '@/lib/admin-review';
+import { decisionLine, matchesQuery } from '@/lib/admin-review';
+import { FilterChips } from '@/components/admin/FilterChips';
 import { useAuth } from '@/lib/auth';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { driverLicenceApi, sortLicencesForAdmin, statusLabel, type AdminDriverLicence } from '@/lib/licence';
 import { countryName, formatIstanbul, licenceClassLabel, timeLeftText } from '@/lib/licence-wait';
 
 type Side = 'front' | 'back' | 'extra';
+type LicenceTab = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
+const LICENCE_TABS: LicenceTab[] = ['PENDING', 'APPROVED', 'REJECTED', 'ALL'];
+const LICENCE_TAB_LABEL: Record<LicenceTab, string> = { PENDING: 'Bekleyen', APPROVED: 'Onaylı', REJECTED: 'Reddedilen', ALL: 'Tümü' };
+const LICENCE_TAB_EMPTY: Record<LicenceTab, string> = {
+  PENDING: 'Bekleyen ehliyet yok.', APPROVED: 'Onaylı ehliyet yok.', REJECTED: 'Reddedilen ehliyet yok.', ALL: 'Yüklenmiş ehliyet yok.',
+};
 const SIDE_LABEL: Record<Side, string> = { front: 'ön yüz', back: 'arka yüz', extra: 'tercüme veya uluslararası belge' };
 
 function fmt(iso: string | null) {
@@ -55,6 +62,9 @@ export default function DriverLicencesPage() {
   const [preview, setPreview] = useState<{ title: string; load: () => Promise<Blob> } | null>(null);
   // DECISIONS-3112 2.5: '' all, TR, FOREIGN
   const [country, setCountry] = useState('');
+  // w1-operasyon 01.01.2027: decided licences on their own tabs, search by name or e-mail
+  const [tab, setTab] = useState<LicenceTab>('PENDING');
+  const [query, setQuery] = useState('');
   const users = useUsers(items.flatMap(l => [l.userId, l.reviewedBy]));
 
   const load = useCallback(() => {
@@ -97,6 +107,7 @@ export default function DriverLicencesPage() {
   }
 
   const pending = items.filter(i => i.status === 'PENDING').length;
+  const shown = items.filter(i => (tab === 'ALL' || i.status === tab) && matchesQuery(query, i.fullName, users[i.userId]?.email));
 
   return (
     <div className="space-y-space-md">
@@ -110,15 +121,18 @@ export default function DriverLicencesPage() {
           <option value="TR">Türkiye</option>
           <option value="FOREIGN">Yurt dışı</option>
         </select>
+        <input type="search" aria-label="Ad veya e-posta ile ara" placeholder="Ad veya e-posta ile ara" value={query}
+          onChange={e => setQuery(e.target.value)} className={`${inputClass} min-h-11 max-w-xs`} />
       </div>
+      <FilterChips label="Ehliyet durumu" options={LICENCE_TABS.map(t => ({ key: t, label: LICENCE_TAB_LABEL[t] }))} value={tab} onChange={setTab} />
       {loading ? (
         <LoadingRows />
       ) : (
         <DataTable<AdminDriverLicence>
           caption="Ehliyetler"
-          rows={items}
+          rows={shown}
           rowKey={l => l.id}
-          empty={<EmptyState bare icon="badge" title="Yüklenmiş ehliyet yok." />}
+          empty={<EmptyState bare icon="badge" title={query.trim() ? 'Aramaya uyan ehliyet yok.' : LICENCE_TAB_EMPTY[tab]} />}
           columns={[
             {
               key: 'name', header: 'Sürücü', primary: true,
