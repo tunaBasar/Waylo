@@ -1,5 +1,5 @@
 /** i3 (01.01.2027): twin of the web HotelLoosen. Under "Otel bulunamadı": what to loosen, one button each with the true count. */
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeContext';
@@ -21,14 +21,21 @@ export function LoosenButtons<F extends LoosenFilters>({ steps, onPick }: { step
 
 export function AmenityLoosen({ codes, countWithout, onDrop }: { codes: string[]; countWithout: (codes: string[]) => Promise<number>; onDrop: (code: string) => void }) {
   const { t } = useT();
-  const [counts, setCounts] = useState<Record<string, number | null>>({});
   const key = codes.join(',');
+  // answers belong to one amenity set: a newer set shows nothing until its own answers come, an older answer is dropped
+  const [answers, setAnswers] = useState<{ key: string; counts: Record<string, number | null> }>({ key: '', counts: {} });
+  const counts = answers.key === key ? answers.counts : {};
+  const ask = useEffectEvent((set: string[], k: string, isLive: () => boolean) => {
+    set.forEach((c) => countWithout(set.filter((x) => x !== c)).then((n) => {
+      if (isLive()) setAnswers((o) => ({ key: k, counts: { ...(o.key === k ? o.counts : {}), [c]: n } }));
+    }, () => undefined));
+  });
   useEffect(() => {
-    if (codes.length < 2 || codes.length > 4) { setCounts({}); return; }
+    const set = key ? key.split(',') : [];
+    if (set.length < 2 || set.length > 4) return;
     let live = true;
-    codes.forEach((c) => countWithout(codes.filter((x) => x !== c)).then((n) => { if (live) setCounts((o) => ({ ...o, [c]: n })); }, () => undefined));
+    ask(set, key, () => live);
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const steps = amenityLoosenSteps(codes, counts, (c) => amenityLabel(c, t), t);
   if (steps.length === 0) return null;

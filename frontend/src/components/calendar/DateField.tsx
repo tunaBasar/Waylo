@@ -47,7 +47,12 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
   const birth = kind === 'birth';
   const anchor = birth && !value ? shiftYears(today, -BIRTH_OPEN_YEARS_BACK) : value;
   const [typed, setTyped] = useState(() => isoToBirthText(value));
-  useEffect(() => { if (birth && (birthTextToIso(typed) ?? '') !== (value ?? '')) setTyped(isoToBirthText(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a new value from outside (reset, saved traveller) replaces the text; what is being typed stays (adjusting state in render)
+  const [seenValue, setSeenValue] = useState(value);
+  if (seenValue !== value) {
+    setSeenValue(value);
+    if (birth && (birthTextToIso(typed) ?? '') !== (value ?? '')) setTyped(isoToBirthText(value));
+  }
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState<YearMonth>(() => openMonth(anchor, today, min, max) ?? { year: 2026, month: 1 });
   const wrap = useRef<HTMLDivElement>(null);
