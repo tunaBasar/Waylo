@@ -74,4 +74,7 @@ test('order flight line: domestic direct, abroad direct, one stop over midnight,
   const old = m.orderFlightText({ departureAt: '2027-02-10T16:20:00Z', arrivalAt: '2027-02-11T09:10:00Z' }, 'Aktarmasız', false);
   assert.equal(old, '16 sa 50 dk · Aktarmasız', 'no wrong arrival hour when the local hour is unknown');
   assert.equal(m.orderFlightText({ departureAt: null, arrivalAt: null }, 'Aktarmasız', true), null);
+  // hog 01.01: an old supplier order without segments leaves the stops out
+  assert.equal(m.orderFlightText({ departureAt: '2027-02-10T16:20:00Z', arrivalAt: '2027-02-11T09:10:00Z' }, '', false), '16 sa 50 dk');
+  assert.equal(m.orderFlightText({ departureAt: '2027-02-10T16:20:00Z', arrivalAt: '2027-02-11T09:10:00Z', arrivalLocal: '2027-02-11T09:10:00', departureLocal: '2027-02-10T19:20:00' }, '', false), 'Varış 09:10 (ertesi gün) · 16 sa 50 dk');
 });

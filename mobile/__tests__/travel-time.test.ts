@@ -48,5 +48,6 @@ describe('orderFlightText', () => {
       segments: [{ departureLocal: '2027-02-10T19:20:00', arrivalLocal: '2027-02-10T21:40:00' }, { departureLocal: '2027-02-11T08:10:00', arrivalLocal: '2027-02-11T09:10:00' }] },
     '1 aktarma (BCN, 10 sa 30 dk)', false)).toBe('Varış 09:10 (ertesi gün) · 16 sa 50 dk · 1 aktarma (BCN, 10 sa 30 dk)');
     expect(orderFlightText({ departureAt: '2027-02-10T16:20:00Z', arrivalAt: '2027-02-11T09:10:00Z' }, 'Aktarmasız', false)).toBe('16 sa 50 dk · Aktarmasız');
+    expect(orderFlightText({ departureAt: '2027-02-10T16:20:00Z', arrivalAt: '2027-02-11T09:10:00Z' }, '', false)).toBe('16 sa 50 dk');
   });
 });

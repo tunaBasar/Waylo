@@ -481,7 +481,7 @@ interface FlightCheckin { orderItemId: string; seatNumber: string | null; status
 const isDuffelItem = (item: OrderItem) => item.vertical === 'FLIGHT' && item.flight?.supplier === 'DUFFEL';
 /** hog 01.01: arrival at the arrival airport's own hour, stops from the segments (same words as the offer page). */
 const flightLine = (item: OrderItem, t: TFn): string | null => (item.flight
-  ? orderFlightText(item.flight, stopsText(item.flight.segments, t), !isDuffelItem(item), t) : null);
+  ? orderFlightText(item.flight, isDuffelItem(item) && !item.flight.segments?.length ? '' : stopsText(item.flight.segments, t), !isDuffelItem(item), t) : null);
 
 /** HOTEL, CAR or BUS item of a multi-item order: quote (refund line), then "İptali onayla" (ITEM-CANCEL-CONTRACT 2.1). */
 function ItemCancelPanel({ order, item, onChanged, autoStart, onBack }: { order: Order; item: OrderItem; onChanged: () => void; autoStart?: boolean; onBack?: () => void }) {

@@ -88,8 +88,10 @@ export function orderFlightText(f: OrderFlightTimes, stops: string, own: boolean
   const depLocal = f.departureLocal || segs[0]?.departureLocal || wall(dep) || turkish(dep);
   const arrLocal = f.arrivalLocal || segs[segs.length - 1]?.arrivalLocal || wall(arr) || turkish(arr);
   const duration = durationText(minutes, t);
-  if (!arrLocal || arrLocal.length < 16) return t('{duration} · {stops}', { duration, stops });
+  // hog 01.01: empty `stops` (an old supplier order without segments) leaves the stops out instead of guessing
+  if (!arrLocal || arrLocal.length < 16) return stops ? t('{duration} · {stops}', { duration, stops }) : duration;
   const v = { time: arrLocal.slice(11, 16), duration, stops };
   const nextDay = !!depLocal && arrLocal.slice(0, 10) > depLocal.slice(0, 10);
+  if (!stops) return nextDay ? t('Varış {time} (ertesi gün) · {duration}', v) : t('Varış {time} · {duration}', v);
   return nextDay ? t('Varış {time} (ertesi gün) · {duration} · {stops}', v) : t('Varış {time} · {duration} · {stops}', v);
 }
