@@ -190,6 +190,21 @@ export function validTaxNumber(value: string): boolean {
   return validVkn(v) || validTckn(v);
 }
 
+/**
+ * Which number a partner gave (w1-operasyon 01.01.2027): a company gives its 10 digit VKN, a sole trader (şahıs
+ * işletmesi) may give his 11 digit T.C. kimlik number instead, which is a valid tax number. The line tells the reviewer,
+ * so a sole trader is not rejected for 11 digits. tone 'warn' when neither checksum holds.
+ */
+export function taxNumberKind(value: string | null | undefined): { text: string; tone: 'ok' | 'warn' } | null {
+  const v = (value ?? '').replace(/\s/g, '');
+  if (!v) return null;
+  if (validVkn(v)) return { text: 'Vergi kimlik numarası (10 hane)', tone: 'ok' };
+  if (validTckn(v)) return { text: 'T.C. kimlik numarası (11 hane): şahıs işletmesinin vergi numarası olarak geçerlidir', tone: 'ok' };
+  if (/^\d{10}$/.test(v)) return { text: '10 hane, ancak vergi kimlik numarası doğrulaması tutmuyor', tone: 'warn' };
+  if (/^\d{11}$/.test(v)) return { text: '11 hane, ancak T.C. kimlik numarası doğrulaması tutmuyor', tone: 'warn' };
+  return { text: `Ne 10 haneli vergi numarası ne 11 haneli T.C. kimlik numarası (${v.length} karakter)`, tone: 'warn' };
+}
+
 /** An organization holding a tax certificate with a number, from a number-usage endpoint. */
 export interface NumberUsage { organizationId: string; organizationName: string | null }
 

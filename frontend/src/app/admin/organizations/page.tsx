@@ -14,7 +14,8 @@ import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusCh
 import { FilterChips } from '@/components/admin/FilterChips';
 import { ReasonDialog } from '@/components/admin/ReviewDialogs';
 import { useUsers, userLabel } from '@/components/admin/useUsers';
-import { newestTaxNumbers, type TaxDocRow } from '@/lib/admin-review';
+import { newestTaxNumbers, taxNumberKind, type TaxDocRow } from '@/lib/admin-review';
+import { adminTourApi } from '@/lib/tours';
 import { BUSINESS_TYPE_TEXT } from '@/lib/admin-labels';
 import { getAdminCarDocuments } from '@/lib/car';
 import { adminBusApi } from '@/lib/bus';
@@ -46,6 +47,7 @@ async function loadTaxRows(): Promise<TaxDocRow[]> {
     getAdminCarDocuments().then(r => (r.data ?? []) as unknown as TaxDocRow[]),
     adminBusApi.documents().then(r => (r.data ?? []).map(i => i.document as unknown as TaxDocRow)),
     ...(['PENDING', 'APPROVED', 'REJECTED'] as const).map(s => adminHotelDocumentsApi.list(s).then(r => (r.data ?? []) as unknown as TaxDocRow[])),
+    adminTourApi.documents().then(r => (r.data ?? []) as TaxDocRow[]),
   ]);
   return results.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
 }
@@ -191,7 +193,8 @@ export default function AdminOrganizationsPage() {
                       {' · '}<span className={o.submittedAt ? 'font-semibold text-on-surface' : ''}>{submissionLabel(o.submittedAt)}</span>
                     </span>
                     <span className="block text-xs font-normal text-on-surface-variant" data-testid="org-tax-number">
-                      Vergi no: <span className="num text-on-surface">{taxNumbers[o.id] ?? 'belge yok'}</span>
+                      Vergi no: <span className="num text-on-surface">{taxNumbers[o.id] ?? 'vergi levhası henüz yüklenmedi'}</span>
+                      {taxNumbers[o.id] && <span className={taxNumberKind(taxNumbers[o.id])?.tone === 'warn' ? 'text-error' : ''}> · {taxNumberKind(taxNumbers[o.id])?.text}</span>}
                     </span>
                     {o.statusReason && (
                       <span className="block text-xs font-normal text-error">

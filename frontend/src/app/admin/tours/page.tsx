@@ -99,9 +99,15 @@ export default function AdminToursPage() {
 
   const docColumns: Column<AgencyDocument>[] = [
     { key: 'type', header: 'Belge', primary: true, cell: d => AGENCY_DOC_LABEL[d.type] },
-    { key: 'number', header: 'Belge no', cell: d => (
-      <>{d.documentNumber}{d.type === 'TAX_CERTIFICATE' && <NumberUsageNote number={d.documentNumber} organizationId={d.organizationId} />}</>
-    ) },
+    {
+      key: 'number', header: 'Belge no',
+      cell: d => (
+        <span className="block">
+          <span className="num block">{d.documentNumber}</span>
+          {d.type === 'TAX_CERTIFICATE' && <NumberUsageNote number={d.documentNumber} organizationId={d.organizationId} />}
+        </span>
+      ),
+    },
     { key: 'org', header: 'İşletme', cell: d => orgLabel(orgNames, d.organizationId) },
     { key: 'date', header: 'Yüklendi', cell: d => istanbulDateTime(d.createdAt) },
   ];
