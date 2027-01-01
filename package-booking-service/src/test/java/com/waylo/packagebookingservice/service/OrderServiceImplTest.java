@@ -1118,6 +1118,18 @@ class OrderServiceImplTest {
         assertThat(OrderServiceImpl.flightDescription(noSeat)).startsWith("ZZ6075 IST-LHR").doesNotContain("koltuk").doesNotContain("null");
     }
 
+    @Test
+    void flightDescriptionUsesTheHourOfTheDepartureAirport() {
+        // i6 live 01.01: Köln 03:05 (02:05 UTC) was written as the Turkish 05:05 in the order title
+        tools.jackson.databind.JsonNode segs = new tools.jackson.databind.ObjectMapper().readTree(
+                "[{\"departureLocal\":\"2027-02-05T03:05:00\",\"departureZone\":\"Europe/Berlin\"}]");
+        var h = new com.waylo.packagebookingservice.client.FlightHoldClient.HoldDto(UUID.randomUUID(), "DUFFEL", "ZZ1421", "Duffel Airways", "CGN", "AYT",
+                Instant.parse("2027-02-05T02:05:00Z"), Instant.parse("2027-02-05T05:54:00Z"), "ECONOMY", null, "Ali", "Yilmaz",
+                "TRY", new BigDecimal("150.00"), BigDecimal.ZERO, "HELD", Instant.now().plusSeconds(900), null, null,
+                null, null, null, "USD", BigDecimal.ONE, BigDecimal.ONE, true, segs, null, true, null, null, null, null);
+        assertThat(OrderServiceImpl.flightDescription(h)).isEqualTo("ZZ1421 CGN-AYT, 05.02.2027 03:05");
+    }
+
     // --- SEAT-MAP-CONTRACT.md 6.3: Duffel seats ---
 
     private static final List<com.waylo.packagebookingservice.dto.SeatChoice> SEAT_12A =

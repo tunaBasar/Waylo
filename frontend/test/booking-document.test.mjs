@@ -227,3 +227,19 @@ test('z5: the document says the last free day at a 00:00 deadline, the time othe
   assert.equal(m.freeCancelUntilText('2027-01-26T15:30:00Z'), '26.01.2027 18:30 saatine kadar');
   assert.equal(m.freeCancelUntilText(null), null);
 });
+
+test('a foreign flight shows the hours of its airports (i6 live 01.01: Köln 03:05 was 05:05)', () => {
+  const o = { ...order, items: [{
+    id: 'f2', vertical: 'FLIGHT', description: 'ZZ1421 CGN-AYT', subtotal: 5874.31, currency: 'TRY',
+    flight: {
+      airline: 'Duffel Airways', flightNumber: 'ZZ1421', departureAt: '2027-02-05T02:05:00Z', arrivalAt: '2027-02-05T05:54:00Z',
+      departureLocal: '2027-02-05T03:05:00', arrivalLocal: '2027-02-05T08:54:00', pnr: '2SMVZK',
+      segments: [{ flightNumber: 'ZZ1421', carrierName: 'Duffel Airways', departureAirport: 'CGN', arrivalAirport: 'AYT',
+        departureTime: '2027-02-05T02:05:00Z', arrivalTime: '2027-02-05T05:54:00Z', departureLocal: '2027-02-05T03:05:00', arrivalLocal: '2027-02-05T08:54:00' }],
+    },
+  }] };
+  const h = m.bookingDocumentHtml(o, [], NOW, qr);
+  assert.ok(h.includes('05.02.2027 03:05'), 'departure at Köln');
+  assert.ok(h.includes('CGN 05.02.2027 03:05 - AYT 05.02.2027 08:54'), 'segment line');
+  assert.ok(!h.includes('05:05'), 'never the Turkish hour of the Köln departure');
+});

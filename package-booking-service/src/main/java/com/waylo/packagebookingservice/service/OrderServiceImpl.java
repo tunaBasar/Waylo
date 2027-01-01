@@ -522,8 +522,12 @@ public class OrderServiceImpl implements OrderService {
     }
 
     static String flightDescription(FlightHoldClient.HoldDto hold) {
-        String when = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
-                .format(hold.departureTime().atZone(VoucherService.DEFAULT_ZONE));
+        // i6 live 01.01: the hour of the departure airport (Köln 03:05, not the Turkish 05:05), as every other flight line
+        String local = hold.segments() != null && hold.segments().isArray() && !hold.segments().isEmpty()
+                ? hold.segments().get(0).path("departureLocal").asString(null) : null;
+        String when = local != null && local.length() >= 16
+                ? local.substring(8, 10) + "." + local.substring(5, 7) + "." + local.substring(0, 4) + " " + local.substring(11, 16)
+                : java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").format(hold.departureTime().atZone(VoucherService.DEFAULT_ZONE));
         String seat = hold.seatNumber() == null || hold.seatNumber().isBlank() ? "" : ", koltuk " + hold.seatNumber().trim();
         return hold.flightNumber() + " " + hold.departureAirport() + "-" + hold.arrivalAirport() + ", " + when + seat;
     }

@@ -19,7 +19,8 @@ export interface DocPassenger {
   index: number; firstName: string; lastName: string; seats?: string[] | null; type?: string | null;
   bags?: { kind: string; maxWeightKg?: number | null; quantity: number }[] | null;
 }
-export interface DocSegment { flightNumber: string; carrierName?: string | null; departureAirport: string; arrivalAirport: string; departureTime: string; arrivalTime: string }
+/** departureLocal/arrivalLocal (i6): the hours at each airport, no zone; preferred over the instants. */
+export interface DocSegment { flightNumber: string; carrierName?: string | null; departureAirport: string; arrivalAirport: string; departureTime: string; arrivalTime: string; departureLocal?: string | null; arrivalLocal?: string | null }
 export interface DocRoomGuest { adults: number; childrenAges?: number[] | null; names?: string[] | null }
 export interface DocTourSale {
   insurance?: { insurer: string; policyNumber: string; validFrom: string; validUntil: string } | null;
@@ -64,6 +65,8 @@ export interface DocItem {
   bus?: { pnr?: string | null; passengers?: DocPassenger[] | null; /** DECISIONS-3112 3.1: "Koltuk 5: Ayşe Yılmaz" per minor */ guardians?: string[] | null } | null;
   flight?: {
     airline?: string | null; flightNumber?: string | null; departureAt?: string | null; arrivalAt?: string | null;
+    /** i6: the hours at the departure and arrival airport (order answer), no zone */
+    departureLocal?: string | null; arrivalLocal?: string | null;
     passengerFirstName?: string | null; passengerLastName?: string | null; pnr?: string | null;
     ticketNumber?: string | null; ticketNumbers?: string[] | null; segments?: DocSegment[] | null; passengers?: DocPassenger[] | null;
   } | null;
@@ -249,10 +252,11 @@ function itemRows(i: DocItem): string {
     out.push(row(T('Uçuş'), text));
     if (f) {
       out.push(row(T('Havayolu ve uçuş'), [f.airline, f.flightNumber].filter(Boolean).join(' ')));
-      if (f.departureAt) out.push(row(T('Kalkış'), docDateTime(f.departureAt)));
-      if (f.arrivalAt) out.push(row(T('Varış'), docDateTime(f.arrivalAt)));
+      // i6 live 01.01: the airport's own hour (Köln 03:05), not the Turkish one (05:05)
+      if (f.departureAt || f.departureLocal) out.push(row(T('Kalkış'), docDateTime(f.departureLocal || f.departureAt)));
+      if (f.arrivalAt || f.arrivalLocal) out.push(row(T('Varış'), docDateTime(f.arrivalLocal || f.arrivalAt)));
       for (const g of f.segments ?? []) {
-        out.push(row(T('Segment'), `${g.carrierName ? `${g.carrierName} ` : ''}${g.flightNumber}: ${g.departureAirport} ${docDateTime(g.departureTime)} - ${g.arrivalAirport} ${docDateTime(g.arrivalTime)}`));
+        out.push(row(T('Segment'), `${g.carrierName ? `${g.carrierName} ` : ''}${g.flightNumber}: ${g.departureAirport} ${docDateTime(g.departureLocal || g.departureTime)} - ${g.arrivalAirport} ${docDateTime(g.arrivalLocal || g.arrivalTime)}`));
       }
       out.push(row(T('PNR'), f.pnr));
       // live run 31.12: only real e-ticket numbers (13 digits); a Duffel test order's "1", "2" are not shown
