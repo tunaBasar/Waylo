@@ -25,7 +25,7 @@ test('open departure: minimum with the count, the decision day only when given, 
 
 test('guaranteed says so, no minimum or closed says nothing; the cart snapshot names the minimum', async () => {
   const { departureMinimumLines, minimumSnapshotText } = await load();
-  assert.deepEqual(departureMinimumLines({ state: 'GUARANTEED', minPeople: 20, sold: 25 }, t, day), ['Kesin kalkış']);
+  assert.deepEqual(departureMinimumLines({ state: 'GUARANTEED', minPeople: 20, sold: 25 }, t, day), ['Kesin hareket']);
   assert.deepEqual(departureMinimumLines({ state: 'OPEN', minPeople: null, sold: 3 }, t, day), []);
   assert.deepEqual(departureMinimumLines({ state: 'CLOSED', minPeople: 20, sold: 3 }, t, day), []);
   assert.equal(minimumSnapshotText(20, t), 'En az 20 kişiyle kesinleşir. Olmazsa ödediğiniz tutarın tamamı iade edilir.');
