@@ -59,6 +59,15 @@ const NO_HELPER_OK = {
   app: [],
 };
 
+/** Partner or panel files a customer file imports only for text-free parts (so the import check does not pull them in). */
+const IMPORT_OK = {
+  web: [
+    [/^components\/partner\/ui\.tsx$/, '/yardim takes inputClass only; the Turkish is in NoHotelSelected of the hotel panel'],
+    [/^components\/panel\/index\.tsx$/, 'OrderInvoiceBlock takes Field and inputClass only; Field shows the label its caller passes'],
+  ],
+  app: [],
+};
+
 /** True when the file shows Turkish text (outside comments and the metadata title of a layout) and never uses the helper. */
 function withoutHelper(src, rel) {
   // pageMetadata (lib/seo-server) translates its title and description with the same dictionary
@@ -173,8 +182,19 @@ function scanFile(file, rel) {
 
 function scanSide(name) {
   const side = SIDES[name];
-  const files = walk(side.base).map(f => ({ f, rel: relative(side.base, f).split(sep).join('/') }))
-    .filter(({ rel }) => side.include.some(r => r.test(rel)) && !side.exclude.some(r => r.test(rel)));
+  const all = walk(side.base).map(f => ({ f, rel: relative(side.base, f).split(sep).join('/') }));
+  const files = all.filter(({ rel }) => side.include.some(r => r.test(rel)) && !side.exclude.some(r => r.test(rel)));
+  // A partner-named file that a customer file imports is shown to customers too (D137: /yardim imported
+  // components/partner/BusinessHelp and lib/partner-help, and 44 texts stayed Turkish unseen). Follow '@/' imports.
+  const byRel = new Map(all.map(x => [x.rel, x]));
+  const seen = new Set(files.map(x => x.rel));
+  for (let i = 0; i < files.length; i++) {
+    if ((NO_HELPER_OK[name] ?? []).some(([re]) => re.test(files[i].rel))) continue; // Turkish panel editors
+    for (const [, spec] of readFileSync(files[i].f, 'utf8').matchAll(/from\s+['"]@\/([^'"]+)['"]/g)) {
+      const hit = ['.tsx', '.ts', '/index.tsx', '/index.ts'].map(e => spec + e).find(r => byRel.has(r));
+      if (hit && !(IMPORT_OK[name] ?? []).some(([re]) => re.test(hit)) && !seen.has(hit) && !/^(locales\/|lib\/(i18n|fx)\.ts$)/.test(hit)) { seen.add(hit); files.push(byRel.get(hit)); }
+    }
+  }
   let dict = {};
   try { dict = JSON.parse(readFileSync(side.dict, 'utf8')); } catch { /* no dictionary yet */ }
   const texts = new Map(); // text -> { kinds:Set, files:Set, wrapped:boolean }

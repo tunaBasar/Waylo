@@ -28,7 +28,7 @@ test('y8: the vergi levhası number is asked once and fills the payout form', ()
 });
 
 test('D137 item 7: business help covers the five parts and promises no reply time', () => {
-  const all = help.BUSINESS_HELP.map(i => `${i.q} ${i.a}`).join(' ');
+  const all = help.businessHelp().map(i => `${i.q} ${i.a}`).join(' ');
   for (const w of ['Başvuru', 'Oda ekle', 'Kapat', 'Paramı', 'iptal']) assert.ok(all.includes(w), w);
   assert.doesNotMatch(all, /saat içinde|gün içinde yanıt|iş günü içinde (cevap|yanıt)/);
   assert.equal(help.BUSINESS_HELP_HREF, '/yardim#isletmeler');
