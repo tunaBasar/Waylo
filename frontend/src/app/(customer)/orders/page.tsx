@@ -6,6 +6,7 @@ import { orderBalance, orderBalanceText } from '@/lib/order-balance';
 import { announce, focusHeading } from '@/lib/a11y';
 import { tourOrderLines } from '@/lib/tours';
 import { usePageShown } from '@/lib/use-page-shown';
+import { usePayWatch } from '@/lib/use-pay-watch';
 import { voucherWindow, type WindowItem } from '@/lib/voucher-window';
 import { dayMonthYearText } from '@/lib/short-date';
 import { departureMinimumLines, type MinimumDeparture } from '@/lib/tour-minimum';
@@ -287,6 +288,11 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
   const [accepted, setAccepted] = useState(false); // DECISIONS-3112 6.3, stored by LegalAcceptBox
   const [legalMsg, setLegalMsg] = useState<string | null>(null);
   const legalOk = () => legalGate(accepted, () => { setLegalMsg(t(legalAcceptTexts((order.items ?? []).map(i => i.vertical)).required)); focusLegalBox(order.id); });
+  // y10: a slow or lost answer keeps the buttons locked and asks the true state again when the line is back
+  const watch = usePayWatch(onPaid);
+  const { waitingForLine, settled } = watch;
+  const lostWith = useRef<Order | null>(null);
+  useEffect(() => { if (waitingForLine && order !== lostWith.current) settled(); }, [order, waitingForLine, settled]); // the order was read again
   // IYZICO-CONTRACT 3.1: GET /api/payments/checkout-mode (no side effect) tells whether to show the TEST buttons or the hosted payment page.
   const mode = useCheckoutMode();
   const intentCreate = useCallback(
@@ -301,6 +307,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
     setBusy(true);
     setMsg(null);
     if (!(await ensureInvoiceSaved(order.id))) { setBusy(false); payInFlight.current = false; return; } // DECISIONS-3112 7.1
+    watch.start();
     try {
       const intent = (await api.post<Intent>(`/api/payments/orders/${encodeURIComponent(order.id)}/intent`, {})).data;
       const confirmed = (await api.post<Intent>(`/api/payments/intents/${encodeURIComponent(intent.id)}/confirm`, { paymentToken: token })).data;
@@ -312,10 +319,12 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
         announce(t('Ödeme tamamlandı. Siparişiniz onaylandı.'));
         setTimeout(() => focusHeading(document.getElementById(`order-status-${order.id}`)), 400);
       }
+      watch.settled();
       onPaid();
     } catch (err) {
       // the payment may have gone through: reload the order first (a paid order then shows as confirmed)
-      if (connectionErrorText(err)) { onPaid(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
+      if (connectionErrorText(err)) { lostWith.current = order; watch.lost(); onPaid(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
+      watch.settled();
       setMsg(err instanceof ApiError ? t(splitErrorText(err)) : t('Ödeme başarısız'));
     } finally {
       setBusy(false);
@@ -335,11 +344,12 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
       <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">{t('TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.')}</p>
       <LiraPaymentNote />
       <div className="flex flex-wrap gap-2">
-        <button disabled={busy} onClick={() => void pay('TEST_OK')}
+        <button disabled={busy || watch.checking} onClick={() => void pay('TEST_OK')} data-testid="pay-test-ok"
           className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50"><InvoicePayLabel orderId={order.id} suffix={` ${t('(TEST ÖDEME)')}`}>{t('Ödeme yap (TEST ÖDEME)')}</InvoicePayLabel></button>
-        <button disabled={busy} onClick={() => void pay('TEST_DECLINE')}
+        <button disabled={busy || watch.checking} onClick={() => void pay('TEST_DECLINE')}
           className="min-h-11 rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">{t('Reddedilen test ödemesi')}</button>
       </div>
+      {watch.checking && <p role="status" className="text-sm font-semibold text-on-surface" data-testid="pay-checking">{t('Ödemenizin sonucunu kontrol ediyoruz. Tekrar basmayın.')}</p>}
       {msg && <p className="text-xs text-error">{msg}</p>}
     </div>
   );
@@ -865,6 +875,13 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           {t('Rezervasyon belgesi')}
         </Link>
       )}
+      {canShowBookingDocument(order) && isOwner && (
+        // y10: the document with the print dialog: "PDF olarak kaydet" keeps the ticket on the phone without internet
+        <Link href={`/orders/${encodeURIComponent(order.id)}/belge?print=1`} data-testid="save-ticket-link"
+          className="mt-3 ml-2 inline-flex min-h-11 items-center rounded-xl border border-outline px-4 py-2 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          {t('Bileti telefona kaydet')}
+        </Link>
+      )}
       {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">{t('Ödeme modu doğrulanamadı.')}</p>}
       {order.status === 'CONFIRMED' && <VoucherList orderId={order.id} order={order} testMode={testMode} onLoaded={setVouchers} />}
     </div>
@@ -886,7 +903,7 @@ function OrdersContent() {
   useEffect(() => { loadReviewable(); }, [loadReviewable]);
 
   const load = useCallback(() => {
-    api.get<Order[]>('/api/orders').then(response => setOrders(sortOrdersForDisplay(response.data ?? []))).catch((err: unknown) => {
+    api.get<Order[]>('/api/orders').then(response => { setError(null); setOrders(sortOrdersForDisplay(response.data ?? [])); }).catch((err: unknown) => {
       setError(err instanceof ApiError ? t(err.message) : t('Siparişler yüklenemedi'));
     }).finally(() => setLoaded(true));
   }, [t]);

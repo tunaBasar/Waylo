@@ -74,6 +74,11 @@ export default function BookingDocumentPage() {
       });
     return () => { alive = false; };
   }, [id, ownerName, ownerEmail, t, locale, lang]);
+  // y10: "Bileti telefona kaydet" opens this page with ?print=1: the print dialog (save as PDF) opens once the document is ready
+  const ready = state.kind === 'ready';
+  useEffect(() => {
+    if (ready && new URLSearchParams(window.location.search).get('print') === '1') window.print();
+  }, [ready]);
 
   return (
     <div className="space-y-space-md">
