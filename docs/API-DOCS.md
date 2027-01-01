@@ -2525,7 +2525,7 @@ Admin (`ADMIN`): `GET /api/admin/hotel-media?status=&page=&size=`, `GET /api/adm
 - D136 month end (docs/contracts/MONTH-END-CONTRACT.md), ADMIN, read only:
   `GET /api/admin/month-end?month=YYYY-MM` -> `{month, monthOpen, from, to, rows:[{organizationId, currency, legalTitle, taxIdMissing,
   opening, sales, commission, withholding, released, ledgerDebits, adjustments, reservedForPayout, paidOut, closing, toPay, debt,
-  itemCount, balanced}], totals:[{currency, opening, released, closing, ledger, matchesLedger}]}`;
+  itemCount, partnerBalance, balanced}] (partnerBalance/balanced only for the running month, else null), totals:[{currency, opening, released, closing, ledger, matchesLedger}]}`;
   `GET /api/admin/month-end.csv?month=` (UTF-8 BOM, `;`, decimal comma); `GET /api/admin/month-end/detail?month=&organizationId=`
   -> `{items:[{orderId, orderItemId, vertical, currency, releasedAt, sales, commission, withholding, net, status}], payoutLedger:[{at, type, currency, delta, reference}]}`;
   `GET /api/admin/month-end/waiting` -> `[{organizationId, currency, legalTitle, releasedOpen, since, businessDaysGone, late,

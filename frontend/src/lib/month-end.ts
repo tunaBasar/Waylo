@@ -7,7 +7,11 @@ export interface MonthEndRow {
   organizationId: string; currency: string; legalTitle: string | null; taxIdMissing: boolean;
   opening: number; sales: number; commission: number; withholding: number; released: number; ledgerDebits: number;
   adjustments: number; reservedForPayout: number; paidOut: number; closing: number; toPay: number; debt: number;
-  itemCount: number; balanced: boolean;
+  itemCount: number;
+  /** running month: what the company sees on "Kazançlar" (payable + in holdback); null for a closed month */
+  partnerBalance: number | null;
+  /** running month: closing equals partnerBalance; null for a closed month */
+  balanced: boolean | null;
 }
 export interface MonthEndTotal { currency: string; opening: number; released: number; closing: number; ledger: number; matchesLedger: boolean }
 export interface MonthEndStatement { month: string; monthOpen: boolean; from: string; to: string; rows: MonthEndRow[]; totals: MonthEndTotal[] }
@@ -91,3 +95,9 @@ export function istanbulDateTime(iso: string | null | undefined): string {
 
 /** "yyyy-MM-dd" to "dd.MM.yyyy". */
 export const dayText = (iso: string | null | undefined) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '');
+
+/** Running month, red row: "Dökümde 900,00 TL, firmanın Kazançlar ekranında 0,00 TL." Null when it matches or was not checked. */
+export function partnerMismatchText(r: Pick<MonthEndRow, 'balanced' | 'closing' | 'partnerBalance' | 'currency'>): string | null {
+  if (r.balanced !== false) return null;
+  return `Tutmuyor: dökümde ${tl(r.closing, r.currency)}, firmanın Kazançlar ekranında ${tl(r.partnerBalance, r.currency)}.`;
+}

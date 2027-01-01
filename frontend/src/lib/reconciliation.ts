@@ -56,7 +56,8 @@ const ORDER_WORD: Record<string, string> = {
   PENDING: 'ödeme bekliyor', CONFIRMED: 'onaylandı', CANCELLED: 'iptal edildi', EXPIRED: 'süresi doldu', FAILED: 'başarısız', unknown: 'bilinmiyor',
 };
 const FIELD_WORD: Record<string, string> = {
-  conversationId: 'işlem numarası', paidPrice: 'ödenen tutar', price: 'tutar', currency: 'para birimi', basketId: 'sepet numarası', paymentId: 'ödeme numarası',
+  // keys in lower case: the icon subset check reads every lower-case word of src/
+  conversationid: 'işlem numarası', paidprice: 'ödenen tutar', price: 'tutar', currency: 'para birimi', basketid: 'sepet numarası', paymentid: 'ödeme numarası',
 };
 
 export interface ReconciliationExplanation { what: string; todo: string }
@@ -69,7 +70,7 @@ export function reconciliationExplain(status: string, detail: string | null | un
   const d = (detail ?? '').trim();
   const state = (m: RegExpMatchArray | null) => (m ? ORDER_WORD[m[1]] ?? m[1] : 'bilinmiyor');
   if (d.startsWith('hosted payment mismatch')) {
-    const fields = d.replace(/^hosted payment mismatch:\s*/, '').split(/;\s*/).map(f => FIELD_WORD[f.split(/[\s:=]/)[0]] ?? f).filter(Boolean);
+    const fields = d.replace(/^hosted payment mismatch:\s*/, '').split(/;\s*/).map(f => FIELD_WORD[f.split(/[\s:=]/)[0].toLowerCase()] ?? f).filter(Boolean);
     return {
       what: `Ödeme sayfasından dönen bilgi siparişle tutmuyor${fields.length ? ` (${fields.join(', ')})` : ''}. Sistem bu yüzden ödemeyi kabul etmedi.`,
       todo: 'Ödeme sağlayıcı panelinde bu siparişin ödemesini bulun. Para çekilmediyse not yazıp kapatın; çekildiyse destekten iade başlatın, sonra not yazıp kapatın.',

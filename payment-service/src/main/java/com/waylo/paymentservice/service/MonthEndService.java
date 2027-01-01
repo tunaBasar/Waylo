@@ -42,16 +42,22 @@ public class MonthEndService {
 
     private final EntityManager em;
     private final Clock clock;
+    private final PayoutBalanceService balances;
 
-    public MonthEndService(EntityManager em, Clock clock) {
+    public MonthEndService(EntityManager em, Clock clock, PayoutBalanceService balances) {
         this.em = em;
         this.clock = clock;
+        this.balances = balances;
     }
 
     public record Row(UUID organizationId, String currency, String legalTitle, boolean taxIdMissing,
                       BigDecimal opening, BigDecimal sales, BigDecimal commission, BigDecimal withholding,
                       BigDecimal released, BigDecimal ledgerDebits, BigDecimal adjustments, BigDecimal reservedForPayout,
-                      BigDecimal paidOut, BigDecimal closing, BigDecimal toPay, BigDecimal debt, long itemCount, boolean balanced) {}
+                      BigDecimal paidOut, BigDecimal closing, BigDecimal toPay, BigDecimal debt, long itemCount,
+                      /** running month only: what the company sees on "Kazançlar" (PayoutBalanceService: payable + still in holdback) */
+                      BigDecimal partnerBalance,
+                      /** running month only: closing equals partnerBalance; null for a closed month (the balance is of today) */
+                      Boolean balanced) {}
 
     public record Total(String currency, BigDecimal opening, BigDecimal released, BigDecimal closing, BigDecimal ledger,
                         boolean matchesLedger) {}
@@ -155,15 +161,16 @@ public class MonthEndService {
             BigDecimal adjustments = d[1];
             BigDecimal reserved = d[2].negate();
             BigDecimal closing = opening.add(l[1]).subtract(l[2]).add(adjustments).subtract(reserved);
-            BigDecimal direct = l[0].add(l[1]).subtract(l[2]).add(d[0]).add(d[1]).add(d[2]);
             Object[] prof = profiles.get(k.org());
             String title = prof == null ? null : (String) prof[1];
             boolean taxMissing = prof == null || title == null || title.isBlank() || (prof[2] == null && prof[3] == null);
             out.add(new Row(k.org(), k.currency(), title, taxMissing, opening, s == null ? ZERO : dec(s[2]), s == null ? ZERO : dec(s[3]),
                     s == null ? ZERO : dec(s[4]), l[1], l[2], adjustments, reserved, paid.getOrDefault(k, ZERO), closing,
                     closing.signum() > 0 ? closing : ZERO, closing.signum() < 0 ? closing.negate() : ZERO,
-                    s == null ? 0 : ((Number) s[5]).longValue(), closing.compareTo(direct) == 0));
+                    s == null ? 0 : ((Number) s[5]).longValue(), null, null));
         }
+        boolean running = !now.isBefore(from) && now.isBefore(to);
+        if (running) out = withPartnerBalance(out, now);
         out.sort(Comparator.comparing((Row r) -> r.legalTitle() == null ? "\uFFFF" : r.legalTitle()).thenComparing(Row::currency));
 
         Map<String, BigDecimal[]> t = new LinkedHashMap<>();
@@ -180,6 +187,24 @@ public class MonthEndService {
             totals.add(new Total(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2], whole, whole.compareTo(e.getValue()[2]) == 0));
         }
         return new Statement(month.toString(), to.isAfter(now), from, to, out, totals);
+    }
+
+    /**
+     * Running month: the closing of each company against the balance the company itself sees (PayoutBalanceService, the
+     * code of "Kazançlar" and of payouts, not a copy): payableRaw (eligible + payout ledger) + released still in holdback.
+     * A difference marks the row red with both amounts. One balance read per company (not constant; only this month).
+     */
+    private List<Row> withPartnerBalance(List<Row> rows, Instant now) {
+        Map<UUID, Map<String, PayoutBalanceService.Raw>> raw = new HashMap<>();
+        List<Row> out = new ArrayList<>();
+        for (Row r : rows) {
+            PayoutBalanceService.Raw b = raw.computeIfAbsent(r.organizationId(), o -> balances.rawAll(o, now)).get(r.currency());
+            BigDecimal partner = b == null ? ZERO : b.payableRaw().add(b.inHoldback()).setScale(2, RoundingMode.HALF_UP);
+            out.add(new Row(r.organizationId(), r.currency(), r.legalTitle(), r.taxIdMissing(), r.opening(), r.sales(), r.commission(),
+                    r.withholding(), r.released(), r.ledgerDebits(), r.adjustments(), r.reservedForPayout(), r.paidOut(), r.closing(),
+                    r.toPay(), r.debt(), r.itemCount(), partner, r.closing().compareTo(partner) == 0));
+        }
+        return out;
     }
 
     private static BigDecimal ledgerPart(Map<Key, BigDecimal[]> ledger, Row r) {

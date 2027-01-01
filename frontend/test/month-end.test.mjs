@@ -59,3 +59,11 @@ test('D136 4: every kind of reconciliation finding in Turkish with what to do, t
   assert.equal(r.lastNoteAuthor([{ id: '1', authorName: 'okan@waylo.example', note: 'bakıldı', closes: true, createdAt: '' }]), 'okan@waylo.example');
   assert.equal(r.lastNoteAuthor([]), null);
 });
+
+test('D136: the running month row turns red with both amounts when it differs from what the company sees', async () => {
+  const m = await load();
+  assert.equal(m.partnerMismatchText({ balanced: false, closing: 900, partnerBalance: 0, currency: 'TRY' }),
+    'Tutmuyor: dökümde 900,00 TL, firmanın Kazançlar ekranında 0,00 TL.');
+  assert.equal(m.partnerMismatchText({ balanced: true, closing: 1, partnerBalance: 1, currency: 'TRY' }), null);
+  assert.equal(m.partnerMismatchText({ balanced: null, closing: 1, partnerBalance: null, currency: 'TRY' }), null);
+});

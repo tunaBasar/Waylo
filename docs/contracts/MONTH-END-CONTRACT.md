@@ -17,14 +17,14 @@ The month runs in Europe/Istanbul. There is one row per company and currency:
 | Ödenen | payouts PAID in the month (for information, the balance moved at the reservation) |
 | Kapanış | açılış + serbest kalan − düşülen + düzeltme − ödemeye ayrılan; Ödenecek = max(kapanış, 0), Borç = max(−kapanış, 0) |
 
-- **Row check:** every row is checked, and the screen checks it again: the closing must equal the same sums read up to the month end (`balanced`).
+- **Row check (running month):** the closing must equal what the company itself sees on "Kazançlar". That value comes from PayoutBalanceService (the payout code, not a copy): payable + released still in holdback. A difference marks the row red and names both amounts (`partnerBalance`, `balanced`). A closed month is not compared, because that balance is of today. This check costs one balance read per company, the only part that is not constant.
 - **Total check:** the sum of all companies is compared with the whole SUPPLIER_PAYABLE ledger without the join. A ledger row without an escrow item breaks it, and the page then says "tutmuyor". This is the same rule as the payout reconciliation `released == ledger`.
 - **Open month:** a month that is not over yet is marked (`monthOpen`).
 - **Missing tax data:** a company without a payout profile, legal title or VKN/TCKN is marked red and gets a link to the payout data.
 - **CSV:** UTF-8 with BOM, `;`, decimal comma. Typed texts are formula safe (leading `= + - @`).
 - **Print:** the page itself prints (browser print).
 - **Detail:** `GET /api/admin/month-end/detail?month=&organizationId=` lists the items released in the month, in time order: satış − komisyon − stopaj = hakediş. It also lists the payout ledger rows of the month.
-- **Queries:** the number of statements does not depend on the number of companies (6 per statement, test with 20 and 200 companies).
+- **Queries:** the number of statements does not depend on the number of companies (6 per statement for a closed month, tested with 20 and 200 companies).
 
 ## 2. Who waits for money
 `GET /api/admin/month-end/waiting` lists every company whose current closing is above 0, whether it asked or not. Per company it gives:

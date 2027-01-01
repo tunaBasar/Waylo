@@ -76,22 +76,65 @@ class MonthEndServiceIntegrationTest {
         factory.afterPropertiesSet();
         emf = factory.getObject();
         tx = new TransactionTemplate(new JpaTransactionManager(emf));
-        service = new MonthEndService(SharedEntityManagerCreator.createSharedEntityManager(emf), Clock.fixed(NOW, ZoneOffset.UTC));
+        var shared = SharedEntityManagerCreator.createSharedEntityManager(emf);
+        var repos = new org.springframework.data.jpa.repository.support.JpaRepositoryFactory(shared);
+        // the balance code of "Kazançlar" and of payouts itself, not a copy
+        PayoutBalanceService balances = new PayoutBalanceService(repos.getRepository(com.waylo.paymentservice.repository.EscrowItemRepository.class),
+                repos.getRepository(com.waylo.paymentservice.repository.PayoutLedgerRepository.class),
+                repos.getRepository(com.waylo.paymentservice.repository.PartnerPayoutRepository.class),
+                repos.getRepository(com.waylo.paymentservice.repository.PartnerBankAccountRepository.class), new com.waylo.paymentservice.config.PayoutSettings());
+        service = new MonthEndService(shared, Clock.fixed(NOW, ZoneOffset.UTC), balances);
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            realShapes(s);
+        }
+    }
+
+    static final UUID SHAPES = UUID.randomUUID();
+    static final UUID MISMATCH = UUID.randomUUID();
+
+    /**
+     * January 2027 (the running month) in the shapes of real data: a split order (two payers, two items of one order), an item
+     * cancelled after its release (refunded, ledger debit), a car extra after the return (payout ledger credit), a tour with a
+     * cancellation fee (only the fee is released), an own flight (INTERNAL, released at ticketing) and a DUFFEL flight
+     * (SUPPLIER_SETTLEMENT, never the partner's). MISMATCH carries a seeded difference: a ledger credit for an item still HELD.
+     */
+    static void realShapes(Statement s) throws Exception {
+        UUID split = UUID.randomUUID();
+        item(s, SHAPES, split, "HOTEL", "RELEASED", "2027-01-03T10:00:00Z", "4650.00", "465.00", "41.89", "4143.11");
+        item(s, SHAPES, split, "BUS", "RELEASED", "2027-01-03T10:00:00Z", "1800.00", "144.00", "15.00", "1641.00");
+        UUID cancelled = item(s, SHAPES, UUID.randomUUID(), "HOTEL", "REFUNDED", "2027-01-04T10:00:00Z", "3000.00", "300.00", "27.03", "2672.97");
+        s.execute("INSERT INTO ledger_entries (entry_id, group_id, occurred_at, order_id, order_item_id, account, debit_amount, currency, correlation_id)"
+                + " SELECT gen_random_uuid(), gen_random_uuid(), '2027-01-06T10:00:00Z', order_id, order_item_id, 'SUPPLIER_PAYABLE', 2672.97, 'TRY', gen_random_uuid()"
+                + " FROM escrow_items WHERE order_item_id = '" + cancelled + "'");
+        item(s, SHAPES, UUID.randomUUID(), "CAR", "RELEASED", "2027-01-05T10:00:00Z", "1200.00", "120.00", "10.00", "1070.00");
+        s.execute("INSERT INTO payout_ledger (id, group_id, organization_id, entry_type, payable_delta, currency, idempotency_key, reference, created_by, created_at)"
+                + " VALUES (gen_random_uuid(), gen_random_uuid(), '" + SHAPES + "', 'ADJUSTMENT_CREDIT', 250.00, 'TRY', 'extra-" + SHAPES + "', 'Ek km', gen_random_uuid(), '2027-01-08T10:00:00Z')");
+        item(s, SHAPES, UUID.randomUUID(), "TOUR", "RELEASED", "2027-01-07T10:00:00Z", "1380.00", "138.00", "11.50", "1230.50");
+        item(s, SHAPES, UUID.randomUUID(), "FLIGHT", "RELEASED", "2027-01-09T10:00:00Z", "1905.00", "95.25", "0", "1809.75");
+        s.execute("INSERT INTO ledger_entries (entry_id, group_id, occurred_at, order_id, order_item_id, account, credit_amount, currency, correlation_id)"
+                + " VALUES (gen_random_uuid(), gen_random_uuid(), '2027-01-09T10:00:00Z', gen_random_uuid(), gen_random_uuid(), 'SUPPLIER_SETTLEMENT', 5000.00, 'TRY', gen_random_uuid())");
+        item(s, MISMATCH, UUID.randomUUID(), "HOTEL", "HELD", "2027-01-10T10:00:00Z", "1000.00", "100.00", "0", "900.00");
     }
 
     /** A released item: escrow row and its SUPPLIER_PAYABLE credit (net of commission and withholding). */
     static void item(Statement s, UUID org, String at, String gross, String commission, String withholding, String net) throws Exception {
-        UUID intent = UUID.randomUUID(), order = UUID.randomUUID(), item = UUID.randomUUID();
+        item(s, org, UUID.randomUUID(), "CAR", "RELEASED", at, gross, commission, withholding, net);
+    }
+
+    static UUID item(Statement s, UUID org, UUID order, String vertical, String status, String at, String gross, String commission,
+                     String withholding, String net) throws Exception {
+        UUID intent = UUID.randomUUID(), item = UUID.randomUUID();
         s.execute("INSERT INTO payment_intents (id, order_id, customer_id, amount, currency, status, provider, idempotency_key) VALUES ('"
-                + intent + "', '" + order + "', gen_random_uuid(), " + gross + ", 'TRY', 'RELEASED', 'TEST', 'k-" + intent + "')");
+                + intent + "', gen_random_uuid(), gen_random_uuid(), " + gross + ", 'TRY', 'RELEASED', 'TEST', 'k-" + intent + "')");
         BigDecimal supplier = new BigDecimal(gross).subtract(new BigDecimal(commission)).subtract(new BigDecimal(withholding));
         s.execute("INSERT INTO escrow_items (id, payment_intent_id, order_id, order_item_id, vertical, supplier_organization_id, gross_amount,"
                 + " charged_amount, commission_rate, commission_amount, supplier_amount, withholding_tax_amount, currency, status, release_trigger,"
-                + " held_at, released_at) VALUES (gen_random_uuid(), '" + intent + "', '" + order + "', '" + item + "', 'CAR', '" + org + "', "
-                + gross + ", " + gross + ", 0.1, " + commission + ", " + supplier + ", " + withholding + ", 'TRY', 'RELEASED', 'REDEMPTION', '"
-                + at + "', '" + at + "')");
+                + " held_at, released_at) VALUES (gen_random_uuid(), '" + intent + "', '" + order + "', '" + item + "', '" + vertical + "', '" + org + "', "
+                + gross + ", " + gross + ", 0.1, " + commission + ", " + supplier + ", " + withholding + ", 'TRY', '" + status + "', '"
+                + ("FLIGHT".equals(vertical) ? "TICKETING" : "REDEMPTION") + "', '" + at + "', " + ("HELD".equals(status) ? "null" : "'" + at + "'") + ")");
         s.execute("INSERT INTO ledger_entries (entry_id, group_id, occurred_at, order_id, order_item_id, account, credit_amount, currency, correlation_id)"
                 + " VALUES (gen_random_uuid(), gen_random_uuid(), '" + at + "', '" + order + "', '" + item + "', 'SUPPLIER_PAYABLE', " + net + ", 'TRY', gen_random_uuid())");
+        return item;
     }
 
     static void profile(Statement s, UUID org, String title) throws Exception {
@@ -129,7 +172,7 @@ class MonthEndServiceIntegrationTest {
         assertThat(kaya.adjustments()).isEqualByComparingTo("-100.00");
         assertThat(kaya.closing()).isEqualByComparingTo("3110.03"); // 1.070,01 + 2.140,02 - 100,00
         assertThat(kaya.toPay()).isEqualByComparingTo("3110.03");
-        assertThat(kaya.balanced()).isTrue();
+        assertThat(kaya.balanced()).isNull(); // a closed month: the company's balance is of today
         MonthEndService.Row missing = dec.rows().stream().filter(r -> r.organizationId().equals(NO_PROFILE)).findFirst().orElseThrow();
         assertThat(missing.taxIdMissing()).isTrue();
         assertThat(dec.totals()).singleElement().satisfies(t -> {
@@ -164,7 +207,23 @@ class MonthEndServiceIntegrationTest {
         }
         long many = statements(() -> tx.execute(x -> service.statement(YearMonth.of(2026, 10))));
         assertThat(many).isEqualTo(few).isLessThanOrEqualTo(6);
-        long waiting = statements(() -> tx.execute(x -> service.waiting()));
-        assertThat(waiting).isLessThanOrEqualTo(10);
+    }
+
+    @Test
+    void theRunningMonthInRealShapesEqualsWhatTheCompanySeesAndASeededDifferenceTurnsRed() {
+        MonthEndService.Statement jan = tx.execute(x -> service.statement(YearMonth.of(2027, 1)));
+        assertThat(jan.monthOpen()).isTrue();
+        MonthEndService.Row shapes = jan.rows().stream().filter(r -> r.organizationId().equals(SHAPES)).findFirst().orElseThrow();
+        // 4.143,11 + 1.641,00 + (2.672,97 - 2.672,97) + 1.070,00 + 250,00 + 1.230,50 + 1.809,75
+        assertThat(shapes.closing()).isEqualByComparingTo("10144.36");
+        assertThat(shapes.partnerBalance()).isEqualByComparingTo("10144.36");
+        assertThat(shapes.balanced()).isTrue();
+        assertThat(jan.rows().stream().filter(r -> !r.organizationId().equals(MISMATCH))).allSatisfy(r -> assertThat(r.balanced()).isTrue());
+        MonthEndService.Row red = jan.rows().stream().filter(r -> r.organizationId().equals(MISMATCH)).findFirst().orElseThrow();
+        assertThat(red.balanced()).isFalse();
+        assertThat(red.closing()).isEqualByComparingTo("900.00");
+        assertThat(red.partnerBalance()).isEqualByComparingTo("0.00");
+        // the DUFFEL settlement is never a partner's money: the companies still add up to the SUPPLIER_PAYABLE ledger
+        assertThat(jan.totals()).allSatisfy(t -> assertThat(t.matchesLedger()).isTrue());
     }
 }

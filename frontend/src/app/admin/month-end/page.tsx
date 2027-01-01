@@ -10,7 +10,7 @@ import { orgLabel } from '@/lib/org-names';
 import { currentReportMonth, defaultReportMonth, isValidMonth } from '@/lib/withholding';
 import {
   bankText, dayText, daysText, istanbulDateTime, monthEndCsvName, monthEndCsvPath, monthEndDetailPath, monthEndPath, payoutTypeText,
-  profileText, requestText, rowAddsUp, tl, waitingBlockers, LEDGER_MISMATCH_TEXT, LEDGER_OK_TEXT, MONTH_OPEN_TEXT, NOTHING_AUTOMATIC_TEXT,
+  partnerMismatchText, profileText, requestText, rowAddsUp, tl, waitingBlockers, LEDGER_MISMATCH_TEXT, LEDGER_OK_TEXT, MONTH_OPEN_TEXT, NOTHING_AUTOMATIC_TEXT,
   STATEMENT_RULE_TEXT, TAX_MISSING_TEXT, WAITING_PATH,
   type MonthEndDetail, type MonthEndRow, type MonthEndStatement, type WaitingCompany,
 } from '@/lib/month-end';
@@ -105,7 +105,7 @@ export default function MonthEndPage() {
         </Field>
         <Button type="button" variant="secondary" onClick={() => setMonth(currentReportMonth())}>Bu ay</Button>
         <Button type="button" icon="download" onClick={() => void download()} disabled={busy || !data || data.rows.length === 0}>{busy ? 'İndiriliyor...' : 'CSV indir'}</Button>
-        <Button type="button" icon="print" variant="secondary" onClick={() => window.print()} disabled={!data}>Yazdır</Button>
+        <Button type="button" variant="secondary" onClick={() => window.print()} disabled={!data}>Yazdır</Button>
       </Toolbar>
       {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
@@ -136,12 +136,13 @@ export default function MonthEndPage() {
                 </thead>
                 <tbody>
                   {data.rows.map(r => (
-                    <tr key={`${r.organizationId}-${r.currency}`} className={`border-t border-outline-variant ${r.taxIdMissing ? 'bg-error-container/40' : ''}`}
+                    <tr key={`${r.organizationId}-${r.currency}`} className={`border-t border-outline-variant ${r.taxIdMissing || r.balanced === false ? 'bg-error-container/40' : ''}`}
                       data-testid={r.taxIdMissing ? 'month-end-row-missing' : 'month-end-row'}>
                       <th scope="row" className="px-2 py-1.5 text-left font-medium">
                         <button type="button" onClick={() => void open(r)} className="min-h-11 text-left text-primary underline">{name(r.organizationId, r.legalTitle)}</button>
                         {r.taxIdMissing && <p className="text-xs font-normal text-error">{TAX_MISSING_TEXT} <Link href="/admin/payouts" className="underline">Ödeme bilgilerine git</Link></p>}
-                        {!r.balanced || !rowAddsUp(r) ? <p className="text-xs font-normal text-error">Satır tutmuyor</p> : null}
+                        {partnerMismatchText(r) && <p className="text-xs font-normal text-error" data-testid="month-end-partner-mismatch">{partnerMismatchText(r)}</p>}
+                        {!rowAddsUp(r) && <p className="text-xs font-normal text-error">Satır toplamı tutmuyor</p>}
                       </th>
                       {[r.opening, r.sales, r.commission, r.withholding, r.released, r.ledgerDebits, r.adjustments, r.reservedForPayout, r.paidOut, r.closing, r.toPay, r.debt]
                         .map((v, i) => <td key={i} className={TD}>{tl(v, r.currency)}</td>)}
