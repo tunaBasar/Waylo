@@ -49,12 +49,15 @@ export function businessStaffNav<T extends NavLike>(m: MembershipLike, nav: T[],
 
 const day = (v: string | null | undefined) => (v ?? '').slice(0, 10);
 
-/** Car desk: today's pick-ups and returns of confirmed rentals. */
-export function todaysRentals<R extends { status: string; pickupAt: string; returnAt: string }>(list: R[], today: string) {
-  const live = list.filter(r => r.status === 'CONFIRMED');
+/**
+ * s2-3 (01.01.2027): the car desk's open work from the tabs of Kiralamalar (server phases), never from the rental status
+ * (a returned rental stays CONFIRMED): pick-ups of today from "Teslim edilecek", returns of today from "Kirada" and
+ * "Dönüş onayı bekliyor". Completed and cancelled rentals are not asked for.
+ */
+export function openTodaysRentals<R extends { pickupAt: string; returnAt: string }>(toPickUp: R[], out: R[], today: string) {
   return {
-    pickups: live.filter(r => day(r.pickupAt) === today).sort((a, b) => a.pickupAt.localeCompare(b.pickupAt)),
-    returns: live.filter(r => day(r.returnAt) === today).sort((a, b) => a.returnAt.localeCompare(b.returnAt)),
+    pickups: toPickUp.filter(r => day(r.pickupAt) === today).sort((a, b) => a.pickupAt.localeCompare(b.pickupAt)),
+    returns: out.filter(r => day(r.returnAt) === today).sort((a, b) => a.returnAt.localeCompare(b.returnAt)),
   };
 }
 

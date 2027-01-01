@@ -39,6 +39,7 @@ import { BankReviewNote, WaitingOnYou, useWaitingOnYou } from '@/components/part
 import { organizationStatusText } from '@/lib/waiting-on-you';
 import { isOrgStaff } from '@/lib/business-staff';
 import { StaffHome } from '@/components/partner/StaffHome';
+import { CarSetupList } from '@/components/partner/car/CarSetupList';
 import { HotelArrivals } from '@/components/partner/HotelArrivals';
 import { HotelArrivalFields } from '@/components/partner/HotelArrivalFields';
 import { OpenRequestsLine } from '@/components/partner/OpenGuestRequests';
@@ -586,19 +587,7 @@ export default function PartnerOrganizationsPage() {
         </section>
       )}
 
-      {organizationId && isCarRentalOrg && !staff && (
-        <section className="space-y-space-sm" data-testid="car-next-steps">
-          <PageHeader title="Araç kiralama" subtitle="Satışa açılmak için sırasıyla tamamlayın" />
-          <Card className="p-4 text-sm">
-            <ol className="list-decimal space-y-1 pl-5 text-on-surface">
-              <li><a className="underline" href="/partner/car/documents">Belgeler</a>: işletme belgelerinizi yükleyin.</li>
-              <li><a className="underline" href="/partner/car/branches">Şubeler</a>: araçların teslim alınacağı şubeleri ekleyin.</li>
-              <li><a className="underline" href="/partner/car/vehicles">Filo</a>: araçlarınızı ve araç belgelerini ekleyin.</li>
-              <li><a className="underline" href="/partner/car/rates">Fiyatlar</a>: günlük fiyatları girin.</li>
-            </ol>
-          </Card>
-        </section>
-      )}
+      {organizationId && isCarRentalOrg && !staff && <CarSetupList organizationId={organizationId} />}
 
       {organizationId && !isBusOrg && !isCarRentalOrg && !isTourOrg && (
         <section className="space-y-space-sm">

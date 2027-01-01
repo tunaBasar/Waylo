@@ -26,11 +26,13 @@ test('a staff member sees only pages his role may open, the owner gets Ekip befo
 });
 
 test('start page lists today\'s work', () => {
-  const r = m.todaysRentals([
-    { id: 'a', status: 'CONFIRMED', pickupAt: '2027-01-01T10:00:00', returnAt: '2027-01-03T10:00:00' },
-    { id: 'b', status: 'CONFIRMED', pickupAt: '2026-12-29T10:00:00', returnAt: '2027-01-01T09:00:00' },
-    { id: 'c', status: 'CANCELLED', pickupAt: '2027-01-01T08:00:00', returnAt: '2027-01-02T08:00:00' },
-  ], '2027-01-01');
+  // s2-3: the lists come from the open tabs (to pick up / on rent, return pending); a returned rental is in neither
+  const r = m.openTodaysRentals(
+    [{ id: 'a', pickupAt: '2027-01-01T10:00:00', returnAt: '2027-01-03T10:00:00' },
+      { id: 'f', pickupAt: '2027-01-04T10:00:00', returnAt: '2027-01-05T10:00:00' }],
+    [{ id: 'b', pickupAt: '2026-12-29T10:00:00', returnAt: '2027-01-01T09:00:00' },
+      { id: 'o', pickupAt: '2027-01-01T07:45:00', returnAt: '2027-01-05T10:30:00' }],
+    '2027-01-01');
   assert.deepEqual([r.pickups.map(x => x.id), r.returns.map(x => x.id)], [['a'], ['b']]);
   assert.deepEqual(m.todaysTrips([{ id: 't', status: 'PUBLISHED', stops: [{ departureAt: '2027-01-01T08:00:00' }] },
     { id: 'x', status: 'CANCELLED', stops: [{ departureAt: '2027-01-01T09:00:00' }] }], '2027-01-01').map(t => t.id), ['t']);

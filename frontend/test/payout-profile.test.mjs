@@ -16,7 +16,7 @@ const goodForm = {
 };
 
 test('status badges use the contract texts', () => {
-  assert.deepEqual(m.profileBadge({ status: 'DRAFT' }), { label: 'Taslak', tone: 'neutral' });
+  assert.deepEqual(m.profileBadge({ status: 'DRAFT' }), { label: 'Onaya gönderilmedi', tone: 'neutral' });
   assert.deepEqual(m.profileBadge({ status: 'SUBMITTED' }), { label: 'İncelemede', tone: 'warning' });
   assert.deepEqual(m.profileBadge({ status: 'ACTIVE' }), { label: 'Etkin', tone: 'success' });
   assert.deepEqual(m.profileBadge({ status: 'REJECTED', rejectReason: 'Vergi levhası okunmuyor' }), { label: 'Reddedildi: Vergi levhası okunmuyor', tone: 'error' });

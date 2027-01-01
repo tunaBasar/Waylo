@@ -40,11 +40,11 @@ export default function RentalReturnPage() {
 
       <ReturnDisputeNote organizationId={organizationId} orderId={detail.facts.orderId} />
       {detail.facts.pickedUpAt && (
-        <Section title="Teslim fotoğrafları">
+        <div id="teslim-fotograflari" className="scroll-mt-24"><Section title="Teslim fotoğrafları">
           <PickupPhotosCard ids={detail.facts.pickupPhotoIds ?? []} closed={!!detail.current}
             upload={async f => (await carReturnApi.uploadPickupPhoto(organizationId, id, f)).data}
             loadPhoto={p => carReturnApi.photo(organizationId, id, p)} />
-        </Section>
+        </Section></div>
       )}
 
       {saved && (

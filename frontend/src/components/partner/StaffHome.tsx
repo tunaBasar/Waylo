@@ -8,10 +8,10 @@ import { usePartner } from '@/lib/partner-context';
 import { partnerCarApi, formatLocalDateTime, type Rental } from '@/lib/partner-car';
 import { partnerBusApi, tripStopsText, type Trip } from '@/lib/bus';
 import { partnerTourApi, type ManagedTour } from '@/lib/tours';
-import { todaysRentals, todaysTrips } from '@/lib/business-staff';
+import { openTodaysRentals, todaysTrips } from '@/lib/business-staff';
 import { StaffTourHome } from './StaffTourHome';
 
-type Loaded = { org: string; rentals?: Rental[]; trips?: Trip[]; tours?: ManagedTour[]; error?: string };
+type Loaded = { org: string; rentals?: { toPickUp: Rental[]; out: Rental[] }; trips?: Trip[]; tours?: ManagedTour[]; error?: string };
 
 const todayIstanbul = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 const link = 'font-semibold text-primary underline';
@@ -26,7 +26,12 @@ export function StaffHome() {
     const org = organizationId;
     const done = (d: Omit<Loaded, 'org'>) => { if (alive) setData({ org, ...d }); };
     const fail = () => done({ error: 'Bugünün işleri yüklenemedi. Sayfayı yenileyin.' });
-    if (isCarRentalOrg) partnerCarApi.rentals(org).then(r => done({ rentals: r.data ?? [] }), fail);
+    if (isCarRentalOrg) {
+      // the tabs of Kiralamalar: open work only (s2-3)
+      const q = (phase: string) => partnerCarApi.rentalPage(org, `phase=${phase}&day=${todayIstanbul()}&size=100`).then(r => r.data?.items ?? []);
+      Promise.all([q('TO_PICK_UP'), q('ON_RENT'), q('RETURN_PENDING')])
+        .then(([toPickUp, onRent, pending]) => done({ rentals: { toPickUp, out: [...onRent, ...pending] } }), fail);
+    }
     else if (isBusOrg) {
       const d = todayIstanbul();
       partnerBusApi.tripPage(org, `from=${d}&to=${d}&size=100`).then(r => done({ trips: r.data?.items ?? [] }), fail);
@@ -43,7 +48,7 @@ export function StaffHome() {
       {!d ? <LoadingRows /> : d.error ? <EmptyState icon="error" title="Yüklenemedi" description={d.error} /> : (
         <Card className="p-4 text-sm space-y-3">
           {d.rentals && (() => {
-            const t = todaysRentals(d.rentals, today);
+            const t = openTodaysRentals(d.rentals.toPickUp, d.rentals.out, today);
             return <>
               <h2 className="font-semibold text-on-surface">Bugün teslim edilecekler ({t.pickups.length})</h2>
               {t.pickups.length === 0 ? <p className="text-on-surface-variant">Bugün teslim yok.</p> : (

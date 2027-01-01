@@ -66,6 +66,8 @@ export function CarPetRuleForm({ organizationId }: { organizationId: string }) {
   const toast = useToast();
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
+  // s2-3: the toast alone was missed on the car page; the result stays next to the button until the text changes
+  const [saved, setSaved] = useState<'ok' | 'fail' | null>(null);
   useEffect(() => {
     let alive = true;
     petRulesApi.carPartner(organizationId).then(r => { if (alive) setText(r ?? ''); }).catch(() => { /* empty */ });
@@ -74,16 +76,21 @@ export function CarPetRuleForm({ organizationId }: { organizationId: string }) {
   async function save() {
     if (saving) return;
     setSaving(true);
-    try { await petRulesApi.saveCar(organizationId, text.trim()); toast.success('Evcil hayvan kuralı kaydedildi'); }
-    catch { toast.error('Kaydedilemedi'); }
+    setSaved(null);
+    try { await petRulesApi.saveCar(organizationId, text.trim()); setSaved('ok'); toast.success('Evcil hayvan kuralı kaydedildi'); }
+    catch { setSaved('fail'); toast.error('Kaydedilemedi'); }
     finally { setSaving(false); }
   }
   return (
     <Section title="Evcil hayvan kuralı" bodyClassName="space-y-3">
       <p className="text-xs text-on-surface-variant">Müşteri aracı kiralamadan önce görür. Boşsa hiçbir şey yazmaz. {GUIDE_DOG}</p>
       <textarea className={inputClass} rows={2} maxLength={300} placeholder="Taşıma kabında kabul edilir, temizlik ücreti 500 TL"
-        value={text} onChange={e => setText(e.target.value)} data-testid="car-pet-rule" />
-      <div className="flex justify-end"><Button icon="save" onClick={save} disabled={saving}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button></div>
+        value={text} onChange={e => { setText(e.target.value); setSaved(null); }} data-testid="car-pet-rule" />
+      <div className="flex items-center justify-end gap-3">
+        <span role="status" className={`text-sm ${saved === 'fail' ? 'text-error' : 'text-on-surface-variant'}`} data-testid="car-pet-rule-saved">
+          {saved === 'ok' ? 'Kaydedildi' : saved === 'fail' ? 'Kaydedilemedi, tekrar deneyin' : ''}
+        </span>
+        <Button icon="save" onClick={save} disabled={saving}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button></div>
     </Section>
   );
 }

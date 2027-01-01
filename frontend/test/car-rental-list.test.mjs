@@ -15,5 +15,5 @@ test('Kiralamalar: one phase page from the server, tab numbers from the server, 
   assert.doesNotMatch(page, /carReturnApi\.states\(/);
   assert.doesNotMatch(page, /^export function/m);
   assert.match(await read('lib/partner-car.ts'), /\/rentals\/page\?\$\{query\}/);
-  assert.match(await read('components/partner/StaffHome.tsx'), /partnerCarApi\.rentals\(org\)/);
+  assert.match(await read('components/partner/StaffHome.tsx'), /partnerCarApi\.rentalPage\(org, `phase=\$\{phase\}/); // s2-3: open tabs only
 });

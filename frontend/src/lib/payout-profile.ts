@@ -70,10 +70,16 @@ export const MONEY_ARRIVAL_NOTE = "Payınız iki yoldan gelir. iyzico, hizmet ta
 
 export type ProfileTone = 'success' | 'warning' | 'error' | 'neutral';
 
-/** Badge text and tone ("Taslak", "İncelemede", "Etkin", "Reddedildi: {sebep}", "iyzico kaydı başarısız"). */
+/**
+ * s2-3 (01.01.2027): what a saved, not submitted profile means for the owner. Without it the money still comes as
+ * withdrawable balance by bank transfer (MONEY_ARRIVAL_NOTE); sent for approval, iyzico can pay the share directly.
+ */
+export const DRAFT_PROFILE_NOTE = 'Bilgileriniz kayıtlı, onaya gönderilmedi. Ödemeleriniz şimdi çekilebilir bakiyenizden banka havalesiyle yapılır. iyzico\'nun payınızı doğrudan hesabınıza aktarmasını istiyorsanız bilgileri onaya gönderin.';
+
+/** Badge text and tone ("Onaya gönderilmedi", "İncelemede", "Etkin", "Reddedildi: {sebep}", "iyzico kaydı başarısız"). */
 export function profileBadge(p: { status: PayoutProfileStatus; rejectReason?: string | null }): { label: string; tone: ProfileTone } {
   switch (p.status) {
-    case 'DRAFT': return { label: 'Taslak', tone: 'neutral' };
+    case 'DRAFT': return { label: 'Onaya gönderilmedi', tone: 'neutral' }; // s2-3: not "Taslak", payouts work without it
     case 'SUBMITTED': return { label: 'İncelemede', tone: 'warning' };
     case 'ACTIVE': return { label: 'Etkin', tone: 'success' };
     case 'REJECTED': return { label: p.rejectReason ? `Reddedildi: ${p.rejectReason}` : 'Reddedildi', tone: 'error' };
