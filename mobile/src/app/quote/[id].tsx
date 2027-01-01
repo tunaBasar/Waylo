@@ -13,7 +13,7 @@ import { useAsync } from '@/features/useAsync';
 import { useCart } from '@/features/cart/CartContext';
 import { usePlan, type PlanHotel } from '@/features/plan/PlanContext';
 import { addedToast, addHotelOnce, HOTEL_CART_FULL_TEXT, stayFromQuote, swappedToast, updatedToast } from '@/features/plan/flow';
-import { AsyncView, Button, ErrorBanner, Field } from '@/components/ui';
+import { AsyncView, Button, ErrorBanner, Field, Muted } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { CountdownBanner } from '@/components/CountdownBanner';
 import { PlanSteps } from '@/components/PlanSteps';
@@ -131,6 +131,7 @@ export default function QuoteScreen() {
           {(qq) => (
             <>
               {qq.expired ? null : <CountdownBanner until={qq.expiresAt} label={t('Fiyat kilitlendi')} />}
+              {qq.expired ? null : <Muted>{t('Süre dolunca fiyat ve yer yeniden sorulur, para çekilmez.')}</Muted>}
               <View style={s.card}>
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{t(qq.roomTypeName)}</Text>
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(qq.ratePlanName)}</Text>

@@ -52,3 +52,11 @@ test('summary: order lines say the company invoice title and until when to pay',
     ['Fatura: Kuzey Ege Ltd', 'Ödeme son: [2027-01-02T10:00:00Z]']);
   assert.deepEqual(m.summaryOrderLines({}, t, fmt), []);
 });
+
+test('o3: an unpaid order has no refund sentence, a paid one names its non refundable item', () => {
+  const items = [{ description: 'Otel Deniz', cancellationPolicy: 'NON_REFUNDABLE' }, { description: 'Uçuş', cancellationPolicy: 'FREE' }];
+  assert.deepEqual(m.summaryRefundLines({ status: 'PENDING', items }, t), ['Ödeme yapılmadı. Siparişi ücretsiz kapatabilirsiniz, yeriniz bırakılır.']);
+  assert.deepEqual(m.summaryRefundLines({ status: 'CONFIRMED', items }, t), [
+    'İptal ederseniz iade, ödemeyi yaptığınız karta yapılır.', 'Otel Deniz: iade edilmez, iptal etseniz de bu tutar geri ödenmez.']);
+  assert.equal(m.summaryRefundLines({ status: 'CONFIRMED', items: [{ ...items[0], cancelOutcome: 'REFUND' }] }, t).length, 1);
+});

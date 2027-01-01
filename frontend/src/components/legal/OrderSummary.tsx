@@ -7,7 +7,7 @@ import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { orderItemPolicyText } from '@/lib/cancellation';
 import { displayItemText } from '@/lib/order-text';
 import { sellerFacts, type SellerItem } from '@/lib/seller-facts';
-import { ORDER_SUMMARY_KIND, ORDER_SUMMARY_TEXTS, summaryItemLines, summaryOrderLines, type SummaryFormat, type SummaryLineFacts, type SummaryLineItem } from '@/lib/order-summary';
+import { ORDER_SUMMARY_KIND, ORDER_SUMMARY_TEXTS, summaryItemLines, summaryRefundLines, summaryOrderLines, type SummaryFormat, type SummaryLineFacts, type SummaryLineItem } from '@/lib/order-summary';
 import { orderInvoiceTitle, orderSummaryFacts, type FactsItem } from '@/lib/order-summary-facts';
 
 export interface SummaryItem extends Omit<SellerItem, 'flight'>, Omit<SummaryLineItem, 'flight'>, FactsItem {
@@ -86,7 +86,7 @@ export function OrderSummary({ order }: { order: SummaryOrder }) {
         {t(ORDER_SUMMARY_TEXTS.total, { amount: money(order.totalAmount, order.currency) })} <ApproxForeign amount={order.totalAmount} />
       </p>
       {orderLines.map((line, k) => <p key={k} className="font-medium" data-testid="order-summary-order-line">{line}</p>)}
-      <p className="text-on-surface-variant">{t(ORDER_SUMMARY_TEXTS.refund)}</p>
+      {summaryRefundLines(order, t, d => displayItemText(d, t)).map(l => <p key={l} className="text-on-surface-variant" data-testid="order-summary-refund">{l}</p>)}
       <p className="text-on-surface-variant">{t(ORDER_SUMMARY_TEXTS.contact)}</p>
       {lang !== 'tr' && <p className="font-semibold" data-testid="order-summary-binding">{t(ORDER_SUMMARY_TEXTS.binding)}</p>}
     </section>

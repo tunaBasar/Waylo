@@ -1,3 +1,4 @@
+import { ORDER_SUMMARY_TEXTS } from '@/features/legal/orderSummary';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GuestDocumentButton } from '@/features/orders/GuestDocumentButton';
 import { CAR_DEPOSIT_HELP_LINK } from '@/features/cars/depositHelp';
@@ -494,7 +495,7 @@ export default function OrderDetail() {
                 {preview.cancellable ? (
                   <>
                     <View style={s.top}>
-                      <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{o.status === 'PENDING' ? t('Ödeme yapılmadı, tutar çekilmeyecek.') : joinSentences(payerRefundLine(preview.totalRefund, preview.payerRefunds, o.customerId, (v) => money(v, preview.currency, locale), t) ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items, t, locale), (o.items ?? []).some((x) => (x.serviceFeeAmount ?? 0) > 0) ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</Text>
+                      <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{o.status === 'PENDING' ? t(ORDER_SUMMARY_TEXTS.unpaid) : joinSentences(payerRefundLine(preview.totalRefund, preview.payerRefunds, o.customerId, (v) => money(v, preview.currency, locale), t) ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items, t, locale), (o.items ?? []).some((x) => (x.serviceFeeAmount ?? 0) > 0) ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</Text>
                     </View>
                     <Button kind="danger" title={t('İptali onayla')} disabled={busy || !online} onPress={confirmCancel} />
                   </>

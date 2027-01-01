@@ -3768,5 +3768,8 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Süre dolunca fiyat ve yer yeniden sorulur, para çekilmez.": "When the time runs out, price and availability are checked again. No money is taken.",
+  "{name}: iade edilmez, iptal etseniz de bu tutar geri ödenmez.": "{name}: non-refundable, this amount is not paid back even if you cancel.",
+  "Ödeme yapılmadı. Siparişi ücretsiz kapatabilirsiniz, yeriniz bırakılır.": "No payment was made. You can close the order free of charge, your place is released."
 }

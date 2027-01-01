@@ -6,7 +6,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { displayItemText, orderItemPolicyText } from '@/features/format';
 import { sellerFacts } from './sellerFacts';
-import { ORDER_SUMMARY_KIND, ORDER_SUMMARY_TEXTS, summaryItemLines, summaryOrderLines, type SummaryFormat, type SummaryLineFacts } from './orderSummary';
+import { ORDER_SUMMARY_KIND, ORDER_SUMMARY_TEXTS, summaryItemLines, summaryRefundLines, summaryOrderLines, type SummaryFormat, type SummaryLineFacts } from './orderSummary';
 import { orderInvoiceTitle, orderSummaryFacts } from './orderSummaryFacts';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -58,7 +58,7 @@ export function OrderSummary({ order }: { order: Order }) {
       <Text style={s.item}>{t(ORDER_SUMMARY_TEXTS.total, { amount: money(order.totalAmount, order.currency) })}</Text>
       <ApproxForeign amount={order.totalAmount} />
       {orderLines.map((line, k) => <Text key={k} style={s.item} testID="order-summary-order-line">{line}</Text>)}
-      <Text style={s.muted}>{t(ORDER_SUMMARY_TEXTS.refund)}</Text>
+      {summaryRefundLines(order, t, (d) => displayItemText(d, t)).map((l) => <Text key={l} style={s.muted}>{l}</Text>)}
       <Text style={s.muted}>{t(ORDER_SUMMARY_TEXTS.contact)}</Text>
       {lang !== 'tr' ? <Text style={s.item} testID="order-summary-binding">{t(ORDER_SUMMARY_TEXTS.binding)}</Text> : null}
     </View>

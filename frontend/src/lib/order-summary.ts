@@ -19,6 +19,10 @@ export const ORDER_SUMMARY_TEXTS = {
   busCarrier: 'Taşıyıcı: {name}. Bileti Waylo aracılığıyla satın alıyorsunuz.',
   total: 'Toplam: {amount}',
   refund: 'İptal ederseniz iade, ödemeyi yaptığınız karta yapılır.',
+  /** o3: nothing was paid, so no refund sentence (summary and cancel dialog). */
+  unpaid: 'Ödeme yapılmadı. Siparişi ücretsiz kapatabilirsiniz, yeriniz bırakılır.',
+  /** o3: a paid order with a non refundable item says that nothing comes back for it. */
+  nonRefundable: '{name}: iade edilmez, iptal etseniz de bu tutar geri ödenmez.',
   contact: 'Sorularınız için siparişin destek bölümünden bize yazın.',
   binding: 'Bağlayıcı olan Türkçe metindir.',
 } as const;
@@ -140,5 +144,19 @@ export function summaryOrderLines(o: { invoiceTitle?: string | null; payUntil?: 
   const out: string[] = [];
   if (o.invoiceTitle && o.invoiceTitle.trim()) out.push(t('Fatura: {title}', { title: o.invoiceTitle.trim() }));
   if (o.payUntil) out.push(t('Ödeme son: {when}', { when: fmt.dateTime(o.payUntil) }));
+  return out;
+}
+
+/**
+ * o3: the refund lines of an order. Unpaid (PENDING): only the unpaid sentence. Paid: the card sentence, and one line per
+ * non refundable item that is not cancelled yet.
+ */
+export function summaryRefundLines(order: { status?: string | null; items?: { description: string; cancellationPolicy?: string | null; cancelOutcome?: string | null }[] | null },
+  t: (text: string, values?: Readonly<Record<string, string | number>>) => string, itemName: (description: string) => string = (d) => d): string[] {
+  if (order.status === 'PENDING') return [t(ORDER_SUMMARY_TEXTS.unpaid)];
+  const out = [t(ORDER_SUMMARY_TEXTS.refund)];
+  for (const i of order.items ?? []) {
+    if (i.cancellationPolicy === 'NON_REFUNDABLE' && !i.cancelOutcome) out.push(t(ORDER_SUMMARY_TEXTS.nonRefundable, { name: itemName(i.description) }));
+  }
   return out;
 }

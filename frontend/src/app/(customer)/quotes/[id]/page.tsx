@@ -79,6 +79,9 @@ function LoadingState() {
   );
 }
 
+/** o3: what happens at zero: the quote ends, a new search asks price and availability again; nothing is charged before paying. */
+const PRICE_LOCK_END_TEXT = 'Süre dolunca fiyat ve yer yeniden sorulur, para çekilmez.';
+
 function Countdown({ expiresAt, onExpire }: { expiresAt: string; onExpire: () => void }) {
   const [remaining, setRemaining] = useState(0);
 
@@ -357,6 +360,7 @@ function QuoteContent() {
               <Countdown expiresAt={quote.expiresAt} onExpire={() => setIsExpired(true)} />
             </div>
           )}
+          {!expired && <p className="text-xs text-on-surface-variant" data-testid="price-lock-end">{t(PRICE_LOCK_END_TEXT)}</p>}
 
           <div>
             <h1 className="text-2xl text-on-surface">

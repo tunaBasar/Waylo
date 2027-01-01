@@ -65,6 +65,7 @@ import { supportApi, validateNewCase, SUBJECT_MAX, BODY_MAX } from '@/lib/suppor
 import { OrderLoyaltyLines } from '@/components/OrderLoyaltyLines';
 import { HostedPay } from '@/components/HostedPay';
 import { OrderSummary, type SummaryOrder } from '@/components/legal/OrderSummary';
+import { ORDER_SUMMARY_TEXTS } from '@/lib/order-summary';
 import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
 import { focusLegalBox, legalGate } from '@/lib/legal-pay-gate';
 import { legalAcceptTexts } from '@/lib/legal-texts';
@@ -448,7 +449,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="cancel-confirm">
       {preview.cancellable ? (
         <p ref={block} tabIndex={-1} className="text-sm font-semibold text-on-surface outline-none" data-testid="refund-preview">
-          {order.status === 'PENDING' ? t('Ödeme yapılmadı, tutar çekilmeyecek.')
+          {order.status === 'PENDING' ? t(ORDER_SUMMARY_TEXTS.unpaid)
             : joinSentences(payerRefundLine(preview.totalRefund, preview.payerRefunds, order.customerId, (v) => money(v, preview.currency), t)
               ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items, t),
               order.items?.some(i => (i.serviceFeeAmount ?? 0) > 0) ? t(SERVICE_FEE_NOT_REFUNDED) : null)}
