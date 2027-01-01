@@ -1,3 +1,4 @@
+import { displayItemText } from '@/features/format';
 import { useCallback, useEffect, useState } from 'react';
 import { mentionsPet, noAnswerText, petFeeNote } from '@/features/pets/petRules';
 import { StyleSheet, Text, View } from 'react-native';
@@ -85,7 +86,7 @@ export function OrderSpecialRequests({ order, onChanged }: { order: { id: string
         const status = specialStatusText(row?.status ?? null, t);
         return (
           <View key={item.id} style={s.box}>
-            {items.length > 1 ? <Text style={[type.labelLg, { color: color.onSurface }]}>{item.description}</Text> : null}
+            {items.length > 1 ? <Text style={[type.labelLg, { color: color.onSurface }]}>{displayItemText(item.description, t)}</Text> : null}
             {row?.assistance ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{row.assistance}</Text> : null}
             {names && (row?.guestNames || slots.length > 1) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${t('Misafirler')}: ${names}`}</Text> : null}
             {/* i3-3: the guests without a name are said, the button below adds them (free name change) */}

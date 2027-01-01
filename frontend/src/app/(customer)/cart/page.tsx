@@ -22,7 +22,7 @@ import { BudgetLine } from '@/components/trip/BudgetLine';
 import { busReturnParams, missingBusReturns, missingBusReturnText, SEARCH_RETURN_BUS_TEXT } from '@/lib/bus-round';
 import { KEEP_ONE_WAY_TEXT, missingReturns, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/lib/flight-round';
 import {
-  NATIONALITIES, duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType,
+  NATIONALITIES, filterNationalities, duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType,
 } from '@/lib/identity';
 import { normalizePromoCode, pricingApi, promoErrorMessage, serviceFeeApi, type PricingVertical } from '@/lib/pricing';
 import { eligibleTotal, findOpenTicket, pointsFromQuote, promoExcluded, pricingVertical, type OpenTicketCoupon, type PointsQuote } from '@/lib/cart-points';
@@ -149,12 +149,8 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
                   aria-label={`${label} ${t('Pasaport No')}`} {...fieldErrorProps(`cart-id-err-${item.id}-${idx}`, err ?? (dup === idx ? 'dup' : null))}
                   onChange={e => patch(idx, { identityNumber: e.target.value })}
                   className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-                <select value={p.nationality ?? ''} aria-label={`${label} ${t('Uyruk')}`}
-                  onChange={e => patch(idx, { nationality: e.target.value })}
-                  className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm">
-                  <option value="">{t('Uyruk seçin')}</option>
-                  {NATIONALITIES.map(n => <option key={n.code} value={n.code}>{n.name}</option>)}
-                </select>
+                <NationalityField key={p.identityType} code={p.nationality ?? ''} label={`${label} ${t('Uyruk')}`} listId={`nat-${item.id}-${idx}`}
+                  onCode={code => patch(idx, { nationality: code })} />
               </>
             )}
             <label className="flex items-center gap-1 text-xs text-on-surface-variant">
@@ -477,7 +473,7 @@ export default function CartPage() {
                 aria-invalid={promoState.status === 'error' ? true : undefined} aria-describedby="cart-promo-state"
                 className="mt-1 w-full rounded-lg bg-surface-container px-3 py-2 text-sm" placeholder={t('Kod (isteğe bağlı)')} />
               <p id="cart-promo-state" role="status" className={`mt-1 text-xs ${promoState.status === 'error' ? 'text-error' : 'text-on-surface-variant'}`}>
-                {promoLine ? t(promoLine) : t('Kod sepette bir kalemde uygulanır.')}
+                {promoLine ? t(promoLine) : promoCode ? t('Kod sepette bir kalemde uygulanır.') : ''}
               </p>
             </div>
             {mixed && <p className="text-sm text-error">{t('Sepetteki kalemler farklı para birimlerinde, birlikte satın alınamaz.')}</p>}
@@ -522,5 +518,30 @@ export default function CartPage() {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * i7: one field for the nationality with the country names in the page language; typing finds Turkish and English names
+ * and the code. The stored value stays the two letter code.
+ */
+function NationalityField({ code, label, listId, onCode }: { code: string; label: string; listId: string; onCode: (code: string) => void }) {
+  const { t } = useT();
+  const known = NATIONALITIES.find(n => n.code === code);
+  const [text, setText] = useState(known ? t(known.name) : code);
+  const match = (v: string) => {
+    const q = v.trim().toLocaleLowerCase('tr');
+    return NATIONALITIES.find(n => n.name.toLocaleLowerCase('tr') === q || t(n.name).toLocaleLowerCase('tr') === q || n.code.toLowerCase() === q);
+  };
+  return (
+    <>
+      <input value={text} list={listId} aria-label={label} placeholder={t('Uyruk seçin')} autoComplete="off"
+        onChange={e => { setText(e.target.value); const m = match(e.target.value); onCode(m ? m.code : ''); }}
+        onBlur={() => { const m = match(text); if (m) setText(t(m.name)); }}
+        className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+      <datalist id={listId}>
+        {filterNationalities(text, t).map(n => <option key={n.code} value={t(n.name)} />)}
+      </datalist>
+    </>
   );
 }

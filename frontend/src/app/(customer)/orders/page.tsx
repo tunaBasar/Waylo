@@ -1,7 +1,7 @@
 'use client';
 
 import { AddToCalendar } from '@/components/orders/AddToCalendar';
-import { LocalTimeNote } from '@/components/LocalTimeNote';
+import { LocalTimeNote, ownHourSuffix } from '@/components/LocalTimeNote';
 import { orderPeople, perPersonText, itemPeople } from '@/lib/per-person';
 import { HotelDeskBlock } from '@/components/hotel/HotelArrivalFacts';
 import { tourSaleLines } from '@/lib/tour-trust';
@@ -841,7 +841,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
             </p>
           )}
           {/* live run 31.12: a cancelled item shows its outcome (below), not the rule that no longer applies */}
-          {order.status !== 'CANCELLED' && !item.cancelOutcome && <p data-testid="item-policy">{t('İptal koşulu')}: {orderItemPolicyText(item, new Date(), t)}</p>}
+          {order.status !== 'CANCELLED' && !item.cancelOutcome && <p data-testid="item-policy">{t('İptal koşulu')}: {orderItemPolicyText(item, new Date(), t)}{item.freeCancellationUntil && new Date(item.freeCancellationUntil) > new Date() ? ownHourSuffix(item.freeCancellationUntil, t, locale) : ''}</p>}
           {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">{t('Vergiler dahil')}: {taxLinesText(item.taxLines, item.currency, t, locale)}</p>}
           {item.taxLines?.some(l => l.type === 'KONAKLAMA_VERGISI') && <p className="text-xs" data-testid="accommodation-tax-explain">{t(ACCOMMODATION_TAX_EXPLAIN)}</p>}
           {item.taxNote && <p data-testid="item-tax-note">{item.taxNote}</p>}
@@ -913,7 +913,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
       <CompanyCancelHelp items={order.items} orderId={isOwner ? order.id : undefined} orderStatus={order.status} cancelButton={d => canCancelSingleItem(order.status, order.items, d as OrderItem, isOwner, split?.status === 'OPEN') ? <ItemCancelPanel order={order} item={d as OrderItem} onChanged={onChanged} /> : null} />
       {order.status === 'PENDING' && order.holdExpiresAt && (
         <p className="text-xs font-medium text-error" data-testid="order-pay-left">
-          {payLeft ?? t('Ödeme süresi doldu')} {payUntilText(fmt(order.holdExpiresAt), t)}
+          {payLeft ?? t('Ödeme süresi doldu')} {payUntilText(`${fmt(order.holdExpiresAt)}${ownHourSuffix(order.holdExpiresAt, t, locale)}`, t)}
         </p>
       )}
       <LocalTimeNote />

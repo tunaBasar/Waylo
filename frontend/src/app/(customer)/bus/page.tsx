@@ -525,7 +525,7 @@ function BusContent() {
               {terminalsLine(o) && <p className="text-xs text-on-surface-variant" data-testid="bus-terminals">{terminalsLine(o, t)}</p>}
             </div>
             <p className="text-xs text-on-surface-variant">{t('{count} boş koltuk', { count: o.availableSeats })}</p>
-            {fromPlanner && arrivesAfterCheckIn(plan?.checkIn, o.departureAt, o.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="bus-next-day-night">{BUS_NEXT_DAY_TEXT}</p>}
+            {fromPlanner && arrivesAfterCheckIn(plan?.checkIn, o.departureAt, o.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="bus-next-day-night">{t(BUS_NEXT_DAY_TEXT)}</p>}
             <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency, lang)} <ApproxForeign amount={o.currency === 'TRY' ? o.price : null} /></p>
             <button type="button" onClick={() => choose(o)} className={PRIMARY_BUTTON}
               aria-label={`${t('Koltuk seç')}: ${o.companyName ?? t('Otobüs firması')}, ${formatClock(o.departureAt)} - ${formatClock(o.arrivalAt)}, ${formatMoney(o.price, o.currency, lang)}`}>{t('Koltuk seç')}</button>

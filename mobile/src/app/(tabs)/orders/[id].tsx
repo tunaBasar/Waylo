@@ -14,7 +14,7 @@ import { Pressable } from '@/components/Tap';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { formatShortCode } from '@/features/orders/shortCode';
-import { LocalTimeNote } from '@/components/LocalTimeNote';
+import { LocalTimeNote, ownHourSuffix } from '@/components/LocalTimeNote';
 import { AddToCalendar } from '@/features/orders/AddToCalendar';
 import { HotelDeskBlock } from '@/features/orders/HotelArrivalFacts';
 import { busSeatCount, partyQrNote } from '@/features/orders/partyQr';
@@ -399,7 +399,7 @@ export default function OrderDetail() {
                 <Button kind="secondary" title={t('Seyahatlerim')} onPress={() => router.replace('/orders' as Href)} />
               </Card>
             ) : null}
-            {o.status === 'PENDING' && o.holdExpiresAt ? <CountdownBanner until={o.holdExpiresAt} label={t('Ödeme için kalan süre')} /> : null}
+            {o.status === 'PENDING' && o.holdExpiresAt ? <><CountdownBanner until={o.holdExpiresAt} label={t('Ödeme için kalan süre')} />{ownHourSuffix(o.holdExpiresAt, t, locale) ? <Muted>{`${t('Son ödeme')}: ${fmtLocal(o.holdExpiresAt, locale)}${ownHourSuffix(o.holdExpiresAt, t, locale)}`}</Muted> : null}</> : null}
             <LocalTimeNote />
             <Card>
               {orderStatusInfo(o.status, t).note ? <Muted>{orderStatusInfo(o.status, t).note}</Muted> : null}
@@ -410,7 +410,7 @@ export default function OrderDetail() {
               {o.currency === 'TRY' && o.status !== 'PENDING' ? <OrderLoyaltyLines orderId={o.id} order={o} /> : null}
               {(o.items ?? []).map((i) => (
                 <View key={i.id} style={{ gap: 4 }}>
-                  <Muted>{o.status === 'CANCELLED' || i.cancelOutcome ? displayItemText(i.description, t) : `${displayItemText(i.description, t)} · ${orderItemPolicyText(i, new Date(), t)}`}</Muted>
+                  <Muted>{o.status === 'CANCELLED' || i.cancelOutcome ? displayItemText(i.description, t) : `${displayItemText(i.description, t)} · ${orderItemPolicyText(i, new Date(), t)}${i.freeCancellationUntil && new Date(i.freeCancellationUntil).getTime() > Date.now() ? ownHourSuffix(i.freeCancellationUntil, t, locale) : ''}`}</Muted>
                   {/* i1-3: from 2 travellers the item's price per person next to its total */}
                   {perPersonText(i.subtotal, itemPeople(i), i.currency, t, locale) ? <Muted>{`${money(i.subtotal, i.currency, locale)} · ${perPersonText(i.subtotal, itemPeople(i), i.currency, t, locale)}`}</Muted> : null}
                   {taxLinesText(i.taxLines, i.currency) ? <Muted>{`${t('Vergiler dahil')}: ${taxLinesText(i.taxLines, i.currency, t, locale)}`}</Muted> : null}

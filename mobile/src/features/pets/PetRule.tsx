@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Tap } from '@/components/Tap';
+import { SourceLanguageNote } from '@/components/SourceLanguageNote';
 import { useT } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -69,6 +70,7 @@ export function CompanyPetRule({ kind, organizationId, onAsk }: { kind: 'bus' | 
   return (
     <View style={{ gap: space.xs }} testID="company-pet-rule">
       <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{companyPetLine(rule.text, t)}</Text>
+      {stated ? <SourceLanguageNote by="company" /> : null}
       {!stated && onAsk ? (
         <Tap onPress={onAsk} accessibilityRole="button" style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
           <Text style={[type.bodyMd, { color: color.primary, textDecorationLine: 'underline' }]}>{t('Firmaya sor')}</Text>

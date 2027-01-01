@@ -4184,5 +4184,10 @@
   "{time} saatine kadar": "until {time}",
   "{time} saatine kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {time}.",
   "ücretsiz iptal": "free cancellation",
-  "2 yetişkin için gecelik {price}'den": "From {price} per night for 2 adults"
+  "2 yetişkin için gecelik {price}'den": "From {price} per night for 2 adults",
+  "Firmanın Türkçe yazdığı metin.": "Written by the company in Turkish.",
+  "Son ödeme": "Pay by",
+  "Türkiye saati": "Türkiye time",
+  "sizin saatinizle {time}": "{time} for you",
+  "ücretsiz iptal artık yok": "no free cancellation any more"
 }

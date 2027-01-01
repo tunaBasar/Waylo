@@ -3785,5 +3785,10 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Firmanın Türkçe yazdığı metin.": "Written by the company in Turkish.",
+  "Son ödeme": "Pay by",
+  "Türkiye saati": "Türkiye time",
+  "sizin saatinizle {time}": "{time} for you",
+  "ücretsiz iptal artık yok": "no free cancellation any more"
 }

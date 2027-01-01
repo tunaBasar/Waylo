@@ -2,6 +2,7 @@
 
 // D143: the pet rule of a hotel (hotel page, offer, order) and of a bus or car company (before buying).
 import { useEffect, useState } from 'react';
+import { SourceLanguageNote } from '@/components/i18n/SourceLanguageNote';
 import { useT } from '@/lib/i18n-context';
 import { ASK_HOTEL, ASK_HOTEL_HINT, companyPetLine, hotelPetLines, petFeeNote, petRuleIncomplete, type HotelPetRule } from '@/lib/pet-rules';
 import { petRulesApi } from '@/lib/pet-rules-api';
@@ -66,8 +67,9 @@ export function CompanyPetRule({ kind, organizationId, onAsk, className = 'text-
   if (!rule || rule.id !== organizationId) return null;
   const stated = !!rule.text?.trim();
   return (
-    <p className={className} data-testid="company-pet-rule">{companyPetLine(rule.text, t)}
+    <div className={className} data-testid="company-pet-rule">{companyPetLine(rule.text, t)}
+      {stated && <SourceLanguageNote by="company" className="not-italic" />}
       {!stated && onAsk && <>{' '}<button type="button" onClick={onAsk} className="font-medium text-primary underline" data-testid="company-pet-ask">{t('Firmaya sor')}</button></>}
-    </p>
+    </div>
   );
 }

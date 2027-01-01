@@ -420,7 +420,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                   <label key={d.id} className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${d.id === departureId ? 'border-primary bg-primary-container/20' : 'border-outline-variant'}`}>
                     <span className="flex items-center gap-2">
                       <input type="radio" name="departure" checked={d.id === departureId} onChange={() => setDepartureId(d.id)} />
-                      <span>{departureText(d, locale)}{d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}</span>
+                      <span>{departureText(d, locale)}{d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}{d.freeCancelUntil && d.freeCancelUntil < today ? <span className="font-semibold text-error" data-testid="departure-no-free-cancel">, {t('ücretsiz iptal artık yok')}</span> : null}</span>
                     </span>
                       <span className="text-on-surface-variant"><span className="sr-only">, </span>{d.free > 0 ? t('{count} boş yer', { count: d.free }) : t('Dolu')}</span>
                   </label>

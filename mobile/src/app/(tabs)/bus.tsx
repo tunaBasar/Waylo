@@ -678,7 +678,7 @@ export default function Bus() {
                           <Text style={s.muted}>{tx('{count} boş koltuk', { count: t.availableSeats })}</Text>
                           {accessLine(t, tx) ? <Text style={s.muted} testID="bus-access">{accessLine(t, tx)}</Text> : null}
                           <CompanyPetRule kind="bus" organizationId={t.organizationId} />
-                          {planStay && arrivesAfterCheckIn(planStay.checkIn, t.departureAt, t.arrivalAt) ? <Text style={s.body}>{BUS_NEXT_DAY_TEXT}</Text> : null}
+                          {planStay && arrivesAfterCheckIn(planStay.checkIn, t.departureAt, t.arrivalAt) ? <Text style={s.body}>{tx(BUS_NEXT_DAY_TEXT)}</Text> : null}
                           <Button kind="secondary" title={tx('Koltuk seç')} onPress={() => setSelected(key)} />
                         </Card>
                       );

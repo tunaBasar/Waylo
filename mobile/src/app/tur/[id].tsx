@@ -324,7 +324,7 @@ function Body({ tour }: { tour: PublicTour }) {
       {tour.departures.map((d) => (
         <Tap key={d.id} onPress={() => setDepartureId(d.id)} accessibilityRole="radio" accessibilityState={{ selected: d.id === departureId }}
           style={[s.dep, d.id === departureId && s.chipOn]}>
-          <Text style={s.p}>{`${departureText(d, locale)}${d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}`}</Text>
+          <Text style={s.p}>{`${departureText(d, locale)}${d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}${d.freeCancelUntil && d.freeCancelUntil < istanbulToday() ? `, ${t('ücretsiz iptal artık yok')}` : ''}`}</Text>
           <Muted>{d.free > 0 ? t('{count} boş yer', { count: d.free }) : t('Dolu')}</Muted>
         </Tap>
       ))}

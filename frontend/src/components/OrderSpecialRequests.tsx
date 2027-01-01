@@ -1,5 +1,6 @@
 'use client';
 
+import { displayItemText } from '@/lib/order-text';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mentionsPet, noAnswerText, petFeeNote } from '@/lib/pet-rules';
 import { useT } from '@/lib/i18n-context';
@@ -92,7 +93,7 @@ export function OrderSpecialRequests({ order, onChanged }: { order: { id: string
         if (!row && !pending && !namesMode) return null;
         return (
           <div key={item.id} className="rounded-lg bg-surface-container-low p-3">
-            {items.length > 1 && <p className="text-xs font-bold text-on-surface">{item.description}</p>}
+            {items.length > 1 && <p className="text-xs font-bold text-on-surface">{displayItemText(item.description, t)}</p>}
             {row?.assistance && <p className="text-xs text-on-surface" data-testid="order-bus-assistance">{row.assistance}</p>}
             {names && (row?.guestNames || slots.length > 1) && <p className="text-xs text-on-surface-variant">{t('Misafirler')}: {names}</p>}
             {/* i3-3: the guests without a name are said, the button below adds them (free name change) */}
