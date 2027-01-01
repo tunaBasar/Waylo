@@ -20,7 +20,7 @@ export interface DocPassenger {
   bags?: { kind: string; maxWeightKg?: number | null; quantity: number }[] | null;
 }
 export interface DocSegment { flightNumber: string; carrierName?: string | null; departureAirport: string; arrivalAirport: string; departureTime: string; arrivalTime: string }
-export interface DocRoomGuest { adults: number; childrenAges?: number[] | null }
+export interface DocRoomGuest { adults: number; childrenAges?: number[] | null; names?: string[] | null }
 export interface DocTourSale {
   insurance?: { insurer: string; policyNumber: string; validFrom: string; validUntil: string } | null;
   priceLines?: { kind: string; quantity: number; unit: number; amount: number }[] | null;
@@ -206,6 +206,17 @@ const guestCounts = (adults: number | null | undefined, children: number | null 
  * D121: "1. oda: 2 yetişkin, 2. oda: 1 yetişkin, 2 çocuk (3, 12 yaş)" from the split the order stored; null for one room
  * or an order without it (nothing is computed here).
  */
+/** One line per room with who sleeps there ("3. oda: 2 yetişkin · Ali Kaya, Ayşe Kaya"); null unless a room has names. */
+export function docRoomListHtml(rooms: DocRoomGuest[] | null | undefined): string | null {
+  if (!Array.isArray(rooms) || !rooms.some((r) => (r.names ?? []).some((n) => n && n.trim()))) return null;
+  const li = rooms.map((r, k) => {
+    const names = (r.names ?? []).map((n) => n.trim()).filter(Boolean);
+    const who = partyLine(r.adults, (r.childrenAges ?? []).filter((n) => Number.isFinite(n)), T);
+    return `<li>${escapeHtml(`${T('{number}. oda', { number: k + 1 })}: ${who}${names.length ? ` · ${names.join(', ')}` : ''}`)}</li>`;
+  });
+  return `<ol class="rooms">${li.join('')}</ol>`;
+}
+
 export function docRoomsText(rooms: DocRoomGuest[] | null | undefined): string | null {
   if (!Array.isArray(rooms) || rooms.length < 2) return null;
   const one = (r: DocRoomGuest) => {
@@ -291,7 +302,9 @@ function itemRows(i: DocItem): string {
     out.push(row(T('Giriş'), dateOnly(i.checkIn)));
     out.push(row(T('Çıkış'), dateOnly(i.checkOut)));
     out.push(row(T('Misafirler'), guestCounts(i.adults, i.childrenCount)));
-    out.push(row(T('Odalar'), docRoomsText(i.roomGuests)));
+    // hog 01.01 (school and company groups): with names the rooms print as a list, one room per line, no price
+    const roomList = docRoomListHtml(i.roomGuests);
+    out.push(roomList ? `<tr><th scope="row">${escapeHtml(T('Oda listesi'))}</th><td>${roomList}</td></tr>` : row(T('Odalar'), docRoomsText(i.roomGuests)));
     // i3-3: everyone by name, and for the guests without a name "1 kişi daha (adı girilmedi)" instead of silence
     const lead = joinNonEmpty([i.guestFirstName, i.guestLastName], ' ');
     const others = (i.otherGuests ?? []).map((n) => n.trim()).filter(Boolean);
@@ -339,6 +352,7 @@ function itemSection(i: DocItem, vouchers: DocVoucher[], qr: QrSvg | undefined):
 }
 
 export const BOOKING_DOC_CSS = `
+  ol.rooms { margin: 0; padding-left: 1.2em; } ol.rooms li { break-inside: avoid; margin: 0 0 2px; }
 .wd{color:#000;background:#fff;font-family:"Noto Sans","DejaVu Sans","Segoe UI",Roboto,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:180mm;margin:0 auto}
 .wd header{border-bottom:1.5pt solid #000;padding-bottom:8pt;margin-bottom:12pt}
 .wd .brand{font-weight:700;font-size:12pt;letter-spacing:.02em;margin:0}

@@ -66,7 +66,9 @@ export default function BookingDocumentPage() {
         const invoice = await api.get<OrderInvoice>(`/api/orders/${enc}/invoice`).then(x => x.data).catch(() => null);
         const special = await specialRequestsApi.forOrder(id).then(x => x.data ?? []).catch(() => []);
         const costCode = await api.get<{ costCode: string | null }>(statementPaths.costCode(id)).then(x => x.data?.costCode ?? null).catch(() => null);
-        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }) + specialRequestsDocHtml(special, order.items ?? [], t) + invoiceDocHtml(invoice, t) + costCodeDocHtml(costCode, t) });
+        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, packageTitle,
+          // i3-3: the further guests typed for an item appear on its guest line too
+          items: items.map(i => ({ ...i, otherGuests: special.find(r => r.orderItemId === i.id)?.guestNames?.flat() ?? null })) }, vouchers, new Date(), qr, { t, locale, lang }) + specialRequestsDocHtml(special, order.items ?? [], t) + invoiceDocHtml(invoice, t) + costCodeDocHtml(costCode, t) });
       })
       .catch((err: unknown) => {
         if (!alive) return;

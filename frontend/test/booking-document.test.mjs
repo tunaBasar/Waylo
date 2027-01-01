@@ -213,3 +213,11 @@ test('i3-3: the guest line lists the other guests and says who has no name', () 
   assert.ok(m.bookingDocumentBody(order({ ...base, otherGuests: ['Fatma Yılmaz'] }), [], new Date()).includes('Hüseyin Yılmaz, Fatma Yılmaz, 1 kişi daha (adı girilmedi)'));
   assert.ok(m.bookingDocumentBody(order({ ...base, adults: 2, otherGuests: ['Fatma Yılmaz'] }), [], new Date()).includes('<td>Hüseyin Yılmaz, Fatma Yılmaz</td>'));
 });
+
+test('groups: rooms with names print as a list, one room per line, no price in it', () => {
+  const rooms = [{ adults: 2, names: ['Ali Kaya', 'Ayşe Kaya'] }, { adults: 3, childrenAges: [10], names: ['Öğretmen Nur'] }, { adults: 2 }];
+  const h = m.docRoomListHtml(rooms);
+  assert.equal(h, '<ol class="rooms"><li>1. oda: 2 yetişkin · Ali Kaya, Ayşe Kaya</li><li>2. oda: 3 yetişkin, 1 çocuk (10 yaş) · Öğretmen Nur</li><li>3. oda: 2 yetişkin</li></ol>');
+  assert.doesNotMatch(h, /₺|TRY/);
+  assert.equal(m.docRoomListHtml([{ adults: 2 }, { adults: 1 }]), null);
+});
