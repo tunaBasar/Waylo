@@ -246,3 +246,22 @@ export function nearestBusText(iso: string, t: TFn = trT): string {
   const d = parseIsoDate(iso);
   return t('En yakın sefer: {date}', { date: d ? `${d.getDate()} ${t(MONTHS[d.getMonth()])} ${t(WEEKDAYS[d.getDay()])}` : iso });
 }
+
+/**
+ * i6-2: after a bus or a flight in the cart the car is picked up where and when the traveller arrives: the arrival day,
+ * one hour after the arrival (full hour). city: only items that arrive there count (folded), none given = any.
+ * arriveAt is the local time of the place ("2027-02-01T09:00"); null when no item carries an arrival.
+ */
+export function arrivalPickup(items: readonly { vertical: string; when?: { arriveAt?: string | null; to?: string } | null }[],
+  city?: string | null): { date: string; time: string } | null {
+  const f = (s: string) => s.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]/g, '');
+  const hits = items.filter((i) => (i.vertical === 'BUS' || i.vertical === 'FLIGHT') && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(i.when?.arriveAt ?? '')
+    && (!city || !i.when?.to || f(i.when.to).includes(f(city)) || f(city).includes(f(i.when.to))))
+    .map((i) => (i.when!.arriveAt as string).slice(0, 16)).sort();
+  if (!hits.length) return null;
+  const a = hits[0];
+  const d = new Date(`${a.slice(0, 10)}T00:00:00Z`);
+  let h = Number(a.slice(11, 13)) + 1 + (Number(a.slice(14, 16)) > 0 ? 1 : 0);
+  if (h >= 24) { d.setUTCDate(d.getUTCDate() + 1); h -= 24; }
+  return { date: d.toISOString().slice(0, 10), time: `${String(h).padStart(2, '0')}:00` };
+}

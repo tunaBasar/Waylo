@@ -52,7 +52,7 @@ import { buildCarsReturn, carsReturnSignature, parseCarsReturn, type CarsReturn 
 import { money, platformPolicyText } from '@/features/format';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
-import { carPrefill } from '@/features/trip/trip';
+import { arrivalPickup, carPrefill } from '@/features/trip/trip';
 import { TripHint } from '@/features/trip/TripHint';
 import { LegalNotice } from '@/features/legal/LegalUi';
 import { CarPriceLines } from '@/features/cars/CarPriceLines';
@@ -109,6 +109,17 @@ export default function Cars() {
     try { list = await carsApi.branches(); } catch { /* no city then */ }
     if (!alive()) return false;
     const p = carPrefill(t, new Date(), istanbulTodayIso(), list, MIN_PICKUP_LEAD_MS);
+    // i6-2: a bus or flight in the cart sets the pick-up to its arrival day, an hour after the arrival (device-local Date
+    // with the place's wall clock, as the rest of this form)
+    const arrival = arrivalPickup(cart.items ?? [], p.city ?? t?.city);
+    if (arrival) {
+      const [y, m, d] = arrival.date.split('-').map(Number);
+      const at = new Date(y, m - 1, d, Number(arrival.time.slice(0, 2)), 0);
+      if (at.getTime() >= Date.now() + MIN_PICKUP_LEAD_MS) {
+        p.pickupAt = at;
+        if (!p.returnAt || p.returnAt.getTime() <= at.getTime()) p.returnAt = new Date(y, m - 1, d + 3, 10, 0);
+      }
+    }
     let any = false;
     if (p.city) { setCityText(p.city); setCitySel({ key: p.city, title: p.city, value: p.city }); setCityError(undefined); setPickup(null); setRet(null); any = true; }
     if (p.pickupAt && p.returnAt) { setPAt(p.pickupAt); setRAt(p.returnAt); any = true; }

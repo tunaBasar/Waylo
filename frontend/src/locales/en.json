@@ -4144,5 +4144,7 @@
     "other": "The outbound trip has {count} passengers, choose a seat for each of them."
   },
   "Gidişteki yolcuları kullan": "Use the outbound passengers",
-  "Çocuklar yukarıdaki kişi seçiminden gelir.": "Children come from the party chosen above."
+  "Çocuklar yukarıdaki kişi seçiminden gelir.": "Children come from the party chosen above.",
+  "Saatler yolculuğun olduğu yerin saatidir.": "Times are the local time of the place of travel.",
+  "Takvime ekle": "Add to calendar"
 }

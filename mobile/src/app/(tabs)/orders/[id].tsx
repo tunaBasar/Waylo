@@ -13,6 +13,8 @@ import { Pressable } from '@/components/Tap';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { formatShortCode } from '@/features/orders/shortCode';
+import { LocalTimeNote } from '@/components/LocalTimeNote';
+import { AddToCalendar } from '@/features/orders/AddToCalendar';
 import { HotelDeskBlock } from '@/features/orders/HotelArrivalFacts';
 import { busSeatCount, partyQrNote } from '@/features/orders/partyQr';
 import { ApiError, lostAnswer, RELOADED_AFTER_DROP_TEXT, type CancellationPreview, type Order, type OrderItem, type Voucher } from '@/api';
@@ -397,6 +399,7 @@ export default function OrderDetail() {
               </Card>
             ) : null}
             {o.status === 'PENDING' && o.holdExpiresAt ? <CountdownBanner until={o.holdExpiresAt} label={t('Ödeme için kalan süre')} /> : null}
+            <LocalTimeNote />
             <Card>
               {orderStatusInfo(o.status, t).note ? <Muted>{orderStatusInfo(o.status, t).note}</Muted> : null}
               <Price amount={o.totalAmount} currency={o.currency} />
@@ -421,6 +424,7 @@ export default function OrderDetail() {
                   {i.vertical === 'CAR' && i.fulfillmentRef ? <CarLicenceWaitNote rentalId={i.fulfillmentRef} /> : null}
                   {i.vertical === 'CAR' ? <Pressable accessibilityRole="link" onPress={() => router.push('/arac-hasar-depozito' as never)} style={{ minHeight: 44, justifyContent: 'center' }} testID="car-deposit-help"><Text style={{ color: color.primary, textDecorationLine: 'underline' }}>{t(CAR_DEPOSIT_HELP_LINK)}</Text></Pressable> : null}
                   {i.vertical === 'CAR' && o.status === 'CONFIRMED' ? <CarReturnPanel orderId={o.id} itemId={i.id} currency={i.currency} /> : null}
+                  {o.status === 'CONFIRMED' && !i.cancelOutcome ? <AddToCalendar item={i} orderCode={o.id.slice(0, 8).toUpperCase()} /> : null}
                   {i.vertical === 'TOUR' ? [...tourOrderLines(i, t, locale), ...tourSaleLines(t, i.tourSale, locale)].map((l) => <Muted key={l}>{l}</Muted>) : null}
                   {i.vertical === 'TOUR' && i.tourDeparture ? departureMinimumLines(i.tourDeparture, t, (d) => dayMonthYearText(d, locale)).map((l) => <Muted key={l}>{l}</Muted>) : null}
                   {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') && o.shared ? (

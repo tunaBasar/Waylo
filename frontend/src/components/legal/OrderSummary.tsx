@@ -61,7 +61,7 @@ export function OrderSummary({ order }: { order: SummaryOrder }) {
     // the item ids and the language decide
   }, [ids, lang, order.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const fmt = summaryFormat(locale, money);
-  const orderLines = summaryOrderLines({ invoiceTitle, payUntil: order.status === 'PENDING' ? order.holdExpiresAt : null }, t, fmt);
+  const orderLines = summaryOrderLines({ invoiceTitle, payUntil: null }, t, fmt) // i6-2: the pay-by time is said once, next to the pay button (Istanbul time);
   return (
     <section aria-labelledby={`summary-${order.id}`} className="space-y-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-sm text-on-surface"
       data-testid="order-summary">

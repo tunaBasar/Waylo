@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { LocalTimeNote } from '@/components/LocalTimeNote';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
 import type { SpecialDraft } from '@/features/specialRequests/specialRequests';
 import { ACCESS_ASK_TEXT, ACCESS_FILTER_LABEL, ACCESS_NOT_STATED_TEXT, ACCESS_SOURCE_TEXT, accessLine, hasWheelchairSpace } from '@/features/bus/access';
@@ -465,6 +466,13 @@ function GenderToggle({ value, onChange, firstRef }: { value: Gender | null; onC
   );
 }
 
+/** i6-2: departure and arrival with their days ("31.01 22:00 - 01.02 09:00"), the place's wall clock as the trip writes it. */
+function tripSpan(dep: string, arr: string | null | undefined): string {
+  const dm = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+  const hm = (iso: string) => /T(\d{2}:\d{2})/.exec(iso)?.[1] ?? '';
+  return arr ? `${dm(dep)} ${hm(dep)} - ${dm(arr)} ${hm(arr)}` : `${dm(dep)} ${hm(dep)}`;
+}
+
 export default function Bus() {
   const screenRef = useRef<ComponentRef<typeof ScrollView>>(null);
   /** z8 #6: bring a view of the seat step into sight (measured against the scroll content; no-op when it cannot measure). */
@@ -593,7 +601,7 @@ export default function Bus() {
       <Stack.Screen options={{ headerShown: false }} />
       {open && q ? (
         <AppHeader title={`${open.fromCity} → ${open.toCity}`}
-          subtitle={`${open.companyName ? `${open.companyName} · ` : ''}${hhmm(open.departureAt)} - ${hhmm(open.arrivalAt)} · ${money(open.price, open.currency)}`}
+          subtitle={`${open.companyName ? `${open.companyName} · ` : ''}${tripSpan(open.departureAt, open.arrivalAt)} · ${money(open.price, open.currency)}`}
           onBack={() => setSelected(null)} />
       ) : (
         <>
@@ -605,7 +613,7 @@ export default function Bus() {
         <Screen scrollRef={screenRef}>
           <DateChangeBar />
           {open && q ? (
-            <SeatPicker offer={open} search={{ from: q.from, to: q.to, date: q.date }} onBar={onBar} register={register} scrollToView={scrollToView} />
+            <><LocalTimeNote /><SeatPicker offer={open} search={{ from: q.from, to: q.to, date: q.date }} onBar={onBar} register={register} scrollToView={scrollToView} /></>
           ) : (
           <AsyncView<{ enabled: boolean }> state={status} emptyText={tx('Durum alınamadı.')}>
             {(st) => !st.enabled ? <Muted>{tx('Otobüs satışı şu an kapalı.')}</Muted> : (
@@ -663,7 +671,7 @@ export default function Bus() {
                             <Text style={s.title}>{t.companyName ?? `${t.fromCity} → ${t.toCity}`}</Text>
                             <Price amount={t.price} currency={t.currency} />
                           </View>
-                          <Text style={s.mono} accessibilityLabel={`${tx('{from} ile {to}', { from: hhmm(t.departureAt), to: hhmm(t.arrivalAt) })}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ` ${tx('ertesi gün varış')}` : ''}, ${durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)}, ${dmy(t.departureAt)}`}>{`${hhmm(t.departureAt)} → ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' +1' : ''} · ${durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)}`}<Text style={s.muted}>{`  ${dmy(t.departureAt)}`}</Text></Text>
+                          <Text style={s.mono} accessibilityLabel={`${tx('{from} ile {to}', { from: hhmm(t.departureAt), to: hhmm(t.arrivalAt) })}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ` ${tx('ertesi gün varış')}` : ''}, ${durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)}, ${dmy(t.departureAt)}`}>{`${tripSpan(t.departureAt, t.arrivalAt)} · ${durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)}`}</Text>
                           {t.companyName ? <Text style={s.body}>{`${t.fromCity} → ${t.toCity}`}</Text> : null}
                           {terminalLine(t) ? <Text style={s.body}>{terminalLine(t, tx)}</Text> : null}
                           {showRoute(t) ? <RouteToggle trip={t} /> : null}

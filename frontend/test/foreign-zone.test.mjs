@@ -33,3 +33,33 @@ test('foreign zone: flight times are the airport time the offer writes', async (
   const a = await loadSrc((await read('a11y-names.ts')).replace(/^import .*$/gm, ''));
   assert.match(a.selectFlightName('PC1', '2027-01-20T08:10:00+01:00', '2027-01-20T12:25:00+03:00', 100, 'TRY'), /08:10 - 12:25/);
 });
+
+test('i6-2 Berlin proof: pay-by and car times read in Istanbul time, a zone-less return stays 10:00', async () => {
+  const src = (await read('car.ts'));
+  const m = src.match(/export function formatDateTime[\s\S]*?\n}\n/);
+  const f = await loadSrc(m[0]);
+  assert.equal(f.formatDateTime('2027-01-01T06:46:00Z'), '01.01.2027 09:46');
+  assert.equal(f.formatDateTime('2027-02-15T10:00:00'), '15.02.2027 10:00');
+  assert.equal(f.formatDateTime('2027-02-15T07:00:00Z'), '15.02.2027 10:00');
+});
+
+test('i6-2: the car is picked up on the arrival day, an hour after the arrival', async () => {
+  const t = await loadSrc(await read('trip-context.ts'));
+  const items = [{ vertical: 'BUS', when: { departAt: '2027-01-31T22:00', arriveAt: '2027-02-01T09:00', from: 'İstanbul', to: 'Antalya' } }];
+  assert.deepEqual(t.arrivalPickup(items, 'Antalya'), { date: '2027-02-01', time: '10:00' });
+  assert.deepEqual(t.arrivalPickup([{ vertical: 'FLIGHT', when: { arriveAt: '2027-02-01T23:30', to: 'Antalya' } }], null), { date: '2027-02-02', time: '01:00' });
+  assert.equal(t.arrivalPickup(items, 'İzmir'), null);
+});
+
+test('i6-2 calendar: bus in the place time with its zone, flight in UTC, hotel as days; no price', async () => {
+  const c = await loadSrc(await read('calendar-ics.ts'));
+  const bus = c.calendarIcs({ id: 'b1', title: 'İstanbul - Antalya', start: '2027-01-31T22:00:00', end: '2027-02-01T09:00:00', orderCode: 'AB12CD34' }, '2027-01-01T06:00:00Z');
+  assert.match(bus, /DTSTART;TZID=Europe\/Istanbul:20270131T220000/);
+  assert.match(bus, /DTEND;TZID=Europe\/Istanbul:20270201T090000/);
+  assert.match(bus, /DESCRIPTION:Waylo sipariş AB12CD34/);
+  assert.doesNotMatch(bus, /TL|₺|TRY/);
+  const flight = c.calendarIcs({ id: 'f1', title: 'PC1', start: '2027-02-01T08:10:00+01:00', orderCode: 'X' }, '2027-01-01T06:00:00Z');
+  assert.match(flight, /DTSTART:20270201T071000Z/);
+  const hotel = c.calendarIcs({ id: 'h1', title: 'Otel', start: '2027-02-01', end: '2027-02-04', orderCode: 'X' }, '2027-01-01T06:00:00Z');
+  assert.match(hotel, /DTSTART;VALUE=DATE:20270201/);
+});

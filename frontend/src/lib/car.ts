@@ -408,9 +408,12 @@ export function errorToMessage(err: unknown, fallback: string, t: TFn = trT): st
 export function formatDateTime(iso: string | null | undefined, locale = 'tr-TR'): string {
   if (!iso) return '';
   try {
-    const date = new Date(iso);
+    // a time without a zone is the wall clock of the place (Türkiye): read it as Istanbul time, show it in Istanbul time,
+    // so a phone in Berlin reads the same hour (i6: "08:00" for a 10:00 return)
+    const date = new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(iso) || iso.length === 10 ? iso : `${iso}+03:00`);
     if (Number.isNaN(date.getTime())) return iso;
     return date.toLocaleString(locale, {
+      timeZone: 'Europe/Istanbul',
       year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit',
     });

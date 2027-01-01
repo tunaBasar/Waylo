@@ -1,5 +1,7 @@
 'use client';
 
+import { AddToCalendar } from '@/components/orders/AddToCalendar';
+import { LocalTimeNote } from '@/components/LocalTimeNote';
 import { orderPeople, perPersonText, itemPeople } from '@/lib/per-person';
 import { HotelDeskBlock } from '@/components/hotel/HotelArrivalFacts';
 import { tourSaleLines } from '@/lib/tour-trust';
@@ -898,6 +900,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
             <p>{t('Alış')}: {formatOffsetDateTime(item.pickupAt)} - {t('Teslim')}: {formatOffsetDateTime(item.returnAt)}</p>
           )}
           {item.vertical === 'CAR' && order.status === 'CONFIRMED' && <CarReturnPanel orderId={order.id} itemId={item.id} />}
+          {order.status === 'CONFIRMED' && !item.cancelOutcome && <AddToCalendar item={item} orderCode={order.id.slice(0, 8).toUpperCase()} />}
           {item.vertical === 'BUS' && orderTravelText(item.pickupAt, item.returnAt, 'bus') && (
             <p data-testid="item-travel-time">{orderTravelText(item.pickupAt, item.returnAt, 'bus', t)}</p>
           )}
@@ -909,6 +912,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
           {payLeft ?? t('Ödeme süresi doldu')} {payUntilText(fmt(order.holdExpiresAt), t)}
         </p>
       )}
+      <LocalTimeNote />
       {order.status === 'PENDING' && isOwner && split === null && splitExpiredReason && (
         <p className="text-xs text-on-surface-variant" data-testid="split-expired-reason">{t(splitExpiredReason)}</p>
       )}

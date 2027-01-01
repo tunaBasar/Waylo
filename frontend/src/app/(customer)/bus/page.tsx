@@ -1,5 +1,6 @@
 'use client';
 
+import { LocalTimeNote } from '@/components/LocalTimeNote';
 import { perPersonText } from '@/lib/per-person';
 import { CompanyPetRule } from '@/components/PetRule';
 import { withPetSentence } from '@/lib/pet-rules';
@@ -35,7 +36,7 @@ import { AddToCartButton, OUTLINE_BUTTON, PRIMARY_BUTTON } from '@/components/Ad
 import { nextAfterAdd } from '@/lib/cart-add';
 import { PriceAlertButton } from '@/components/PriceAlertButton';
 import { alertRequestFromBusSearch } from '@/lib/price-alerts';
-import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
+import { durationText, travelMinutes } from '@/lib/travel-time';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
 import { DISABLED_TICK_HINT, cleanDraft, draftProblem, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
@@ -520,7 +521,7 @@ function BusContent() {
               <CompanyPetRule kind="bus" organizationId={o.organizationId} className="text-xs text-on-surface-variant" />
             </div>
             <div>
-              <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title={t('ertesi gün')} aria-label={t('ertesi gün')} className="ml-0.5 text-xs font-semibold text-on-surface-variant">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt), t)}</p>
+              <p className="num text-sm text-on-surface">{tripSpan(o.departureAt, o.arrivalAt)} · {durationText(travelMinutes(o.departureAt, o.arrivalAt), t)}</p>
               {terminalsLine(o) && <p className="text-xs text-on-surface-variant" data-testid="bus-terminals">{terminalsLine(o, t)}</p>}
             </div>
             <p className="text-xs text-on-surface-variant">{t('{count} boş koltuk', { count: o.availableSeats })}</p>
@@ -536,6 +537,7 @@ function BusContent() {
         <PriceAlertButton request={alertRequestFromBusSearch({ fromCity: searched.from, toCity: searched.to, date: searched.date })} context={`${searched.from} - ${searched.to}, ${searched.date.split('-').reverse().join('.')}`} />
       )}
 
+      {selected && seatMap && <LocalTimeNote />}
       {selected && seatMap && (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-3">
@@ -739,6 +741,13 @@ function BusContent() {
       )}
     </div>
   );
+}
+
+/** i6-2: departure and arrival with their days ("31.01 22:00 - 01.02 09:00"), the place's wall clock as the trip writes it. */
+function tripSpan(dep: string, arr: string | null | undefined): string {
+  const dm = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+  if (!arr) return `${dm(dep)} ${formatClock(dep)}`;
+  return `${dm(dep)} ${formatClock(dep)} - ${dm(arr)} ${formatClock(arr)}`;
 }
 
 export default function BusPage() {

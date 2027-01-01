@@ -37,9 +37,9 @@ import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { clampToWindow, closedReasonText, hoursNote, hoursWindow, promoForOffer, slotsWithin, type HoursWindow } from '@/lib/car-form';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import { licenceState, licenceStateLine } from '@/lib/licence-wait';
-import { carPrefill, foldCity, hasPrefill, istanbulToday, readTripContext } from '@/lib/trip-context';
+import { addDaysIso, arrivalPickup, carPrefill, foldCity, hasPrefill, istanbulToday, readTripContext } from '@/lib/trip-context';
 import { addCarsText, carsNeeded, MAX_CARS_AT_ONCE, partySize, seatPartyText } from '@/lib/car-party';
-import { addToCart, type CartItem } from '@/lib/cart';
+import { addToCart, loadCart, type CartItem } from '@/lib/cart';
 import { branchesOf, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { decodeCarSearch, encodeCarSearch, isCompleteCarSearch, licenceHrefFrom } from '@/lib/car-search';
@@ -198,6 +198,12 @@ function VehiclesContent() {
   const trip = useTripPrefill(!params.get('city') && !fromAddress.pickupDate, async ctx => {
     const found = await branchesOf(ctx.city);
     const p = carPrefill(ctx, istanbulToday(), found ? found.map(b => b.city) : null);
+    // i6-2: a bus or flight in the cart sets the pick-up to its arrival day, an hour after the arrival
+    const arrival = arrivalPickup(loadCart(), p.city ?? ctx.city);
+    if (arrival && arrival.date >= istanbulToday()) {
+      p.pickupDate = arrival.date; p.pickupTime = arrival.time;
+      if (!p.returnDate || p.returnDate <= arrival.date) { p.returnDate = addDaysIso(arrival.date, 3); p.returnTime = '10:00'; }
+    }
     if (!hasPrefill(p)) return null;
     const w = p.city ? hoursWindow((found ?? []).filter(b => foldCity(b.city) === foldCity(p.city))) : null;
     return () => {
@@ -474,9 +480,12 @@ function VehiclesContent() {
         {!cityMode && specificPickup && shownReturns !== null && shownReturns.length === 0 && (
           <p id="car-return-note" className="self-end pb-2 text-sm text-on-surface-variant" data-testid="car-same-branch-only">{t(SAME_BRANCH_ONLY_TEXT)}</p>
         )}
-        <div hidden={cityMode || (!!specificPickup && (shownReturns === null || shownReturns.length === 0))}>
+        {/* i6-2: the return field is there from the start; closed with the reason beside it when only the same branch is possible */}
+        <div>
           <label className={SEARCH_LABEL} htmlFor={`${fid}-return`}>{t('Teslim şubesi')}</label>
-          <select id={`${fid}-return`} value={shownReturnId} onChange={e => { setReturnBranchId(e.target.value); fitTimes(pickupBranchId, e.target.value, city); }}
+          <select id={`${fid}-return`} value={shownReturnId}
+            disabled={cityMode || (!!specificPickup && (shownReturns === null || shownReturns.length === 0))}
+            aria-describedby={cityMode ? 'car-city-note' : specificPickup && shownReturns !== null && shownReturns.length === 0 ? 'car-return-note' : undefined} onChange={e => { setReturnBranchId(e.target.value); fitTimes(pickupBranchId, e.target.value, city); }}
             className={SEARCH_FIELD} data-testid="car-return-select">
             {!specificPickup && <option value="">{t('Şube seçin')}</option>}
             {specificPickup && (() => { const b = branches.find(x => x.id === specificPickup); return b ? <option value={b.id}>{t('{branch} (aldığınız şube)', { branch: branchLabel(b) })}</option> : null; })()}
