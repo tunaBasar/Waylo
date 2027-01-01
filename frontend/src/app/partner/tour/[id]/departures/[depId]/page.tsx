@@ -79,8 +79,8 @@ export default function DepartureTravellersPage({ params }: { params: Promise<{ 
   const specialOf = (r: ManifestRow) => specials.find(x => x.fulfillmentRef === r.holdId || x.orderId === r.orderId);
 
   const sizes = groupSizes(rows ?? []);
-  const [canShare, setCanShare] = useState(false);
-  useEffect(() => { setCanShare(manifestShareFile('', depId, typeof navigator === 'undefined' ? undefined : navigator) != null); }, [depId]);
+  // Only asked once the list is there, so the server render and the first client render agree.
+  const canShare = rows != null && manifestShareFile('', depId, typeof navigator === 'undefined' ? undefined : navigator) != null;
 
   const toggle = (k: string) => setShown(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
