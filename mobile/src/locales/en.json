@@ -1506,6 +1506,7 @@
   "Ekibimiz şu an çalışıyor; yanıtı genellikle bugün {close} saatine kadar veririz.": "Our team is working now; we usually reply by {close} today.",
   "Ekim": "October",
   "Ekle": "Add",
+  "Eklendi: {text}": "Added: {text}",
   "Ekonomi": "Economy",
   "Eksik ya da hatalı bilgi var, kırmızı alanlara bakın.": "Some information is missing or wrong, check the fields in red.",
   "Elektrik": "Electric",
@@ -3600,6 +3601,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Eklendi: {text}": "Added: {text}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
