@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useModalInert } from '@/components/useModalInert';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,6 +48,7 @@ function PartySheet({ value, onChange, onClose }: { value: Party; onChange: (p: 
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const lim = partyLimits(value);
+  useModalInert(true);
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <Tap accessibilityRole="button" accessibilityLabel={t('Kapat')} tone="none" onPress={onClose} style={s.backdrop} />

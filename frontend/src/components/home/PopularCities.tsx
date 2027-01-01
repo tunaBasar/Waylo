@@ -83,7 +83,7 @@ export function FeaturedCity({ city, onPick }: { city: CityCard; onPick: (c: Cit
         )}
         <span className="absolute inset-x-0 bottom-0 block bg-photo-scrim px-5 py-4 text-on-photo">
           <span className="block text-2xl font-extrabold">{t(city.title)}</span>
-          <span className="block text-sm font-semibold">{t('Gecelik {price}\'den', { price: priceIn(city, locale) })}</span>
+          <span className="block text-sm font-semibold">{t('2 yetişkin için gecelik {price}\'den', { price: priceIn(city, locale) })}</span>
           <ApproxForeign amount={city.amount} className="block text-on-photo" />
           <Credit credit={city.credit} onPhoto />
         </span>
@@ -114,7 +114,7 @@ export function PopularCities({ cards, onPick }: { cards: CityCard[]; onPick: (c
               </span>
               <span className="block space-y-0.5 p-4">
                 <span className="block truncate text-base font-bold text-on-surface">{t(c.title)}</span>
-                <span className="block text-sm text-on-surface-variant">{t('Gecelik {price}\'den', { price: priceIn(c, locale) })}</span>
+                <span className="block text-sm text-on-surface-variant">{t('2 yetişkin için gecelik {price}\'den', { price: priceIn(c, locale) })}</span>
                 <ApproxForeign amount={c.amount} className="block" />
                 {c.cover && <Credit credit={c.credit} />}
               </span>

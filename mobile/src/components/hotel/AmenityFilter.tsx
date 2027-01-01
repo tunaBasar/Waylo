@@ -3,6 +3,7 @@
  * opens a bottom sheet of checklists by group; "Uygula" hands the codes to the screen, which asks the server again.
  */
 import { useState } from 'react';
+import { useModalInert } from '@/components/useModalInert';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +23,7 @@ export function AmenityFilterButton({ value, onChange }: { value: string[]; onCh
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  useModalInert(open);
   const [draft, setDraft] = useState<string[]>(value);
   const on = value.length > 0;
   return (

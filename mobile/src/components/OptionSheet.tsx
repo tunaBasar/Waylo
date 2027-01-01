@@ -1,4 +1,5 @@
 import { Modal, StyleSheet, Text, View } from 'react-native';
+import { useModalInert } from '@/components/useModalInert';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +16,7 @@ export function OptionSheet<K extends string>({ title, options, value, onPick, o
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { t } = useT();
+  useModalInert(true);
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('Kapat')} onPress={onClose} style={s.backdrop} />

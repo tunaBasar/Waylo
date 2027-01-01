@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useModalInert } from '@/components/useModalInert';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -105,6 +106,7 @@ export function PhotoStrip({ hotelId, photos }: { hotelId: string; photos: Hotel
   const insets = useSafeAreaInsets();
   const { t } = useT();
   const [open, setOpen] = useState(false);
+  useModalInert(open);
   const { shown, more } = photoStrip(photos);
   if (shown.length === 0) return null;
   return (

@@ -4183,5 +4183,6 @@
   "{date} gün sonuna kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until the end of {date}.",
   "{time} saatine kadar": "until {time}",
   "{time} saatine kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {time}.",
-  "ücretsiz iptal": "free cancellation"
+  "ücretsiz iptal": "free cancellation",
+  "2 yetişkin için gecelik {price}'den": "From {price} per night for 2 adults"
 }

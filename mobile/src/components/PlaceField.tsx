@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useModalInert } from '@/components/useModalInert';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -83,6 +84,7 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
   // Uncontrolled input: a controlled value tied to a heavy parent doubled letters on fast typing (Android, "Anntalya").
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const clear = () => { inputRef.current?.clear(); onChangeText(''); };
+  useModalInert(true);
   const fetchRef = useRef(fetchSuggestions);
   useEffect(() => { fetchRef.current = fetchSuggestions; });
   const [recent, setRecent] = useState<Suggestion[]>([]);

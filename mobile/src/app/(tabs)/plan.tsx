@@ -175,7 +175,7 @@ export default function Plan() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       {showResults && search ? (
-        <AppHeader title={planListHeading(search.city, search.area, t)} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${planPartyText(search.adults, search.party, t)}${roomsSubtitle(search.rooms, t)}${budgetSubtitle(search.maxPrice, t)}`} onBack={() => setShowResults(false)} />
+        <AppHeader title={planListHeading(search.city, search.area, t)} subtitle={`${ddMM(search.window.from)} - ${ddMM(search.stay ? search.stay.checkOut : windowEnd(search.window))} · ${planPartyText(search.adults, search.party, t)}${roomsSubtitle(search.rooms, t)}${budgetSubtitle(search.maxPrice, t)}`} onBack={() => setShowResults(false)} />
       ) : null}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={!showResults || !search ? s.homeContent : s.content} keyboardShouldPersistTaps="handled">
         {!showResults || !search ? (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useModalInert } from '@/components/useModalInert';
 import { quotePartyLine } from '@/features/plan/planParty';
 import { HotelPetRuleBlock, useHotelPetRule } from '@/features/pets/PetRule';
 import { mentionsPet, petAtHotelLine, takePetAsk, withPetSentence } from '@/features/pets/petRules';
@@ -50,6 +51,7 @@ export default function QuoteScreen() {
   const state = useAsync(() => hotelsApi.getQuote(id), [id]);
   const [going, setGoing] = useState(false);
   const [sheet, setSheet] = useState(false);
+  useModalInert(sheet);
   const [promo, setPromo] = useState('');
   const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
   // z7: "Kuralı otele sorun" on the hotel screen fills the request of this offer

@@ -60,14 +60,14 @@ export function PopularCities({ cards, onPick }: { cards: CityCard[]; onPick: (c
       <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Popüler tatil şehirleri')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.strip} contentContainerStyle={s.stripContent}>
         {cards.map((c) => (
-          <Pressable key={c.value} accessibilityRole="button" accessibilityLabel={t("{name}, gecelik {price}'den", { name: t(c.title), price: c.price })} onPress={() => onPick(c)} style={s.card}>
+          <Pressable key={c.value} accessibilityRole="button" accessibilityLabel={t("{name}, 2 yetişkin için gecelik {price}'den", { name: t(c.title), price: c.price })} onPress={() => onPick(c)} style={s.card}>
             <View>
               {c.cover ? <Image accessibilityLabel="" source={{ uri: c.cover }} contentFit="cover" style={s.photo} accessibilityIgnoresInvertColors /> : <PhotoFallback style={s.photo} />}
               {c.cover ? <PhotoCredit credit={c.credit} /> : null}
             </View>
             <View style={s.body}>
               <Text numberOfLines={1} style={[type.titleMd, { color: color.onSurface }]}>{t(c.title)}</Text>
-              <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t("Gecelik {price}'den", { price: c.price })}</Text>
+              <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t("2 yetişkin için gecelik {price}'den", { price: c.price })}</Text>
             </View>
           </Pressable>
         ))}

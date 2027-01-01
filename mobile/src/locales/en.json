@@ -3782,5 +3782,8 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "2 yetişkin için gecelik {price}'den": "From {price} per night for 2 adults",
+  "{name}, 2 yetişkin için gecelik {price}'den": "{name}, from {price} per night for 2 adults",
+  "Öne çıkan: {title}, 2 yetişkin için gecelik {price}'den. Tatil planla.": "Featured: {title}, from {price} per night for 2 adults. Plan a holiday."
 }
