@@ -1,5 +1,6 @@
 'use client';
 
+import { taxNumberHint } from '@/lib/tax-number-hint';
 import { DateField } from '@/components/calendar/DateField';
 
 /** Company and bus documents of a BUS partner org (upload, review status, download). */
@@ -73,7 +74,7 @@ function UploadForm({ organizationId, buses, onDone }: {
           </Field>
         )}
         <Field label={isAuthorization ? 'Yetki belgesi no' : 'Belge no'}
-          hint={isAuthorization ? 'Biletlerde yetki belgesi numarası olarak yazılır.' : undefined}>
+          hint={isAuthorization ? 'Biletlerde yetki belgesi numarası olarak yazılır.' : taxNumberHint(type, documentNumber) ?? undefined}>
           <input className={inputClass} value={documentNumber} maxLength={100}
           onChange={e => setDocumentNumber(e.target.value)} /></Field>
         {unscheduled && <p className="sm:col-span-2 text-sm text-error">{UNSCHEDULED_AUTHORIZATION_MESSAGE}</p>}

@@ -1,5 +1,6 @@
 'use client';
 
+import { taxNumberHint } from '@/lib/tax-number-hint';
 import { notifyDocumentsChanged } from '@/lib/documents-changed';
 import { useRef, useState } from 'react';
 import { DateField } from '@/components/calendar/DateField';
@@ -14,7 +15,9 @@ export interface TileUpload { file: File; documentNumber: string; validUntil: st
  * type needs it, the end date). Shared by the application wizard and the partner documents page. The caller does the
  * upload and reloads; an error it throws is shown under the form.
  */
-export function DocumentUploadTile({ title, hint, state, rejectReason, detail, needsDate = false, dateOptional = false, onUpload }: {
+export function DocumentUploadTile({ title, hint, state, rejectReason, detail, needsDate = false, dateOptional = false, onUpload, docType }: {
+  /** Document type; TAX_CERTIFICATE gets the 11-digit hint at the number field. */
+  docType?: string;
   title: string;
   hint?: string;
   state: RequirementState;
@@ -74,7 +77,7 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
         <form onSubmit={submit} className="mt-3 space-y-3">
           <FileDrop label={title} value={file} onChange={setFile} disabled={saving} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Belge numarası">
+            <Field label="Belge numarası" hint={taxNumberHint(docType ?? '', documentNumber) ?? undefined}>
               <input className={inputClass} value={documentNumber} maxLength={100} disabled={saving} aria-label={`Belge numarası: ${title}`}
                 onChange={e => setDocumentNumber(e.target.value)} />
             </Field>

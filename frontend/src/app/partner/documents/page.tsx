@@ -83,7 +83,7 @@ export default function PartnerHotelDocumentsPage() {
           {status.complete && ' (tamamı onaylı, yayın talebi gönderebilirsiniz)'}</>}>
         <ul className="space-y-3" data-testid="hotel-document-requirements">
           {status.requirements.map(r => (
-            <DocumentUploadTile key={`${r.type}:${r.hotelId ?? ''}`} title={requirementTitle(r)}
+            <DocumentUploadTile key={`${r.type}:${r.hotelId ?? ''}`} docType={r.type} title={requirementTitle(r)}
               hint={r.type === 'TOURISM_CERTIFICATE' ? TOURISM_CERTIFICATE_HINT : undefined}
               state={r.state} rejectReason={r.rejectReason} dateOptional onUpload={uploader(r.type, r.hotelId)} />
           ))}

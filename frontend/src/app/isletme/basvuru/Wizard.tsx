@@ -484,7 +484,7 @@ export function Wizard() {
             </p>
             <ul className="mt-4 space-y-3">
               {rows.map(r => (
-                <DocumentUploadTile key={r.key} title={r.label} hint={r.hint} state={r.state} rejectReason={r.rejectReason}
+                <DocumentUploadTile key={r.key} docType={r.type} title={r.label} hint={r.hint} state={r.state} rejectReason={r.rejectReason}
                   needsDate={r.needsDate} dateOptional={r.dateOptional} onUpload={upload(r)} />
               ))}
             </ul>

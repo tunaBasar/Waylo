@@ -44,7 +44,7 @@ export default function TourDocumentsPage() {
             const s = docStateOf(t, docs);
             const current = docs.find(d => d.type === t);
             return (
-              <DocumentUploadTile key={t} title={AGENCY_DOC_LABEL[t]} hint={HINT[t]} state={s.state} rejectReason={s.rejectReason}
+              <DocumentUploadTile key={t} docType={t} title={AGENCY_DOC_LABEL[t]} hint={HINT[t]} state={s.state} rejectReason={s.rejectReason}
                 detail={current ? `${current.fileName}, belge no ${current.documentNumber}` : null}
                 onUpload={async up => {
                   if (!organizationId) return;

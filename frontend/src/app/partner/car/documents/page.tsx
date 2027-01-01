@@ -1,5 +1,6 @@
 'use client';
 
+import { taxNumberHint } from '@/lib/tax-number-hint';
 import { DateField } from '@/components/calendar/DateField';
 
 /**
@@ -88,7 +89,7 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
           </select>
         </Field>
 
-        <Field label="Belge no" error={!documentNumber.trim() ? 'Gerekli' : undefined}>
+        <Field label="Belge no" hint={taxNumberHint(type, documentNumber) ?? undefined} error={!documentNumber.trim() ? 'Gerekli' : undefined}>
           <input className={inputClass} value={documentNumber} onChange={e => setDocumentNumber(e.target.value)}
             maxLength={100} autoFocus />
         </Field>
