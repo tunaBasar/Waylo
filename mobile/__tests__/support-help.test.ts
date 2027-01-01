@@ -1,15 +1,18 @@
 import { filterFaq, FAQ_GROUPS, foldTr } from '@/features/help/faq';
-import { expectedReplyText, isDelayed, OUT_OF_HOURS_NOTE } from '@/features/support/hours';
+import { expectedReplyText, isDelayed } from '@/features/support/hours';
 
 // Istanbul is UTC+3. 2026-12-08 is a Tuesday, 2026-12-11 a Friday, 2026-12-12 a Saturday. Public holidays are not modelled.
 const at = (day: string, hhmm: string) => new Date(`${day}T${hhmm}:00+03:00`);
 
 describe('support hours', () => {
-  it('expected reply text: weekday morning, evening, Friday evening, weekend', () => {
-    expect(expectedReplyText(at('2026-12-08', '10:30'), '42')).toBe("Talebiniz alındı (#42). Beklenen yanıt: bugün 18.00'e kadar.");
-    expect(expectedReplyText(at('2026-12-08', '19:00'), '42')).toBe(`Talebiniz alındı (#42). Beklenen yanıt: yarın. ${OUT_OF_HOURS_NOTE}`);
-    expect(expectedReplyText(at('2026-12-11', '19:00'), '42')).toBe(`Talebiniz alındı (#42). Beklenen yanıt: pazartesi. ${OUT_OF_HOURS_NOTE}`);
-    expect(expectedReplyText(at('2026-12-12', '11:00'), '42')).toBe(`Talebiniz alındı (#42). Beklenen yanıt: pazartesi. ${OUT_OF_HOURS_NOTE}`);
+  it('expected reply text: one sentence naming the day the team starts, holidays included (same as the web file)', () => {
+    const OUT = (when: string, close = '18.00') => `Talebiniz alındı (#42). Şu an mesai dışındayız; ekibimiz ${when} 09.00'da başlar ve yanıtı genellikle o gün ${close} saatine kadar verir.`;
+    expect(expectedReplyText(at('2026-12-08', '10:30'), '42')).toBe('Talebiniz alındı (#42). Ekibimiz şu an çalışıyor; yanıtı genellikle bugün 18.00 saatine kadar veririz.');
+    expect(expectedReplyText(at('2026-12-08', '07:00'), '42')).toBe(OUT('bugün'));
+    expect(expectedReplyText(at('2026-12-08', '19:00'), '42')).toBe(OUT('yarın'));
+    expect(expectedReplyText(at('2026-12-11', '19:00'), '42')).toBe(OUT('pazartesi'));
+    expect(expectedReplyText(at('2027-01-01', '05:04'), '42')).toBe(OUT('pazartesi'));
+    expect(expectedReplyText(at('2027-03-08', '14:00'), '42')).toBe(OUT('cuma'));
   });
 
   it('delayed badge only for OPEN cases waiting more than 24 working hours', () => {

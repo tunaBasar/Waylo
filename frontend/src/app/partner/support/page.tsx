@@ -113,7 +113,7 @@ export default function PartnerSupportPage() {
       {shown && organizationId && (
         <SupportThread detail={shown} role="PARTNER"
           loadPhoto={photoId => disputeApi.partnerPhoto(organizationId, shown.id, photoId)}
-          attach={isDispute(shown) ? async file => (await disputeApi.partnerUpload(organizationId, shown.id, file)).data.id : undefined}
+          attach={async file => (await disputeApi.partnerUpload(organizationId, shown.id, file)).data.id}
           onReply={async (body, photoIds) => { await flight(`support-reply:${shown.id}`, async () => { setDetail((await disputeApi.partnerReply(organizationId, shown.id, body, photoIds ?? [])).data); loadList(); }); }} />
       )}
 

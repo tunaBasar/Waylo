@@ -84,9 +84,41 @@ export function DisputeReturnRecord({ orderItemId, loadCars, loadDetail, loadPho
   );
 }
 
+/**
+ * "Firmaya sor" for every support case that belongs to one company (hotel, bus, car or tour order; the case carries
+ * the company as supplierOrganizationId). The company gets a mail, answers in the case with text and photos, the
+ * customer sees the question and the answer. Cases without a company (Waylo's own, multi-company orders) show nothing.
+ */
+export function AskCompany({ detail, onChange, placeholder = 'Örnek: Müşterinin rezervasyonu sizde görünüyor mu, giriş saati nedir?' }: {
+  detail: SupportCase; onChange: (c: SupportCase) => void; placeholder?: string;
+}) {
+  const [question, setQuestion] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (detail.status === 'CLOSED' || !detail.supplierOrganizationId) return null;
+  const ask = async () => {
+    if (!question.trim()) { setError('Firmaya sorunuzu yazın.'); return; }
+    setBusy(true);
+    setError(null);
+    try { onChange((await disputeApi.askCompany(detail.id, question.trim())).data); setQuestion(''); }
+    catch (e) { setError(errorText(e, (s: string) => s, 'tr', 'İşlem başarısız')); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section className="space-y-2" aria-labelledby={`ask-company-${detail.id}`} data-testid="ask-company">
+      <h4 id={`ask-company-${detail.id}`} className="text-sm font-semibold">Firmaya sor</h4>
+      <p className="text-xs text-on-surface-variant">Firma e-posta alır ve yanıtını, varsa fotoğraflarla, bu talebe yazar. Müşteri soruyu ve yanıtı görür.</p>
+      <textarea className={inputClass} rows={2} maxLength={4000} value={question} onChange={e => setQuestion(e.target.value)}
+        placeholder={placeholder} aria-label="Firmaya sorunuz" data-testid="dispute-question" />
+      <Button disabled={busy} onClick={() => { void ask(); }} data-testid="dispute-ask">Firmaya sor</Button>
+      {detail.companyAskedAt && <p className="text-xs text-on-surface-variant">Son soru {when(detail.companyAskedAt)}, yanıt bekleniyor.</p>}
+      {error && <p role="alert" className="text-xs text-error">{error}</p>}
+    </section>
+  );
+}
+
 /** D134 operations: the case file of a car return dispute, above the thread on the admin support page. */
 export function DisputeCaseFile({ detail, onChange }: { detail: SupportCase; onChange: (c: SupportCase) => void }) {
-  const [question, setQuestion] = useState('');
   const [form, setForm] = useState<OutcomeForm>({ outcome: '', amount: '', reason: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -102,11 +134,6 @@ export function DisputeCaseFile({ detail, onChange }: { detail: SupportCase; onC
     try { await fn(); } catch (e) { setError(errorText(e, (s: string) => s, 'tr', 'İşlem başarısız')); } finally { setBusy(false); }
   };
 
-  const ask = () => {
-    if (!question.trim()) { setError('Firmaya sorunuzu yazın.'); return; }
-    void run(async () => { onChange((await disputeApi.askCompany(detail.id, question.trim())).data); setQuestion(''); });
-  };
-
   const decide = () => {
     const e = outcomeErrors(form);
     setErrors(e);
@@ -119,16 +146,7 @@ export function DisputeCaseFile({ detail, onChange }: { detail: SupportCase; onC
       <h3 className="text-base font-semibold">Araç iadesi itirazı: dosya</h3>
       <DisputeReturnRecord orderItemId={detail.orderItemId} loadCars={loadCars} loadDetail={loadDetail} loadPhoto={disputeApi.adminReturnPhoto} />
 
-      {!closed && detail.supplierOrganizationId && (
-        <section className="space-y-2" aria-labelledby="ask-company">
-          <h4 id="ask-company" className="text-sm font-semibold">Firmaya sor</h4>
-          <p className="text-xs text-on-surface-variant">Firma e-posta alır ve yanıtını, varsa fotoğraflarla, bu talebe yazar. Müşteri soruyu ve yanıtı görür.</p>
-          <textarea className={inputClass} rows={2} maxLength={4000} value={question} onChange={e => setQuestion(e.target.value)}
-            placeholder="Örnek: Hasarın teslimdeki ve dönüşteki fotoğraflarını gönderir misiniz?" data-testid="dispute-question" />
-          <Button disabled={busy} onClick={ask} data-testid="dispute-ask">Firmaya sor</Button>
-          {detail.companyAskedAt && <p className="text-xs text-on-surface-variant">Son soru {when(detail.companyAskedAt)}, yanıt bekleniyor.</p>}
-        </section>
-      )}
+      <AskCompany detail={detail} onChange={onChange} placeholder="Örnek: Hasarın teslimdeki ve dönüşteki fotoğraflarını gönderir misiniz?" />
 
       {!closed && (
         <section className="space-y-2" aria-labelledby="outcome-title">

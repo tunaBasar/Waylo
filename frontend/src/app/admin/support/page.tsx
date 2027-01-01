@@ -12,7 +12,7 @@ import { adminPage } from '@/lib/admin-paging';
 import { MoreRows } from '@/components/admin/MoreRows';
 import { matchesQuery, supportCaseOrigin } from '@/lib/admin-review';
 import { customerLine, useUsers } from '@/components/admin/useUsers';
-import { DisputeCaseFile } from '@/components/support/DisputeCaseFile';
+import { AskCompany, DisputeCaseFile } from '@/components/support/DisputeCaseFile';
 import { disputeApi, isDispute } from '@/lib/support-dispute';
 import Link from 'next/link';
 import { orderQuery, useInitialQuery } from '@/components/admin/useInitialQuery';
@@ -136,6 +136,9 @@ export default function AdminSupportPage() {
       )}
       {shown && isDispute(shown) && <DisputeCaseFile detail={shown} onChange={setDetail} />}
       {cases && cases.length > 0 && <MoreRows shown={cases.length} total={total} noun="talep" busy={more} onMore={loadMore} />}
+      {shown && !isDispute(shown) && shown.supplierOrganizationId && shown.status !== 'CLOSED' && (
+        <div className="rounded-xl border border-outline-variant bg-surface p-4"><AskCompany detail={shown} onChange={setDetail} /></div>
+      )}
       {shown && (
         <SupportThread detail={shown} role="ADMIN"
           loadPhoto={photoId => disputeApi.adminPhoto(shown.id, photoId)}

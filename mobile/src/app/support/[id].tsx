@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { API_URL } from '@/config';
+import { defaultTokenStore } from '@/api/tokenStore';
 import { subHeading } from '@/components/a11y';
 import { useLocalSearchParams } from 'expo-router';
 import { useAsync } from '@/features/useAsync';
@@ -28,6 +30,12 @@ export default function SupportThread() {
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void defaultTokenStore.get().then(v => { if (alive) setToken(v?.token ?? null); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
 
   async function reply() {
     const err = validateMessage(body, t);
@@ -52,6 +60,7 @@ export default function SupportThread() {
             <Text {...subHeading} style={[type.headlineLg, { color: color.onSurface }]}>{c.subject}</Text>
             <StatusPill tone={c.status === 'CLOSED' ? 'neutral' : c.status === 'ANSWERED' ? 'success' : 'warning'} text={t('Durum: {status}', { status: statusLabel(c.status, t) })} />
             {created === '1' ? <Hint>{expectedReplyText(new Date(c.createdAt), c.id.slice(0, 8), t)}</Hint> : null}
+            {c.companyAskedAt && c.status !== 'CLOSED' ? <Hint>{t('Firmaya soru soruldu, firmanın yanıtı bekleniyor.')}</Hint> : null}
             {c.outcome ? (
               <View style={[s.bubble, s.other]} testID="support-outcome" accessibilityRole="summary">
                 <Text style={[type.labelSm, { color: color.onSurface }]}>
@@ -69,7 +78,12 @@ export default function SupportThread() {
                   <Text style={[type.labelSm, { color: mine ? color.onPrimaryContainer : color.onSurfaceVariant }]}>{t(ROLE_LABEL[m.authorRole])}{m.kind === 'COMPANY_QUESTION' ? ` · ${t('Firmaya soru')}` : m.kind === 'COMPANY_ANSWER' ? ` · ${t('Firmanın yanıtı')}` : ''}</Text>
                   <Text style={[type.bodyLg, { color: mine ? color.onPrimaryContainer : color.onSurface }]}>{m.body}</Text>
                   {(m.photoIds?.length ?? 0) > 0 ? (
-                    <Text style={accountStyles.meta}>{t('Bu mesajda fotoğraf var. Fotoğrafları Waylo web sitesindeki Destek sayfasında görebilirsiniz.')}</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="support-message-photos">
+                      {token ? (m.photoIds ?? []).map((p, i) => (
+                        <Image key={p} accessibilityLabel={t('Fotoğraf {n}', { n: i + 1 })} style={{ width: 120, height: 120, borderRadius: 12 }}
+                          source={{ uri: `${API_URL}/api/me/support-cases/${encodeURIComponent(c.id)}/photos/${encodeURIComponent(p)}`, headers: { Authorization: `Bearer ${token}` } }} />
+                      )) : <Text style={accountStyles.meta}>{t('Fotoğraflar yükleniyor...')}</Text>}
+                    </View>
                   ) : null}
                   <Text style={[accountStyles.meta, mine && { color: color.onPrimaryContainer }]}>{new Date(m.createdAt).toLocaleString(locale)}</Text>
                 </View>

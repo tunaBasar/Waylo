@@ -9,16 +9,42 @@ async function load(file) {
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 }
 
-// Istanbul is UTC+3. 2026-12-07 is a Monday, 2026-12-11 a Friday, 2026-12-12 a Saturday. Public holidays are not modelled.
+// Istanbul is UTC+3. 2026-12-07 is a Monday, 2026-12-11 a Friday, 2026-12-12 a Saturday. 2027-01-01 (Friday) is a public holiday.
 const at = (day, hhmm) => new Date(`${day}T${hhmm}:00+03:00`);
 
-test('expected reply text: weekday morning, evening, Friday evening, weekend', async () => {
-  const { expectedReplyText, OUT_OF_HOURS_NOTE } = await load('support-hours.ts');
-  assert.equal(expectedReplyText(at('2026-12-08', '10:30'), '42'), "Talebiniz alındı (#42). Beklenen yanıt: bugün 18.00'e kadar.");
-  assert.equal(expectedReplyText(at('2026-12-08', '19:00'), '42'), `Talebiniz alındı (#42). Beklenen yanıt: yarın. ${OUT_OF_HOURS_NOTE}`);
-  assert.equal(expectedReplyText(at('2026-12-11', '19:00'), '42'), `Talebiniz alındı (#42). Beklenen yanıt: pazartesi. ${OUT_OF_HOURS_NOTE}`);
-  assert.equal(expectedReplyText(at('2026-12-12', '11:00'), '42'), `Talebiniz alındı (#42). Beklenen yanıt: pazartesi. ${OUT_OF_HOURS_NOTE}`);
-  assert.match(expectedReplyText(at('2026-12-08', '07:00'), '42'), /bugün 18\.00'e kadar\. Şu an mesai dışındayız/);
+const IN = (close = '18.00') => `Talebiniz alındı (#42). Ekibimiz şu an çalışıyor; yanıtı genellikle bugün ${close} saatine kadar veririz.`;
+const OUT = (when, close = '18.00') => `Talebiniz alındı (#42). Şu an mesai dışındayız; ekibimiz ${when} 09.00'da başlar ve yanıtı genellikle o gün ${close} saatine kadar verir.`;
+
+test('expected reply text: one sentence that names the day the team starts', async () => {
+  const { expectedReplyText } = await load('support-hours.ts');
+  assert.equal(expectedReplyText(at('2026-12-08', '10:30'), '42'), IN());
+  assert.equal(expectedReplyText(at('2026-12-08', '07:00'), '42'), OUT('bugün'));
+  assert.equal(expectedReplyText(at('2026-12-08', '19:00'), '42'), OUT('yarın'));
+  assert.equal(expectedReplyText(at('2026-12-11', '19:00'), '42'), OUT('pazartesi'));
+  assert.equal(expectedReplyText(at('2026-12-12', '11:00'), '42'), OUT('pazartesi'));
+});
+
+test('expected reply text: public holidays and arife half days', async () => {
+  const { expectedReplyText, isWorkingNow } = await load('support-hours.ts');
+  // Tuna 01.01.2027 05:04 (Friday, New Year): not "bugün 18.00" but Monday 4 January
+  assert.equal(expectedReplyText(at('2027-01-01', '05:04'), '42'), OUT('pazartesi'));
+  assert.equal(isWorkingNow(at('2027-01-01', '11:00')), false);
+  // Ramazan 2027: arife Monday 8 March until 13.00, closed 9-11 March, open Friday 12 March
+  assert.equal(expectedReplyText(at('2027-03-08', '10:00'), '42'), IN('13.00'));
+  assert.equal(expectedReplyText(at('2027-03-08', '14:00'), '42'), OUT('cuma'));
+  // Kurban 2027: 16-19 May, opens Thursday 20 May; an evening a week before the open day gets the date
+  assert.equal(expectedReplyText(at('2027-05-14', '19:00'), '42'), OUT('perşembe'));
+  // 2028 Kurban: arife Thursday 4 May, closed Friday 5 and Monday 8, open Tuesday 9 May
+  assert.equal(expectedReplyText(at('2028-05-04', '15:00'), '42'), OUT('salı'));
+  // fixed holidays every year: 29 October
+  assert.equal(isWorkingNow(at('2029-10-29', '10:00')), false);
+});
+
+test('expected reply text in English', async () => {
+  const { expectedReplyText } = await load('support-hours.ts');
+  const en = JSON.parse(await readFile(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
+  const t = (s, v) => (en[s] ?? s).replace(/\{(\w+)\}/g, (all, k) => (v && k in v ? String(v[k]) : all));
+  assert.equal(expectedReplyText(at('2027-01-01', '05:04'), '42', t), 'Your request was received (#42). We are outside working hours now; our team starts Monday at 09:00 and usually replies by 18:00 that day.');
 });
 
 test('working minutes skip nights and weekends', async () => {
@@ -35,6 +61,8 @@ test('delayed badge: only OPEN cases waiting more than 24 working hours', async 
   assert.equal(isDelayed('OPEN', created, at('2026-12-09', '15:01')), true);
   assert.equal(isDelayed('ANSWERED', created, at('2026-12-20', '13:00')), false);
   assert.equal(isDelayed('CLOSED', created, at('2026-12-20', '13:00')), false);
+  // a holiday does not count: Thursday 31.12.2026 17.00 to Monday 04.01.2027 10.00 is 2 hours
+  assert.equal(isDelayed('OPEN', at('2026-12-31', '17:00').toISOString(), at('2027-01-04', '10:00')), false);
   // a weekend never counts
   assert.equal(isDelayed('OPEN', at('2026-12-11', '17:00').toISOString(), at('2026-12-13', '23:00')), false);
 });
