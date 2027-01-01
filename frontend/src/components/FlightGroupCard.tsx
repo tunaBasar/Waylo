@@ -38,8 +38,10 @@ const shownPrice = (o: FlightOffer, fee: number): number => (partyLineOf(o)
   ? withServiceFee(o.groupTotal, fee, seatedOf(o), o.currency) : withServiceFee(o.totalAmount, fee, 1, o.currency));
 
 /** One card per flight (APP-HOME-CONTRACT 2.1). With several offers the card opens the option rows. */
-export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0 }: {
+export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0, sameNumber = false }: {
   group: FlightGroup; inCart: (o: FlightOffer) => boolean; selectHref: (o: FlightOffer) => string;
+  /** i2: this flight number is in the list again with another time */
+  sameNumber?: boolean;
   /** Service fee per passenger (FLIGHT-AGENT-CONTRACT 1), 0 when off or unknown. */
   feePerPax?: number;
 }) {
@@ -67,6 +69,7 @@ export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0 }: {
         </div>
       </div>
       <DuffelCardHead o={o} />
+      {sameNumber && <p className="mt-1 text-xs text-on-surface-variant" data-testid="same-number-note">{t('Bu uçuş numarası listede başka bir saatle de var: aktarma, ara iniş ve süreyi karşılaştırın.')}</p>}
       <div className="mt-3 flex items-center justify-between">
         <div><p className="num-strong text-xl text-on-surface">{time(o.departureTime, locale)}</p><p className="text-sm font-bold text-on-surface">{o.departureAirport}</p></div>
         <div className="mx-2 min-w-0 flex-1 text-center sm:mx-4">

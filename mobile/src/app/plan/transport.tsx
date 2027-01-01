@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { FlightCardBody, FlightGroupCard } from '@/components/FlightGroupCard';
-import { groupA11yText, groupOffers, seatsLeftText } from '@/features/flights/group';
+import { groupA11yText, groupOffers, sameNumberOtherTime, seatsLeftText } from '@/features/flights/group';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
@@ -293,7 +293,7 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
       </View>
       <AsyncView<FlightOffer[]> state={flights} isEmpty={(d) => d.length === 0} emptyText={t('Bu tarihte uçuş bulunamadı.')}>
         {(list) => groupOffers(list).map((group) => (
-          <FlightGroupCard key={group[0].offerId} group={group} feePerPax={stripFee} optionNote={(g) => legTotalsText(g, query, t, stripFee)} onSelect={(o) => { setLeg(leg); router.push(flightLegOfferHref(o.offerId, query) as Href); }}>
+          <FlightGroupCard key={group[0].offerId} group={group} sameNumber={sameNumberOtherTime(groupOffers(list)).has(group[0].offerId)} feePerPax={stripFee} optionNote={(g) => legTotalsText(g, query, t, stripFee)} onSelect={(o) => { setLeg(leg); router.push(flightLegOfferHref(o.offerId, query) as Href); }}>
             {({ head: o, multi, open, press }) => {
           const here = group.some((g) => offerInCart(items, g));
           return (

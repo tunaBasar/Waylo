@@ -108,3 +108,8 @@ test('offer kind and refund quote text', () => {
   assert.equal(h.refundQuoteText({ refundTry: 0, refundTo: 'airline_credits' }), 'İade, havayolu kredisi olarak verilir; kod e-postayla gönderilir.');
   assert.equal(h.DUFFEL_ERROR_MESSAGES.REFUND_QUOTE_EXPIRED, 'İade teklifinin süresi doldu. Tutar yeniden hesaplandı, lütfen tekrar onaylayın.');
 });
+
+test('i2: technical stops explain a longer time of the same flight number', () => {
+  const s = { ...seg('AYT', 'ESB', '2027-01-05T09:15:00Z', '2027-01-05T15:00:00Z'), technicalStops: ['IST'] };
+  assert.equal(h.stopsText([s]), 'Aktarmasız, 1 ara iniş (IST), uçak değişmez');
+});

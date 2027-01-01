@@ -17,6 +17,8 @@ export interface DuffelSegment {
   arrivalAirport: string;
   departureTime: string;
   arrivalTime: string;
+  /** i2: airports where the plane lands on the way without a change of flight */
+  technicalStops?: string[] | null;
 }
 
 export interface FareCondition { allowed: boolean | null; penaltyTry: number | null }
@@ -112,9 +114,13 @@ export function layoverMinutes(segments: DuffelSegment[], i: number): number {
 
 /** "Aktarmasız" (same word as INTERNAL and the order card, live 31.12) or "1 aktarma (IST, 1 sa 20 dk)"; several stops are listed with " · ". */
 export function stopsText(segments: DuffelSegment[] | null | undefined, t: TFn = trT): string {
-  if (!segments || segments.length <= 1) return t('Aktarmasız');
+  // i2: technical stops (same flight, the plane lands on the way) explain a longer time for the same flight number
+  const tech = (segments ?? []).flatMap(s => s.technicalStops ?? []).filter(Boolean);
+  const techText = tech.length ? t('{count} ara iniş ({stops}), uçak değişmez', { count: tech.length, stops: tech.join(', ') }) : '';
+  if (!segments || segments.length <= 1) return techText ? `${t('Aktarmasız')}, ${techText}` : t('Aktarmasız');
   const stops = segments.slice(0, -1).map((s, i) => `${s.arrivalAirport}, ${minutesText(layoverMinutes(segments, i), t)}`);
-  return t('{count} aktarma ({stops})', { count: stops.length, stops: stops.join(' · ') });
+  const changes = t('{count} aktarma ({stops})', { count: stops.length, stops: stops.join(' · ') });
+  return techText ? `${changes}, ${techText}` : changes;
 }
 
 /** Total journey time of an offer: durationMinutes, else first departure to last arrival. */

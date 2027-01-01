@@ -69,3 +69,17 @@ export function optionLabel(o: FlightOffer, t: TFn = trT): string {
 export function optionDetail(o: FlightOffer, t: TFn = trT, locale = 'tr-TR'): string | null {
   return baggageText(o.baggage, t) ?? refundText(o.refund, t, locale);
 }
+
+/**
+ * i2-aile-3 (twin of web lib/offer-groups sameNumberOtherTime): head offer ids of the groups whose flight number stands
+ * in the list again with another time, so the card says so.
+ */
+export function sameNumberOtherTime(groups: FlightOffer[][]): Set<string> {
+  const byNumber = new Map<string, FlightOffer[][]>();
+  for (const g of groups) {
+    const n = g[0]?.flightNumber;
+    if (!n) continue;
+    byNumber.set(n, [...(byNumber.get(n) ?? []), g]);
+  }
+  return new Set([...byNumber.values()].filter((list) => list.length > 1).flat().map((g) => g[0].offerId));
+}

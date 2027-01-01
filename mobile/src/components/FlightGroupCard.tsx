@@ -88,7 +88,7 @@ export function FlightCardBody({ o, multi, footer, options, partyLine, feePerPax
  * sits on top. A single offer behaves like the old card (tap selects). With several offers a tap opens the options
  * inside the card under a hairline: one row per offer, cheapest first, each with a "Seç" button.
  */
-export function FlightGroupCard({ group, onSelect, children, feePerPax = 0, partyLine, optionNote }: {
+export function FlightGroupCard({ group, onSelect, children, feePerPax = 0, partyLine, optionNote, sameNumber = false }: {
   group: FlightOffer[]; onSelect: (o: FlightOffer) => void;
   children: (p: { head: FlightOffer; multi: boolean; open: boolean; press: () => void }) => ReactNode;
   /** 7.7: service fee per passenger for the option rows, 0 when off */
@@ -97,6 +97,8 @@ export function FlightGroupCard({ group, onSelect, children, feePerPax = 0, part
   partyLine?: string | null;
   /** planner: an extra line under an option row, e.g. the leg total of the plan's party */
   optionNote?: (o: FlightOffer) => string | null;
+  /** i2: this flight number is in the list again with another time */
+  sameNumber?: boolean;
 }) {
   const s = useStyles(makeStyles);
   const { type, color } = useTheme();
@@ -108,6 +110,7 @@ export function FlightGroupCard({ group, onSelect, children, feePerPax = 0, part
   return (
     <View style={s.card}>
       {children({ head, multi, open, press })}
+      {sameNumber ? <Text style={[type.labelSm, { color: color.onSurfaceVariant }]} testID="same-number-note">{t('Bu uçuş numarası listede başka bir saatle de var: aktarma, ara iniş ve süreyi karşılaştırın.')}</Text> : null}
       {multi && open ? group.map((o) => (
         <View key={o.offerId} style={s.option}>
           <View style={{ flex: 1 }}>

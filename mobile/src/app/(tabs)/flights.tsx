@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { setReturnTo } from '@/features/auth/gate';
 import { FLIGHT_FACE_PADDING, FlightCardBody, FlightGroupCard, fromPrice, groupFromPrice } from '@/components/FlightGroupCard';
-import { groupA11yText, groupOffers, oneOfferPerFlight, seatsLeftText } from '@/features/flights/group';
+import { groupA11yText, groupOffers, oneOfferPerFlight, sameNumberOtherTime, seatsLeftText } from '@/features/flights/group';
 import type { FlightOffer } from '@/api';
 import { flightsApi, noOffers } from '@/features/flights/api';
 import type { FlightSearchResult } from '@/features/flights/api';
@@ -338,7 +338,7 @@ function OfferList({ state, party, filters, onClear, returnDate }: { state: Asyn
           <>
           <ResultSummary kind="flight" total={groupOffers(all).length} shown={groupOffers(offers).length} onClear={onClear} />
           {groupOffers(offers).map((group) => (
-            <FlightGroupCard key={group[0].offerId} group={group} feePerPax={feePerPax} partyLine={partyLine} onSelect={(o) => router.push(`/flight/${o.offerId}?${offerQs}`)}>
+            <FlightGroupCard key={group[0].offerId} group={group} sameNumber={sameNumberOtherTime(groupOffers(offers)).has(group[0].offerId)} feePerPax={feePerPax} partyLine={partyLine} onSelect={(o) => router.push(`/flight/${o.offerId}?${offerQs}`)}>
               {({ head: o, multi, open, press }) => {
           const here = group.some((g) => offerInCart(items, g));
           return (

@@ -17,6 +17,20 @@ export function groupFlights(offers: FlightOffer[]): FlightGroup[] {
   return [...map].map(([key, list]) => ({ key, offers: [...list].sort((a, b) => a.totalAmount - b.totalAmount) }));
 }
 
+/**
+ * i2-aile-3: keys of the groups whose flight number stands in the list again with another time (PC2013 12:15-18:00 and
+ * 12:15-15:50). Their cards say so, so the traveller compares the stops and the time instead of guessing.
+ */
+export function sameNumberOtherTime(groups: FlightGroup[]): Set<string> {
+  const byNumber = new Map<string, FlightGroup[]>();
+  for (const g of groups) {
+    const n = g.offers[0]?.flightNumber;
+    if (!n) continue;
+    byNumber.set(n, [...(byNumber.get(n) ?? []), g]);
+  }
+  return new Set([...byNumber.values()].filter(list => list.length > 1).flat().map(g => g.key));
+}
+
 /** First (cheapest) offer of each flight group, for counting flights instead of offers. */
 export const oneOfEach = (offers: FlightOffer[]): FlightOffer[] => groupFlights(offers).map(g => g.offers[0]);
 

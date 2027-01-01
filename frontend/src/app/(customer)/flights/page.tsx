@@ -30,7 +30,7 @@ import { ResultFilterBar } from '@/components/ResultFilterBar';
 import { FilterFold, SEARCH_BUTTON, SearchSummaryButton, useSearchFold } from '@/components/search/SearchFold';
 import { formatDmy } from '@/components/calendar/calendar-utils';
 import { FlightGroupCard } from '@/components/FlightGroupCard';
-import { groupFlights, oneOfEach } from '@/lib/offer-groups';
+import { groupFlights, oneOfEach, sameNumberOtherTime } from '@/lib/offer-groups';
 import { serviceFeeApi } from '@/lib/pricing';
 import { effectiveFee } from '@/lib/service-fee';
 import { sortRows, applyFilters, cabinOptions, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
@@ -130,7 +130,7 @@ function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filter
       {cur?.partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{t(PARTIAL_TEXT)}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">{t('Bu tarihte uygun uçuş bulunamadı')}</p>}
       {cur && cur.offers.length > 0 && visible.length === 0 && <p className="text-sm text-on-surface-variant">{t('Bu filtrelerle sonuç yok.')}</p>}
-      {groups.map(g => <FlightGroupCard key={g.key} group={g} feePerPax={feePerPax} inCart={o => inCart.includes(o)} selectHref={o => offerHref(o.offerId, adults, back, ages)} />)}
+      {groups.map(g => <FlightGroupCard key={g.key} group={g} sameNumber={sameNumberOtherTime(groups).has(g.key)} feePerPax={feePerPax} inCart={o => inCart.includes(o)} selectHref={o => offerHref(o.offerId, adults, back, ages)} />)}
       <PriceAlertButton request={alertRequestFromFlightSearch({ from, to, date, adults })} />
     </section>
   );
@@ -428,7 +428,7 @@ function FlightsContent() {
         </div>
       ) : (
         <div className="space-y-space-sm">
-          {visibleOneWay.map(g => <FlightGroupCard key={g.key} group={g} feePerPax={feePerPax} inCart={() => false} selectHref={o => offerHref(o.offerId, urlAdults, backHref, urlAges)} />)}
+          {visibleOneWay.map(g => <FlightGroupCard key={g.key} group={g} sameNumber={sameNumberOtherTime(visibleOneWay).has(g.key)} feePerPax={feePerPax} inCart={() => false} selectHref={o => offerHref(o.offerId, urlAdults, backHref, urlAges)} />)}
         </div>
       )}
       {!roundView && !loading && offers && params.get('from') && params.get('to') && params.get('date') && (

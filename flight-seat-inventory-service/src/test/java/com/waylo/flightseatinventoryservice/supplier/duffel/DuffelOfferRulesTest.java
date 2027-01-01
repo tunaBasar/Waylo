@@ -201,4 +201,14 @@ class DuffelOfferRulesTest {
         assertEquals("PASSENGER_DATA_REQUIRED", e.getRuleCode());
         assertTrue(e.getMessage().startsWith("passengerEmail"));
     }
+
+    @Test
+    void technicalStopsOfASegmentAreKept_i2() throws Exception {
+        JsonNode o = offer("offer.json").deepCopy();
+        var seg = (tools.jackson.databind.node.ObjectNode) o.path("slices").path(0).path("segments").path(0);
+        seg.putArray("stops").addObject().putObject("airport").put("iata_code", "IST");
+        var segments = DuffelOfferMapper.segments(o);
+        assertEquals(java.util.List.of("IST"), segments.get(0).technicalStops());
+        assertTrue(DuffelOfferMapper.segments(offer("offer.json")).get(0).technicalStops().isEmpty());
+    }
 }

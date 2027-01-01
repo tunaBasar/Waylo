@@ -7,7 +7,7 @@ import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { airportOption, fetchBusCityOptions, flightPlaceFetcher, resolvePlace, type PlaceOption } from '@/lib/places';
 import { withAliases } from '@/lib/place-aliases';
 import { FlightGroupCard } from '@/components/FlightGroupCard';
-import { groupFlights } from '@/lib/offer-groups';
+import { groupFlights, sameNumberOtherTime } from '@/lib/offer-groups';
 import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers, type FlightOffer, type PartyAges } from '@/lib/flight';
 import { offerHref } from '@/lib/flight-round';
 import { readTripContext } from '@/lib/trip-context';
@@ -139,7 +139,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
         const legTotal = mixed && g.offers.length === 1 ? legTotalsText(g.offers[0], { adults, ...ages }, tx, locale, cardFee) : null;
         return (
           <div key={g.key}>
-            <FlightGroupCard group={g} feePerPax={cardFee} inCart={o => flightInCart(cart, o.offerId) || inCart.includes(o)}
+            <FlightGroupCard group={g} sameNumber={sameNumberOtherTime(groupFlights(cur.offers)).has(g.key)} feePerPax={cardFee} inCart={o => flightInCart(cart, o.offerId) || inCart.includes(o)}
               selectHref={o => offerHref(o.offerId, adults, undefined, ages ?? undefined)} />
             {legTotal && <p className="num mt-1 px-1 text-right text-xs text-on-surface-variant" data-testid="plan-leg-total">{legTotal}</p>}
           </div>

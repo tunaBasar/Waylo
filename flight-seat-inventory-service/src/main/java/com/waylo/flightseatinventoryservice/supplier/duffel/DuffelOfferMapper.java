@@ -128,10 +128,15 @@ public final class DuffelOfferMapper {
         for (JsonNode s : offer.path("slices").path(0).path("segments")) {
             JsonNode marketing = s.path("marketing_carrier");
             String number = text(marketing, "iata_code") + s.path("marketing_carrier_flight_number").asString("");
+            List<String> stops = new ArrayList<>();
+            for (JsonNode st : s.path("stops")) {
+                String code = text(st.path("airport"), "iata_code");
+                if (code != null && !code.isBlank()) stops.add(code);
+            }
             out.add(new Segment(number, text(marketing, "name"), text(marketing, "iata_code"),
                     text(s.path("operating_carrier"), "name"), text(s.path("origin"), "iata_code"),
                     text(s.path("destination"), "iata_code"), instant(s.path("departing_at").asString(), s.path("origin")),
-                    instant(s.path("arriving_at").asString(), s.path("destination"))));
+                    instant(s.path("arriving_at").asString(), s.path("destination")), List.copyOf(stops)));
         }
         if (out.isEmpty()) throw new IllegalArgumentException("Duffel offer has no segments");
         return out;

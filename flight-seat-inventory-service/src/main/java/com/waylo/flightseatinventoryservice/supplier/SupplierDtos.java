@@ -77,8 +77,19 @@ public final class SupplierDtos {
     public record FareDay(LocalDate date, java.math.BigDecimal minPrice, String currency, int flights) {}
 
     /** One flown leg (DUFFEL-ADAPTER-CONTRACT.md 2.5). */
+    /**
+     * technicalStops (i2-aile-3): airports where the plane lands on the way without a change of flight (Duffel segment
+     * stops), empty or null when none. Two offers with one flight number and different times then say why.
+     */
     public record Segment(String flightNumber, String carrierName, String carrierIata, String operatingCarrierName,
-                          String departureAirport, String arrivalAirport, Instant departureTime, Instant arrivalTime) {}
+                          String departureAirport, String arrivalAirport, Instant departureTime, Instant arrivalTime,
+                          java.util.List<String> technicalStops) {
+        public Segment(String flightNumber, String carrierName, String carrierIata, String operatingCarrierName,
+                       String departureAirport, String arrivalAirport, Instant departureTime, Instant arrivalTime) {
+            this(flightNumber, carrierName, carrierIata, operatingCarrierName, departureAirport, arrivalAirport, departureTime,
+                    arrivalTime, java.util.List.of());
+        }
+    }
 
     /** Bags included per passenger; null when the supplier does not say. */
     public record Baggage(Integer carryOn, Integer checked) {}
