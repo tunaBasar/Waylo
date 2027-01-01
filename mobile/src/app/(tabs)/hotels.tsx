@@ -76,7 +76,7 @@ export default function Hotels() {
     && (link.checkIn as string) >= istanbulTodayIso() && (link.checkOut as string) > (link.checkIn as string)
     && !!parseIsoDate(link.checkIn as string) && !!parseIsoDate(link.checkOut as string);
   const [city, setCity] = useState(() => (typeof link.city === 'string' ? link.city.slice(0, 80) : ''));
-  const [citySel, setCitySel] = useState<Suggestion | null>(null);
+  const [citySel, setCitySel] = useState<Suggestion | null>(() => (typeof link.city === 'string' && link.city.trim() ? { key: link.city.slice(0, 80), title: link.city.slice(0, 80), value: link.city.slice(0, 80) } : null));
   const [cityError, setCityError] = useState<string | undefined>(undefined);
   const [checkIn, setCheckIn] = useState(() => (linkStay ? parseIsoDate(link.checkIn as string) as Date : addDays(istanbulToday(), 7)));
   const [checkOut, setCheckOut] = useState(() => (linkStay ? parseIsoDate(link.checkOut as string) as Date : addDays(istanbulToday(), 9)));
@@ -98,11 +98,13 @@ export default function Hotels() {
   const setAmenities = (codes: string[]) => router.setParams({ amenities: amenityParam(codes) || undefined });
   // i3: true counts for "search without this amenity"
   const countWithout = (codes: string[]) => (query ? hotelsApi.search(query, searchCity, codes).then((r) => r.length)
-    : discoverHotels({ ...LANDING_QUERY, amenities: codes }).then((p) => p.total ?? p.items.length));
+    : discoverHotels({ ...LANDING_QUERY, ...(citySel?.value ? { city: String(citySel.value) } : {}), amenities: codes }).then((p) => p.total ?? p.items.length));
   const dropAmenity = (c: string) => setAmenities(amenities.filter((x) => x !== c));
   const state = useAsync(() => (query ? hotelsApi.search(query, searchCity, parseAmenityParam(amenityKey)) : Promise.resolve([] as Hotel[])), [query, searchCity, amenityKey], query !== null);
 
-  const landing = useAsync(() => discoverHotels({ ...LANDING_QUERY, amenities: parseAmenityParam(amenityKey) }), [amenityKey]);
+  // i3-3: the list under the form shows the city the box shows (a chosen or prefilled city), not every city
+  const landingCity = citySel?.value ? String(citySel.value) : undefined;
+  const landing = useAsync(() => discoverHotels({ ...LANDING_QUERY, ...(landingCity ? { city: landingCity } : {}), amenities: parseAmenityParam(amenityKey) }), [amenityKey, landingCity]);
   const landingItems = landing.data?.items ?? [];
   const recent = useRecent('hotel');
   const recentHotels = useRecentHotels();
@@ -287,7 +289,7 @@ export default function Hotels() {
               </View>
             ) : !landing.error && landingItems.length > 0 ? (
               <View style={s.landing}>
-                <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Satıştaki oteller')}</Text>
+                <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{landingCity ? t('{city}: satıştaki oteller', { city: landingCity }) : t('Satıştaki oteller')}</Text>
                 {landingItems.map((h) => (
                   <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
                     rating={ratingChip(h.averageScore, h.reviewCount, locale, t)} price={landingPriceText(h.fromPrice, locale, t)} detail={t('{count} kişi, 1 gece · önümüzdeki 30 günün en düşüğü', { count: LANDING_QUERY.adults })}
