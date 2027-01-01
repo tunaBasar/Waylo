@@ -73,6 +73,15 @@ export const faqGroups = (t: TFn = trT): FaqGroup[] => [
       { q: t('Destek talebini nasıl açarım?'), a: t('Destek taleplerim sayfasında Yeni talep ile, sipariş vermeden önce de talep açabilirsiniz. Bir siparişle ilgili sorunuzu Seyahatlerim sayfasında o siparişten de sorabilirsiniz. Yanıtlar Destek taleplerim sayfasında görünür, yanıt geldiğinde e-posta alırsınız. Canlı sohbet ve telefon hattı yoktur.') },
     ],
   },
+  {
+    id: 'kurumsal', title: t('Kurumsal ve grup'),
+    items: [
+      { q: t('Kurumsal fatura nasıl alırım, faturayı kim keser?'), a: t('Sipariş ekranında Fatura bölümünden Kurumsal seçip unvan, vergi dairesi, vergi numarası, adres ve e-posta yazarsınız. Bilgileri Şirket bilgilerim sayfasına kaydedebilirsiniz, sonraki siparişler Kurumsal ile başlar. Faturayı Waylo değil, hizmeti satan firma keser. Ödeme yapıldıktan sonra siparişin fatura bilgisi değiştirilemez.') },
+      { q: t('Ay sonu dökümü ya da Excel listesi nasıl alırım?'), a: t('Seyahatlerim sayfasında Döküm al ile tarih aralığını seçersiniz, satın alma ya da seyahat tarihine göre. Dökümü yazdırabilir, PDF olarak kaydedebilir ya da Excel için CSV indirebilirsiniz. Her siparişe isteğe bağlı masraf ya da proje kodu yazabilirsiniz, dökümde görünür.') },
+      { q: t('Havale, EFT ya da vadeli ödeme yapabilir miyim?'), a: t('Sitedeki siparişler kartla ödenir, havale ve vade seçeneği yoktur. Kurumlar ve kalabalık gruplar grup teklifi isteyebilir: teklifte ödeme yolu (havale, vade, kapora) operasyon ekibiyle birlikte belirlenir ve sözleşmede yazar.') },
+      { q: t('Kalabalık bir grup için nasıl teklif alırım?'), a: t('Kurumsal ve grup sayfasındaki formla grup teklifi isteyin. Arama formlarının sınırını (9 uçak yolcusu, 5 otobüs koltuğu, 10 oda) aşan gruplar da bu yolu kullanır. Teklif Grup taleplerim sayfasına ve e-postanıza gelir, soru sorabilir ya da değişiklik isteyebilirsiniz. Kabul ettikten sonra katılımcı listesini yüklersiniz.') },
+    ],
+  },
 ];
 export const FAQ_GROUPS: FaqGroup[] = faqGroups(trT);
 

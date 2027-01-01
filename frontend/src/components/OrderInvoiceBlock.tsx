@@ -9,7 +9,7 @@ import { setInvoiceGate } from '@/lib/invoice-gate';
 import {
   EMPTY_INVOICE_FORM, INVOICE_FIELD_LABEL, INVOICE_ISSUER_NOTE, INVOICE_KIND_LABEL, INVOICE_LOCKED_NOTE, INVOICE_ORGANIZER_NOTE,
   INVOICE_PERSONAL_NOTE, INVOICE_SAVED, INVOICE_SAVE_FAILED, INVOICE_SAVE_NEXT, INVOICE_TAX_NUMBER_HINT, INVOICE_TITLE,
-  invoiceErrorField, invoiceFieldMessage, invoiceFormFrom, invoiceLines, invoiceNeedsSave, runInvoiceGate, validateInvoice,
+  invoiceErrorField, invoiceFieldMessage, invoiceFormFrom, invoiceLines, invoiceNeedsSave, runInvoiceGate, startKind, validateInvoice,
   type InvoiceErrors, type InvoiceField, type InvoiceForm, type InvoiceKind, type InvoiceProfile, type OrderInvoice,
 } from '@/lib/invoice';
 
@@ -51,6 +51,13 @@ export function OrderInvoiceBlock({ orderId, owner = true, status }: { orderId: 
       setInvoice(r.data);
       setKind(r.data.kind);
       if (r.data.kind === 'COMPANY') { setForm(invoiceFormFrom(r.data)); setSaved(true); profileLoaded.current = true; }
+      else if (!r.data.locked) void api.get<InvoiceProfile | null>('/api/orders/invoice-profile').then(p => {
+        // COMPANY-CUSTOMERS-CONTRACT 3.1: who used Kurumsal last starts with it, filled in from the saved data.
+        if (!alive || !p.data || startKind(r.data, p.data) !== 'COMPANY') return;
+        profileLoaded.current = true;
+        setForm(invoiceFormFrom(p.data));
+        setKind('COMPANY');
+      }).catch(() => { /* Bireysel stays */ });
     }).catch(() => { if (alive) setLoadFailed(true); });
     return () => { alive = false; };
   }, [orderId, owner, status]); // a payment locks the snapshot: load it again

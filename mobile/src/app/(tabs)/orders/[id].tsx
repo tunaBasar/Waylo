@@ -17,6 +17,8 @@ import { LegalAcceptBox, OrderItemSellerBox } from '@/features/legal/LegalAccept
 import { announceLegalMissing, legalGate } from '@/features/legal/payGate';
 import { legalAcceptTexts } from '@/features/legal/legalTexts';
 import { OrderInvoiceBlock, useInvoicePayTitle } from '@/features/orders/OrderInvoiceBlock';
+import { CostCodeField, SendToAccounting } from '@/features/orders/CompanyOrderTools';
+import { InvoiceIssuerLine } from '@/features/orders/InvoiceIssuerLine';
 import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
 import { CarReturnPanel } from '@/features/orders/CarReturnPanel';
@@ -418,6 +420,9 @@ export default function OrderDetail() {
             {o.status === 'PENDING' && !split.data && !o.shared && <LegalAcceptBox orderId={o.id} verticals={(o.items ?? []).map((i) => i.vertical)} onChange={(a) => { setAccepted(a); if (a) setLegalMsg(null); }} />}
             {o.status === 'PENDING' && !split.data && !o.shared && legalMsg && !accepted ? <ErrorBanner message={legalMsg} /> : null}
             {(o.status === 'PENDING' || o.status === 'CONFIRMED') ? <OrderInvoiceBlock orderId={o.id} owner={!o.shared} status={o.status} /> : null}
+            {(o.status === 'PENDING' || o.status === 'CONFIRMED') ? <CostCodeField orderId={o.id} owner={!o.shared} /> : null}
+            {o.status === 'CONFIRMED' ? <InvoiceIssuerLine items={o.items ?? []} /> : null}
+            {o.status === 'CONFIRMED' ? <SendToAccounting orderId={o.id} owner={!o.shared} /> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && (
               <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online} guard={legalOk}>
                 <TestBanner />

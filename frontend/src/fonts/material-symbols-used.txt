@@ -175,6 +175,7 @@ keep
 key
 label
 lan
+landscape
 language
 laundry
 light
@@ -329,6 +330,7 @@ switch
 sync
 tab
 table
+table_view
 tabs
 tag
 target

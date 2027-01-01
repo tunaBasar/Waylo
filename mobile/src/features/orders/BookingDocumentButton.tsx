@@ -3,7 +3,7 @@ import { Platform, View } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import QRCode from 'qrcode';
-import type { Order, OrderItem } from '@/api';
+import { api, type Order, type OrderItem } from '@/api';
 import { Button, Muted } from '@/components/ui';
 import { space } from '@/theme/theme';
 import { ordersApi } from '@/features/orders/api';
@@ -17,6 +17,7 @@ import {
 import { busApi } from '@/features/bus/api';
 import { invoiceApi } from '@/features/orders/OrderInvoiceBlock';
 import { invoiceDocHtml } from '@/features/orders/invoice';
+import { costCodeDocHtml, statementPaths } from '@/features/orders/statement';
 import { specialRequestsDocHtml } from '@/features/specialRequests/specialRequests';
 import { specialRequestsApi } from '@/features/specialRequests/api';
 import { useT } from '@/i18n/LanguageContext';
@@ -80,7 +81,8 @@ export function BookingDocumentButton({ order }: { order: Order }) {
       const items = await withPlaces(order.items ?? []);
       const invoice = await invoiceApi.get(order.id).catch(() => null); // DECISIONS-3112 7.1
       const special = await specialRequestsApi.forOrder(order.id).catch(() => []);
-      const html = bookingDocumentHtml({ ...order, ...owner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }).replace('</body>', `${specialRequestsDocHtml(special ?? [], order.items ?? [], t)}${invoiceDocHtml(invoice, t)}</body>`);
+      const costCode = await api.get<{ costCode: string | null }>(statementPaths.costCode(order.id)).then((x) => x?.costCode ?? null).catch(() => null);
+      const html = bookingDocumentHtml({ ...order, ...owner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }).replace('</body>', `${specialRequestsDocHtml(special ?? [], order.items ?? [], t)}${invoiceDocHtml(invoice, t)}${costCodeDocHtml(costCode, t)}</body>`);
       if (Platform.OS === 'web') {
         if (!win) throw new Error('popup blocked');
         win.document.open(); win.document.write(html); win.document.close();

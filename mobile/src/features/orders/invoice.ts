@@ -34,6 +34,9 @@ export interface InvoiceProfile {
   taxNumber: string;
   address: string;
   email: string;
+  /** COMPANY-CUSTOMERS-CONTRACT 3.1: the kind used last; 3.4: the "Muhasebeye gönder" address. */
+  lastKind?: InvoiceKind | null;
+  accountingEmail?: string | null;
 }
 
 export const INVOICE_TITLE = 'Fatura';
@@ -196,4 +199,14 @@ export async function runInvoiceGate(s: InvoiceGateState, put: (body: Record<str
     const { message, field } = errorOf(e);
     return { ok: false, message: message ?? INVOICE_SAVE_FAILED, errors: field ? { [field]: invoiceFieldMessage(field) } : {} };
   }
+}
+
+/**
+ * COMPANY-CUSTOMERS-CONTRACT 3.1: the kind an open order starts with. An order without its own company data starts with
+ * Kurumsal when the saved profile was used last (or has no last kind yet), Bireysel otherwise. A paid order shows its own.
+ */
+export function startKind(invoice: Pick<OrderInvoice, 'kind' | 'locked'> | null | undefined, profile: InvoiceProfile | null | undefined): InvoiceKind {
+  if (!invoice) return 'PERSONAL';
+  if (invoice.locked || invoice.kind === 'COMPANY') return invoice.kind;
+  return profile && (profile.lastKind ?? 'COMPANY') === 'COMPANY' ? 'COMPANY' : 'PERSONAL';
 }

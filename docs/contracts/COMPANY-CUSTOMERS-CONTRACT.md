@@ -57,8 +57,12 @@ escaped like the passenger export. Print page `/orders/dokum` (web) with totals 
 3.1 Invoice choice: the saved billing remembers the last kind, who paid "Kurumsal" last starts with Kurumsal, filled.
 3.2 Flight search: at 9 passengers the same "Daha kalabalık mısınız? Grup teklifi isteyin." link as the hotel search.
 3.3 Help: questions that answer "fatura", "döküm", "havale", "grup".
+3.4 "Şirket bilgilerim" (web /profile/sirket, app /sirket): see, change, delete the saved company data and an optional accounting
+address; "Muhasebeye gönder" mails a paid order's document there (stored address only, 5 per day, no free text, no special requests
+or guest names). 3.5 One sentence on a paid order: "Faturayı hizmeti satan firma keser: <firma>. Waylo fatura düzenlemez."
+3.6 "Bu yolculuğu tekrar al" (web): the flight search with the same route and passengers, date chosen again, no price copied.
 
 ## 4. School trips (o1)
 
-Proposal only, no build: notes/proposals/okul-gezisi-veli-odemesi.md (parents paying by link, who paid, refund of one, consent form,
+Proposal only, no build: docs/proposals/okul-gezisi-veli-odemesi.md (parents paying by link, who paid, refund of one, consent form,
 children's data).

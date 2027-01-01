@@ -23,6 +23,7 @@ import { orderCardLabel, orderSummary } from '@/features/orders/summary';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useCart } from '@/features/cart/CartContext';
 import { hasTripPlan } from '@/features/plan/timeline';
+import { OrdersCompanyLinks } from '@/features/orders/CompanyOrderTools';
 
 /** Seyahatlerim (D103): the current trip plan from the cart (hotel + flight, bus or car), opens /plan/trip. */
 function TripPlanCard() {
@@ -109,6 +110,7 @@ export default function Orders() {
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title={t('Seyahatlerim')} />
       <Screen>
+      <OrdersCompanyLinks />
       <TripPlanCard />
       {state.offline && cached ? (
         <>

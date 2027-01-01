@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { invoiceDocHtml, type OrderInvoice } from '@/lib/invoice';
+import { costCodeDocHtml, statementPaths } from '@/lib/statement';
 import { useT } from '@/lib/i18n-context';
 import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
@@ -63,7 +64,8 @@ export default function BookingDocumentPage() {
         const items = await withPlaces(order.items ?? [], placeFetchers);
         const invoice = await api.get<OrderInvoice>(`/api/orders/${enc}/invoice`).then(x => x.data).catch(() => null);
         const special = await specialRequestsApi.forOrder(id).then(x => x.data ?? []).catch(() => []);
-        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }) + specialRequestsDocHtml(special, order.items ?? [], t) + invoiceDocHtml(invoice, t) });
+        const costCode = await api.get<{ costCode: string | null }>(statementPaths.costCode(id)).then(x => x.data?.costCode ?? null).catch(() => null);
+        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }) + specialRequestsDocHtml(special, order.items ?? [], t) + invoiceDocHtml(invoice, t) + costCodeDocHtml(costCode, t) });
       })
       .catch((err: unknown) => {
         if (!alive) return;

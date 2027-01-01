@@ -58,6 +58,8 @@ import { focusLegalBox, legalGate } from '@/lib/legal-pay-gate';
 import { legalAcceptTexts } from '@/lib/legal-texts';
 import { OrderItemSeller } from '@/components/legal/OrderItemSeller';
 import { OrderInvoiceBlock } from '@/components/OrderInvoiceBlock';
+import { CostCodeField, OrdersCompanyLinks, PaidOrderActions } from '@/components/orders/CompanyOrderTools';
+import { InvoiceIssuerLine } from '@/components/orders/InvoiceIssuerLine';
 import { OrderSpecialRequests } from '@/components/OrderSpecialRequests';
 import { InvoicePayLabel } from '@/components/InvoicePayLabel';
 import { ensureInvoiceSaved } from '@/lib/invoice-gate';
@@ -845,6 +847,9 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       )}
       {isOwner && <OrderSpecialRequests order={order} />}
       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <OrderInvoiceBlock orderId={order.id} owner={isOwner} status={order.status} />}
+      {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <CostCodeField orderId={order.id} owner={isOwner} />}
+      {order.status === 'CONFIRMED' && <InvoiceIssuerLine items={order.items ?? []} />}
+      {order.status === 'CONFIRMED' && <PaidOrderActions orderId={order.id} owner={isOwner} items={order.items ?? []} />}
       {order.status === 'PENDING' && isOwner && split === null && <PayPanel order={order} onPaid={onChanged} />}
       {isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins) && (
         <p className="mt-3 text-sm text-on-surface-variant" data-testid="checked-in-no-cancel">{t(CHECKED_IN_NO_CANCEL_TEXT)}</p>
@@ -894,6 +899,7 @@ function OrdersContent() {
   return (
     <div className="space-y-space-md">
       <h1 className="text-xl font-semibold text-on-surface tracking-tight">{t('Seyahatlerim')}</h1>
+      <OrdersCompanyLinks />
       <TripPlanCard />
       {showCreatedBanner(createdId, orders) && <p role="status" className="rounded-xl bg-warning-container p-3 text-sm text-on-warning-container">{t('Siparişiniz oluşturuldu. 15 dakika içinde ödeme yapın.')}</p>}
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
