@@ -13,7 +13,7 @@ test('cart signed out: the page renders (no item, no code check, no crash)', asy
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/cart');
-  await expect(page.locator('main')).toBeVisible();
+  await expect(page.locator('h1, h2').first()).toBeVisible(); // the cart or, for a guest, the sign-in page
   await page.waitForTimeout(1000);
   expect(errors).toEqual([]);
 });
@@ -28,7 +28,7 @@ test('cart signed in with an item: typing a wrong code says so under the field, 
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/cart');
-  await expect(page.getByText('E2E test aracı, 1 gün')).toBeVisible();
+  await expect(page.getByText(/E2E test aracı/).first()).toBeVisible(); // the cart shows "... veya benzeri"
   const field = page.getByLabel('Promosyon kodu');
   await field.fill('YANLISKOD' + Date.now().toString(36).toUpperCase());
   await expect(page.locator('#cart-promo-state')).toContainText('Promosyon kodu geçersiz', { timeout: 10_000 });
