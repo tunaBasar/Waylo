@@ -31,6 +31,17 @@ const RELIGIOUS_HOLIDAYS: Readonly<Record<string, number>> = {
   '2028-05-04': 13, '2028-05-05': 0, '2028-05-06': 0, '2028-05-07': 0, '2028-05-08': 0,
 };
 
+/** y5 (Okan): the name of a closed day, so "mesai dışındayız" on a Friday says why ("Bugün resmî tatil (Yılbaşı)"). */
+const HOLIDAY_NAMES: Readonly<Record<string, string>> = {
+  '01-01': 'Yılbaşı', '04-23': 'Ulusal Egemenlik ve Çocuk Bayramı', '05-01': 'Emek ve Dayanışma Günü',
+  '05-19': 'Atatürk\'ü Anma, Gençlik ve Spor Bayramı', '07-15': 'Demokrasi ve Millî Birlik Günü', '08-30': 'Zafer Bayramı',
+  '10-28': 'Cumhuriyet Bayramı arifesi', '10-29': 'Cumhuriyet Bayramı',
+  '2027-03-08': 'Ramazan Bayramı arifesi', '2027-03-09': 'Ramazan Bayramı', '2027-03-10': 'Ramazan Bayramı', '2027-03-11': 'Ramazan Bayramı',
+  '2027-05-15': 'Kurban Bayramı arifesi', '2027-05-16': 'Kurban Bayramı', '2027-05-17': 'Kurban Bayramı', '2027-05-18': 'Kurban Bayramı', '2027-05-19': 'Kurban Bayramı',
+  '2028-02-25': 'Ramazan Bayramı arifesi', '2028-02-26': 'Ramazan Bayramı', '2028-02-27': 'Ramazan Bayramı', '2028-02-28': 'Ramazan Bayramı',
+  '2028-05-04': 'Kurban Bayramı arifesi', '2028-05-05': 'Kurban Bayramı', '2028-05-06': 'Kurban Bayramı', '2028-05-07': 'Kurban Bayramı', '2028-05-08': 'Kurban Bayramı',
+};
+
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const WEEKDAYS = ['pazar', 'pazartesi', 'salı', 'çarşamba', 'perşembe', 'cuma', 'cumartesi'];
@@ -91,7 +102,11 @@ export function expectedReplyText(created: Date, caseNo: string, t: TFn = trT): 
     const name = t(WEEKDAYS[d.getUTCDay()]);
     const when = i === 0 ? t('bugün') : i === 1 ? t('yarın') : i < 7 ? name
       : `${name} (${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')})`;
-    return `${base} ${t('Şu an mesai dışındayız; ekibimiz {when} 09.00\'da başlar ve yanıtı genellikle o gün {close} saatine kadar verir.', { when, close: hh(close, t) })}`;
+    const todayIso = ist(today + HOUR_MS).toISOString().slice(0, 10);
+    const holiday = HOLIDAY_NAMES[todayIso] ?? HOLIDAY_NAMES[todayIso.slice(5)];
+    const why = holiday && (RELIGIOUS_HOLIDAYS[todayIso] ?? FIXED_HOLIDAYS[todayIso.slice(5)]) === 0 // a full holiday, not an arife
+      ? ` ${t('Bugün resmî tatil ({name}).', { name: t(holiday) })}` : '';
+    return `${base}${why} ${t('Şu an mesai dışındayız; ekibimiz {when} 09.00\'da başlar ve yanıtı genellikle o gün {close} saatine kadar verir.', { when, close: hh(close, t) })}`;
   }
   return base;
 }

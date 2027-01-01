@@ -27,7 +27,7 @@ test('expected reply text: one sentence that names the day the team starts', asy
 test('expected reply text: public holidays and arife half days', async () => {
   const { expectedReplyText, isWorkingNow } = await load('support-hours.ts');
   // Tuna 01.01.2027 05:04 (Friday, New Year): not "bugün 18.00" but Monday 4 January
-  assert.equal(expectedReplyText(at('2027-01-01', '05:04'), '42'), OUT('pazartesi'));
+  assert.equal(expectedReplyText(at('2027-01-01', '05:04'), '42'), OUT('pazartesi').replace('(#42). ', '(#42). Bugün resmî tatil (Yılbaşı). '));
   assert.equal(isWorkingNow(at('2027-01-01', '11:00')), false);
   // Ramazan 2027: arife Monday 8 March until 13.00, closed 9-11 March, open Friday 12 March
   assert.equal(expectedReplyText(at('2027-03-08', '10:00'), '42'), IN('13.00'));
@@ -44,7 +44,7 @@ test('expected reply text in English', async () => {
   const { expectedReplyText } = await load('support-hours.ts');
   const en = JSON.parse(await readFile(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
   const t = (s, v) => (en[s] ?? s).replace(/\{(\w+)\}/g, (all, k) => (v && k in v ? String(v[k]) : all));
-  assert.equal(expectedReplyText(at('2027-01-01', '05:04'), '42', t), 'Your request was received (#42). We are outside working hours now; our team starts Monday at 09:00 and usually replies by 18:00 that day.');
+  assert.equal(expectedReplyText(at('2027-01-01', '05:04'), '42', t), 'Your request was received (#42). Today is a public holiday (New Year\'s Day). We are outside working hours now; our team starts Monday at 09:00 and usually replies by 18:00 that day.');
 });
 
 test('working minutes skip nights and weekends', async () => {
@@ -117,4 +117,13 @@ test('web and app FAQ are the same facts', async () => {
   const app = (await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)).FAQ_GROUPS;
   const norm = (g) => JSON.stringify(g).replace(/Profil ekranındaki/g, 'Profil sayfasındaki').replace(/Sipariş ayrıntısında/g, 'Sipariş kartında');
   assert.equal(norm(app), norm(web));
+});
+
+test('y5: out of hours on a public holiday says which one', async () => {
+  const m = await load('support-hours.ts');
+  const s = m.expectedReplyText(new Date('2027-01-01T09:15:00Z'), 'f4b9a7e4'); // Friday 12:15 Istanbul, Yılbaşı
+  assert.match(s, /Bugün resmî tatil \(Yılbaşı\)\./);
+  assert.match(s, /pazartesi 09\.00/);
+  const sat = m.expectedReplyText(new Date('2027-01-02T09:15:00Z'), 'x'); // a plain Saturday: no holiday line
+  assert.doesNotMatch(sat, /resmî tatil/);
 });

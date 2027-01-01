@@ -55,6 +55,8 @@ export function CompanyCancelHelp({ items, cancelButton, orderId, orderStatus }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   if (!cancelled.length && !declined.length) return null;
+  // y5: once everything of the order is cancelled (the hotel too) there is nothing left to act on: the box goes
+  if ((items ?? []).length > 0 && (items ?? []).every((i) => !!i.cancelOutcome)) return null;
   const money = (v: number, c: string) => new Intl.NumberFormat(locale, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol' }).format(v);
   const now = new Date();
   return (

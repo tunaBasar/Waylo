@@ -11,7 +11,7 @@ describe('support hours', () => {
     expect(expectedReplyText(at('2026-12-08', '07:00'), '42')).toBe(OUT('bugün'));
     expect(expectedReplyText(at('2026-12-08', '19:00'), '42')).toBe(OUT('yarın'));
     expect(expectedReplyText(at('2026-12-11', '19:00'), '42')).toBe(OUT('pazartesi'));
-    expect(expectedReplyText(at('2027-01-01', '05:04'), '42')).toBe(OUT('pazartesi'));
+    expect(expectedReplyText(at('2027-01-01', '05:04'), '42')).toBe(OUT('pazartesi').replace('(#42). ', '(#42). Bugün resmî tatil (Yılbaşı). ')); // y5: the holiday is named
     expect(expectedReplyText(at('2027-03-08', '14:00'), '42')).toBe(OUT('cuma'));
   });
 

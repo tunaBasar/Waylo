@@ -16,7 +16,8 @@ export function notificationTarget(n: Pick<AppNotification, 'subject' | 'booking
   if (subject.includes('arkadaşlık')) return { kind: 'friends' };
   if (subject.includes('bölüşme daveti')) return { kind: 'split-invitations' };
   const split = subject.includes('bölüşme') || subject.includes('pay ödeme');
-  const order = subject.startsWith('siparişiniz');
+  // y5: a company cancel ("Seferiniz iptal edildi", "Otel rezervasyonunuz iptal edildi", ...) and its refund open the order too
+  const order = subject.startsWith('siparişiniz') || /iptal edildi|iade|cancelled|refund/u.test(subject);
   if (!split && !order) return null;
   return n.bookingId ? { kind: 'order', orderId: n.bookingId } : split ? { kind: 'split-invitations' } : { kind: 'orders' };
 }

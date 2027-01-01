@@ -26,7 +26,7 @@ export const TOPIC_ORDER: SupportTopic[] = ['GENERAL', 'BEFORE_ORDER', 'ACCESSIB
 /** The one line under a case title: the order, else the topic. A case without an order never prints "Sipariş #null". */
 export function caseOrigin(c: { orderId: string | null; topic?: SupportTopic | null }, t: TFn = trT): string {
   if (c.orderId) {
-    const no = t('Sipariş #{orderNo}', { orderNo: c.orderId });
+    const no = t('Sipariş #{orderNo}', { orderNo: c.orderId.slice(0, 8) }); // y5: the short number as everywhere
     return c.topic === 'DATE_CHANGE' ? `${no} · ${topicLabels(t).DATE_CHANGE}` : no;
   }
   return c.topic ? topicLabels(t)[c.topic] : t('Genel talep');

@@ -76,7 +76,7 @@ import { usePayWatch } from '@/features/orders/usePayWatch';
 import { SavedTicketNote } from '@/features/orders/SavedTicketNote';
 import { dayMonthYearText } from '@/features/shortDate';
 import { departureMinimumLines } from '@/features/tours/tourMinimum';
-import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, orderStatusInfo, orderItemPolicyText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
+import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, orderStatusInfo, orderItemPolicyText, refundSentText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
 import { CarLicenceWaitNote, CarQrGate } from '@/features/licence/CarLicenceNotes';
 import { tourOrderLines } from '@/features/tours/tours';
 import { eTicketText } from '@/features/orders/ticketNumbers';
@@ -417,11 +417,17 @@ export default function OrderDetail() {
                   <Muted>{o.status === 'CANCELLED' || i.cancelOutcome ? displayItemText(i.description, t) : `${displayItemText(i.description, t)} · ${orderItemPolicyText(i, new Date(), t)}${i.freeCancellationUntil && new Date(i.freeCancellationUntil).getTime() > Date.now() ? ownHourSuffix(i.freeCancellationUntil, t, locale) : ''}`}</Muted>
                   {/* i1-3: from 2 travellers the item's price per person next to its total */}
                   {perPersonText(i.subtotal, itemPeople(i), i.currency, t, locale) ? <Muted>{`${money(i.subtotal, i.currency, locale)} · ${perPersonText(i.subtotal, itemPeople(i), i.currency, t, locale)}`}</Muted> : null}
-                  {taxLinesText(i.taxLines, i.currency) ? <Muted>{`${t('Vergiler dahil')}: ${taxLinesText(i.taxLines, i.currency, t, locale)}`}</Muted> : null}
+                  {taxLinesText(i.taxLines, i.currency) ? <Muted>{`${t('Vergiler dahil')}: ${i.cancelOutcome && (i.refundAmount ?? 0) > 0 ? t('iade edildi') : taxLinesText(i.taxLines, i.currency, t, locale)}`}</Muted> : null}
                   {i.taxLines?.some((x) => x.type === 'KONAKLAMA_VERGISI') ? <TermHelp term="Konaklama vergisi" /> : null}
                   <OrderItemSellerBox item={i} />
                   {i.taxNote ? <Muted>{i.taxNote}</Muted> : null}
                   {i.cancelOutcome ? <Muted>{`${cancelledItemPrefix(o.status, i.cancelOutcome, t)}${itemOutcomeText(i.cancelOutcome, money(i.refundAmount ?? 0, i.currency, locale), i.openTicketCode, t)}`}</Muted> : null}
+                  {i.cancelOutcome === 'REFUND' && (i.refundAmount ?? 0) > 0 ? (
+                    <>
+                      <Muted>{refundSentText(i.cancelledAt, t)}</Muted>
+                      <ActionButton kind="secondary" title={t('Bize yazın')} onPress={() => router.push(`/support/new?orderId=${o.id}` as Href)} />
+                    </>
+                  ) : null}
                   {split.data?.status !== 'OPEN' && canCancelSingleItem(o.status, o.items, i, !o.shared) ? <ItemCancel order={o} item={i} onChanged={state.reload} /> : null}
                   {!o.shared && o.status === 'CONFIRMED' && !i.cancelOutcome && REBOOK_VERTICALS.includes(i.vertical) ? <DateChangePanel orderId={o.id} item={i} orders={myOrders.data ?? []} openChange={changes.data?.find((c) => c.oldItemId === i.id) ?? null} money={(v) => money(v, o.currency, locale)} onChanged={() => { state.reload(); changes.reload(); }} /> : null}
                   {i.vertical === 'FLIGHT' && orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight') ? <Muted>{orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight', t)}</Muted> : null}

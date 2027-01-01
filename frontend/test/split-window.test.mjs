@@ -60,3 +60,8 @@ test('notification bell: unread count, badge, destination', () => {
   assert.equal(notes.notificationHref({ subject: 'Yeni arkadaşlık isteği' }), '/friends');
   assert.equal(notes.notificationHref({ subject: 'Güvenlik' }), null);
 });
+test('y5: the bell entry of a company cancel links to the orders like the others', () => {
+  assert.equal(notes.notificationHref({ subject: 'Seferiniz iptal edildi', bookingId: 'o1' }), '/orders');
+  assert.equal(notes.notificationHref({ subject: 'Your trip was cancelled' }), '/orders');
+  assert.equal(notes.notificationHref({ subject: 'Yeni giriş' }), null);
+});

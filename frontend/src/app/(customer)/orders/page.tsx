@@ -32,7 +32,7 @@ import { canOfferCancel, canShowTicket, voucherShowsCode } from '@/lib/order-act
 import { canShowBookingDocument } from '@/lib/booking-document';
 import { OrderPackageChip } from '@/components/OrderPackageChip';
 import { showCreatedBanner, sortOrdersForDisplay } from '@/lib/order-banner';
-import { cancelBlockedText, cancelPreviewText, itemOutcomeText, orderItemPolicyText } from '@/lib/cancellation';
+import { cancelBlockedText, cancelPreviewText, itemOutcomeText, orderItemPolicyText, refundSentText } from '@/lib/cancellation';
 import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, joinSentences, SERVICE_FEE_NOT_REFUNDED } from '@/lib/service-fee';
 import { BusETicketView } from '@/components/BusETicket';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
@@ -691,6 +691,9 @@ function FlightCheckinPanel({ item, checkin, unknown, onDone }: { item: OrderIte
   );
 }
 
+/** y5: "Bize yazın" under a refund opens this order's support form with the item and a subject already filled in. */
+const SUPPORT_PREFILL_EVENT = 'waylo:support-prefill';
+
 function SupportCasePanel({ order }: { order: Order }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
@@ -702,6 +705,20 @@ function SupportCasePanel({ order }: { order: Order }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [receipt, setReceipt] = useState<string | null>(null);
+
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onPrefill = (e: Event) => {
+      const d = (e as CustomEvent<{ orderId: string; itemId?: string; subject?: string }>).detail;
+      if (!d || d.orderId !== order.id) return;
+      setOpen(true); setDone(false);
+      if (d.itemId) setItemId(d.itemId);
+      if (d.subject) setSubject(d.subject);
+      window.setTimeout(() => { panel.current?.scrollIntoView({ block: 'center' }); panel.current?.querySelector<HTMLElement>('textarea, input')?.focus(); }, 0);
+    };
+    window.addEventListener(SUPPORT_PREFILL_EVENT, onPrefill);
+    return () => window.removeEventListener(SUPPORT_PREFILL_EVENT, onPrefill);
+  }, [order.id]);
 
   const submit = async () => {
     const v = validateNewCase(subject, message);
@@ -725,7 +742,7 @@ function SupportCasePanel({ order }: { order: Order }) {
   };
 
   return (
-    <div className="mt-3 space-y-2">
+    <div ref={panel} className="mt-3 space-y-2">
       {done && <p className="text-xs font-semibold text-success" data-testid="support-case-success">{t('Destek talebiniz oluşturuldu. Yanıtları Destek sayfasından takip edebilirsiniz.')}</p>}
       {done && receipt && <p className="text-xs text-on-surface-variant" data-testid="support-case-expected">{receipt}</p>}
       {!open ? (
@@ -846,13 +863,25 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
           )}
           {/* live run 31.12: a cancelled item shows its outcome (below), not the rule that no longer applies */}
           {order.status !== 'CANCELLED' && !item.cancelOutcome && <p data-testid="item-policy">{t('İptal koşulu')}: {orderItemPolicyText(item, new Date(), t)}{item.freeCancellationUntil && new Date(item.freeCancellationUntil) > new Date() ? ownHourSuffix(item.freeCancellationUntil, t, locale) : ''}</p>}
-          {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">{t('Vergiler dahil')}: {taxLinesText(item.taxLines, item.currency, t, locale)}</p>}
+          {/* y5: a refunded item keeps no tax line of a price nobody pays any more */}
+          {taxLinesText(item.taxLines, item.currency) && (item.cancelOutcome && (item.refundAmount ?? 0) > 0
+            ? <p data-testid="item-tax-lines" className="num">{t('Vergiler dahil')}: {t('iade edildi')}</p>
+            : <p data-testid="item-tax-lines" className="num">{t('Vergiler dahil')}: {taxLinesText(item.taxLines, item.currency, t, locale)}</p>)}
           {item.taxLines?.some(l => l.type === 'KONAKLAMA_VERGISI') && <p className="text-xs" data-testid="accommodation-tax-explain">{t(ACCOMMODATION_TAX_EXPLAIN)}</p>}
           {item.taxNote && <p data-testid="item-tax-note">{item.taxNote}</p>}
           <OrderItemSeller item={factItem(item, isOwner)} />
           {item.cancelOutcome && (
             <p data-testid="item-cancel-outcome">
               {cancelledItemPrefix(order.status, item.cancelOutcome, t)}{itemOutcomeText(item.cancelOutcome, money(item.refundAmount ?? 0, item.currency), item.openTicketCode, t)}
+            </p>
+          )}
+          {item.cancelOutcome === 'REFUND' && (item.refundAmount ?? 0) > 0 && (
+            <p data-testid="item-refund-sent" className="text-xs">
+              {refundSentText(item.cancelledAt, t)}{' '}
+              <button type="button" className="font-medium text-primary underline"
+                onClick={() => window.dispatchEvent(new CustomEvent(SUPPORT_PREFILL_EVENT, { detail: { orderId: order.id, itemId: item.id, subject: t('İadem kartıma yansımadı') } }))}>
+                {t('Bize yazın')}
+              </button>
             </p>
           )}
           {canCancelSingleItem(order.status, order.items, item, isOwner, split?.status === 'OPEN') && (

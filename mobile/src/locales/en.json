@@ -3865,5 +3865,21 @@
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
   "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
   "Plaka: {plate} (değişebilir)": "Plate: {plate} (may change)",
-  "Plaka: {plate} (değişebilir, {time} itibarıyla)": "Plate: {plate} (may change, as of {time})"
+  "Plaka: {plate} (değişebilir, {time} itibarıyla)": "Plate: {plate} (may change, as of {time})",
+  "Atatürk'ü Anma, Gençlik ve Spor Bayramı": "Commemoration of Atatürk, Youth and Sports Day",
+  "Bugün resmî tatil ({name}).": "Today is a public holiday ({name}).",
+  "Cumhuriyet Bayramı": "Republic Day",
+  "Cumhuriyet Bayramı arifesi": "Eve of Republic Day",
+  "Demokrasi ve Millî Birlik Günü": "Democracy and National Unity Day",
+  "Emek ve Dayanışma Günü": "Labour and Solidarity Day",
+  "Kurban Bayramı": "Feast of Sacrifice",
+  "Kurban Bayramı arifesi": "Eve of Feast of Sacrifice",
+  "Ramazan Bayramı": "Ramadan Feast",
+  "Ramazan Bayramı arifesi": "Eve of Ramadan Feast",
+  "Ulusal Egemenlik ve Çocuk Bayramı": "National Sovereignty and Children's Day",
+  "Yılbaşı": "New Year's Day",
+  "Zafer Bayramı": "Victory Day",
+  "iade edildi": "refunded",
+  "İade bankanıza gönderildi{when}. Kartınıza yansıması bankanıza bağlıdır; bir hafta içinde görünmezse bize yazın.": "The refund was sent to your bank{when}. When it shows on your card depends on your bank; if you do not see it within a week, write to us.",
+  "İadem kartıma yansımadı": "My refund has not reached my card"
 }

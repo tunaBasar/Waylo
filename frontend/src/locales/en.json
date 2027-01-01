@@ -4268,5 +4268,21 @@
   "Verilerinizi öğrenme ve bir kopyasını isteme hakkınız KVKK madde 11 ile tanınır; madde 13 gereği başvurunuzu en geç 30 gün içinde e-postayla yanıtlarız (olağan destek yanıt süresinden ayrıdır) ve başvurunuzu aldığımızı hemen e-postayla bildiririz. Size hesabınızdaki kişisel verileri (ad, e-posta, telefon, kayıtlı yolcular, siparişler, ehliyet bilgileri, yorumlar) ve bunları neden, ne kadar süre sakladığımızı göndeririz.": "Your right to learn about your data and ask for a copy comes from Article 11 of the KVKK; under Article 13 we answer your request by email within 30 days at the latest (separate from the usual support answer time) and confirm by email right away that we received it. We send you the personal data in your account (name, email, phone, saved passengers, orders, licence details, reviews) and why and for how long we keep it.",
   "{amount} iade edildi (#{code}). Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir; bu, hesabınızı kapatmanıza engel değildir. Hesabınız kapandıktan sonra sormak isterseniz İletişim sayfasındaki adrese sipariş numarası #{code} ile yazın.": "{amount} was refunded (#{code}). It may take a few business days to show on your card, depending on your bank; this does not stop you from closing your account. If you want to ask about it after your account is closed, write to the address on the Contact page with order number #{code}.",
   "Plaka: {plate} (değişebilir)": "Plate: {plate} (may change)",
-  "Plaka: {plate} (değişebilir, {time} itibarıyla)": "Plate: {plate} (may change, as of {time})"
+  "Plaka: {plate} (değişebilir, {time} itibarıyla)": "Plate: {plate} (may change, as of {time})",
+  "Atatürk'ü Anma, Gençlik ve Spor Bayramı": "Commemoration of Atatürk, Youth and Sports Day",
+  "Bugün resmî tatil ({name}).": "Today is a public holiday ({name}).",
+  "Cumhuriyet Bayramı": "Republic Day",
+  "Cumhuriyet Bayramı arifesi": "Eve of Republic Day",
+  "Demokrasi ve Millî Birlik Günü": "Democracy and National Unity Day",
+  "Emek ve Dayanışma Günü": "Labour and Solidarity Day",
+  "Kurban Bayramı": "Feast of Sacrifice",
+  "Kurban Bayramı arifesi": "Eve of Feast of Sacrifice",
+  "Ramazan Bayramı": "Ramadan Feast",
+  "Ramazan Bayramı arifesi": "Eve of Ramadan Feast",
+  "Ulusal Egemenlik ve Çocuk Bayramı": "National Sovereignty and Children's Day",
+  "Yılbaşı": "New Year's Day",
+  "Zafer Bayramı": "Victory Day",
+  "iade edildi": "refunded",
+  "İade bankanıza gönderildi{when}. Kartınıza yansıması bankanıza bağlıdır; bir hafta içinde görünmezse bize yazın.": "The refund was sent to your bank{when}. When it shows on your card depends on your bank; if you do not see it within a week, write to us.",
+  "İadem kartıma yansımadı": "My refund has not reached my card"
 }

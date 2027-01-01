@@ -256,6 +256,15 @@ public class OrderEventListener {
                 "amount", t.lira(v, currency));
     }
 
+    /**
+     * y5 (Okan): what we know of the refund's way and what he can do, no invented day: "İade bankanıza gönderildi
+     * (01.01.2027 12:10). Kartınıza yansıması bankanıza bağlıdır; bir hafta içinde görünmezse ..." Same text on the order page.
+     */
+    static String refundSentText(java.time.Instant at, MailText t) {
+        String when = at == null ? "" : " (" + t.dateTime().format(at.atZone(java.time.ZoneId.of("Europe/Istanbul"))) + ")";
+        return t.t("İade bankanıza gönderildi{when}. Kartınıza yansıması bankanıza bağlıdır; bir hafta içinde görünmezse Waylo hesabınızda Destek sayfasından sipariş numaranızla bize yazın.", "when", when);
+    }
+
     /** i3: passengers of the largest bus item (its passenger list, else the seats of ", koltuk 1, 2"); 0 without a bus item. */
     static int busParty(java.util.List<OrderEvent.Item> items) {
         int max = 0;
@@ -656,6 +665,7 @@ public class OrderEventListener {
         return head
                 + (refunded ? java.util.Objects.requireNonNullElse(SplitRefundTexts.ownerLine(e, t), refundDoneText(e.getRefundAmount(), e.getCurrency(), t))
                         : e.getOpenTicketCode() != null ? t.t("Para iadesi yapılmaz.") : t.t("İptal koşulu gereği iade yapılmaz."))
+                + (refunded ? "\n" + refundSentText(e.getOccurredAt(), t) : "")
                 + openTicket;
     }
 

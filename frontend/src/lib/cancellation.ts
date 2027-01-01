@@ -200,3 +200,15 @@ export function busPolicyText(rule: PlatformPolicy, startInstant?: string | null
     ? t('Kalkışa kadar tam iade')
     : `${t('Kalkıştan {count} saat öncesine kadar tam iade.', { count: hours })} ${t(OPEN_TICKET_SENTENCE)}`;
 }
+
+/**
+ * y5 (Okan): what we know of the refund's way and what the customer can do, no invented day, same as the mail:
+ * "İade bankanıza gönderildi (01.01.2027 12:10). Kartınıza yansıması bankanıza bağlıdır; bir hafta içinde görünmezse bize yazın."
+ */
+export function refundSentText(at: string | null | undefined, t: TFn = trT): string {
+  const d = at ? new Date(at) : null;
+  const when = d && !Number.isNaN(d.getTime())
+    ? ` (${new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).replace(',', '')})`
+    : '';
+  return t('İade bankanıza gönderildi{when}. Kartınıza yansıması bankanıza bağlıdır; bir hafta içinde görünmezse bize yazın.', { when });
+}

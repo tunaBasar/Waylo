@@ -108,3 +108,8 @@ test('support A3: the customer closes with "Sorunum çözüldü" and is told tha
   assert.equal(resolvedLabel(), 'Sorunum çözüldü');
   assert.match(reopenHint(), /yeniden açar/);
 });
+
+test('y5: a case about an order shows the short order number', async () => {
+  const { caseOrigin } = await mod();
+  assert.equal(caseOrigin({ orderId: '45a4089e-1111-2222-3333-444455556666', topic: null }), 'Sipariş #45a4089e');
+});
