@@ -25,6 +25,12 @@ test('admin media review: a PENDING photo appears and approving it makes it appr
   await page.getByRole('button', { name: 'Fotoğraflar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'İncelemede', exact: true })).toBeVisible();
   const card = page.locator('div.rounded-xl', { hasText: s.hotelName }).first();
+  // PENDING photos of script hotels can stand before ours: page on with "Sonraki" until the card shows
+  const next = page.getByRole('button', { name: 'Sonraki', exact: true });
+  for (let i = 0; i < 20 && !(await card.isVisible()) && (await next.isVisible()) && (await next.isEnabled()); i++) {
+    await next.click();
+    await card.waitFor({ state: 'visible', timeout: 1500 }).catch(() => undefined);
+  }
   await expect(card).toBeVisible();
   await expect(card).toContainText('800x600');
   await expect(card).toContainText('İncelemede');

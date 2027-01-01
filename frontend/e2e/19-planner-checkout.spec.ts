@@ -51,7 +51,7 @@ test('guest: planner home -> hotel stay -> login at the room "Seç" -> quote -> 
   // quote (price lock) -> hotel into the cart and on to the transport step
   await page.getByRole('button', { name: /^Seç: / }).first().click();
   await page.waitForURL(/\/quotes\//);
-  await expect(page.getByText('Fiyat kilitli')).toBeVisible();
+  await expect(page.getByText(/Fiyat kilitli$/)).toBeVisible();
   await expect(page.getByText(/2\.500,00/).first()).toBeVisible();
   await page.getByRole('button', { name: 'Ulaşım ekle' }).click();
   await page.waitForURL(/\/plan\/transport/);

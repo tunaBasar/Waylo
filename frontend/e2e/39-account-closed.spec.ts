@@ -11,7 +11,7 @@ test('closing the account lands on the closed page, not on the sign-in form', as
   await signIn(context, who);
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Hesabı Sil' }).click();
-  await page.getByLabel('Mevcut şifreniz').fill(who.password);
+  await page.locator('#delete-password').fill(who.password);
   await page.getByRole('button', { name: 'Silmeyi onayla' }).click();
   await page.waitForURL(/\/hesap-kapatildi/, { timeout: 30_000 });
   await expect(page).not.toHaveURL(/\/login/);

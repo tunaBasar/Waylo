@@ -68,7 +68,7 @@ test('split rooms keep their names: order, Kısaca, cancel choice, refund, hotel
   const q = await must<{ refundTry: number }>('GET', `/api/orders/${orderId}/items/${order.items[1].id}/cancel-quote`, undefined, token);
   const paid = Number(order.items[1].subtotal ?? order.items[1].unitAmount);
   expect(Math.round(q.refundTry * 100), 'refund = room 2 price').toBe(Math.round(paid * 100));
-  await block.getByRole('button', { name: /iptal et/i }).last().click();
+  await block.getByRole('button', { name: /^İptali onayla/ }).click();
   await expect.poll(async () => (await must<{ items: { id: string; cancelOutcome?: string | null }[] }>('GET', `/api/orders/${orderId}`, undefined, token))
     .items.map(i => !!i.cancelOutcome)).toEqual([false, true]);
 });
