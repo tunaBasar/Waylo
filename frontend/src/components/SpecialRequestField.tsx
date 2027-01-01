@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useT } from '@/lib/i18n-context';
 import { fieldErrorProps } from '@/lib/form-errors';
 import {
@@ -35,11 +35,18 @@ export function SpecialRequestField({ vertical, value, onChange, roomSlots = [],
   // contract 4: with two or more rooms the names are asked right away, not behind the button
   const [open, setOpen] = useState(!compact || several || !!value.text || (value.guestNames ?? []).flat().some(Boolean));
   const [hour, setHour] = useState('22:00');
+  // a11y round 2 (F6): opening moves the focus to the first field (the chip is gone), a quick choice says what it added
+  const box = useRef<HTMLDivElement | null>(null);
+  const wantFocus = useRef(false);
+  const [added, setAdded] = useState('');
+  useEffect(() => {
+    if (open && wantFocus.current) { wantFocus.current = false; box.current?.querySelector<HTMLElement>('input, textarea')?.focus(); }
+  }, [open]);
   const problem = specialTextProblem(value.text, SPECIAL_REQUEST_MAX, t);
 
   if (!open) {
     return (
-      <button type="button" className={CHIP} onClick={() => setOpen(true)} aria-expanded={false} data-testid="special-request-open">
+      <button type="button" className={CHIP} onClick={() => { wantFocus.current = true; setOpen(true); }} data-testid="special-request-open">
         <span aria-hidden="true" className="material-symbols-outlined mr-1 text-[16px]">edit_note</span>
         {vertical === 'HOTEL' ? t('Özel istek veya misafir adı ekleyin') : t('Özel istek ekleyin')}
       </button>
@@ -52,7 +59,8 @@ export function SpecialRequestField({ vertical, value, onChange, roomSlots = [],
   };
 
   return (
-    <div className="space-y-2" data-testid="special-request-field">
+    <div ref={box} className="space-y-2" data-testid="special-request-field">
+      <span className="sr-only" role="status">{added}</span>
       {slots.some(n => n > 0) && (
         <fieldset className="space-y-2">
           <legend className="text-xs font-medium text-on-surface-variant">{several ? t('Odalardaki misafirler') : t(OTHER_GUESTS_LABEL)}</legend>
@@ -84,7 +92,7 @@ export function SpecialRequestField({ vertical, value, onChange, roomSlots = [],
         {QUICK_CHOICES[vertical].map(c => (
           <span key={c.key} className="inline-flex items-center gap-1">
             <button type="button" className={CHIP}
-              onClick={() => onChange({ ...value, text: appendSentence(value.text, choiceSentence(c, hour, t)) })}>
+              onClick={() => { onChange({ ...value, text: appendSentence(value.text, choiceSentence(c, hour, t)) }); setAdded(t('Eklendi: {text}', { text: choiceSentence(c, hour, t) })); }}>
               <span aria-hidden="true" className="material-symbols-outlined mr-1 text-[14px]">add</span>{t(c.label)}
             </button>
             {vertical === 'HOTEL' && c.key === 'late' && (

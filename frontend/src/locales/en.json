@@ -3955,5 +3955,6 @@
   "Vadi manzaralı oda": "Valley view room",
   "Waylo bu hizmetin satışına aracılık eder. Ödemeyi Waylo alır ve hizmeti sağlayan firmaya aktarır: hizmet kullanıldığında (QR kod okutulduğunda), araç kiralamada firma aracın dönüşünü onayladığında, gelinmeyen hizmette hizmet zamanı geçtiğinde.": "Waylo acts as an intermediary in the sale of this service. Waylo receives the payment and passes it on to the company providing the service: when the service is used (when the QR code is scanned), for car rental when the company confirms the return of the car, and for a no-show when the service time has passed.",
   "Yetki belgesi no": "Authorisation certificate no.",
-  "{from} → {to}||otogarlar": "{from} → {to} (bus stations)"
+  "{from} → {to}||otogarlar": "{from} → {to} (bus stations)",
+  "Eklendi: {text}": "Added: {text}"
 }
