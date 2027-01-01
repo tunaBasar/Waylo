@@ -35,6 +35,11 @@ public class TourDeparture {
     @Enumerated(EnumType.STRING) @Column(nullable = false) public State state;
     @Column(name = "cancel_reason") public String cancelReason;
     @Column(name = "cancelled_at") public Instant cancelledAt;
+    /** DECISIONS-3112 8.4: the agency ran the departure anyway below the minimum ("Yine de yap"). */
+    @Column(name = "min_decided_at") public Instant minDecidedAt;
+    @Column(name = "min_decided_by") public UUID minDecidedBy;
+    @Column(name = "min_reminder_before_at", insertable = false, updatable = false) public Instant minReminderBeforeAt;
+    @Column(name = "min_reminder_day_at", insertable = false, updatable = false) public Instant minReminderDayAt;
     @Column(name = "created_at", nullable = false, updatable = false) public Instant createdAt;
     @Column(name = "updated_at", nullable = false) public Instant updatedAt;
 

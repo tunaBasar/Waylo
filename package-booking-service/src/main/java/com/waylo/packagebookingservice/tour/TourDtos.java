@@ -25,12 +25,22 @@ public final class TourDtos {
 
     public record Departure(UUID id, LocalDate date, LocalTime time, int capacity, int free, int sold,
                             BigDecimal priceAdult, BigDecimal priceChild, Integer minPeople, String state,
-                            String cancelReason, LocalDate freeCancelUntil, int refundsRunning) {
+                            String cancelReason, LocalDate freeCancelUntil, int refundsRunning, LocalDate decisionDate,
+                            boolean decisionPending) {
         /** freeCancelUntil: last day of free cancellation (Istanbul, end of that day). refundsRunning: paid holds of a
-         * CANCELLED departure the refund job still works on. */
+         * CANCELLED departure the refund job still works on. decisionDate (DECISIONS-3112 8.4): last day the agency decides
+         * about the minimum (start minus 20 days), null without a minimum. decisionPending: the day has passed, the minimum
+         * is not reached and the agency has not decided, so no new bookings until it runs the departure or cancels it. */
+        public Departure(UUID id, LocalDate date, LocalTime time, int capacity, int free, int sold, BigDecimal priceAdult,
+                         BigDecimal priceChild, Integer minPeople, String state, String cancelReason, LocalDate freeCancelUntil,
+                         int refundsRunning) {
+            this(id, date, time, capacity, free, sold, priceAdult, priceChild, minPeople, state, cancelReason, freeCancelUntil,
+                    refundsRunning, null, false);
+        }
+
         public Departure(UUID id, LocalDate date, LocalTime time, int capacity, int free, int sold, BigDecimal priceAdult,
                          BigDecimal priceChild, Integer minPeople, String state, String cancelReason) {
-            this(id, date, time, capacity, free, sold, priceAdult, priceChild, minPeople, state, cancelReason, null, 0);
+            this(id, date, time, capacity, free, sold, priceAdult, priceChild, minPeople, state, cancelReason, null, 0, null, false);
         }
     }
 
@@ -38,6 +48,11 @@ public final class TourDtos {
                                    BigDecimal priceChild, Integer minPeople) { }
 
     public record StateRequest(String state) { }
+
+    /** DECISIONS-3112 8.4, operations list: departures whose minimum decision is due, with the agency to call. */
+    public record MinDecision(UUID tourId, String tourTitle, UUID organizationId, String agencyName, UUID departureId,
+                              LocalDate date, LocalTime time, Integer minPeople, int sold, LocalDate decisionDate,
+                              boolean overdue) { }
 
     public record CancelRequest(String reason) { }
 

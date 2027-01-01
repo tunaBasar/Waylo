@@ -154,6 +154,15 @@ public class TourController {
                 body == null ? null : body.state()), "Departure updated"));
     }
 
+    /** DECISIONS-3112 8.4 "Yine de yap": run the departure below its minimum (state GUARANTEED, sales go on). */
+    @PostMapping(PARTNER + "/{id}/departures/{departureId}/go")
+    public ResponseEntity<ApiResponse<TourDtos.Departure>> runAnyway(
+            @RequestHeader(value = "X-User-Id", required = false) UUID userId, @PathVariable UUID orgId, @PathVariable UUID id,
+            @PathVariable UUID departureId) {
+        return ResponseEntity.ok(ApiResponse.of(tours.setDepartureState(userId, orgId, id, departureId, "GUARANTEED"),
+                "Departure runs"));
+    }
+
     @PostMapping(PARTNER + "/{id}/departures/{departureId}/cancel")
     public ResponseEntity<ApiResponse<TourDepartureCancelService.Result>> cancelDeparture(
             @RequestHeader(value = "X-User-Id", required = false) UUID userId, @PathVariable UUID orgId, @PathVariable UUID id,
@@ -201,6 +210,13 @@ public class TourController {
             @RequestParam(required = false) Tour.Status status,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(ApiResponse.of(tours.adminList(role, status, page, size)));
+    }
+
+    /** DECISIONS-3112 8.4: departures whose minimum decision is due or overdue. */
+    @GetMapping(ADMIN + "/departures/min-decisions")
+    public ResponseEntity<ApiResponse<List<TourDtos.MinDecision>>> adminMinDecisions(
+            @RequestHeader(value = "X-User-Role", required = false) String role) {
+        return ResponseEntity.ok(ApiResponse.of(tours.adminMinDecisions(role)));
     }
 
     @GetMapping(ADMIN + "/{id}")

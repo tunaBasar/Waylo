@@ -115,7 +115,7 @@ public class TourService {
                 .filter(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED).toList();
         List<String> urls = approved.stream().map(ph -> publicPhotoUrl(id, ph.id)).toList();
         List<String> credits = approved.stream().map(ph -> ph.credit).collect(java.util.stream.Collectors.toList());
-        List<Departure> deps = onSale(id).stream().map(d -> departure(d, 0, t.freeCancelDays, 0)).toList();
+        List<Departure> deps = onSale(id).stream().map(d -> departure(d, 0, t.freeCancelDays, 0, today())).toList();
         return new PublicTour(t.id, t.title, t.summary, t.description, t.departureCity, list(t.placesJson), t.days, t.nights,
                 plan(t.planJson), list(t.includedJson), list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge),
                 toInt(t.maxAge), t.accessibilityNote, toInt(t.freeCancelDays), t.priceAdult, t.priceChild,
@@ -128,9 +128,13 @@ public class TourService {
         return departures.findSellable(tourId, today()).stream().filter(d -> onSale(d, now, salesClose)).toList();
     }
 
-    /** OPEN or GUARANTEED and sales not closed yet (start minus the close time, like the bus). */
+    /**
+     * OPEN or GUARANTEED, sales not closed yet (start minus the close time, like the bus) and not waiting for the agency's
+     * decision about the minimum (DECISIONS-3112 8.4: after the decision day until it runs the departure or cancels it).
+     */
     static boolean onSale(TourDeparture d, Instant now, java.time.Duration salesClose) {
-        return d.sellable() && startOf(d).minus(salesClose).isAfter(now);
+        return d.sellable() && startOf(d).minus(salesClose).isAfter(now)
+                && !TourRules.waitsForMinDecision(d, now.atZone(ISTANBUL).toLocalDate());
     }
 
     /** The agency's TÜRSAB number when its certificate is APPROVED and not past valid_until, else null. */
@@ -303,6 +307,12 @@ public class TourService {
         if (s == null || s == TourDeparture.State.CANCELLED) {
             throw TourException.invalid("state", "state must be OPEN, GUARANTEED or CLOSED");
         }
+        if (s == TourDeparture.State.GUARANTEED && d.state == TourDeparture.State.OPEN && d.minPeople != null) {
+            // DECISIONS-3112 8.4 "Yine de yap": the agency runs the departure below the minimum, sales go on
+            d.minDecidedAt = now();
+            d.minDecidedBy = userId;
+            log.info("Tour departure {} runs below its minimum by decision of the agency", d.id);
+        }
         d.state = s;
         d.updatedAt = now();
         return departure(departures.save(d), (int) holds.soldPlaces(d.id));
@@ -336,6 +346,26 @@ public class TourService {
         int s = Math.min(Math.max(size, 1), 100);
         Page<Tour> result = tours.findForAdmin(status, PageRequest.of(p, s));
         return new ManagedPage(result.getContent().stream().map(t -> managed(t, false)).toList(), p, s, result.getTotalElements());
+    }
+
+    /**
+     * DECISIONS-3112 8.4 for operations: OPEN departures with a minimum whose decision day is within the reminder window or
+     * has passed (overdue: no new bookings until the agency decides). Nothing is cancelled automatically.
+     */
+    @Transactional(readOnly = true)
+    public List<TourDtos.MinDecision> adminMinDecisions(String role) {
+        requireAdmin(role);
+        LocalDate today = today();
+        List<TourDtos.MinDecision> rows = new ArrayList<>();
+        for (TourDeparture d : departures.findOpenWithMinimum(today,
+                today.plusDays(TourRules.MIN_DECISION_DAYS + TourRules.MIN_REMINDER_DAYS_BEFORE))) {
+            Tour t = tours.findById(d.tourId).orElse(null);
+            if (t == null) continue;
+            rows.add(new TourDtos.MinDecision(t.id, t.title, t.organizationId, t.agencyName, d.id, d.startDate, d.startTime,
+                    d.minPeople, (int) holds.soldPlaces(d.id), TourRules.decisionDate(d.startDate, d.minPeople),
+                    TourRules.waitsForMinDecision(d, today)));
+        }
+        return rows;
     }
 
     @Transactional(readOnly = true)
@@ -445,7 +475,7 @@ public class TourService {
                         "/api/partner/organizations/" + t.organizationId + "/tours/" + t.id + "/photos/" + p.id)).toList() : List.of();
         List<Departure> deps = withChildren ? departures.findByTourIdOrderByStartDateAscStartTimeAsc(t.id).stream()
                 .map(d -> departure(d, (int) holds.soldPlaces(d.id), t.freeCancelDays,
-                        d.state == TourDeparture.State.CANCELLED ? (int) holds.countRefundsRunning(d.id) : 0)).toList() : List.of();
+                        d.state == TourDeparture.State.CANCELLED ? (int) holds.countRefundsRunning(d.id) : 0, today())).toList() : List.of();
         return new Managed(t.id, t.organizationId, t.agencyName, t.status.name(), t.rejectionReason, t.title, t.summary,
                 t.description, t.departureCity, list(t.placesJson), t.days, t.nights, plan(t.planJson), list(t.includedJson),
                 list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge), toInt(t.maxAge), t.accessibilityNote,
@@ -453,14 +483,19 @@ public class TourService {
                 deps, t.submittedAt, t.publishedAt, t.updatedAt);
     }
 
-    static Departure departure(TourDeparture d, int sold) {
-        return departure(d, sold, null, 0);
+    Departure departure(TourDeparture d, int sold) {
+        return departure(d, sold, null, 0, today());
     }
 
     static Departure departure(TourDeparture d, int sold, Short freeCancelDays, int refundsRunning) {
+        return departure(d, sold, freeCancelDays, refundsRunning, LocalDate.now(ISTANBUL));
+    }
+
+    static Departure departure(TourDeparture d, int sold, Short freeCancelDays, int refundsRunning, LocalDate today) {
         int days = freeCancelDays == null || freeCancelDays < 1 || freeCancelDays > MAX_FREE_CANCEL_DAYS ? MAX_FREE_CANCEL_DAYS : freeCancelDays;
         return new Departure(d.id, d.startDate, d.startTime, d.capacity, d.free(), sold, d.priceAdult, d.priceChild,
-                d.minPeople, d.state.name(), d.cancelReason, d.startDate.minusDays(days), refundsRunning);
+                d.minPeople, d.state.name(), d.cancelReason, d.startDate.minusDays(days), refundsRunning,
+                TourRules.decisionDate(d.startDate, d.minPeople), TourRules.waitsForMinDecision(d, today));
     }
 
     static String publicPhotoUrl(UUID tourId, UUID photoId) {
@@ -474,6 +509,7 @@ public class TourService {
 
     void applyDeparture(TourDeparture d, DepartureRequest r, int taken) {
         if (r == null) throw TourException.invalid("date", "Body required");
+        LocalDate oldDate = d.startDate;
         if (r.date() != null) d.startDate = r.date();
         if (r.time() != null) d.startTime = r.time();
         if (d.startDate == null) throw TourException.invalid("date", "date required");
@@ -486,6 +522,12 @@ public class TourService {
         if (r.priceChild() != null && r.priceChild().signum() < 0) throw TourException.invalid("priceChild", "must not be negative");
         if (r.minPeople() != null && (r.minPeople() < 1 || r.minPeople() > d.capacity)) {
             throw TourException.invalid("minPeople", "minPeople must be 1 to the capacity");
+        }
+        boolean minChanges = r.minPeople() != null && (!r.minPeople().equals(d.minPeople) || !d.startDate.equals(oldDate));
+        if (minChanges && TourRules.decisionDate(d.startDate, r.minPeople()).isBefore(today())) {
+            // DECISIONS-3112 8.4: a cancellation for too few participants must reach the customers 20 days before the start
+            throw TourException.invalid("minPeople", "A minimum number of participants needs a departure at least "
+                    + TourRules.MIN_DECISION_DAYS + " days ahead");
         }
         d.priceAdult = money(r.priceAdult());
         d.priceChild = money(r.priceChild());

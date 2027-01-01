@@ -22,7 +22,28 @@ public final class TourRules {
     static final String PHONE = "^\\+?[0-9 ()-]{10,20}$";
     static final LocalDate EARLIEST_BIRTH = LocalDate.of(1900, 1, 1);
 
+    /**
+     * DECISIONS-3112 8.4, rule in force: Paket Tur Sözleşmeleri Yönetmeliği (RG 14.01.2015, 29236) m.14/1-d. An agency that
+     * cancels because the minimum number of participants was not reached is free of further liability only when it tells the
+     * customer in writing at least 20 days before the start. So the decision day is the start date minus 20 days, a minimum
+     * can only be set while that day is still ahead, and after it the departure is not sold until the agency decides.
+     */
+    public static final int MIN_DECISION_DAYS = 20;
+    /** First reminder to the agency this many days before the decision day, the second on the day itself. */
+    public static final int MIN_REMINDER_DAYS_BEFORE = 3;
+
     private TourRules() { }
+
+    /** The last day to decide about the minimum, null without a minimum. */
+    public static LocalDate decisionDate(LocalDate startDate, Integer minPeople) {
+        return minPeople == null || startDate == null ? null : startDate.minusDays(MIN_DECISION_DAYS);
+    }
+
+    /** The decision day has passed, the minimum is not reached (still OPEN) and the agency has not decided: no new bookings. */
+    public static boolean waitsForMinDecision(TourDeparture d, LocalDate today) {
+        LocalDate day = decisionDate(d.startDate, d.minPeople);
+        return day != null && d.state == TourDeparture.State.OPEN && today.isAfter(day);
+    }
 
     /** A traveller as sent by the client. guardianOf: 1-based number of an adult of this purchase chosen as guardian. */
     public record Traveller(String firstName, String lastName, String identityType, String identityNumber,

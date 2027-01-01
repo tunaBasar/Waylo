@@ -67,6 +67,10 @@ export interface TourDeparture {
   refundsRunning?: number;
   /** Public departures: the last free cancellation day (departure date minus freeCancelDays), Istanbul. */
   freeCancelUntil?: string | null;
+  /** DECISIONS-3112 8.4a: last day to decide about the minimum (start minus 20 days), null without a minimum. */
+  decisionDate?: string | null;
+  /** The decision day passed, the minimum is not reached and nothing was decided: no new bookings until then. */
+  decisionPending?: boolean;
 }
 
 export interface ManagedTour extends Omit<TourRequest, 'description'> {
@@ -404,6 +408,9 @@ export const partnerTourApi = {
     api.put<TourDeparture>(`${P(orgId)}/tours/${enc(id)}/departures/${enc(depId)}`, body),
   setState: (orgId: string, id: string, depId: string, state: Exclude<DepartureState, 'CANCELLED'>) =>
     api.post<TourDeparture>(`${P(orgId)}/tours/${enc(id)}/departures/${enc(depId)}/state`, { state }),
+  /** "Yine de yap": run the departure below its minimum (GUARANTEED). */
+  goAnyway: (orgId: string, id: string, depId: string) =>
+    api.post<TourDeparture>(`${P(orgId)}/tours/${enc(id)}/departures/${enc(depId)}/go`, {}),
   cancelDeparture: (orgId: string, id: string, depId: string, reason: string) =>
     api.post<CancelResult>(`${P(orgId)}/tours/${enc(id)}/departures/${enc(depId)}/cancel`, { reason }),
   travellers: (orgId: string, id: string, depId: string) =>

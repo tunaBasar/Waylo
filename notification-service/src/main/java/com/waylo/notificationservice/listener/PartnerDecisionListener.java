@@ -220,6 +220,18 @@ public class PartnerDecisionListener {
                 else if ("REJECTED".equals(decision)) { subject = "Tur fotoğrafınız reddedildi: " + name; line = name + " turunun bir fotoğrafı reddedildi. Yeni bir fotoğraf yükleyebilirsiniz."; }
                 else return null;
             }
+            case "TOUR_DEPARTURE" -> {
+                // DECISIONS-3112 8.4: decision day of a departure's minimum number of participants (package-booking job)
+                path = "/partner/tour";
+                String ask = " Turu yine de yapabilir ya da iptal edebilirsiniz. İptal ederseniz müşterilerin ödediği tutarın tamamı iade edilir.";
+                if ("MIN_REMINDER".equals(decision)) {
+                    subject = "Asgari katılım için karar günü yaklaşıyor: " + name;
+                    line = name + " kalkışı asgari katılımcı sayısına henüz ulaşmadı. Karar günü 3 gün sonra." + ask;
+                } else if ("MIN_DAY".equals(decision)) {
+                    subject = "Asgari katılım için karar günü: " + name;
+                    line = name + " kalkışı asgari katılımcı sayısına ulaşmadı ve karar günü bugün. Karar verene kadar bu kalkışa yeni satış yapılmaz." + ask;
+                } else return null;
+            }
             case "PAYOUT_PROFILE" -> {
                 path = "/partner/earnings";
                 if (approved) { subject = "Ödeme bilgileriniz onaylandı"; line = "Ödeme bilgileriniz onaylandı, hakedişleriniz bu bilgilerle ödenecek."; }

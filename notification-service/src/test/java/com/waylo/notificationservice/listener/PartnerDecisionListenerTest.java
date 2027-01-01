@@ -127,6 +127,14 @@ class PartnerDecisionListenerTest {
         assertThat(PartnerDecisionListener.decisionText(decision("TOUR", "Kapadokya turu", "APPROVED", null), "")[0]).isEqualTo("Turunuz yayında: Kapadokya turu");
         assertThat(PartnerDecisionListener.decisionText(decision("TOUR", "Kapadokya turu", "RETURNED", "Program eksik"), "")[0]).isEqualTo("Turunuz geri gönderildi: Kapadokya turu");
         assertThat(PartnerDecisionListener.decisionText(decision("TOUR_PHOTO", "Kapadokya turu", "REJECTED", "Bulanık"), "")[0]).isEqualTo("Tur fotoğrafınız reddedildi: Kapadokya turu");
+        // DECISIONS-3112 8.4a: decision day of the minimum
+        String[] before = PartnerDecisionListener.decisionText(decision("TOUR_DEPARTURE", "Kapadokya turu, 30.06.2027", "MIN_REMINDER", "Onaylı katılımcı 4, en az 10. Karar günü 10.06.2027."), "");
+        assertThat(before[0]).isEqualTo("Asgari katılım için karar günü yaklaşıyor: Kapadokya turu, 30.06.2027");
+        assertThat(before[1]).contains("3 gün sonra").contains("yine de yapabilir").contains("tamamı iade").contains("Açıklama: Onaylı katılımcı 4");
+        String[] day = PartnerDecisionListener.decisionText(decision("TOUR_DEPARTURE", "Kapadokya turu, 30.06.2027", "MIN_DAY", null), "");
+        assertThat(day[0]).isEqualTo("Asgari katılım için karar günü: Kapadokya turu, 30.06.2027");
+        assertThat(day[1]).contains("yeni satış yapılmaz");
+        assertThat(PartnerDecisionListener.decisionText(decision("TOUR_DEPARTURE", "x", "APPROVED", null), "")).isNull();
         PartnerEvent tursab = decision("DOCUMENT", "TÜRSAB belgesi", "REJECTED", "Lisans iptal edildi");
         tursab.setSource("package-booking-service");
         tursab.setRevoked(Boolean.TRUE);

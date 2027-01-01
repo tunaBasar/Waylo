@@ -17,7 +17,10 @@ import java.util.UUID;
 public interface TourDepartureRepository extends JpaRepository<TourDeparture, UUID> {
 
     String TAKE = "UPDATE tour_departures SET taken = taken + :n, updated_at = now()"
-            + " WHERE id = :id AND state IN ('OPEN', 'GUARANTEED') AND taken + :n <= capacity";
+            + " WHERE id = :id AND state IN ('OPEN', 'GUARANTEED') AND taken + :n <= capacity"
+            // DECISIONS-3112 8.4: after the decision day an OPEN departure with a minimum waits for the agency
+            + " AND NOT (state = 'OPEN' AND min_people IS NOT NULL"
+            + " AND start_date - " + TourRules.MIN_DECISION_DAYS + " < (now() AT TIME ZONE 'Europe/Istanbul')::date)";
 
     String GIVE_BACK = "UPDATE tour_departures SET taken = GREATEST(taken - :n, 0), updated_at = now() WHERE id = :id";
 
@@ -53,4 +56,20 @@ public interface TourDepartureRepository extends JpaRepository<TourDeparture, UU
             + " com.waylo.packagebookingservice.tour.TourDeparture.State.GUARANTEED)"
             + " order by d.startDate, d.startTime")
     List<TourDeparture> findSellable(@Param("tourId") UUID tourId, @Param("from") LocalDate from);
+
+    /** OPEN departures with a minimum that start on or after :from and whose decision day is on or before :until. */
+    @Query("select d from TourDeparture d where d.state = com.waylo.packagebookingservice.tour.TourDeparture.State.OPEN"
+            + " and d.minPeople is not null and d.startDate >= :from and d.startDate <= :until order by d.startDate, d.startTime")
+    List<TourDeparture> findOpenWithMinimum(@Param("from") LocalDate from, @Param("until") LocalDate until);
+
+    /** Marks a reminder as sent once: 1 for the first caller, 0 when it was sent already or the departure is no longer OPEN. */
+    @Modifying
+    @Query(value = "UPDATE tour_departures SET min_reminder_before_at = now() WHERE id = :id AND state = 'OPEN'"
+            + " AND min_reminder_before_at IS NULL", nativeQuery = true)
+    int markReminderBefore(@Param("id") UUID id);
+
+    @Modifying
+    @Query(value = "UPDATE tour_departures SET min_reminder_day_at = now() WHERE id = :id AND state = 'OPEN'"
+            + " AND min_reminder_day_at IS NULL", nativeQuery = true)
+    int markReminderDay(@Param("id") UUID id);
 }

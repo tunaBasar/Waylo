@@ -55,4 +55,32 @@ class TourSaleRulesTest {
         when(docs.findByOrganizationIdOrderByCreatedAtDesc(org)).thenReturn(List.of(tursab(AgencyDocument.Status.REJECTED, null)));
         assertThat(TourService.validTursab(docs, org, today)).isNull();
     }
+
+    @Test
+    void decisionDayOfTheMinimum_twentyDaysBeforeTheStart_thenNoSalesUntilDecided() {
+        TourDeparture d = new TourDeparture();
+        d.state = TourDeparture.State.OPEN;
+        d.startDate = LocalDate.of(2027, 6, 30);
+        d.startTime = LocalTime.of(8, 0);
+        assertThat(TourRules.decisionDate(d.startDate, null)).isNull();
+        d.minPeople = 10;
+        LocalDate day = TourRules.decisionDate(d.startDate, d.minPeople);
+        assertThat(day).isEqualTo(LocalDate.of(2027, 6, 10));
+        Duration close = Duration.ofMinutes(30);
+        Instant onTheDay = day.atTime(23, 0).atZone(TourService.ISTANBUL).toInstant();
+        Instant dayAfter = day.plusDays(1).atTime(0, 30).atZone(TourService.ISTANBUL).toInstant();
+        assertThat(TourRules.waitsForMinDecision(d, day)).isFalse();
+        assertThat(TourService.onSale(d, onTheDay, close)).isTrue();
+        assertThat(TourRules.waitsForMinDecision(d, day.plusDays(1))).isTrue();
+        assertThat(TourService.onSale(d, dayAfter, close)).isFalse();
+        // "Yine de yap" (or the minimum reached) makes it GUARANTEED: sold again, never cancelled by itself
+        d.state = TourDeparture.State.GUARANTEED;
+        assertThat(TourRules.waitsForMinDecision(d, day.plusDays(1))).isFalse();
+        assertThat(TourService.onSale(d, dayAfter, close)).isTrue();
+        TourDtos.Departure dto = TourService.departure(d, 3, null, 0, day.plusDays(1));
+        assertThat(dto.decisionDate()).isEqualTo(day);
+        assertThat(dto.decisionPending()).isFalse();
+        d.state = TourDeparture.State.OPEN;
+        assertThat(TourService.departure(d, 3, null, 0, day.plusDays(1)).decisionPending()).isTrue();
+    }
 }

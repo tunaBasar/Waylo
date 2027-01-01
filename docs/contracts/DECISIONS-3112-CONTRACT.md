@@ -151,6 +151,17 @@ release, no-show, cancellation, refund, partner orders, earnings, mails, booking
 `switch` over the vertical gets a TOUR case, a test finds a missing one.
 8.4 An agency that cancels a departure (or does not reach the minimum) refunds every customer in full. The page shows the
 agency's name and TÜRSAB number. Contract text for package tours comes from section 6.
+8.4a Decision day of the minimum (D124). Rule in force: Paket Tur Sözleşmeleri Yönetmeliği (RG 14.01.2015, 29236, amended RG
+15.05.2020, 31128) m.5/1-f (the minimum and the last day to announce a cancellation are told before the contract) and m.14/1-d
+(an agency that cancels for too few participants is free of further liability only when the cancellation reaches the customer in
+writing or on a durable medium at least 20 days before the start). So `decisionDate` = start date minus 20 days
+(TourRules.MIN_DECISION_DAYS), null without a minimum. A minimum can be set only while that day is still ahead (422 minPeople).
+The field is in the partner, admin and public departure answers, with `decisionPending` (the day has passed, still OPEN, not
+decided). The agency gets a mail 3 days before and on the day (partner-events, subjectType TOUR_DEPARTURE, MIN_REMINDER and
+MIN_DAY, each once). On the partner tour page: "Yine de yap" (POST .../departures/{id}/go, state GUARANTEED, who and when kept)
+and "İptal et" (the cancel endpoint, full refund of every customer). Nothing is cancelled automatically. After the day an OPEN
+departure below the minimum takes no new bookings (list, detail and the hold UPDATE) until the agency decides. Operations sees
+the due and overdue departures in GET /api/admin/tours/departures/min-decisions.
 8.5 Not in this lane: booking Waylo's stock for the agency's own customers at net prices.
 
 ## 9. English and foreign currency (4b)

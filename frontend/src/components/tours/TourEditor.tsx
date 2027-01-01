@@ -17,7 +17,7 @@ import { usePartner } from '@/lib/partner-context';
 import { ApiError } from '@/lib/api';
 import {
   DEPARTURE_STATE_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, departureText, formatTry, lines,
-  partnerTourApi, tourErrorText, validateTour, FREE_CANCEL_DAYS_HINT,
+  formatDate, partnerTourApi, tourErrorText, validateTour, FREE_CANCEL_DAYS_HINT,
   type ManagedTour, type TourDeparture, type TourFormErrors, type TourPhoto, type TourRequest,
 } from '@/lib/tours';
 
@@ -125,6 +125,23 @@ function DepartureRow({ orgId, tour, d, onChanged }: { orgId: string; tour: Mana
         {d.priceAdult ? `, yetişkin ${formatTry(d.priceAdult)}` : ''}
       </p>
       {d.cancelReason && <p className="text-sm text-error">İptal gerekçesi: {d.cancelReason}</p>}
+      {!cancelled && d.decisionDate && d.state === 'OPEN' && d.minPeople != null && d.sold < d.minPeople && (
+        d.decisionPending ? (
+          <div role="status" className="space-y-2 rounded-xl bg-error-container/40 p-3">
+            <p className="text-sm text-on-surface">
+              Asgari katılımcı sayısına ulaşılmadı ve karar günü ({formatDate(d.decisionDate)}) geçti. Karar verene kadar bu kalkışa yeni satış yapılmaz. Waylo kalkışı kendiliğinden iptal etmez.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.goAnyway(orgId, tour.id, d.id))}>Yine de yap</Button>
+              <Button type="button" variant="danger" disabled={busy} onClick={() => setCancelling(true)}>İptal et</Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-on-surface-variant">
+            Karar günü {formatDate(d.decisionDate)}. O güne kadar {d.minPeople} kişiye ulaşılmazsa kalkışı yine de yapabilir ya da iptal edebilirsiniz. Karar gününden sonra siz karar verene kadar yeni satış yapılmaz.
+          </p>
+        )
+      )}
       {!cancelled && tour.status !== 'PUBLISHED' && <p className="text-sm text-on-surface-variant">Tur yayına girince bu tarih müşterilere satışa açılır.</p>}
       {cancelled && (running > 0 ? (
         <p className="text-sm text-on-surface-variant">
@@ -198,7 +215,7 @@ function NewDeparture({ orgId, tourId, onAdded }: { orgId: string; tourId: strin
       <Field label="Tarih"><input type="date" className={inputClass} value={date} onChange={e => setDate(e.target.value)} /></Field>
       <Field label="Saat"><input type="time" className={inputClass} value={time} onChange={e => setTime(e.target.value)} /></Field>
       <Field label="Kapasite (kişi)"><input inputMode="numeric" className={inputClass} value={capacity} onChange={e => setCapacity(e.target.value)} /></Field>
-      <Field label="En az katılımcı" hint="Boş bırakılabilir. Bu sayıda ödenmiş yer olunca kalkış kendiliğinden kesinleşir. Ulaşılmazsa kalkışı iptal edebilirsiniz, müşterilerin ödediği tutarın tamamı iade edilir."><input inputMode="numeric" className={inputClass} value={minPeople} onChange={e => setMinPeople(e.target.value)} /></Field>
+      <Field label="En az katılımcı" hint="Boş bırakılabilir. Bu sayıda ödenmiş yer olunca kalkış kendiliğinden kesinleşir. Karar günü kalkıştan 20 gün öncedir, bu yüzden en az katılımcı ancak 20 günden uzak bir tarih için girilebilir. Ulaşılmazsa kalkışı yine de yapabilir ya da iptal edebilirsiniz, iptalde müşterilerin ödediği tutarın tamamı iade edilir."><input inputMode="numeric" className={inputClass} value={minPeople} onChange={e => setMinPeople(e.target.value)} /></Field>
       <Field label="Bu tarihe özel yetişkin fiyatı" hint="Boşsa tur fiyatı geçerlidir."><input inputMode="decimal" className={inputClass} value={priceAdult} onChange={e => setPriceAdult(e.target.value)} /></Field>
       <Field label="Bu tarihe özel çocuk fiyatı"><input inputMode="decimal" className={inputClass} value={priceChild} onChange={e => setPriceChild(e.target.value)} /></Field>
       {error && <p role="alert" className="text-sm text-error sm:col-span-3">{error}</p>}

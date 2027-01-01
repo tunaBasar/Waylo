@@ -113,4 +113,22 @@ class TourCapacityRaceIntegrationTest {
         UUID cancelled = departure(10, 0, "CANCELLED");
         assertThat(take(cancelled, 1)).isZero();
     }
+
+    static UUID departureWithMin(int daysAhead, String state) throws Exception {
+        UUID dep = departure(10, 0, state);
+        try (Connection c = connect(); Statement s = c.createStatement()) {
+            s.execute("UPDATE tour_departures SET min_people = 5, start_date = current_date + " + daysAhead + " WHERE id = '" + dep + "'");
+        }
+        return dep;
+    }
+
+    /** DECISIONS-3112 8.4a: after the decision day (start minus 20) an OPEN departure below its minimum is not sold. */
+    @Test
+    void afterTheDecisionDayAnUndecidedDepartureTakesNoBooking() throws Exception {
+        assertThat(take(departureWithMin(21, "OPEN"), 1)).isEqualTo(1);   // decision day tomorrow
+        assertThat(take(departureWithMin(20, "OPEN"), 1)).isEqualTo(1);   // decision day today, still sold
+        assertThat(take(departureWithMin(19, "OPEN"), 1)).isEqualTo(0);   // day passed, waits for the agency
+        assertThat(take(departureWithMin(19, "GUARANTEED"), 1)).isEqualTo(1); // "Yine de yap" or minimum reached
+        assertThat(take(departure(10, 0, "OPEN"), 1)).isEqualTo(1);        // no minimum, the rule does not apply
+    }
 }
