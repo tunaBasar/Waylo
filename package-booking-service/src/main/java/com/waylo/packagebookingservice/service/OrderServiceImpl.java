@@ -2064,8 +2064,12 @@ public class OrderServiceImpl implements OrderService {
     }
 
     private OrderResponse toResponse(Order order, List<OrderItem> items, boolean hasSplit) {
+        // DECISIONS-3112 8.2/8.4: the live departure of the TOUR items, one read per order and none without a tour
+        java.util.Map<UUID, com.waylo.packagebookingservice.dto.TourDepartureFacts> tourFacts = tourHoldService == null ? java.util.Map.of()
+                : tourHoldService.departureFacts(items.stream().filter(i -> i.getVertical() == OrderItemVertical.TOUR && i.getFulfillmentRef() != null)
+                        .map(OrderItem::getFulfillmentRef).toList());
         List<OrderItemResponse> itemResponses = items.stream()
-                .map(this::toItemResponse)
+                .map(i -> toItemResponse(i, i.getFulfillmentRef() == null ? null : tourFacts.get(i.getFulfillmentRef())))
                 .toList();
         return new OrderResponse(
                 order.getId(),
@@ -2131,7 +2135,7 @@ public class OrderServiceImpl implements OrderService {
         return "FREE_CANCELLATION".equals(item.getCancellationPolicy()) ? start : null;
     }
 
-    private OrderItemResponse toItemResponse(OrderItem item) {
+    private OrderItemResponse toItemResponse(OrderItem item, com.waylo.packagebookingservice.dto.TourDepartureFacts tourFacts) {
         return new OrderItemResponse(
                 item.getId(),
                 item.getOrderId(),
@@ -2187,7 +2191,8 @@ public class OrderServiceImpl implements OrderService {
                 item.getVertical() == OrderItemVertical.CAR ? item.getReturnBranchId() : null,
                 item.getTourId(), item.getTourAgencyName(), item.getTourTursabNumber(),
                 item.getVertical() == OrderItemVertical.TOUR ? tourTravellers(item) : null, item.getTourMeetingPoint(),
-                item.getVertical() == OrderItemVertical.HOTEL ? taxLines(item.getRoomGuestsJson()) : null
+                item.getVertical() == OrderItemVertical.HOTEL ? taxLines(item.getRoomGuestsJson()) : null,
+                item.getVertical() == OrderItemVertical.TOUR ? tourFacts : null
         );
     }
 

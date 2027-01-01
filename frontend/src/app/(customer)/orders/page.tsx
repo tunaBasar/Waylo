@@ -4,6 +4,7 @@ import { tourOrderLines } from '@/lib/tours';
 import { usePageShown } from '@/lib/use-page-shown';
 import { voucherWindow, type WindowItem } from '@/lib/voucher-window';
 import { dayMonthYearText } from '@/lib/short-date';
+import { departureMinimumLines, type MinimumDeparture } from '@/lib/tour-minimum';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -92,6 +93,8 @@ interface OrderItem {
   tursabNumber?: string | null;
   tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null;
   tourMeetingPoint?: string | null;
+  /** DECISIONS-3112 8.2/8.4: live departure of a TOUR item. */
+  tourDeparture?: MinimumDeparture | null;
   guestFirstName?: string | null;
   guestLastName?: string | null;
   refundAmount?: number | null;
@@ -749,6 +752,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           {item.vertical === 'BUS' && item.fulfillmentRef && canShowTicket(order.status, item) && <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />}
           {item.vertical === 'CAR' && item.fulfillmentRef && <CarLicenceWaitNote rentalId={item.fulfillmentRef} />}
           {item.vertical === 'TOUR' && tourOrderLines(item, t, locale).map(l => <p key={l} data-testid="item-tour-line">{l}</p>)}
+          {item.vertical === 'TOUR' && item.tourDeparture && departureMinimumLines(item.tourDeparture, t, d => dayMonthYearText(d, locale)).map(l => <p key={l} data-testid="item-tour-minimum">{l}</p>)}
           {item.vertical === 'FLIGHT' && item.flight && (
             <>
               <p>{t('Yolcu')}: {item.flight.passengerFirstName} {item.flight.passengerLastName}</p>

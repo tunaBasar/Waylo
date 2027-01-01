@@ -22,6 +22,8 @@ export interface DocItem {
   /** DECISIONS-3112 8.3: tour items. */
   agencyName?: string | null; tursabNumber?: string | null; tourMeetingPoint?: string | null;
   tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null;
+  /** DECISIONS-3112 8.2/8.4: the live departure (order answer items[].tourDeparture). */
+  tourDeparture?: { minPeople?: number | null; sold?: number | null; state?: string | null; decisionDate?: string | null } | null;
   guestFirstName?: string | null; guestLastName?: string | null;
   /** D121: who slept in which room, as the hotel split the group at the hold (order API); null on old orders. */
   roomGuests?: DocRoomGuest[] | null;
@@ -233,6 +235,14 @@ function itemRows(i: DocItem): string {
     out.push(row(T('Buluşma noktası'), i.tourMeetingPoint));
     (i.tourTravellers ?? []).forEach((x) => out.push(row(T('Katılımcı'), x?.name ? (x.type === 'CHILD' ? T('{name} (çocuk)', { name: x.name }) : T('{name} (yetişkin)', { name: x.name })) : null)));
     if (!i.tourTravellers?.length) out.push(row(T('Katılımcılar'), guestCounts(i.adults, i.childrenCount)));
+    const dep = i.tourDeparture;
+    if (dep?.state === 'GUARANTEED') out.push(row(T('Kalkış durumu'), T('Kesin kalkış')));
+    else if (dep?.state === 'OPEN' && dep.minPeople && dep.minPeople >= 2) {
+      out.push(row(T('Kalkış durumu'), typeof dep.sold === 'number'
+        ? T('En az {min} kişiyle kesinleşir, şu an {count} kişi.', { min: dep.minPeople, count: dep.sold }) : T('En az {min} kişiyle kesinleşir.', { min: dep.minPeople })));
+      out.push(row(T('Karar günü'), dateOnly(dep.decisionDate)));
+      out.push(row(T('Kalkış olmazsa'), T('Yeterli katılım olmazsa tur iptal edilir ve ödediğiniz tutarın tamamı iade edilir.')));
+    }
   } else if (i.vertical === 'HOTEL') {
     out.push(row(T('Otel'), i.hotel?.name));
     out.push(row(T('Adres'), joinNonEmpty([i.hotel?.address, i.hotel?.city], ', ')));

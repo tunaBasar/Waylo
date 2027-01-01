@@ -16,6 +16,15 @@ public interface TourHoldRepository extends JpaRepository<TourHold, UUID> {
 
     Optional<TourHold> findByIdempotencyKey(String key);
 
+    /**
+     * DECISIONS-3112 8.2/8.4, order answer: the live departure of each hold in one read (hold id, min_people, state,
+     * start_date, confirmed places of the departure). Rows of unknown holds are simply missing.
+     */
+    @Query(value = "SELECT h.id, d.min_people, d.state, d.start_date,"
+            + " (SELECT coalesce(sum(x.places), 0) FROM tour_holds x WHERE x.departure_id = d.id AND x.status = 'CONFIRMED')"
+            + " FROM tour_holds h JOIN tour_departures d ON d.id = h.departure_id WHERE h.id IN (:ids)", nativeQuery = true)
+    List<Object[]> departureFactsOfHolds(@Param("ids") Collection<UUID> ids);
+
     List<TourHold> findByDepartureIdAndStatusIn(UUID departureId, Collection<TourHold.Status> statuses);
 
     /** HELD -> CONFIRMED, only while the departure is not cancelled (a paid hold on a cancelled departure is refunded). */

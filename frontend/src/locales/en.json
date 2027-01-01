@@ -3153,5 +3153,8 @@
   "Ödemeye geçmek için paket tur bilgi formunu ve paket tur sözleşmesini onaylayın.": "To continue to payment, accept the package tour information form and the package tour contract.",
   "Ödemeye geçmek için ön bilgilendirme formunu, mesafeli satış sözleşmesini, paket tur bilgi formunu ve paket tur sözleşmesini onaylayın.": "To continue to payment, accept the pre-contract information form, the distance sales contract, the package tour information form and the package tour contract.",
   "Ön bilgilendirme formu, mesafeli satış sözleşmesi ve paket tur sözleşmesi": "Pre-contract information form, distance sales contract and package tour contract",
-  "Ön bilgilendirme formunu, mesafeli satış sözleşmesini, paket tur bilgi formunu ve paket tur sözleşmesini okudum, onaylıyorum.": "I have read and accept the pre-contract information form, the distance sales contract, the package tour information form and the package tour contract."
+  "Ön bilgilendirme formunu, mesafeli satış sözleşmesini, paket tur bilgi formunu ve paket tur sözleşmesini okudum, onaylıyorum.": "I have read and accept the pre-contract information form, the distance sales contract, the package tour information form and the package tour contract.",
+  "Kalkış durumu": "Departure status",
+  "Kalkış olmazsa": "If the tour does not go ahead",
+  "Karar günü": "Decision day"
 }

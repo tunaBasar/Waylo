@@ -293,6 +293,8 @@ export interface OrderItem {
   tursabNumber?: string | null;
   tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null;
   tourMeetingPoint?: string | null;
+  /** DECISIONS-3112 8.2/8.4: live departure of a TOUR item. */
+  tourDeparture?: { minPeople?: number | null; sold?: number | null; state: string; decisionDate?: string | null } | null;
   guestFirstName?: string | null;
   guestLastName?: string | null;
   /** Id of the booking in the vertical service (bus: bus booking id, used for GET /api/bus-bookings/{id}/e-ticket) */

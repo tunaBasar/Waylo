@@ -310,4 +310,19 @@ class TourHoldTransactionIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT state FROM tour_departures WHERE id = ?", String.class, f.departure()))
                 .isEqualTo("GUARANTEED");
     }
+
+    @Test
+    void departureFacts_readLive_inOneQuery() {
+        Fixture f = fixture("CONFIRMED", 20);
+        var facts = ctx.getBean(TourHoldService.class).departureFacts(List.of(f.hold(), UUID.randomUUID()));
+        assertThat(facts).hasSize(1); // an unknown hold is simply missing
+        var d = facts.get(f.hold());
+        assertThat(d.minPeople()).isEqualTo(20);
+        assertThat(d.sold()).isEqualTo(1);
+        assertThat(d.state()).isEqualTo("OPEN");
+        assertThat(d.decisionDate()).isEqualTo(java.time.LocalDate.now().plusDays(40 - 20));
+        jdbc.update("UPDATE tour_departures SET state = 'GUARANTEED' WHERE id = ?", f.departure());
+        assertThat(ctx.getBean(TourHoldService.class).departureFacts(List.of(f.hold())).get(f.hold()).state()).isEqualTo("GUARANTEED");
+        assertThat(ctx.getBean(TourHoldService.class).departureFacts(List.of())).isEmpty();
+    }
 }

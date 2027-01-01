@@ -254,4 +254,17 @@ public class TourHoldService {
         String v = s.trim();
         return v.length() > max ? v.substring(0, max) : v;
     }
+
+    /** DECISIONS-3112 8.2/8.4: the current departure facts of these TOUR holds, one query; empty input, no query. */
+    public Map<UUID, com.waylo.packagebookingservice.dto.TourDepartureFacts> departureFacts(java.util.Collection<UUID> holdIds) {
+        if (holdIds == null || holdIds.isEmpty()) return Map.of();
+        Map<UUID, com.waylo.packagebookingservice.dto.TourDepartureFacts> out = new java.util.HashMap<>();
+        for (Object[] r : holds.departureFactsOfHolds(holdIds)) {
+            UUID id = r[0] instanceof UUID u ? u : UUID.fromString(String.valueOf(r[0]));
+            Integer min = r[1] == null ? null : ((Number) r[1]).intValue();
+            java.time.LocalDate start = r[3] instanceof java.sql.Date d ? d.toLocalDate() : (java.time.LocalDate) r[3];
+            out.put(id, com.waylo.packagebookingservice.dto.TourDepartureFacts.of(min, ((Number) r[4]).intValue(), String.valueOf(r[2]), start));
+        }
+        return out;
+    }
 }
