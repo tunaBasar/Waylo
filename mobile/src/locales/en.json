@@ -3196,6 +3196,7 @@
   "Tur ara": "Search tours",
   "Tur bulunamadı.": "Tour not found.",
   "Tur iptal edildi": "Tour cancelled",
+  "Tur katılımı: turu düzenleyen acentenin rehberi kalkış günü her katılımcı için \"Geldi\" veya \"Gelmedi\" kaydeder (kim, ne zaman). Amaç turun yürütülmesi ve katılımcıların sayılmasıdır. Kayıt ödemeyi, iadeyi ve hak edişi etkilemez ve yalnız o acente ile Waylo görür.": "Tour attendance: on the day of departure, the guide of the agency that runs the tour records \"Arrived\" or \"Did not come\" for each participant (who, when). The purpose is to run the tour and count the participants. The record does not affect payment, refunds or earnings and only that agency and Waylo see it.",
   "Tur yüklenemedi.": "The tour could not be loaded.",
   "Tur yükleniyor...": "Loading the tour...",
   "Turlar": "Tours",
@@ -3500,6 +3501,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Tur katılımı: turu düzenleyen acentenin rehberi kalkış günü her katılımcı için \"Geldi\" veya \"Gelmedi\" kaydeder (kim, ne zaman). Amaç turun yürütülmesi ve katılımcıların sayılmasıdır. Kayıt ödemeyi, iadeyi ve hak edişi etkilemez ve yalnız o acente ile Waylo görür.": "Tour attendance: on the day of departure, the guide of the agency that runs the tour records \"Arrived\" or \"Did not come\" for each participant (who, when). The purpose is to run the tour and count the participants. The record does not affect payment, refunds or earnings and only that agency and Waylo see it."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
