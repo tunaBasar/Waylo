@@ -61,7 +61,7 @@ function CodeContent({ email, next }: { email: string; next: string | null }) {
         <p className="text-sm text-on-surface-variant">
           {tNode(t, '{email} adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.', 'email', <strong>{email}</strong>)}
         </p>
-        <CodeInput value={boxes} onChange={setBoxes} disabled={busy} autoFocusFirst invalid={!!error} errorId="verify-error" />
+        <CodeInput value={boxes} onChange={setBoxes} disabled={busy} autoFocusFirst invalid={!!error} errorId="verify-error" clearOn={error ? attempt : 0} />
         <p className="text-xs text-on-surface-variant">{t('Altıncı hane girilince kod kendiliğinden gönderilir.')}</p>
         <FormError id="verify-error" message={error} attempt={attempt} />
         {info && <p role="status" className="text-sm text-on-surface-variant">{info}</p>}

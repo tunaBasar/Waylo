@@ -236,7 +236,8 @@ export default function ProfilePage() {
             {[
               { icon: 'person', label: t('Ad Soyad'), value: fullName },
               { icon: 'mail', label: t('E-posta'), value: profile.email },
-              { icon: 'shield', label: t('Rol'), value: profile.role || '-' },
+              // D144 5: "Rol USER" meant nothing to a customer; only a platform admin sees the line
+              ...(profile.role === 'ADMIN' ? [{ icon: 'shield', label: t('Rol'), value: t('Yönetici') }] : []),
               { icon: 'calendar_today', label: t('Katılım'), value: joinDate },
             ].map(item => (
               <div key={item.label} className="flex items-center gap-3 py-2">

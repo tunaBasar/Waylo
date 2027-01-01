@@ -5,7 +5,7 @@ import { fillCodeBoxes } from '@/lib/email-verification';
 import { useT } from '@/lib/i18n-context';
 
 /** D72: six boxes for the e-mailed code. Pasting all 6 digits fills every box; numeric keyboard on phones. */
-export default function CodeInput({ value, onChange, disabled, label: labelProp, autoFocusFirst, invalid, errorId }: {
+export default function CodeInput({ value, onChange, disabled, label: labelProp, autoFocusFirst, invalid, errorId, clearOn }: {
   value: string[];
   onChange: (boxes: string[]) => void;
   disabled?: boolean;
@@ -15,11 +15,20 @@ export default function CodeInput({ value, onChange, disabled, label: labelProp,
   /** The last try failed: boxes are marked aria-invalid and tied to the error text with errorId. */
   invalid?: boolean;
   errorId?: string;
+  /** D144 5: a new value (the failed try's error or a counter) empties the boxes and focuses the first one. */
+  clearOn?: unknown;
 }) {
   const { t } = useT();
   const label = labelProp ?? t('Doğrulama kodu');
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   useEffect(() => { if (autoFocusFirst) refs.current[0]?.focus(); }, [autoFocusFirst]);
+  const changeRef = useRef(onChange);
+  useEffect(() => { changeRef.current = onChange; });
+  useEffect(() => {
+    if (!clearOn) return;
+    changeRef.current(Array.from({ length: 6 }, () => ''));
+    refs.current[0]?.focus();
+  }, [clearOn]);
 
   function put(index: number, raw: string) {
     // Typing over a filled box: keep only the new digit.

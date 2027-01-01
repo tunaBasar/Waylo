@@ -30,6 +30,7 @@ function ResetContent() {
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [codeFailed, setCodeFailed] = useState(0);
   const [success, setSuccess] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,6 +48,7 @@ function ResetContent() {
       setSuccess(true);
     } catch (err) {
       setError(errorText(err, t, lang, 'Şifre sıfırlanamadı'));
+      setCodeFailed(n => n + 1); // D144 5: a wrong code empties the boxes and focuses the first
     } finally {
       setLoading(false);
     }
@@ -88,7 +90,7 @@ function ResetContent() {
             <form onSubmit={handleSubmit} className="w-full flex flex-col gap-4">
               <div className="flex flex-col gap-2 items-center">
                 <span className="text-xs font-medium text-on-surface-variant self-start">{t('Sıfırlama kodu')}</span>
-                <CodeInput value={boxes} onChange={setBoxes} disabled={loading} label={t('Sıfırlama kodu')} />
+                <CodeInput value={boxes} onChange={setBoxes} disabled={loading} label={t('Sıfırlama kodu')} clearOn={codeFailed} />
                 {email && <ResendCodeButton send={() => forgotPassword(email)} onError={setError} />}
               </div>
               <div className="flex flex-col gap-1">

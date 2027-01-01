@@ -30,6 +30,7 @@ function CodeVerify({ email }: { email: string }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [codeFailed, setCodeFailed] = useState(0);
   const [info, setInfo] = useState<string | null>(null);
   // i5: the sixth digit sends the code by itself (once per code)
   const tried = useRef('');
@@ -50,7 +51,7 @@ function CodeVerify({ email }: { email: string }) {
       else router.replace(exit.href);
     };
     try { await verifyEmailCode(email, code, leave); }
-    catch (e) { setError(errorText(e, t, lang, 'Doğrulama başarısız')); }
+    catch (e) { setError(errorText(e, t, lang, 'Doğrulama başarısız')); setCodeFailed(n => n + 1); }
     finally { setBusy(false); }
   }
 
@@ -60,7 +61,7 @@ function CodeVerify({ email }: { email: string }) {
       <ErrorBanner message={error} />
       {info ? <Hint>{info}</Hint> : null}
       <Hint>{t('Altıncı hane girilince kod kendiliğinden gönderilir.')}</Hint>
-      <CodeField value={code} onChange={setCode} onSubmit={submitOnDone(!busy && isCompleteCode(code), submit)} />
+      <CodeField value={code} onChange={setCode} clearOn={codeFailed} onSubmit={submitOnDone(!busy && isCompleteCode(code), submit)} />
       <Button title={busy ? t('Doğrulanıyor...') : t('Doğrula ve giriş yap')} onPress={submit} disabled={busy || !isCompleteCode(code)} />
       <ResendCodeButton send={() => resendVerification(email)} onError={setError} onSent={() => setInfo(t('Yeni kod gönderildi.'))} />
     </AuthShell>

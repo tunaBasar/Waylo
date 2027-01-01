@@ -25,7 +25,25 @@ export function announce(message: string, politeness: 'polite' | 'assertive' = '
   if (!el) return;
   el.textContent = '';
   if (timers[id]) clearTimeout(timers[id]);
+  if (clearTimers[id]) clearTimeout(clearTimers[id]);
   timers[id] = setTimeout(() => { el.textContent = message; }, 60);
+  // D144 5: a sentence never stays for the next pages ("Ödeme tamamlandı" was read on every page after)
+  clearTimers[id] = setTimeout(() => { if (el.textContent === message) el.textContent = ''; }, ANNOUNCE_CLEAR_MS);
+}
+
+/** D144 5: how long a sentence stays in the live region; it is also cleared on every change of the page. */
+export const ANNOUNCE_CLEAR_MS = 8000;
+const clearTimers: Record<string, ReturnType<typeof setTimeout> | undefined> = {};
+
+/** Empties both live regions (change of page). */
+export function clearAnnouncements(): void {
+  if (typeof document === 'undefined') return;
+  for (const id of [LIVE_POLITE_ID, LIVE_ASSERTIVE_ID]) {
+    const el = document.getElementById(id);
+    if (timers[id]) clearTimeout(timers[id]);
+    if (clearTimers[id]) clearTimeout(clearTimers[id]);
+    if (el) el.textContent = '';
+  }
 }
 
 function focusable(el: HTMLElement): HTMLElement {
@@ -70,6 +88,7 @@ export function useRouteFocus(): void {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
+    clearAnnouncements(); // D144 5: the last page's sentence does not follow to this one
     return focusHeadingSoon();
   }, [pathname]);
 }

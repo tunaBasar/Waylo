@@ -26,6 +26,7 @@ export default function ResetPassword() {
   const confirmRef = useRef<FieldRef>(null);
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+  const [codeFailed, setCodeFailed] = useState(0);
   const [error, setError] = useState<string | null>(email ? null : t('E-posta adresi bulunamadı. Şifremi unuttum ekranından tekrar deneyin.'));
   const [done, setDone] = useState(false);
 
@@ -36,7 +37,7 @@ export default function ResetPassword() {
     if (!isStrong(password, email)) { setError(passwordHint(t)); return; }
     setBusy(true);
     try { await resetPassword(email, code, password); setDone(true); }
-    catch (e) { setError(errorText(e, t, lang, 'Şifre sıfırlanamadı')); }
+    catch (e) { setError(errorText(e, t, lang, 'Şifre sıfırlanamadı')); setCodeFailed(n => n + 1); }
     finally { setBusy(false); }
   }
 
@@ -48,7 +49,7 @@ export default function ResetPassword() {
       ) : email ? (
         <>
           <Hint>{t('{email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.', { email })}</Hint>
-          <CodeField label={t('Sıfırlama kodu')} value={code} onChange={setCode} returnKeyType={NEXT_KEY} onSubmit={() => passwordRef.current?.focus()} />
+          <CodeField label={t('Sıfırlama kodu')} value={code} onChange={setCode} clearOn={codeFailed} returnKeyType={NEXT_KEY} onSubmit={() => passwordRef.current?.focus()} />
           <ResendCodeButton send={() => forgotPassword(email)} onError={setError} />
           <Hint>{passwordHint(t)}</Hint>
           <Field ref={passwordRef} label={t('Yeni şifre')} value={password} onChangeText={setPassword} secureTextEntry

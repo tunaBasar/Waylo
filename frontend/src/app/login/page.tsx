@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useId, useRef, useState } from 'react';
+import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
@@ -28,6 +28,11 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [unverified, setUnverified] = useState(false);
   const [resendInfo, setResendInfo] = useState('');
+  // D144 5: after an address change the sign-in page gets the new address (?email=), over what the browser remembers
+  useEffect(() => {
+    const given = new URLSearchParams(window.location.search).get('email');
+    if (given) setEmail(given); // eslint-disable-line react-hooks/set-state-in-effect
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
