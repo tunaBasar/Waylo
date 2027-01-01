@@ -15,6 +15,7 @@ import { adminHotelDocumentsApi } from '@/lib/hotel-documents';
 import { getAdminCarDocuments } from '@/lib/car';
 import { driverLicenceApi } from '@/lib/licence';
 import { adminTourApi } from '@/lib/tours';
+import { minDecisionApi } from '@/lib/tour-min-decisions-api';
 import { supportApi } from '@/lib/support';
 import { curatedPackagePaths, type ManagedCuratedPackagePage } from '@/lib/curated-packages';
 import { loadWaiting, summarize, type WaitingCount, type WaitingSource } from '@/lib/admin-review';
@@ -59,6 +60,11 @@ const SOURCES: (WaitingSource & { load: () => Promise<Loaded> })[] = [
       const r = await adminTourApi.list('PENDING_REVIEW');
       return paged(r.data?.total, (r.data?.items ?? []).map(t => t.submittedAt ?? t.updatedAt));
     },
+  },
+  {
+    // DECISIONS-3112 8.4: departures whose minimum decision is due or overdue, oldest decision day first
+    key: 'tour-min-decisions', label: 'Tur kalkış kararları', href: '/admin/tours',
+    load: async () => summarize(((await minDecisionApi.list()).data ?? []).map(d => `${d.decisionDate}T00:00:00+03:00`)),
   },
   {
     key: 'hotel-publications', label: 'Otel yayınları', href: '/admin/hotel-publications',

@@ -10,6 +10,7 @@ import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDi
 import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
 import { ErrorNotice } from '@/components/packages/panel/Dialogs';
 import { TourReviewFacts } from '@/components/admin/TourReviewFacts';
+import { TourMinDecisions } from '@/components/admin/TourMinDecisions';
 import { istanbulDateTime } from '@/lib/istanbul-time';
 import { adminApi } from '@/lib/admin';
 import { orgLabel, orgNameMap } from '@/lib/org-names';
@@ -150,6 +151,7 @@ export default function AdminToursPage() {
           empty={<EmptyState bare icon="tour" title="İncelemede tur yok." />}
           actions={t => <Button type="button" variant="secondary" onClick={() => void openTour(t.id)}>İncele</Button>} />
       </Section>
+      <TourMinDecisions />
       <Section title="Yayındaki turlar" description="Yanlışlıkla yayınlanan bir turu gerekçeyle satıştan kaldırıp acenteye geri gönderin. Alınmış rezervasyonlar ve kalkışlar değişmez.">
         <DataTable columns={tourColumns} rows={published ?? []} rowKey={t => t.id} loading={published === null} caption="Yayındaki turlar"
           empty={<EmptyState bare icon="travel_explore" title="Yayında tur yok." />}
