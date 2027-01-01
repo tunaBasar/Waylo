@@ -35,6 +35,9 @@ spring:
       port: 6379
 
 waylo:
+  orders:
+    # abuse check 01.01.2027: open unpaid orders with live holds per customer (0 = no limit)
+    max-open-unpaid: ${WAYLO_MAX_OPEN_UNPAID_ORDERS:5}
   # Service-to-service allowlist (service-auth-common): verified X-Service-Token callers per route group.
   # Derived from the Feign clients; any other /internal path fails closed. required: false = optional (user calls allowed too).
   service-auth:

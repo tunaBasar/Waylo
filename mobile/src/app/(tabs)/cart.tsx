@@ -38,6 +38,7 @@ import { CartPlanLegNotes } from '@/components/PlanLegNotes';
 import { useToast } from '@/components/Toast';
 import { runAfterOrder } from '@/features/travellers/api';
 import { SAVE_FAILED_TEXT } from '@/features/travellers/helpers';
+import { OPEN_ORDERS_LINK_TEXT, openOrdersText } from '@/features/orders/openOrders';
 import { takePending } from '@/features/travellers/pending';
 import { PACKAGE_TAG_REMOVE_TEXT, tagText } from '@/features/packages/curatedPackages';
 import { isPackageUnavailable, PACKAGE_UNAVAILABLE_TEXT } from '@/features/packages/packagePlan';
@@ -64,6 +65,7 @@ export default function CartScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [licenceError, setLicenceError] = useState(false);
+  const [openOrdersError, setOpenOrdersError] = useState(false);
   const feeState = useAsync(() => flightsApi.serviceFee(), []);
   const feePerPax = effectiveFee(feeState.data);
   // LOYALTY-CONTRACT.md 3.2: "Puanlarımı kullan", off by default
@@ -116,6 +118,9 @@ export default function CartScreen() {
         setError(t(PACKAGE_UNAVAILABLE_TEXT));
         return;
       }
+      const openText = e instanceof ApiError ? openOrdersText(e.code, e.details, t) : null;
+      setOpenOrdersError(openText !== null);
+      if (openText) { setError(openText); return; }
       const lt = e instanceof ApiError ? licenceErrorText(e, t) : null;
       setLicenceError(lt !== null);
       setError(lt ?? (e instanceof ApiError ? itemFailPrefix(e, cart.items, t) + checkoutErrorMessage(e, 'cart', t) : t('Sepet satın alınamadı')));
@@ -241,6 +246,7 @@ export default function CartScreen() {
         <CarLicenceOrderNote pickups={cart.items.filter(i => i.vertical === 'CAR').map(i => String((i.request as Record<string, unknown>).pickupAt ?? ''))} />
         <ErrorBanner message={error} />
         {licenceError ? <Button kind="secondary" title={t('Ehliyetimi aç')} onPress={() => router.push('/licence' as Href)} /> : null}
+        {openOrdersError ? <Button kind="secondary" title={t(OPEN_ORDERS_LINK_TEXT)} onPress={() => router.navigate('/orders' as Href)} /> : null}
         {!identitiesOk ? <Muted>{identityReason(cart.items, t) ?? t(IDENTITY_NOTE)}</Muted> : null}
         {!online ? <Muted>{t('Sipariş oluşturmak için internet bağlantısı gerekir.')}</Muted> : null}
         {sum == null ? <Button title={actionLabel} onPress={buy} disabled={disabled} /> : null}

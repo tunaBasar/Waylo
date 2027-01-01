@@ -50,6 +50,7 @@ import {
 import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/components/TravellerChips';
 import { useToast } from '@/components/Toast';
 import { FormError, useFormError } from '@/lib/form-errors';
+import { OPEN_ORDERS_LINK_TEXT, openOrdersText } from '@/lib/open-orders';
 import {
   afterOrderAction, cardChanged, fillCard, flightPassengerKey, setPending, travellersForCard, usedElsewhere, SAVE_FAILED_TEXT,
   type CardFields, type Traveller,
@@ -342,6 +343,7 @@ function OfferContent() {
     setPax(prev => Array.from({ length: total }, (_, k) => (k === i ? { ...(prev[k] ?? EMPTY_PAX), ...patch } : (prev[k] ?? EMPTY_PAX))));
   }
   const { error, attempt, setError } = useFormError();
+  const [openOrdersErr, setOpenOrdersErr] = useState(false);
   const [promoCode, setPromoCode] = useState('');
   const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -645,6 +647,9 @@ function OfferContent() {
     } catch (cause) {
       const code = (cause as ApiError).code;
       setExpired(mustSearchAgain(code));
+      const openText = openOrdersText(code, ((cause as ApiError).body as { details?: unknown } | null)?.details, t);
+      setOpenOrdersErr(openText !== null);
+      if (openText) { setError(openText); return; }
       setError(promoErrorMessage(code) ? t(promoErrorMessage(code) ?? '') : orderFailText(code, (cause as ApiError).status, `${offer.flightNumber} ${offer.departureAirport} → ${offer.arrivalAirport}`, t));
     } finally {
       setBusy(false);
@@ -656,7 +661,7 @@ function OfferContent() {
   return (
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Yolcu Bilgileri')}</h2>
-      <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
+      <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{openOrdersErr && <> <Link href="/orders" className="font-medium underline" data-testid="open-orders-link">{t(OPEN_ORDERS_LINK_TEXT)}</Link></>}</FormError>
       {expired && <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">{t('Yeniden ara')}</Link>}
       {offer && (
         <>

@@ -3124,5 +3124,10 @@
     "one": "If you return by {time} on {date}, you pay for {count} day.",
     "other": "If you return by {time} on {date}, you pay for {count} days."
   },
-  "Bu teklifle siparişiniz alındı. Yeni bir bilet için yeniden arayın.": "Your order with this offer has been placed. Search again for a new ticket."
+  "Bu teklifle siparişiniz alındı. Yeni bir bilet için yeniden arayın.": "Your order with this offer has been placed. Search again for a new ticket.",
+  "Seyahatlerime git": "Go to my trips",
+  "Ödeme bekleyen {count} siparişiniz var. Yeni sipariş için birini ödeyin ya da iptal edin.": {
+    "one": "You have {count} order waiting for payment. Pay or cancel it to place a new order.",
+    "other": "You have {count} orders waiting for payment. Pay or cancel one of them to place a new order."
+  }
 }

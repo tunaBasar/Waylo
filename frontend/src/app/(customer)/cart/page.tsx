@@ -35,6 +35,7 @@ import { checkoutPackageField, PACKAGE_TAG_REMOVE_TEXT, PACKAGE_UNAVAILABLE_TEXT
 import { activeTag, isPackageUnavailable, loadTag, loadTagHotel, saveTag, tagFollowsHotel } from '@/lib/package-plan';
 import { loadPlan, savePlan } from '@/lib/plan';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
+import { OPEN_ORDERS_LINK_TEXT, openOrdersText } from '@/lib/open-orders';
 import { SellerBox } from '@/components/legal/SellerBox';
 import { TourCartLines } from '@/components/tours/TourCartLines';
 import { TOUR_ERROR_TEXT, tourErrorText } from '@/lib/tours';
@@ -189,6 +190,7 @@ export default function CartPage() {
   const [busy, setBusy] = useState(false);
   const buyInFlight = useRef(false);
   const { error, attempt, setError } = useFormError();
+  const [openOrdersErr, setOpenOrdersErr] = useState(false);
   const [licenceErr, setLicenceErr] = useState(false);
   // "Aracı çıkarıp kalanını satın al" follows the error code, never the (translated) error sentence
   const [licencePending, setLicencePending] = useState(false);
@@ -314,6 +316,9 @@ export default function CartPage() {
         if (m) which = itemIndexMessage(Number(m[1]), items, t);
         setLicenceErr(isLicenceCode(err.code));
         setLicencePending(err.code === 'DRIVER_LICENCE_PENDING');
+        const openText = openOrdersText(err.code, (err.body as { details?: unknown } | null)?.details, t);
+        setOpenOrdersErr(openText !== null);
+        if (openText) { setError(openText); return; }
         const promoText = promoErrorMessage(err.code);
         const base = err.code?.startsWith('LOYALTY_') ? loyaltyErrorMessage(err.code, err.message, t) : licenceErrorMessage(err.code, err.message, t) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? t(ADMIN_CANNOT_PURCHASE_MESSAGE)
           : (promoText ? t(promoText) : null) ?? (err.code && TOUR_ERROR_TEXT[err.code] ? t(tourErrorText(err, '')) : null) ?? (err.code ? flightErrorMessage(err.code, '', t) || null : null) ?? t(err.status === 409 ? 'Müsaitlik kalmadı'
@@ -424,7 +429,7 @@ export default function CartPage() {
             ))}
             <p className="text-sm text-on-surface-variant">{t('Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.')}</p>
             <CarLicenceOrderNote pickups={items.filter(i => i.vertical === 'CAR').map(i => String(i.request.pickupAt ?? ''))} />
-            <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">{t('Ehliyetime git')}</Link></>}</FormError>
+            <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">{t('Ehliyetime git')}</Link></>}{openOrdersErr && <> <Link href="/orders" className="font-medium underline" data-testid="open-orders-link">{t(OPEN_ORDERS_LINK_TEXT)}</Link></>}</FormError>
             <BuyWithoutCar items={items} licencePending={licencePending} busy={busy} onBuy={() => void buy()} />
             {!identitiesOk && <p role="status" className="text-sm text-error" data-testid="cart-identity-reason">{identityReason(items, t)}</p>}
             <button onClick={buy} disabled={busy || mixed || !identitiesOk}

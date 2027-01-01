@@ -85,6 +85,18 @@ public class OrderServiceImpl implements OrderService {
         this.tourHoldService = tourHoldService;
     }
 
+    /** Abuse check 01.01.2027: at most N open unpaid orders per customer; setter-injected so the constructor (and its tests) stay unchanged. */
+    private OpenOrderLimit openOrderLimit;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setOpenOrderLimit(OpenOrderLimit openOrderLimit) {
+        this.openOrderLimit = openOrderLimit;
+    }
+
+    private void requireOpenOrderRoom(UUID customerId) {
+        if (openOrderLimit != null) openOrderLimit.check(customerId);
+    }
+
     private com.waylo.packagebookingservice.tour.TourHoldService tours() {
         if (tourHoldService == null) throw new BusinessRuleException("TOUR_NOT_AVAILABLE", "Tours are not available");
         return tourHoldService;
@@ -145,6 +157,7 @@ public class OrderServiceImpl implements OrderService {
             }
             return toResponse(prior, orderItemRepository.findByOrderId(prior.getId()));
         }
+        requireOpenOrderRoom(actorUserId); // after the replay: a repeated request for the same quote is not a new order
 
         UUID orderId = UUID.randomUUID();
         String idempotencyKey = "ho-" + UUID.nameUUIDFromBytes(
@@ -203,6 +216,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public OrderResponse createCarOrder(UUID actorUserId, CarOrderCreateRequest request) {
         requireIdentity(actorUserId);
+        requireOpenOrderRoom(actorUserId);
         UUID orderId = UUID.randomUUID();
         String key = "co-" + UUID.nameUUIDFromBytes((actorUserId + ":" + request.pickupBranchId() + ":" + request.returnBranchId() + ":" + request.pickupAt() + ":" + request.returnAt()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         CarHoldClient.HoldDto hold = carHoldClient.hold(new CarHoldClient.HoldRequest(request.pickupBranchId(), request.returnBranchId(), request.category(), request.transmission(), request.pickupAt(), request.returnAt(), request.driverAge(), actorUserId, key, orderId)).data();
@@ -222,6 +236,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public OrderResponse createBusOrder(UUID actorUserId, BusOrderCreateRequest request) {
         requireIdentity(actorUserId);
+        requireOpenOrderRoom(actorUserId);
         UUID orderId = UUID.randomUUID();
         String seats = request.passengers().stream().map(p -> String.valueOf(p.seatNo())).sorted().collect(java.util.stream.Collectors.joining(","));
         String key = "bo-" + UUID.nameUUIDFromBytes((actorUserId + ":" + request.tripId() + ":" + request.fromSeq() + ":" + request.toSeq() + ":" + seats)
@@ -274,6 +289,7 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessRuleException("FLIGHT_SELLER_NOT_CONFIGURED",
                     "Flight sales are not open: no seller organization is configured");
         }
+        requireOpenOrderRoom(actorUserId);
         PassengerIdentity.Identity identity = identityFor("Passenger 1: ", request.offerId(), request.identityType(),
                 request.identityNumber(), request.nationality());
         boolean withSeats = request.seats() != null && !request.seats().isEmpty();
@@ -523,6 +539,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public OrderResponse createPackageOrder(UUID actorUserId, com.waylo.packagebookingservice.dto.PackageOrderCreateRequest request) {
         requireIdentity(actorUserId);
+        requireOpenOrderRoom(actorUserId);
         // D118 (CURATED-PACKAGES-CONTRACT.md 4.4): the tag is checked before any hold is taken
         if (request.curatedPackageId() != null && curatedPackageService != null) {
             curatedPackageService.requirePublished(request.curatedPackageId());
@@ -1083,6 +1100,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public OrderResponse create(UUID actorUserId, OrderCreateRequest request) {
         requireIdentity(actorUserId);
+        requireOpenOrderRoom(actorUserId);
         if (!actorUserId.equals(request.customerId())) {
             throw new AccessDeniedException("Cannot create an order on behalf of another customer");
         }

@@ -760,4 +760,19 @@ class PackageOrderTest {
         assertThat(captor.getAllValues()).extracting(FlightHoldClient.HoldRequest::passengerType)
                 .containsExactly("ADULT", null);
     }
+
+    @Test
+    void sixthOpenOrderIsRefusedBeforeAnyHoldIsTaken() {
+        // abuse check 01.01.2027: the limit is checked first, nothing is held for a refused order
+        OpenOrderLimit limit = org.mockito.Mockito.mock(OpenOrderLimit.class);
+        org.mockito.Mockito.doThrow(new com.waylo.packagebookingservice.exception.BusinessRuleException(OpenOrderLimit.CODE,
+                OpenOrderLimit.text(5))).when(limit).check(customer);
+        service.setOpenOrderLimit(limit);
+        assertThatThrownBy(() -> service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(hotelItem()), null, null)))
+                .isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.BusinessRuleException.class, e -> {
+                    assertThat(e.getRuleCode()).isEqualTo("TOO_MANY_OPEN_ORDERS");
+                    assertThat(e.getMessage()).isEqualTo("Ödeme bekleyen 5 siparişiniz var. Yeni sipariş için birini ödeyin ya da iptal edin.");
+                });
+        verifyNoInteractions(hotelHoldClient, carHoldClient, flightHoldClient, orderRepository);
+    }
 }

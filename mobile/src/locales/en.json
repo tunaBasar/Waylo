@@ -2801,5 +2801,10 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Seyahatlerime git": "Go to my trips",
+  "Ödeme bekleyen {count} siparişiniz var. Yeni sipariş için birini ödeyin ya da iptal edin.": {
+    "one": "You have {count} order waiting for payment. Pay or cancel it to place a new order.",
+    "other": "You have {count} orders waiting for payment. Pay or cancel one of them to place a new order."
+  }
 }
