@@ -17,7 +17,12 @@
   },
   "· Aktarmasız": "· Direct",
   "· kişi başı fiyat": "· price per person",
+  "\"{name}\" olmadan arayın": "Search without \"{name}\"",
+  "\"{text}\" aramasını kaldırın": "Remove the search \"{text}\"",
   "\"Beni hatırla\" ne işe yarar?": "What does \"Remember me\" do?",
+  "\"Kahvaltı dahil\" filtresini kaldırın": "Remove the \"Breakfast included\" filter",
+  "\"Puanı 4 ve üzeri\" filtresini kaldırın": "Remove the \"Rating 4 and above\" filter",
+  "\"Ücretsiz iptal\" filtresini kaldırın": "Remove the \"Free cancellation\" filter",
   "({join} yaş)": "(aged {join})",
   "(ertesi gün varış)": "(arrives next day)",
   "(ertesi gün)": "(next day)",
@@ -409,6 +414,10 @@
   "{item}: yolcuların kimlik bilgilerini ürünün altındaki alanlara girin. {note}": "{item}: enter the passengers' ID details in the fields below the item. {note}",
   "{item}: yolcuların pasaport numarasını ürünün altındaki alanlara girin. {note}": "{item}: enter the passengers' passport numbers in the fields below the item. {note}",
   "{KVKK_TRANSFER_TEXT} Bu aktarım yurt dışına yapılan bir aktarımdır ve KVKK madde 9 hükümlerine uygun olarak gerçekleştirilir. Rezervasyonunuz havayolunun ücret kurallarına ve Taşıma Koşullarına tabidir, check-in işlemini havayolunun sitesinden yaparsınız.": "{KVKK_TRANSFER_TEXT} This is a transfer abroad and is carried out in line with article 9 of the KVKK. Your booking is subject to the airline's fare rules and Conditions of Carriage. You check in on the airline's website.",
+  "{label} ({count} otel)": {
+    "one": "{label} ({count} hotel)",
+    "other": "{label} ({count} hotels)"
+  },
   "{label} artır": "Increase {label}",
   "{label} azalt": "Decrease {label}",
   "{label} çocuk": "Children aged {label}",
@@ -2721,6 +2730,7 @@
   "Şube {open}–{close} arası açık, saat {time} olarak ayarlandı.": "The branch is open from {open} to {close}, so the time was set to {time}.",
   "Şube çalışma saatleri: {open}–{close}": "Branch opening hours: {open}–{close}",
   "Şubesi olan bir şehir seçin.": "Choose a city with a branch.",
+  "Şunlardan birini deneyin:": "Try one of these:",
   "T.C.": "Turkish ID",
   "T.C. kimlik": "Turkish ID",
   "T.C. Kimlik No": "Turkish ID No.",
@@ -3081,6 +3091,7 @@
   "Yetki belgesi, firmaya yolcu taşıma izni veren resmî belgedir. D1 bu izin türünün adıdır.": "The authorisation certificate is the official permit to carry passengers. D1 is the name of this permit type.",
   "Yıldız": "Stars",
   "Yıldız 1 ile 5 arasında olmalı ya da boş kalmalı.": "Stars must be 1 to 5 or left empty.",
+  "Yıldız filtresini kaldırın": "Remove the star filter",
   "Yine de sil": "Delete anyway",
   "Yiyecek": "Food",
   "Yolcu": "Passenger",
@@ -3143,16 +3154,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "\"Kahvaltı dahil\" filtresini kaldırın": "Remove the \"Breakfast included\" filter",
-  "\"Puanı 4 ve üzeri\" filtresini kaldırın": "Remove the \"Rating 4 and above\" filter",
-  "\"{name}\" olmadan arayın": "Search without \"{name}\"",
-  "\"{text}\" aramasını kaldırın": "Remove the search \"{text}\"",
-  "\"Ücretsiz iptal\" filtresini kaldırın": "Remove the \"Free cancellation\" filter",
-  "Yıldız filtresini kaldırın": "Remove the star filter",
-  "{label} ({count} otel)": {
-    "one": "{label} ({count} hotel)",
-    "other": "{label} ({count} hotels)"
-  },
-  "Şunlardan birini deneyin:": "Try one of these:"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
