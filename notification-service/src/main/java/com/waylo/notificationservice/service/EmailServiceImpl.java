@@ -74,7 +74,7 @@ public class EmailServiceImpl implements EmailService {
         MailText t = MailText.of(language);
         Context ctx = context(t);
         ctx.setVariable("name", name);
-        ctx.setVariable("appUrl", appUrl("/"));
+        // i3: appUrl stays the base without a trailing slash (context()); the layout adds "/yardim", a "/" here made "//yardim"
 
         String html = templateEngine.process("welcome", ctx);
         if (sendHtmlMail(to, t.t("Waylo'ya hoş geldiniz"), html)) {

@@ -96,6 +96,7 @@ class EmailServiceImplTest {
         verify(engine).process(eq("password-reset"), ctx.capture());
         assertThat(ctx.getValue().getVariable("resetLink")).isEqualTo(root + "/reset-password?token=rst456");
         verify(engine).process(eq("welcome"), ctx.capture());
-        assertThat(ctx.getValue().getVariable("appUrl")).isEqualTo(root + "/");
+        // i3: the layout builds appUrl + "/yardim"; a trailing slash here gave "localhost:3000//yardim"
+        assertThat(ctx.getValue().getVariable("appUrl")).isEqualTo(root);
     }
 }
