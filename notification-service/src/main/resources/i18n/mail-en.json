@@ -202,5 +202,6 @@
   "Özel isteğiniz kabul edildi": "Your special request was accepted",
   "Özel isteğinizi firma karşılayamıyor": "The company cannot meet your special request",
   "Bu e-posta, Waylo müşterisinin isteğiyle kayıtlı muhasebe adresine gönderildi. Belge bilgilendirme amaçlıdır, fatura yerine geçmez. Faturayı hizmeti satan firma keser.": "A Waylo customer asked us to send this email to the accounting address they saved. The document is for information and is not an invoice. The company that sells the service issues the invoice.",
-  "Waylo sipariş belgesi": "Waylo order document"
+  "Waylo sipariş belgesi": "Waylo order document",
+  "{place} (işletmeci: {operator})": "{place} (operated by {operator})"
 }

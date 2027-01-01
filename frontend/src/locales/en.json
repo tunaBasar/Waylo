@@ -3505,5 +3505,12 @@
   "Takvimden seçin": "Pick from the calendar",
   "{label} (GG.AA.YYYY)": "{label} (DD.MM.YYYY)",
   "{name}: takvimden seçin": "{name}: pick from the calendar",
-  "Sipariş numarasını kopyala": "Copy the order number"
+  "Sipariş numarasını kopyala": "Copy the order number",
+  "Aracı acente: {name}": "Agency: {name}",
+  "Aracı acente: {name}, MERSİS {mersis}": "Agency: {name}, MERSIS {mersis}",
+  "Aracı acente: {name}, MERSİS {mersis}, acente yetki belgesi {number}": "Agency: {name}, MERSIS {mersis}, agency licence no. {number}",
+  "Aracı acente: {name}, acente yetki belgesi {number}": "Agency: {name}, agency licence no. {number}",
+  "Taşıyıcı: {name}. Bileti Waylo aracılığıyla satın alıyorsunuz.": "Carrier: {name}. You are buying the ticket through Waylo.",
+  "Taşıyıcının yetki belgesi: {number}": "Carrier's licence no.: {number}",
+  "{place} (işletmeci: {operator})": "{place} (operated by {operator})"
 }

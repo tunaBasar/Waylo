@@ -1,3 +1,4 @@
+import { sellerWithOperator } from './sellerName';
 import { api } from '@/api';
 import { busApi } from '@/features/bus/api';
 
@@ -20,13 +21,15 @@ export interface SellerItem {
 }
 
 export interface SellerFetchers {
-  hotel: (id: string) => Promise<{ name?: string | null }>;
+  hotel: (id: string) => Promise<{ name?: string | null; operatorName?: string | null }>;
   rental: (rentalId: string) => Promise<CarRentalTerms>;
   busTicket: (bookingId: string) => Promise<{ sale?: { carrierName?: string | null; carrierAuthorizationType?: string | null; carrierAuthorizationNumber?: string | null } | null }>;
 }
 
 export const defaultSellerFetchers: SellerFetchers = {
-  hotel: (id) => api.get<{ name: string }>(`/api/hotels/${encodeURIComponent(id)}`),
+  // o3: the hotel and the company that runs it
+  hotel: (id) => api.get<{ hotelName: string; operatorName: string | null }>(`/api/hotels/${encodeURIComponent(id)}/operator`).then((r) => ({ name: r.hotelName, operatorName: r.operatorName }))
+    .catch(() => api.get<{ name: string }>(`/api/hotels/${encodeURIComponent(id)}`)),
   rental: (id) => api.get<CarRentalTerms>(`/api/rentals/${encodeURIComponent(id)}`),
   busTicket: (bookingId) => busApi.eTicket(bookingId) as Promise<{ sale?: { carrierName?: string | null; carrierAuthorizationType?: string | null; carrierAuthorizationNumber?: string | null } | null }>,
 };
@@ -54,14 +57,15 @@ export function carTermLines(r: CarRentalTerms): string[] {
 const clean = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
 
 /** Best effort per item; a failed fetch leaves that item unknown. Car items read the rental (fulfillmentRef). */
-export async function sellerFacts(items: SellerItem[], f: SellerFetchers = defaultSellerFetchers): Promise<Record<string, SellerFacts>> {
+export async function sellerFacts(items: SellerItem[], f: SellerFetchers = defaultSellerFetchers,
+  t?: (text: string, values?: Readonly<Record<string, string | number>>) => string): Promise<Record<string, SellerFacts>> {
   const out: Record<string, SellerFacts> = {};
   await Promise.all(items.map(async (i) => {
     let facts: SellerFacts = { provider: null, licence: null };
     try {
       if (i.vertical === 'TOUR') facts = { provider: clean(i.agencyName), licence: clean(i.tursabNumber) };
       else if (i.vertical === 'FLIGHT') facts = { provider: clean(i.flight?.airline), licence: null };
-      else if (i.vertical === 'HOTEL' && i.hotelId) facts = { provider: clean((await f.hotel(i.hotelId)).name), licence: null };
+      else if (i.vertical === 'HOTEL' && i.hotelId) { const h = await f.hotel(i.hotelId); facts = { provider: sellerWithOperator(h.name, h.operatorName, t), licence: null }; }
       else if (i.vertical === 'BUS' && i.fulfillmentRef) {
         const s = (await f.busTicket(i.fulfillmentRef)).sale;
         const no = clean(s?.carrierAuthorizationNumber);

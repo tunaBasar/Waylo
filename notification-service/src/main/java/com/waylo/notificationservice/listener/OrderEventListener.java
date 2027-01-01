@@ -414,7 +414,9 @@ public class OrderEventListener {
                 if (!"FLIGHT".equals(i.vertical()) && seller != null && !seller.isBlank()) {
                     // a bus company is the carrier on the e-ticket (Waylo sells as agent), hotels and car rentals sell themselves
                     sb.append("  ").append("BUS".equals(i.vertical()) ? t.t("Taşıyıcı: {name}", "name", seller.trim())
-                            : t.t("Satıcı: {name}", "name", seller.trim())).append("\n");
+                            : t.t("Satıcı: {name}", "name", "HOTEL".equals(i.vertical())
+                                    ? com.waylo.notificationservice.text.SellerName.of(com.waylo.notificationservice.text.SellerName.hotelOf(i.description()), seller, t)
+                                    : seller.trim())).append("\n");
                 }
                 if ("FLIGHT".equals(i.vertical())) {
                     // FLIGHT-AGENT-CONTRACT.md 2: Waylo sells as the airline's agent, the airline carries

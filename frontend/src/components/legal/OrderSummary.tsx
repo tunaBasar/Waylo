@@ -27,7 +27,7 @@ export function OrderSummary({ order }: { order: SummaryOrder }) {
   const ids = items.map(i => i.id).join(',');
   useEffect(() => {
     let alive = true;
-    void sellerFacts(items).then(f => { if (alive) setSellers(f); }).catch(() => {});
+    void sellerFacts(items, undefined, t).then(f => { if (alive) setSellers(f); }).catch(() => {});
     return () => { alive = false; };
     // the item ids decide; the array itself is new on every render
   }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -42,7 +42,7 @@ export function OrderSummary({ order }: { order: SummaryOrder }) {
           return (
             <li key={i.id} className="space-y-0.5">
               <p className="font-medium">{`${t(ORDER_SUMMARY_KIND[i.vertical] ?? 'Hizmet')}: ${displayItemText(i.description, t)}`}</p>
-              {provider && <p className="text-on-surface-variant">{t(ORDER_SUMMARY_TEXTS.seller, { name: provider })}</p>}
+              {provider && <p className="text-on-surface-variant">{t(i.vertical === 'BUS' ? ORDER_SUMMARY_TEXTS.busCarrier : ORDER_SUMMARY_TEXTS.seller, { name: provider })}</p>}
               <p className="text-on-surface-variant">{orderItemPolicyText(i, new Date(), t)}</p>
             </li>
           );

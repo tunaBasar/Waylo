@@ -125,13 +125,14 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
 
 /** 6.5: the seller box of one order item, provider resolved from the hotel, bus or car API (best effort, as web OrderItemSeller). */
 export function OrderItemSellerBox({ item }: { item: SellerItem }) {
+  const { t: tSeller } = useT();
   const [facts, setFacts] = useState<SellerFacts | null>(null);
   const { id, vertical, hotelId, fulfillmentRef } = item;
   const airline = item.flight?.airline ?? null;
   const supplier = item.flight?.supplier ?? null;
   useEffect(() => {
     let alive = true;
-    sellerFacts([{ id, vertical, hotelId, fulfillmentRef, agencyName: item.agencyName, tursabNumber: item.tursabNumber, flight: { airline, supplier } }])
+    sellerFacts([{ id, vertical, hotelId, fulfillmentRef, agencyName: item.agencyName, tursabNumber: item.tursabNumber, flight: { airline, supplier } }], undefined, tSeller)
       .then((r) => { if (alive) setFacts(r[id] ?? null); })
       .catch(() => { if (alive) setFacts(null); });
     return () => { alive = false; };
