@@ -1,6 +1,6 @@
 // CHANGE-DATE-CONTRACT (D138): "Tarihi değiştir" on a paid HOTEL, CAR or BUS item. Twin of frontend/src/components/DateChangePanel.tsx.
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { AccessibilityInfo, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { api, ApiError, type Order } from '@/api';
 import { Button, Card, ErrorBanner, Muted } from '@/components/ui';
@@ -121,7 +121,7 @@ export function DateChangePanel({ orderId, item, orders, openChange, money, onCh
           {choices.map(o => (
             <Button key={o.id} kind="secondary" disabled={busy}
               title={`${t('Bağla')}: ${o.items?.find(i => i.vertical === item.vertical)?.description ?? o.id.slice(0, 8)} · ${money(o.totalAmount)}`}
-              onPress={() => { void run(async () => { await dateChangeApi.start(orderId, item.id, o.id); onChanged(); }); }} />
+              onPress={() => { void run(async () => { await dateChangeApi.start(orderId, item.id, o.id); AccessibilityInfo.announceForAccessibility(t('Yeni rezervasyon bağlandı. Eski rezervasyonun iptali için sorulacaksınız.')); onChanged(); }); }} />
           ))}
         </>
       )}

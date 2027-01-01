@@ -2,6 +2,7 @@
 
 // CHANGE-DATE-CONTRACT (D138): "Tarihi değiştir" on a paid HOTEL, CAR or BUS item. Every step is a press, nothing is automatic.
 import { useEffect, useId, useRef, useState } from 'react';
+import { announce } from '@/lib/a11y';
 import Link from 'next/link';
 import { DateField } from '@/components/calendar/DateField';
 import { api, ApiError } from '@/lib/api';
@@ -33,6 +34,10 @@ export function DateChangePanel({ orderId, item, orders, openChange, money, onCh
   const uid = useId();
   // blowfish F7: the block that replaces the pressed button gets the focus, never the page body
   const blockRef = useRef<HTMLDivElement>(null);
+  // i5-3: Vazgeç gives the focus back to "Tarihi değiştir"
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const back = useRef(false);
+  useEffect(() => { if (!opt && back.current) { back.current = false; triggerRef.current?.focus(); } }, [opt]);
   const shown = opt ? 'opt' : ask !== null ? 'ask' : '';
   useEffect(() => { if (shown) blockRef.current?.focus(); }, [shown]);
   const [newIn, setNewIn] = useState(item.checkIn ?? '');
@@ -89,7 +94,7 @@ export function DateChangePanel({ orderId, item, orders, openChange, money, onCh
 
   if (!opt) {
     return (
-      <button type="button" disabled={busy} data-testid="date-change" className={`${btn} mt-1 border border-outline text-on-surface`}
+      <button ref={triggerRef} type="button" disabled={busy} data-testid="date-change" className={`${btn} mt-1 border border-outline text-on-surface`}
         onClick={() => void run(async () => {
           setOpt((await api.get<DateChangeOptions>(`/api/orders/${enc(orderId)}/items/${enc(item.id)}/date-change`)).data);
         })}>{busy ? t('İşleniyor...') : t('Tarihi değiştir')}</button>
@@ -137,13 +142,14 @@ export function DateChangePanel({ orderId, item, orders, openChange, money, onCh
               <button type="button" disabled={busy || !pick} data-testid="date-change-start" className={`${btn} bg-primary text-on-primary`}
                 onClick={() => void run(async () => {
                   await api.post(`/api/orders/${enc(orderId)}/items/${enc(item.id)}/date-change`, { newOrderId: pick });
+                  announce(t('Yeni rezervasyon bağlandı. Eski rezervasyonun iptali için sorulacaksınız.'));
                   onChanged();
                 })}>{t('Bağla')}</button>
             </div>
           )}
         </>
       )}
-      <button type="button" onClick={() => { setOpt(null); setMsg(null); }} className={`${btn} bg-surface-container-lowest text-on-surface`}>{t('Vazgeç')}</button>
+      <button type="button" onClick={() => { back.current = true; setOpt(null); setMsg(null); }} className={`${btn} bg-surface-container-lowest text-on-surface`}>{t('Vazgeç')}</button>
       {msg && <p role="alert" className="text-error" data-testid="date-change-msg">{msg}</p>}
     </div>
   );

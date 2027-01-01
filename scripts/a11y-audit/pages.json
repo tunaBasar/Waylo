@@ -1,0 +1,124 @@
+[
+ {
+  "name": "settings (account closing)",
+  "as": "hz-musteri-1@persona.walkthrough.dev",
+  "url": "/settings"
+ },
+ {
+  "name": "hotel detail (accessible room facts)",
+  "url": "/hotels/53b9ae6d-9729-441e-b1e5-9ba9670c18b2"
+ },
+ {
+  "name": "bus search",
+  "url": "/bus"
+ },
+ {
+  "name": "guide home",
+  "as": "z3-rehber@persona.walkthrough.dev",
+  "url": "/partner"
+ },
+ {
+  "name": "guide participants",
+  "as": "z3-rehber@persona.walkthrough.dev",
+  "url": "/partner/tour/x/departures/62e86468-951f-425e-968e-09119596715f"
+ },
+ {
+  "name": "boarding list",
+  "as": "z1-muavin@persona.walkthrough.dev",
+  "url": "/partner/bus/boarding?trip=76b69521-083a-4307-b211-3ea73b79e01f"
+ },
+ {
+  "name": "car desk rentals",
+  "as": "z2-tezgah@persona.walkthrough.dev",
+  "url": "/partner/car/rentals"
+ },
+ {
+  "name": "arrivals",
+  "as": "y6-resepsiyon@persona.walkthrough.dev",
+  "url": "/partner/arrivals"
+ },
+ {
+  "name": "hotel owner calendar (range fill)",
+  "as": "s1-butik-otel-2@persona.walkthrough.dev",
+  "url": "/partner/calendar"
+ },
+ {
+  "name": "hotel owner room types (quick room)",
+  "as": "s1-butik-otel-2@persona.walkthrough.dev",
+  "url": "/partner/room-types"
+ },
+ {
+  "name": "hotel owner amenities (accessible rooms, tick list)",
+  "as": "s1-butik-otel-2@persona.walkthrough.dev",
+  "url": "/partner/amenities"
+ },
+ {
+  "name": "partner support (dispute case)",
+  "as": "s2-arac-kiralama-2@persona.walkthrough.dev",
+  "url": "/partner/support"
+ },
+ {
+  "name": "bus owner buses (wheelchair place)",
+  "as": "s3-otobus-firmasi-2@persona.walkthrough.dev",
+  "url": "/partner/bus/buses"
+ },
+ {
+  "name": "orders hotel opened",
+  "as": "hz-musteri-1@persona.walkthrough.dev",
+  "url": "/orders#order-28a75de8-3682-42fa-a00e-f6b48967b6a4",
+  "wait": 6000,
+  "click": [
+   "[data-testid=special-request-open]",
+   "[data-testid=date-change]"
+  ]
+ },
+ {
+  "name": "orders split",
+  "as": "hz-musteri-1@persona.walkthrough.dev",
+  "url": "/orders#order-5e9578ef-cf54-4d75-94df-2bc80eb2e4bc",
+  "wait": 6000,
+  "click": [
+   "[data-testid=split-open]",
+   "[data-testid=split-start]"
+  ]
+ },
+ {
+  "name": "orders car",
+  "as": "hz-musteri-2@persona.walkthrough.dev",
+  "url": "/orders#order-33b47f29-1542-43a2-bdc6-26ac3cb4b912",
+  "wait": 6000
+ },
+ {
+  "name": "home (Tarihim ve bütçem belli)",
+  "as": "hz-musteri-1@persona.walkthrough.dev",
+  "url": "/"
+ },
+ {
+  "name": "hotel list with price alert",
+  "as": "hz-musteri-1@persona.walkthrough.dev",
+  "url": "/hotels?city=Antalya&adults=2&rooms=1",
+  "wait": 7000
+ },
+ {
+  "name": "Misafire gönder + share dialog",
+  "as": "hz-musteri-1@persona.walkthrough.dev",
+  "url": "/orders/28a75de8-3682-42fa-a00e-f6b48967b6a4/misafir",
+  "click": [
+   "[data-testid=guest-share]"
+  ]
+ },
+ {
+  "name": "order page (special request, date change)",
+  "as": "hz-musteri-1@persona.walkthrough.dev",
+  "url": "/orders#order-28a75de8-3682-42fa-a00e-f6b48967b6a4",
+  "wait": 6000,
+  "click": [
+   "[data-testid=date-change]"
+  ]
+ },
+ {
+  "name": "pet rule on amenities",
+  "as": "s1-butik-otel-2@persona.walkthrough.dev",
+  "url": "/partner/amenities"
+ }
+]

@@ -124,8 +124,14 @@ function TourList() {
     const q = tourFiltersQuery(f);
     router.push(q ? `/turlar?${q}` : '/turlar');
   };
+  // i5-3: after "Ara" the focus goes to the result count heading when the list has loaded
+  const focusResults = useRef(false);
+  useEffect(() => {
+    if (focusResults.current && state && state.key === key) { focusResults.current = false; document.getElementById('tour-results-title')?.focus(); }
+  }, [state, key]);
   function submit(e: FormEvent) {
     e.preventDefault();
+    focusResults.current = true;
     const price = draft.maxPrice.replace(/\D/g, '');
     go({ ...draft, maxPrice: price && Number(price) > 0 ? String(Number(price)) : '', page: 0 });
   }
@@ -206,7 +212,7 @@ function TourList() {
       )}
       {current && current.items.length > 0 && (
         <section aria-labelledby="tour-results-title" className="space-y-space-md">
-          <h2 id="tour-results-title" className="text-sm font-semibold text-on-surface-variant">{resultCountText(current.total, t)}</h2>
+          <h2 id="tour-results-title" tabIndex={-1} className="outline-none focus-visible:outline-2 focus-visible:outline-primary text-sm font-semibold text-on-surface-variant">{resultCountText(current.total, t)}</h2>
           <ul className="grid gap-space-md sm:grid-cols-2 lg:grid-cols-3">
             {current.items.map(tour => <li key={tour.id}><Card t={tour} /></li>)}
           </ul>

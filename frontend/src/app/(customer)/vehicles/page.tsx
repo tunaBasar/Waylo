@@ -111,6 +111,10 @@ function VehiclesContent() {
   // i5: which search field is wrong, marked invalid; FormError focuses it and announces the message
   const [bad, setBad] = useState<'branch' | 'pickupDate' | 'returnDate' | 'age' | null>(null);
   const searchFormRef = useRef<HTMLFormElement>(null);
+  // i5-3: after a search the focus goes to the result heading ("4 araç"), not back to the body
+  const resultsRef = useRef<HTMLHeadingElement>(null);
+  const focusResults = useRef(false);
+  useEffect(() => { if (focusResults.current && !loadingOffers && searched) { focusResults.current = false; resultsRef.current?.focus(); } }, [loadingOffers, searched]);
   const [licenceErr, setLicenceErr] = useState(false);
   // PERSONA-FIXES 9.5: the signed-in person's licence (undefined = not known yet or not signed in), the card whose
   // "Kirala" opened the licence explanation, and an order error shown in the card that caused it.
@@ -306,6 +310,8 @@ function VehiclesContent() {
         setUnavailable([]);
         setResultCity(q_city);
         setSearched(true);
+        focusResults.current = true;
+      focusResults.current = true;
       } catch (cause) {
         const apiError = cause as ApiError;
         setError(searchErrorText(apiError));
@@ -327,6 +333,7 @@ function VehiclesContent() {
       setResultCity(null);
       setUnavailable(notOffered);
       setSearched(true);
+      focusResults.current = true;
     } catch (cause) {
       const apiError = cause as ApiError;
       setError(searchErrorText(apiError));
@@ -540,6 +547,9 @@ function VehiclesContent() {
       </FormError>
       {!error && message && <p role="status" className="rounded-lg bg-success-container px-3 py-2 text-sm text-on-success-container">{message}</p>}
 
+      <h2 ref={resultsRef} tabIndex={-1} className="sr-only focus:not-sr-only focus:block focus:text-sm focus:font-semibold focus:text-on-surface" data-testid="car-results-heading">
+        {searched ? t('{count} araç', { count: resultCity !== null ? cityOffers.length : offers.length }) : ''}
+      </h2>
       {/* Loading */}
       {loadingBranches ? (
         <p className="py-12 text-center text-sm text-on-surface-variant">{t('Şubeler yükleniyor...')}</p>

@@ -4116,5 +4116,6 @@
   "{name} listeden çıkarılsın mı?": "Remove {name} from the list?",
   "18 yaşından küçük bir misafir yanında bir yetişkin olmadan kalacaksa otel velisinin izin belgesini isteyebilir. Bu otelin kuralıdır: ödemeden önce özel istekle otele sorun.": "If a guest under 18 stays without an adult, the hotel may ask for a permission letter from the guardian. This is the hotel's rule: ask the hotel with a special request before paying.",
   "Araç kiralamada sürücünün en az 18 yaşında olması ve geçerli ehliyeti olması gerekir. Kiralamayı ehliyetli bir yetişkin yapmalıdır. 18 yaşından küçükseniz otobüs ve uçak biletini veli bilgileriyle alabilirsiniz.": "To rent a car the driver must be at least 18 and hold a valid licence. An adult with a licence has to make the rental. If you are under 18, you can buy bus and flight tickets with your guardian's details.",
-  "{from} - {to} · değiştir": "{from} - {to} · change"
+  "{from} - {to} · değiştir": "{from} - {to} · change",
+  "Yeni rezervasyon bağlandı. Eski rezervasyonun iptali için sorulacaksınız.": "The new booking is linked. You will be asked before the old booking is cancelled."
 }
