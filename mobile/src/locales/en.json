@@ -11,8 +11,6 @@
   ", başka bir yolcuda kullanıldı": ", used for another passenger",
   ", MERSİS {agentMersisNumber}": ", MERSIS {agentMersisNumber}",
   ", varsayılan": ", default",
-  "Matrah {base}, KDV {vat}": "Net {base}, VAT {vat}",
-  "Matrah {base}, KDV {vat}, konaklama vergisi {tax}": "Net {base}, VAT {vat}, accommodation tax {tax}",
   "· {count} oda": {
     "one": "· {count} room",
     "other": "· {count} rooms"
@@ -2354,6 +2352,8 @@
   "Masraf ya da proje kodu": "Cost or project code",
   "Masraf ya da proje kodu en fazla 40 karakter olabilir.": "The cost or project code can be at most 40 characters.",
   "Matrah (vergiler hariç)": "Net amount (taxes excluded)",
+  "Matrah {base}, KDV {vat}": "Net {base}, VAT {vat}",
+  "Matrah {base}, KDV {vat}, konaklama vergisi {tax}": "Net {base}, VAT {vat}, accommodation tax {tax}",
   "May": "May",
   "Mayıs": "May",
   "Merdiven": "Stairs",
