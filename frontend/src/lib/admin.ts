@@ -223,6 +223,9 @@ export const adminApi = {
   /** FLIGHT-AGENT 1.4 "Havayolu iptal etti": full fare and service fee refund of the order's flight items. */
   airlineCancel: (orderId: string) => api.post<null>(`/api/admin/orders/${enc(orderId)}/airline-cancel`, {}),
   organizations: (status: OrgFilter) => api.get<AdminOrganization[]>(`/api/admin/organizations?status=${status}`),
+  /** One page of 100 with the total (PagedApiResponse.total): the 101st company is reachable (hog 01.01.2027). */
+  organizationPage: (status: OrgFilter, page: number) =>
+    api.get<AdminOrganization[]>(`/api/admin/organizations?status=${status}&page=${page}&size=100`) as Promise<{ data: AdminOrganization[]; total?: number }>,
   approveOrganization: (id: string) => api.post<null>(`/api/admin/organizations/${enc(id)}/approve`, {}),
   /** 5.2: back to the applicant with a reason (3..500), only for a submitted PENDING application. */
   returnOrganization: (id: string, reason: string) => api.post<AdminOrganization>(`/api/admin/organizations/${enc(id)}/return`, { reason }),

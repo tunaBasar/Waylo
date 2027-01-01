@@ -91,7 +91,7 @@ class HotelDocumentControllerTest {
     @Test
     void adminEndpointsRequireTheAdminRole() {
         for (String role : new String[] {null, "USER", "PARTNER"}) {
-            assertThatThrownBy(() -> controller.adminList(role, "PENDING")).isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(() -> controller.adminList(role, "PENDING", null, 50)).isInstanceOf(AccessDeniedException.class);
             assertThatThrownBy(() -> controller.adminFile(role, id)).isInstanceOf(AccessDeniedException.class);
             assertThatThrownBy(() -> controller.approve(user, role, id)).isInstanceOf(AccessDeniedException.class);
             assertThatThrownBy(() -> controller.reject(user, role, id, new RejectRequest("x"))).isInstanceOf(AccessDeniedException.class);

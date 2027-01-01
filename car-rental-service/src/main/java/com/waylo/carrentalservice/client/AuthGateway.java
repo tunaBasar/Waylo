@@ -67,6 +67,22 @@ public class AuthGateway {
     }
 
     /** 404 when missing, 503 when auth is unreachable. */
+    /** Organizations by id in one call per 500 (admin lists); auth unreachable: an empty map, the names stay empty. */
+    public java.util.Map<UUID, OrgInfo> organizations(java.util.Collection<UUID> ids) {
+        java.util.Map<UUID, OrgInfo> out = new java.util.HashMap<>();
+        java.util.List<UUID> all = new java.util.ArrayList<>(new java.util.LinkedHashSet<>(ids));
+        for (int i = 0; i < all.size(); i += 500) {
+            try {
+                java.util.List<OrgInfo> part = client.organizations(all.subList(i, Math.min(i + 500, all.size())));
+                if (part != null) for (OrgInfo o : part) if (o != null && o.id() != null) out.put(o.id(), o);
+            } catch (RuntimeException ex) {
+                log.warn("Organization batch lookup failed: {}", ex.getMessage());
+                return out;
+            }
+        }
+        return out;
+    }
+
     public OrgInfo organization(UUID organizationId) {
         try {
             OrgInfo org = client.organization(organizationId);

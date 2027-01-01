@@ -14,6 +14,8 @@ import {
 } from '@/lib/hotel-documents';
 import { formatFileSize } from '@/lib/file-drop';
 import { api } from '@/lib/api';
+import { adminPage } from '@/lib/admin-paging';
+import { MoreRows } from '@/components/admin/MoreRows';
 
 interface HotelWithoutCertificate {
   hotelId: string; name: string; city: string | null; organizationId: string | null; organizationName: string | null;
@@ -33,6 +35,9 @@ export default function AdminHotelDocumentsPage() {
   const toast = useToast();
   const [status, setStatus] = useState<HotelDocumentStatus>('PENDING');
   const [docs, setDocs] = useState<AdminDoc[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pageNo, setPageNo] = useState(0);
+  const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -56,7 +61,11 @@ export default function AdminHotelDocumentsPage() {
   const load = useCallback(async (s: HotelDocumentStatus) => {
     setLoading(true);
     try {
-      setDocs((await adminHotelDocumentsApi.list(s)).data ?? []);
+      // one page on the server (hog 01.01.2027), the next with "Daha fazla göster"
+      const p = await adminPage<AdminDoc>(`/api/admin/hotel-documents?status=${encodeURIComponent(s)}`, 0);
+      setDocs(p.items);
+      setTotal(p.total);
+      setPageNo(0);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Belgeler yüklenemedi.');
@@ -167,6 +176,13 @@ export default function AdminHotelDocumentsPage() {
               </div>
             )}
           />
+          <MoreRows shown={docs.length} total={total} noun="belge" busy={more} onMore={() => {
+            setMore(true);
+            void adminPage<AdminDoc>(`/api/admin/hotel-documents?status=${encodeURIComponent(status)}`, pageNo + 1)
+              .then(p => { setDocs(prev => [...prev, ...p.items.filter(x => !prev.some(y => y.id === x.id))]); setTotal(p.total); setPageNo(pageNo + 1); })
+              .catch(e => setError(e instanceof Error ? e.message : 'Belgeler yüklenemedi.'))
+              .finally(() => setMore(false));
+          }} />
         </div>
       )}
 

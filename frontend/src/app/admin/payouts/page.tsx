@@ -76,7 +76,7 @@ export default function AdminPayoutsPage() {
   // Organization names are best effort (existing admin API lists by status). Fallback is the id.
   useEffect(() => {
     let cancelled = false;
-    void Promise.allSettled((['ACTIVE', 'SUSPENDED', 'PENDING'] as const).map(s => adminApi.organizations(s))).then(rs => {
+    void Promise.allSettled((['ACTIVE', 'SUSPENDED', 'PENDING', 'ARCHIVED'] as const).map(s => adminApi.organizations(s))).then(rs => {
       if (cancelled) return;
       const map: Record<string, string> = {};
       for (const r of rs) if (r.status === 'fulfilled') for (const o of r.value.data ?? []) map[o.id] = o.name;

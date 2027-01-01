@@ -64,7 +64,9 @@ export function tripQueryString(q: TripQuery, page: number, size = TRIP_PAGE_SIZ
 
 /** "128 sefer", "1 sefer", and whether "Daha fazla göster" has more to load. */
 export function countText(shown: number, total: number, noun = 'sefer'): { text: string; more: boolean } {
-  return { text: shown < total ? `${total} ${noun}in ${shown} tanesi gösteriliyor` : `${total} ${noun}`, more: shown < total };
+  const GENITIVE: Record<string, string> = { sefer: 'seferin', bilet: 'biletin', belge: 'belgenin', 'işletme': 'işletmenin', kiralama: 'kiralamanın' };
+  const of = GENITIVE[noun] ?? `${noun}in`;
+  return { text: shown < total ? `${total} ${of} ${shown} tanesi gösteriliyor` : `${total} ${noun}`, more: shown < total };
 }
 
 /** Next page appended, a trip that moved between pages (a change meanwhile) shown once. */

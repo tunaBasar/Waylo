@@ -194,28 +194,30 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public List<AdminDocumentResponse> adminList(DocumentStatus status) {
-
-        // Collect distinct org IDs and vehicle IDs for batch lookup
         List<BusDocument> raw = status == null ? documents.findAllByOrderByCreatedAtDesc()
                 : documents.findByStatusOrderByCreatedAt(status);
+        return responses(raw);
+    }
+
+    /** One page (hog 01.01.2027): the same order as the full list, names and buses of the page in one call/query each. */
+    public record AdminPage(List<AdminDocumentResponse> items, long total) { }
+
+    @Transactional(readOnly = true)
+    public AdminPage adminPage(DocumentStatus status, int page, int size) {
+        var pageable = org.springframework.data.domain.PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+        var p = status == null ? documents.adminPage(pageable)
+                : documents.findByStatus(status, pageable.withSort(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt").and(org.springframework.data.domain.Sort.by("id"))));
+        return new AdminPage(responses(p.getContent()), p.getTotalElements());
+    }
+
+    private List<AdminDocumentResponse> responses(List<BusDocument> raw) {
         Set<UUID> orgIds = raw.stream().map(d -> d.organizationId).collect(Collectors.toSet());
         Set<UUID> busIds = raw.stream().filter(d -> d.busId != null).map(d -> d.busId).collect(Collectors.toSet());
-
-        // Cache org lookups per request
-        Map<UUID, OrgInfo> orgCache = new HashMap<>();
-        for (UUID orgId : orgIds) {
-            try {
-                orgCache.put(orgId, auth.organization(orgId));
-            } catch (Exception e) {
-                // lookup fails -> null org
-            }
-        }
-
-        // Vehicle labels cache
+        // one auth call and one query for the whole list (it was one call per company and one query per bus)
+        Map<UUID, OrgInfo> orgCache = orgIds.isEmpty() ? Map.of() : auth.organizations(orgIds);
         Map<UUID, String> busLabels = new HashMap<>();
-        for (UUID bid : busIds) {
-            buses.findById(bid).ifPresent(v ->
-                busLabels.put(bid, v.plateNumber + " " + v.brand + " " + v.model));
+        for (Bus v : busIds.isEmpty() ? List.<Bus>of() : buses.findAllById(busIds)) {
+            busLabels.put(v.id, v.plateNumber + " " + v.brand + " " + v.model);
         }
 
         // Sort: PENDING first, then newest createdAt

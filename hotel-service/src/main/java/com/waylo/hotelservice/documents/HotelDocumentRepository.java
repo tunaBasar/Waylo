@@ -17,6 +17,8 @@ public interface HotelDocumentRepository extends JpaRepository<HotelDocument, UU
 
     List<HotelDocument> findByStatusOrderByCreatedAtAsc(HotelDocumentStatus status);
 
+    org.springframework.data.domain.Page<HotelDocument> findByStatus(HotelDocumentStatus status, org.springframework.data.domain.Pageable pageable);
+
     /**
      * Hotels without an APPROVED, unexpired tourism certificate that had one: every approved one ended before
      * {@code today} or an approval was taken back (contract 5.7). Also every hotel of an organization whose tax

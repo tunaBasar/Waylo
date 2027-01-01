@@ -185,24 +185,29 @@ public class DocumentService {
         // Collect distinct org IDs and vehicle IDs for batch lookup
         List<CarDocument> raw = status == null ? documents.findAllByOrderByCreatedAtDesc()
                 : documents.findByStatusOrderByCreatedAt(status);
+        return responses(raw);
+    }
+
+    /** One page (hog 01.01.2027): the same order as the full list, names and vehicles of the page in one call/query each. */
+    public record AdminPage(List<AdminDocumentResponse> items, long total) { }
+
+    @Transactional(readOnly = true)
+    public AdminPage adminPage(DocumentStatus status, int page, int size) {
+        var pageable = org.springframework.data.domain.PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+        var p = status == null ? documents.adminPage(pageable)
+                : documents.findByStatus(status, pageable.withSort(org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC, "createdAt").and(org.springframework.data.domain.Sort.by("id"))));
+        return new AdminPage(responses(p.getContent()), p.getTotalElements());
+    }
+
+    private List<AdminDocumentResponse> responses(List<CarDocument> raw) {
         Set<UUID> orgIds = raw.stream().map(d -> d.organizationId).collect(Collectors.toSet());
         Set<UUID> vehicleIds = raw.stream().filter(d -> d.vehicleId != null).map(d -> d.vehicleId).collect(Collectors.toSet());
-
-        // Cache org lookups per request
-        Map<UUID, OrgInfo> orgCache = new HashMap<>();
-        for (UUID orgId : orgIds) {
-            try {
-                orgCache.put(orgId, auth.organization(orgId));
-            } catch (Exception e) {
-                // lookup fails -> null org
-            }
-        }
-
-        // Vehicle labels cache
+        // one auth call and one query for the whole list (it was one call per company and one query per vehicle)
+        Map<UUID, OrgInfo> orgCache = orgIds.isEmpty() ? Map.of() : auth.organizations(orgIds);
         Map<UUID, String> vehicleLabels = new HashMap<>();
-        for (UUID vid : vehicleIds) {
-            vehicles.findById(vid).ifPresent(v ->
-                vehicleLabels.put(vid, v.plateNumber + " " + v.brand + " " + v.model));
+        for (var v : vehicleIds.isEmpty() ? List.<com.waylo.carrentalservice.domain.Vehicle>of() : vehicles.findAllById(vehicleIds)) {
+            vehicleLabels.put(v.id, v.plateNumber + " " + v.brand + " " + v.model);
         }
 
         // Sort: PENDING first, then newest createdAt

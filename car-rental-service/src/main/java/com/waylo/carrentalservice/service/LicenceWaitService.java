@@ -54,6 +54,18 @@ public class LicenceWaitService {
         return rentals.findWaitingForLicence(customerId);
     }
 
+    /** Count and nearest deadline of the waiting rentals of many customers, one query (the admin licence list). */
+    public record Waiting(int count, java.time.Instant nearestDeadline) { }
+
+    public java.util.Map<UUID, Waiting> waitingOf(java.util.Collection<UUID> customerIds) {
+        java.util.Map<UUID, Waiting> out = new java.util.HashMap<>();
+        if (customerIds.isEmpty()) return out;
+        for (Object[] row : rentals.waitingForLicenceOf(customerIds)) {
+            out.put((UUID) row[0], new Waiting(((Number) row[1]).intValue(), (java.time.Instant) row[2]));
+        }
+        return out;
+    }
+
     /** Called inside the approval transaction with the approved record (class already B or BE). */
     @Transactional
     public void onApproved(DriverLicence l) {

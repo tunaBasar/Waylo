@@ -2,6 +2,8 @@
 
 /** Admin review of bus company and bus documents: list, open file in the page, approve, reject or take an approval back with a reason. */
 import { useEffect, useState } from 'react';
+import { adminPage } from '@/lib/admin-paging';
+import { MoreRows } from '@/components/admin/MoreRows';
 import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, Toolbar, type Tone } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
 import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
@@ -35,6 +37,9 @@ export default function AdminBusDocumentsPage() {
   const flight = useSingleFlight();
   const isAdmin = user?.role === 'ADMIN';
   const [items, setItems] = useState<AdminBusDocument[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pageNo, setPageNo] = useState(0);
+  const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>('PENDING');
   const [error, setError] = useState('');
@@ -43,13 +48,25 @@ export default function AdminBusDocumentsPage() {
   const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob> } | null>(null);
   const reviewers = useUsers(items.map(i => (i.document as Doc).reviewedBy));
 
+  // one page of the chosen status on the server (hog 01.01.2027), the next with "Daha fazla göster"
+  const listPath = (f: Filter) => `/api/admin/bus-documents${f === 'ALL' ? '' : `?status=${f}`}`;
   useEffect(() => {
     if (!isAdmin) return;
-    adminBusApi.documents()
-      .then(res => setItems(res.data ?? []))
+    let alive = true;
+    adminPage<AdminBusDocument>(listPath(filter), 0)
+      .then(p => { if (alive) { setItems(p.items); setTotal(p.total); setPageNo(0); } })
+      .catch(() => { if (alive) setError('Belgeler yüklenemedi.'); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [isAdmin, filter]);
+
+  function loadMore() {
+    setMore(true);
+    adminPage<AdminBusDocument>(listPath(filter), pageNo + 1)
+      .then(p => { setItems(prev => [...prev, ...p.items.filter(x => !prev.some(y => y.document.id === x.document.id))]); setTotal(p.total); setPageNo(pageNo + 1); })
       .catch(() => setError('Belgeler yüklenemedi.'))
-      .finally(() => setLoading(false));
-  }, [isAdmin]);
+      .finally(() => setMore(false));
+  }
 
   function patch(id: string, status: BusDocStatus, rejectReason: string | null) {
     const reviewedAt = new Date().toISOString();
@@ -138,6 +155,7 @@ export default function AdminBusDocumentsPage() {
           }}
         />
       )}
+      {!loading && <MoreRows shown={items.length} total={total} noun="belge" busy={more} onMore={loadMore} />}
       {rejectFor && (
         <ReasonDialog
           title={rejectFor.revoke ? 'Onayı geri al' : 'Belgeyi reddet'}

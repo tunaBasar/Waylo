@@ -200,18 +200,37 @@ public class HotelDocumentService {
         } catch (IllegalArgumentException e) {
             throw PublicationException.validation("status must be PENDING, APPROVED or REJECTED");
         }
-        List<HotelDocument> rows = documents.findByStatusOrderByCreatedAtAsc(st);
+        return adminViews(documents.findByStatusOrderByCreatedAtAsc(st));
+    }
+
+    /** One page of a status, oldest first like the full list (hog 01.01.2027). */
+    public record AdminPage(List<AdminDocumentView> items, long total) { }
+
+    @Transactional(readOnly = true)
+    public AdminPage adminPage(String status, int page, int size) {
+        HotelDocumentStatus st;
+        try {
+            st = status == null || status.isBlank() ? HotelDocumentStatus.PENDING : HotelDocumentStatus.valueOf(status.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw PublicationException.validation("status must be PENDING, APPROVED or REJECTED");
+        }
+        var p = documents.findByStatus(st, org.springframework.data.domain.PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
+                org.springframework.data.domain.Sort.by("createdAt", "id")));
+        return new AdminPage(adminViews(p.getContent()), p.getTotalElements());
+    }
+
+    /** Hotels in one query and organization names in one auth call for the whole list (it was one call per company). */
+    private List<AdminDocumentView> adminViews(List<HotelDocument> rows) {
         Map<UUID, Hotel> byId = hotelsOf(rows);
         Map<UUID, String> orgNames = new HashMap<>();
-        for (UUID orgId : rows.stream().map(d -> d.organizationId).distinct().toList()) {
-            String name = null;
+        List<UUID> orgIds = rows.stream().map(d -> d.organizationId).distinct().toList();
+        for (int i = 0; i < orgIds.size(); i += 500) {
             try {
-                OrgInfo info = auth.organization(orgId);
-                name = info == null ? null : info.name();
+                List<OrgInfo> part = auth.organizations(orgIds.subList(i, Math.min(i + 500, orgIds.size())));
+                if (part != null) for (OrgInfo info : part) if (info != null && info.id() != null) orgNames.put(info.id(), info.name());
             } catch (RuntimeException e) {
-                // auth cannot answer: the list still works, the name is null
+                break; // auth cannot answer: the list still works, the names are null
             }
-            orgNames.put(orgId, name);
         }
         return rows.stream().map(d -> {
             Hotel h = d.hotelId == null ? null : byId.get(d.hotelId);

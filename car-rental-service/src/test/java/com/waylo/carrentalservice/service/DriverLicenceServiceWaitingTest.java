@@ -114,9 +114,8 @@ class DriverLicenceServiceWaitingTest {
         de.userId = UUID.randomUUID();
         fr.userId = UUID.randomUUID();
         when(licences.findByStatusOrderBySubmittedAt(LicenceStatus.PENDING)).thenReturn(List.of(tr, de, fr));
-        Rental soon = new Rental();
-        soon.licenceDeadlineAt = Instant.parse("2027-02-03T07:00:00Z");
-        when(waits.waiting(fr.userId)).thenReturn(List.of(soon));
+        when(waits.waitingOf(any())).thenReturn(java.util.Map.of(fr.userId,
+                new LicenceWaitService.Waiting(1, Instant.parse("2027-02-03T07:00:00Z"))));
         var list = service().adminList(LicenceStatus.PENDING, "FOREIGN");
         assertThat(list).extracting(r -> r.country()).containsExactly("FR", "DE");
         assertThat(list.get(0).waitingRentals()).isEqualTo(1);

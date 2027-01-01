@@ -17,4 +17,8 @@ public interface AuthClient {
 
     @GetMapping("/organizations/{id}")
     OrgInfo organization(@PathVariable("id") UUID id);
+
+    /** Up to 500 organizations in one call (hog 01.01.2027); unknown ids are left out. */
+    @GetMapping("/organizations")
+    java.util.List<OrgInfo> organizations(@RequestParam("ids") java.util.List<UUID> ids);
 }

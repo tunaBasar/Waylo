@@ -24,9 +24,15 @@ public class AdminCarController {
         this.fleet = fleet;
     }
 
+    /** Without page: the whole list (other callers). With page and size (at most 100): that page, total in X-Total-Count. */
     @GetMapping("/car-documents")
-    public ApiResponse<List<AdminDocumentResponse>> list(@RequestParam(value = "status", required = false) DocumentStatus status) {
-        return ApiResponse.of(documents.adminList(status));
+    public org.springframework.http.ResponseEntity<ApiResponse<List<AdminDocumentResponse>>> list(
+            @RequestParam(value = "status", required = false) DocumentStatus status,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", defaultValue = "50") int size) {
+        if (page == null) return org.springframework.http.ResponseEntity.ok(ApiResponse.of(documents.adminList(status)));
+        DocumentService.AdminPage p = documents.adminPage(status, page, size);
+        return org.springframework.http.ResponseEntity.ok().header("X-Total-Count", String.valueOf(p.total())).body(ApiResponse.of(p.items()));
     }
 
     @GetMapping("/car-documents/number-usage")

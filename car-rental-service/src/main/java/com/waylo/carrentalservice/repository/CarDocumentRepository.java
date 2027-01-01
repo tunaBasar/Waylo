@@ -10,6 +10,13 @@ import java.util.UUID;
 
 public interface CarDocumentRepository extends JpaRepository<CarDocument, UUID> {
 
+    /** Admin list pages (hog 01.01.2027): one status newest first, or all with PENDING first then newest. */
+    org.springframework.data.domain.Page<CarDocument> findByStatus(DocumentStatus status, org.springframework.data.domain.Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query(value = "select d from CarDocument d order by case when d.status = 'PENDING' then 0 else 1 end, d.createdAt desc, d.id",
+            countQuery = "select count(d) from CarDocument d")
+    org.springframework.data.domain.Page<CarDocument> adminPage(org.springframework.data.domain.Pageable pageable);
+
     List<CarDocument> findByOrganizationIdOrderByCreatedAtDesc(UUID organizationId);
 
     List<CarDocument> findByOrganizationIdAndVehicleIdIsNull(UUID organizationId);

@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { adminPage } from '@/lib/admin-paging';
+import { MoreRows } from '@/components/admin/MoreRows';
 import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatCard, StatusChip, Toolbar, type Tone } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
 import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
@@ -9,7 +11,7 @@ import { useUsers, userLabel } from '@/components/admin/useUsers';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import { useSingleFlight } from '@/lib/use-single-flight';
-import { getAdminCarDocuments, approveCarDocument, rejectCarDocument, getAdminCarDocumentFile } from '@/lib/car';
+import { approveCarDocument, rejectCarDocument, getAdminCarDocumentFile } from '@/lib/car';
 import { documentQueueEmptyText, formatLocalDate } from '@/lib/partner-car';
 import { decisionLine } from '@/lib/admin-review';
 
@@ -78,6 +80,11 @@ export default function CarDocumentsPage() {
   const flight = useSingleFlight();
   const isAdmin = user?.role === 'ADMIN';
   const [documents, setDocuments] = useState<AdminCarDocument[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pageNo, setPageNo] = useState(0);
+  const [more, setMore] = useState(false);
+  // the numbers of the cards: one small request per status (X-Total-Count), not the whole list
+  const [counts, setCounts] = useState<Record<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED', number | null>>({ ALL: null, PENDING: null, APPROVED: null, REJECTED: null });
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<DocFilter>('PENDING');
   const [busy, setBusy] = useState<string | null>(null);
@@ -86,13 +93,33 @@ export default function CarDocumentsPage() {
   const [error, setError] = useState('');
   const reviewers = useUsers(documents.map(d => d.reviewedBy));
 
+  const listPath = (f: DocFilter) => `/api/admin/car-documents${f === 'ALL' ? '' : `?status=${f}`}`;
   useEffect(() => {
     if (!isAdmin) return;
-    getAdminCarDocuments()
-      .then(res => setDocuments(res.data))
-      .catch(() => setError('Belgeler yüklenemedi.'))
-      .finally(() => setLoading(false));
+    let alive = true;
+    adminPage<AdminCarDocument>(listPath(filter), 0)
+      .then(p => { if (alive) { setDocuments(p.items); setTotal(p.total); setPageNo(0); } })
+      .catch(() => { if (alive) setError('Belgeler yüklenemedi.'); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [isAdmin, filter]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let alive = true;
+    for (const k of ['ALL', 'PENDING', 'APPROVED', 'REJECTED'] as const) {
+      adminPage<AdminCarDocument>(listPath(k), 0, 1).then(p => { if (alive) setCounts(c => ({ ...c, [k]: p.total })); }).catch(() => undefined);
+    }
+    return () => { alive = false; };
   }, [isAdmin]);
+
+  function loadMore() {
+    setMore(true);
+    adminPage<AdminCarDocument>(listPath(filter), pageNo + 1)
+      .then(p => { setDocuments(prev => [...prev, ...p.items.filter(x => !prev.some(y => y.id === x.id))]); setTotal(p.total); setPageNo(pageNo + 1); })
+      .catch(() => setError('Belgeler yüklenemedi.'))
+      .finally(() => setMore(false));
+  }
 
   async function handleReject(target: RejectTarget, reason: string) {
     const id = target.doc.id;
@@ -143,17 +170,16 @@ export default function CarDocumentsPage() {
   if (!isAdmin) return <AdminOnly />;
 
   const filtered = documents.filter(d => filter === 'ALL' || d.status === filter);
-  const pendingCount = documents.filter(d => d.status === 'PENDING').length;
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Araç Belge Yönetimi" actions={<span className="bg-tertiary-container text-on-tertiary-container text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">{documents.length}</span>} />
+      <PageHeader title="Araç Belge Yönetimi" actions={<span className="bg-tertiary-container text-on-tertiary-container text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">{counts.ALL ?? '-'}</span>} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Tümü" icon="description" value={documents.length} />
-        <StatCard label="Beklemede" icon="schedule" value={pendingCount} />
-        <StatCard label="Onaylı" icon="check_circle" value={documents.filter(d => d.status === 'APPROVED').length} />
-        <StatCard label="Reddedilen" icon="cancel" value={documents.filter(d => d.status === 'REJECTED').length} />
+        <StatCard label="Tümü" icon="description" value={counts.ALL ?? '-'} />
+        <StatCard label="Beklemede" icon="schedule" value={counts.PENDING ?? '-'} />
+        <StatCard label="Onaylı" icon="check_circle" value={counts.APPROVED ?? '-'} />
+        <StatCard label="Reddedilen" icon="cancel" value={counts.REJECTED ?? '-'} />
       </div>
 
       <Toolbar>
@@ -230,6 +256,7 @@ export default function CarDocumentsPage() {
           )}
         />
       )}
+      {!loading && <MoreRows shown={documents.length} total={total} noun="belge" busy={more} onMore={loadMore} />}
 
       {rejectFor && (
         <ReasonDialog

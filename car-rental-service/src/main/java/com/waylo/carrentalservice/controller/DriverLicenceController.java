@@ -56,10 +56,19 @@ public class DriverLicenceController {
         return ApiResponse.of(null);
     }
 
+    /** Without page: every licence of the filter. With page and size (at most 100): that slice, total in X-Total-Count. */
     @GetMapping("/api/admin/driver-licences")
-    public ApiResponse<List<AdminLicenceResponse>> adminList(@RequestParam(value = "status", required = false) LicenceStatus status,
-                                                             @RequestParam(value = "country", required = false) String country) {
-        return ApiResponse.of(licences.adminList(status, country));
+    public org.springframework.http.ResponseEntity<ApiResponse<List<AdminLicenceResponse>>> adminList(
+            @RequestParam(value = "status", required = false) LicenceStatus status,
+            @RequestParam(value = "country", required = false) String country,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", defaultValue = "50") int size) {
+        List<AdminLicenceResponse> all = licences.adminList(status, country);
+        if (page == null) return org.springframework.http.ResponseEntity.ok(ApiResponse.of(all));
+        int s = Math.min(Math.max(size, 1), 100);
+        int from = Math.min(Math.max(page, 0) * s, all.size());
+        return org.springframework.http.ResponseEntity.ok().header("X-Total-Count", String.valueOf(all.size()))
+                .body(ApiResponse.of(all.subList(from, Math.min(from + s, all.size()))));
     }
 
     @GetMapping("/api/admin/driver-licences/{id}/files/{side}")

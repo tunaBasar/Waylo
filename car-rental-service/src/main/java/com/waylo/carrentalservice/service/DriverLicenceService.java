@@ -143,12 +143,14 @@ public class DriverLicenceService {
         List<DriverLicence> raw = status == null ? licences.findAllByOrderBySubmittedAtDesc()
                 : licences.findByStatusOrderBySubmittedAt(status);
         String filter = country == null || country.isBlank() ? null : country.trim().toUpperCase(java.util.Locale.ROOT);
+        List<DriverLicence> kept = raw.stream()
+                .filter(l -> filter == null || ("FOREIGN".equals(filter) ? !LicenceRules.TR.equals(l.country) : filter.equals(l.country))).toList();
+        // the waiting rentals of all listed customers in one query (it was one query per licence)
+        var waiting = waits.waitingOf(kept.stream().map(l -> l.userId).collect(java.util.stream.Collectors.toSet()));
         List<AdminLicenceResponse> out = new ArrayList<>();
-        for (DriverLicence l : raw) {
-            if (filter != null && !("FOREIGN".equals(filter) ? !LicenceRules.TR.equals(l.country) : filter.equals(l.country))) continue;
-            var waiting = waits.waiting(l.userId);
-            out.add(AdminLicenceResponse.of(l).withWaiting(waiting.size(),
-                    waiting.isEmpty() ? null : waiting.get(0).licenceDeadlineAt));
+        for (DriverLicence l : kept) {
+            var w = waiting.get(l.userId);
+            out.add(AdminLicenceResponse.of(l).withWaiting(w == null ? 0 : w.count(), w == null ? null : w.nearestDeadline()));
         }
         if (status == LicenceStatus.PENDING) {
             out.sort(java.util.Comparator.comparing(AdminLicenceResponse::nearestDeadline,

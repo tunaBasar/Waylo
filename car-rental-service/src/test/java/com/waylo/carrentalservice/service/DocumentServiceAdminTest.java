@@ -70,7 +70,7 @@ class DocumentServiceAdminTest {
         UUID docId = UUID.randomUUID();
 
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        when(auth.organization(orgId)).thenReturn(new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY"));
+        when(auth.organizations(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Map.of(orgId, new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY")));
 
         CarDocument d = new CarDocument();
         d.id = docId;
@@ -103,7 +103,7 @@ class DocumentServiceAdminTest {
         UUID docId = UUID.randomUUID();
 
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        when(auth.organization(orgId)).thenReturn(new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY"));
+        when(auth.organizations(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Map.of(orgId, new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY")));
 
         CarDocument d = new CarDocument();
         d.id = docId;
@@ -124,13 +124,18 @@ class DocumentServiceAdminTest {
         v.model = "Corolla";
 
         when(documents.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(d));
-        when(vehicles.findById(vid)).thenReturn(java.util.Optional.of(v));
+        when(vehicles.findAllById(org.mockito.ArgumentMatchers.any())).thenReturn(List.of(v));
 
         List<AdminDocumentResponse> result = svc.adminList(null);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).vehicleLabel()).isEqualTo("34WYL10 Toyota Corolla");
         assertThat(result.get(0).organizationName()).isEqualTo("AcmeRent");
+        // hog 01.01.2027: one auth call and one vehicle query for the whole list, never one per row
+        verify(auth, times(1)).organizations(any());
+        verify(auth, never()).organization(any());
+        verify(vehicles, times(1)).findAllById(any());
+        verify(vehicles, never()).findById(any());
     }
 
     @Test
@@ -139,7 +144,7 @@ class DocumentServiceAdminTest {
         UUID orgId = UUID.randomUUID();
 
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        when(auth.organization(orgId)).thenReturn(new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY"));
+        when(auth.organizations(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Map.of(orgId, new OrgInfo(orgId, "AcmeRent", "ACTIVE", "CAR_RENTAL", "COMPANY")));
 
         CarDocument approved = new CarDocument();
         approved.id = UUID.randomUUID();
@@ -184,7 +189,7 @@ class DocumentServiceAdminTest {
         UUID orgId = UUID.randomUUID();
 
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        when(auth.organization(orgId)).thenReturn(new OrgInfo(orgId, "Acme", "ACTIVE", "CAR_RENTAL", "COMPANY"));
+        when(auth.organizations(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Map.of(orgId, new OrgInfo(orgId, "Acme", "ACTIVE", "CAR_RENTAL", "COMPANY")));
 
         CarDocument pending = new CarDocument();
         pending.id = UUID.randomUUID();
@@ -209,7 +214,7 @@ class DocumentServiceAdminTest {
         UUID orgId = UUID.randomUUID();
 
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        when(auth.organization(orgId)).thenThrow(new RuntimeException("auth unavailable"));
+        when(auth.organizations(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Map.of()); // the gateway answers an empty map when auth is down
 
         CarDocument d = new CarDocument();
         d.id = UUID.randomUUID();

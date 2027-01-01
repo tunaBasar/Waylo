@@ -97,8 +97,15 @@ public class HotelDocumentController {
     @GetMapping("/api/admin/hotel-documents")
     public ResponseEntity<ApiResponse<List<AdminDocumentView>>> adminList(
             @RequestHeader(value = "X-User-Role", required = false) String role,
-            @RequestParam(required = false, defaultValue = "PENDING") String status) {
+            @RequestParam(required = false, defaultValue = "PENDING") String status,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(defaultValue = "50") int size) {
         requireAdmin(role);
+        if (page != null) {
+            // one page (hog 01.01.2027), total in X-Total-Count; without page the whole status list as before
+            HotelDocumentService.AdminPage p = service.adminPage(status, page, size);
+            return ResponseEntity.ok().header("X-Total-Count", String.valueOf(p.total())).body(ApiResponse.of(p.items()));
+        }
         return ResponseEntity.ok(ApiResponse.of(service.adminList(status)));
     }
 

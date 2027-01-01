@@ -24,4 +24,8 @@ public interface AuthAccessClient {
     /** Organization name for the admin document list (callers must tolerate failure). */
     @GetMapping("/organizations/{id}")
     OrgInfo organization(@PathVariable("id") UUID id);
+
+    /** Up to 500 organizations in one call (hog 01.01.2027); unknown ids are left out. */
+    @GetMapping("/organizations")
+    List<OrgInfo> organizations(@RequestParam("ids") List<UUID> ids);
 }

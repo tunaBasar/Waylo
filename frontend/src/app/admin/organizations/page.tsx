@@ -12,6 +12,7 @@ import { submissionLabel } from '@/lib/org-application';
 import { ORG_STATUSES as STATUSES, ORG_TONE as TONE, orgActions, orgStatusLabel } from '@/lib/org-status';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusChip, Toolbar, inputClass } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
+import { MoreRows } from '@/components/admin/MoreRows';
 import { ReasonDialog } from '@/components/admin/ReviewDialogs';
 import { useUsers, userLabel } from '@/components/admin/useUsers';
 import { newestTaxNumbers, taxNumberKind, type TaxDocRow } from '@/lib/admin-review';
@@ -59,6 +60,9 @@ export default function AdminOrganizationsPage() {
   const flight = useSingleFlight();
   const [status, setStatus] = useState<OrgFilter>('PENDING');
   const [orgs, setOrgs] = useState<AdminOrganization[]>([]);
+  const [orgTotal, setOrgTotal] = useState(0);
+  const [orgPage, setOrgPage] = useState(0);
+  const [moreOrgs, setMoreOrgs] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -80,7 +84,10 @@ export default function AdminOrganizationsPage() {
   const load = useCallback(async (s: OrgFilter) => {
     setLoading(true);
     try {
-      setOrgs((await adminApi.organizations(s)).data ?? []);
+      const r = await adminApi.organizationPage(s, 0);
+      setOrgs(r.data ?? []);
+      setOrgTotal(typeof r.total === 'number' ? r.total : (r.data ?? []).length);
+      setOrgPage(0);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'İşletmeler yüklenemedi');
@@ -250,6 +257,13 @@ export default function AdminOrganizationsPage() {
             )}
           />
         )}
+      {!loading && <MoreRows shown={orgs.length} total={orgTotal} noun="işletme" busy={moreOrgs} onMore={() => {
+        setMoreOrgs(true);
+        void adminApi.organizationPage(status, orgPage + 1)
+          .then(r => { setOrgs(prev => [...prev, ...(r.data ?? []).filter(x => !prev.some(y => y.id === x.id))]); if (typeof r.total === 'number') setOrgTotal(r.total); setOrgPage(orgPage + 1); })
+          .catch(e => setError(e instanceof Error ? e.message : 'İşletmeler yüklenemedi'))
+          .finally(() => setMoreOrgs(false));
+      }} />}
       {reasonFor && (
         <ReasonDialog
           title={reasonFor.kind === 'return' ? 'Başvuruyu geri çevir' : 'İşletmeyi askıya al'}

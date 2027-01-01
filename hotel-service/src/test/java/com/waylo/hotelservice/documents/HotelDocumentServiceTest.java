@@ -456,7 +456,7 @@ class HotelDocumentServiceTest {
         HotelDocument tax = row(HotelDocumentType.TAX_CERTIFICATE, null, HotelDocumentStatus.PENDING, null);
         when(documents.findByStatusOrderByCreatedAtAsc(HotelDocumentStatus.PENDING)).thenReturn(List.of(tax, tourism));
         when(hotels.findAllById(any())).thenReturn(List.of(hotel));
-        when(auth.organization(org)).thenReturn(new OrgInfo(org, "Grand Turizm"));
+        when(auth.organizations(any())).thenReturn(List.of(new OrgInfo(org, "Grand Turizm")));
 
         List<AdminDocumentView> list = service.adminList(null);
 
@@ -467,13 +467,16 @@ class HotelDocumentServiceTest {
         assertThat(list.get(1).hotelCity()).isEqualTo("Antalya");
         assertThat(list.get(1).organizationId()).isEqualTo(org);
         verify(documents, never()).findByStatusOrderByCreatedAtAsc(HotelDocumentStatus.APPROVED);
+        // hog 01.01.2027: one auth call for the whole list, never one per company
+        verify(auth, times(1)).organizations(any());
+        verify(auth, never()).organization(any());
     }
 
     @Test
     void adminList_authFailureNeverFailsTheList_andStatusIsValidated() {
         HotelDocument tax = row(HotelDocumentType.TAX_CERTIFICATE, null, HotelDocumentStatus.APPROVED, null);
         when(documents.findByStatusOrderByCreatedAtAsc(HotelDocumentStatus.APPROVED)).thenReturn(List.of(tax));
-        doThrow(new IllegalStateException("auth down")).when(auth).organization(org);
+        doThrow(new IllegalStateException("auth down")).when(auth).organizations(any());
 
         List<AdminDocumentView> list = service.adminList("approved");
 
