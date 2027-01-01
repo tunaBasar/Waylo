@@ -155,3 +155,14 @@ export function hotelNightExampleText(rate: number): string {
     + `dışındaki ${TL(e.base)} üzerinden %1 yani ${TL(e.withheld)}; size ${TL(e.arrives)} gelir, stopaj muafiyetiniz varsa ${TL(e.arrivesExempt)}. `
     + 'KDV ve konaklama vergisini siz beyan edersiniz.';
 }
+
+/** y8: the example in short lines; the long sentences go behind "Nasıl hesaplanır?". */
+export function hotelNightShortLines(rate: number): string[] {
+  const e = hotelNightExample(rate);
+  return [
+    `Misafir öder: ${TL(e.price)}`,
+    `Waylo alır: ${TL(e.commission)} (${percentText(rate)})`,
+    `Vergi için ayrılır: ${TL(e.withheld)} (stopaj)`,
+    `Size gelir: ${TL(e.arrives)} (stopaj muafiyetiniz varsa ${TL(e.arrivesExempt)})`,
+  ];
+}

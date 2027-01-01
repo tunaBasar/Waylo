@@ -40,6 +40,13 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
   const open = canUploadFor(state) || forceOpen;
   const ready = !!file && documentNumber.trim().length > 0 && (!needsDate || validUntil.length > 0)
     && !(docType === 'TOURISM_CERTIFICATE' && tourismNumberProblem(documentNumber));
+  // y8: "Yükle" is never silently inactive; this line says what is still missing
+  const missing = [
+    !file ? 'dosya' : null,
+    !documentNumber.trim() ? 'numara' : docType === 'TOURISM_CERTIFICATE' && tourismNumberProblem(documentNumber) ? 'numaranın biçimi (yukarıda yazıyor)' : null,
+    needsDate && !validUntil ? 'geçerlilik bitişi' : null,
+  ].filter(Boolean).join(', ');
+  const numberLabel = docType === 'TAX_CERTIFICATE' ? 'Vergi numarası (şahıs firmasında T.C. kimlik numarası)' : docType === 'TOURISM_CERTIFICATE' ? 'Belge numarası (yıl, numara, sınıf)' : 'Belge numarası';
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -79,10 +86,10 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
         <form onSubmit={submit} className="mt-3 space-y-3">
           <FileDrop label={title} value={file} onChange={setFile} disabled={saving} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={docType === 'TAX_CERTIFICATE' ? 'Vergi numarası (şahıs firmasında T.C. kimlik numarası)' : docType === 'TOURISM_CERTIFICATE' ? 'Belge numarası (yıl, numara, sınıf)' : 'Belge numarası'}
+            <Field label={numberLabel}
               error={docType === 'TOURISM_CERTIFICATE' ? tourismNumberProblem(documentNumber) ?? undefined : undefined}
               hint={taxNumberHint(docType ?? '', documentNumber) ?? (docType === 'TOURISM_CERTIFICATE' ? TOURISM_NUMBER_HELP : docType === 'TAX_CERTIFICATE' ? 'Bu numara bir kez sorulur, ödeme bilgilerinde yeniden yazmanız gerekmez.' : undefined)}>
-              <input className={inputClass} value={documentNumber} maxLength={100} disabled={saving} aria-label={`Belge numarası: ${title}`}
+              <input className={inputClass} value={documentNumber} maxLength={100} disabled={saving} aria-label={`${numberLabel}: ${title}`}
                 onChange={e => setDocumentNumber(e.target.value)} />
             </Field>
             {(needsDate || dateOptional) && (
@@ -93,6 +100,7 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
           {error && <p role="alert" className="text-xs text-error">{error}</p>}
           <div className="flex gap-2">
             <Button type="submit" icon="upload" disabled={!ready || saving}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
+            {!saving && missing && <p role="status" className="self-center text-xs text-on-surface-variant">Yüklemek için eksik: {missing}</p>}
             {forceOpen && !canUploadFor(state) && (
               <Button type="button" variant="ghost" onClick={() => setForceOpen(false)}>Vazgeç</Button>
             )}

@@ -431,7 +431,7 @@ export function Wizard() {
           <section>
             <PageHeader title="İlk tesisinizi ekleyin" />
             <p className="mt-3 max-w-prose text-on-surface-variant">
-              Tesis önce taslak olarak kaydedilir. Oda tipi, fiyat ve siteye koyma isteğini işletmeniz onaylandıktan sonra eklersiniz.
+              Tesis önce taslak olarak kaydedilir. Oda tipi ve fiyatı onay beklerken de panelden girebilirsiniz. Siteye koymak için açıklama, en az 3 fotoğraf ve işletme onayı gerekir.
             </p>
             {hotels.length > 0 && (
               <ul className="mt-5 space-y-2">

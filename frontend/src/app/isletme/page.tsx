@@ -36,7 +36,7 @@ export default function BusinessLandingPage() {
               <article key={t.type} className={`py-7 md:pr-7 ${i > 0 ? 'border-t border-outline-variant md:border-l md:border-t-0 md:pl-7' : ''}`}>
                 <h3 className="font-display text-3xl text-on-surface">{t.title}</h3>
                 <p className="mt-2 text-on-surface-variant">{t.blurb}</p>
-                <p className="mt-5 text-sm font-bold text-on-surface">Onaydan sonra eklersiniz</p>
+                <p className="mt-5 text-sm font-bold text-on-surface">{t.type === 'HOTEL' ? 'Onay beklerken de girebilirsiniz, satış onaydan sonra başlar' : 'Panelde eklersiniz'}</p>
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-on-surface">
                   {t.lists.map(l => <li key={l}>{l}</li>)}
                 </ul>

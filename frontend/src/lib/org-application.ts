@@ -377,5 +377,5 @@ export const APPROVAL_SEQUENCE: { title: string; text: string }[] = [
   { title: 'Başvuru', text: 'İşletme türünü seçin, firma ve yetkili bilgilerini girin. Otel için ilk tesisinizi de eklersiniz.' },
   { title: 'Belgeler', text: 'Türüne göre istenen belgeleri PDF veya fotoğraf olarak yükleyin.' },
   { title: 'Waylo incelemesi', text: 'Waylo ekibi işletmenizi ve belgelerinizi inceler. Sonuç size e-posta ile de bildirilir. Eksik veya reddedilen belgenin sebebini işletme panelinde görürsünüz.' },
-  { title: 'Satışa açılış', text: 'Onaydan sonra ilanlarınızı eklersiniz: otel için oda tipi, fiyat seçeneği, müsaitlik ve siteye koyma, araç için şube, araç ve fiyat, otobüs için otobüs ve sefer, acente için tur ve kalkış tarihi.' },
+  { title: 'Satışa açılış', text: 'İlanlarınızı panelde eklersiniz. Otel için oda tipi, fiyat ve müsaitliği onay beklerken de girebilirsiniz, siteye koymak için açıklama, en az 3 fotoğraf ve onay gerekir. Diğerleri: araç için şube, araç ve fiyat, otobüs için otobüs ve sefer, acente için tur ve kalkış tarihi.' },
 ];
