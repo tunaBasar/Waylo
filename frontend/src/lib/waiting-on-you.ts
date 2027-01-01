@@ -68,3 +68,14 @@ export function rejectedBankAccount(account: { status: string; rejectReason: str
 export function organizationStatusText(status: string, base: string, waiting: number): string {
   return status === 'PENDING' && waiting > 0 ? 'Sizden bekleniyor' : base;
 }
+
+/**
+ * Feedback s2, item 32: a bank account or payout details waiting for Waylo. What happens next, without a promised time
+ * (payment-service sends the owners an e-mail for approval and for rejection, PartnerDecisionListener).
+ */
+export const BANK_REVIEW_NOTE =
+  'Waylo hesap bilgilerinizi kontrol ediyor. Sonucu e-postayla bildiririz. Bu sırada kazancınız sizin kalır, onaydan sonra ödeme talep edebilirsiniz.';
+
+export function bankReviewNote(account: { status: string } | null | undefined, profile?: { status: string } | null): string | null {
+  return account?.status === 'PENDING_VERIFICATION' || profile?.status === 'SUBMITTED' ? BANK_REVIEW_NOTE : null;
+}

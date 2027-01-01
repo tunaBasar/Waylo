@@ -17,7 +17,8 @@ import { onDocumentsChanged } from '@/lib/documents-changed';
 import { usePartner } from '@/lib/partner-context';
 import { canViewFinance } from '@/lib/partner-permissions';
 import { ApplicationNotice } from './ApplicationNotice';
-import { rejectedBankAccount, rejectedDocuments, rejectedPublication, rejectedTours, type WaitingItem } from '@/lib/waiting-on-you';
+import { profileApi } from '@/lib/payout-profile';
+import { bankReviewNote, rejectedBankAccount, rejectedDocuments, rejectedPublication, rejectedTours, type WaitingItem } from '@/lib/waiting-on-you';
 
 const quiet = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 
@@ -99,4 +100,27 @@ export function PendingApplicationNotice() {
   const waiting = useWaitingOnYou(membership ?? null, hotels, canViewFinance(membership));
   if (!membership) return null;
   return <ApplicationNotice membership={membership} waiting={waiting?.length ?? 0} />;
+}
+
+/** Start page: the bank account or payout details in Waylo's review, what happens next. Owners and finance roles only. */
+export function BankReviewNote() {
+  const { membership } = usePartner();
+  const org = membership?.organizationId ?? null;
+  const finance = canViewFinance(membership);
+  const [state, setState] = useState<{ org: string; text: string | null } | null>(null);
+  useEffect(() => {
+    if (!org || !finance) return;
+    let alive = true;
+    void Promise.all([quiet(partnerApi.bankAccount(org)), quiet(profileApi.get(org))])
+      .then(([b, p]) => { if (alive) setState({ org, text: bankReviewNote(b?.data, p?.data) }); });
+    return () => { alive = false; };
+  }, [org, finance]);
+  const text = state?.org === org ? state.text : null;
+  if (!text) return null;
+  return (
+    <p className="flex items-start gap-2 rounded-xl bg-surface-container px-4 py-3 text-sm text-on-surface" data-testid="bank-review-note">
+      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">account_balance</span>
+      <span>{text} <Link href="/partner/earnings" className="font-semibold underline">Kazançlar</Link></span>
+    </p>
+  );
 }

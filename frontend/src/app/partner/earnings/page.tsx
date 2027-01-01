@@ -20,6 +20,7 @@ import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection'
 import { BUSINESS_VERTICAL, MONEY_ARRIVAL_NOTE, REFUNDED_COMMISSION_TEXT, REFUNDED_ROW_NOTE, REFUNDED_TOTAL_LABEL, REFUNDED_TOTAL_NOTE, commissionNote, commissionRateApi, percentText, settlementLines, type EffectiveCommissionRate } from '@/lib/payout-profile';
 import { withholdingLine, withholdingTotalLine } from '@/lib/withholding';
 import { earningsCsv, earningsCsvName, netFormula } from '@/lib/earnings-csv';
+import { BANK_REVIEW_NOTE } from '@/lib/waiting-on-you';
 import { carEarningLabel } from '@/lib/car-return';
 
 /** Download of the rows shown (the chosen period) for the accountant. */
@@ -415,6 +416,7 @@ function BankSection({ bank, orgId, owner, onDone, onError }: { bank: PartnerBan
             <p className="num text-on-surface">{bank.maskedIban}</p>
             <p className="text-xs text-on-surface-variant">{bank.accountHolderName}</p>
             {bank.status === 'REJECTED' && bank.rejectReason && <p className="text-xs text-error">Neden: {bank.rejectReason}</p>}
+            {bank.status === 'PENDING_VERIFICATION' && <p className="text-xs text-on-surface-variant" data-testid="bank-review-note">{BANK_REVIEW_NOTE}</p>}
           </div>
           <StatusChip tone={BANK_STATUS_TONE[bank.status]}>{BANK_STATUS_LABEL[bank.status]}</StatusChip>
         </div>

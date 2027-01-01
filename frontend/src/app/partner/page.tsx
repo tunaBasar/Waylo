@@ -33,7 +33,7 @@ import { ApiError, api } from '@/lib/api';
 import { HOTEL_INCOMPLETE_MESSAGE, MISSING_LABEL, publicationMissing } from '@/lib/publication-missing';
 import { canViewFinance } from '@/lib/partner-permissions';
 import { labelOf, PUBLICATION_REQUEST_STATUS_LABEL } from '@/lib/panel-labels';
-import { WaitingOnYou, useWaitingOnYou } from '@/components/partner/WaitingOnYou';
+import { BankReviewNote, WaitingOnYou, useWaitingOnYou } from '@/components/partner/WaitingOnYou';
 import { organizationStatusText } from '@/lib/waiting-on-you';
 
 /** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
@@ -502,6 +502,7 @@ export default function PartnerOrganizationsPage() {
   return (
     <div className="space-y-space-lg">
       <WaitingOnYou items={waiting} />
+      <BankReviewNote />
       <section className="space-y-space-sm">
         <PageHeader
           title="İşletmeler"

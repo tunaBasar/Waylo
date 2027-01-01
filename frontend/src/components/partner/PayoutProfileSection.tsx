@@ -1,5 +1,6 @@
 'use client';
 
+import { BANK_REVIEW_NOTE } from '@/lib/waiting-on-you';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { usePartner } from '@/lib/partner-context';
@@ -82,6 +83,7 @@ export function PayoutProfileSection({ orgId, owner }: { orgId: string; owner: b
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2" data-testid="payout-profile">
         <h3 className="font-semibold text-on-surface">Ödeme alma bilgileri</h3>
         {badge && <span data-testid="payout-profile-status"><StatusPill tone={badge.tone}>{badge.label}</StatusPill></span>}
+        {profile?.status === 'SUBMITTED' && <p className="text-xs text-on-surface-variant" data-testid="profile-review-note">{BANK_REVIEW_NOTE}</p>}
       </div>
       <p className="mb-3 text-xs text-on-surface-variant">{profileNote(formOpen ? form.legalForm : profile?.legalForm ?? form.legalForm)}</p>
 

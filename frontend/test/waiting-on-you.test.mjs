@@ -59,3 +59,15 @@ test('every partner page band says "sizden bekleniyor" while an item waits, and 
   const tile = await readFile(new URL('../src/components/partner/DocumentUploadTile.tsx', import.meta.url), 'utf8');
   assert.match(tile, /notifyDocumentsChanged\(\);/);
 });
+
+test('a bank account or payout details in review say what happens next, nowhere a promised time', async () => {
+  assert.equal(w.bankReviewNote({ status: 'PENDING_VERIFICATION' }), w.BANK_REVIEW_NOTE);
+  assert.equal(w.bankReviewNote({ status: 'VERIFIED' }, { status: 'SUBMITTED' }), w.BANK_REVIEW_NOTE);
+  assert.equal(w.bankReviewNote({ status: 'VERIFIED' }, { status: 'ACTIVE' }), null);
+  assert.match(w.BANK_REVIEW_NOTE, /e-postayla bildiririz/);
+  assert.match(w.BANK_REVIEW_NOTE, /kazancınız sizin kalır/);
+  assert.doesNotMatch(w.BANK_REVIEW_NOTE, /\d/);
+  for (const p of ['app/partner/page.tsx', 'app/partner/earnings/page.tsx', 'components/partner/PayoutProfileSection.tsx']) {
+    assert.match(await readFile(new URL(`../src/${p}`, import.meta.url), 'utf8'), /BankReviewNote|BANK_REVIEW_NOTE/, p);
+  }
+});
