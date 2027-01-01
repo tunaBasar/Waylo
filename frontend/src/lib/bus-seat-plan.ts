@@ -33,7 +33,7 @@ export const SEAT_STATE_LABEL: Record<SeatPlanState, string> = {
 };
 export const MARK_SOLD_TEXT = 'Satıldı olarak işaretle';
 export const RELEASE_TEXT = 'Geri al';
-export const BLOCK_GENDER_TEXT = 'Yan koltuk boş: yolcunun cinsiyetini seçin.';
+export const BLOCK_GENDER_TEXT = 'Yan koltuk boş: yolcunun cinsiyetini seçin. Waylo yan koltuğu yalnız aynı cinsiyetten yolculara satar.';
 export const SEAT_PLAN_HINT = 'Kendi sattığınız koltukları işaretleyin. Bu koltuklar Waylo müşterilerine dolu görünür. Waylo biletleri burada değiştirilemez.';
 export const COMPANY_SALE_LABEL = 'Firma satışı';
 
@@ -74,4 +74,33 @@ const ERROR_TEXT: Record<string, string> = {
 
 export function seatPlanErrorText(code: string | null | undefined): string | null {
   return code ? ERROR_TEXT[code] ?? null : null;
+}
+
+const GENDER_WORD: Record<Gender, string> = { FEMALE: 'kadın', MALE: 'erkek' };
+
+/**
+ * Feedback s3 (item 25): a woman and a man side by side in the company's own sale. Waylo never sells such a seat to a
+ * stranger; the company may know they travel together, so it is a warning, not a block. One line per picked seat whose
+ * neighbour (picked now or already sold) has the other gender.
+ */
+export function mixedNeighbourWarnings(layout: SeatLayout, seats: SeatPlanSeat[], picked: { seatNo: number; gender: Gender | null }[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const p of picked) {
+    if (!p.gender) continue;
+    const n = neighborSeat(layout, p.seatNo);
+    if (n === null) continue;
+    const other = picked.find(x => x.seatNo === n)?.gender ?? seats.find(s => s.seatNo === n && s.state !== 'FREE')?.gender ?? null;
+    if (!other || other === p.gender) continue;
+    const pair = [p.seatNo, n].sort((a, b) => a - b).join('-');
+    if (seen.has(pair)) continue;
+    seen.add(pair);
+    out.push(`Koltuk ${p.seatNo}: yan koltukta ${GENDER_WORD[other]} yolcu var. Birlikte yolculuk ediyorlarsa devam edin.`);
+  }
+  return out;
+}
+
+/** "Hepsi kadın" / "Hepsi erkek": one gender for every picked seat. */
+export function setAllGenders<T extends { gender: Gender | null }>(picked: T[], gender: Gender): T[] {
+  return picked.map(p => ({ ...p, gender }));
 }

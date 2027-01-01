@@ -33,3 +33,14 @@ test('only free seats are selectable; Turkish labels and errors', () => {
   assert.equal(S.seatPlanErrorText('X'), null);
   assert.equal(S.segmentLabel([{ seq: 0, city: 'Ankara', terminalName: 'AŞTİ' }, { seq: 1, city: 'İstanbul', terminalName: null }], 0, 1), 'Ankara AŞTİ - İstanbul');
 });
+
+test('a woman on 3 and a man on 4 get a warning, not a block; Hepsi kadın sets every seat', () => {
+  const seats = [3, 4, 5, 6].map(n => ({ seatNo: n, state: 'FREE', gender: null, blockId: null, neighbourFree: true }));
+  const w = S.mixedNeighbourWarnings('TWO_PLUS_TWO', seats, [{ seatNo: 3, gender: 'FEMALE' }, { seatNo: 4, gender: 'MALE' }]);
+  assert.deepEqual(w, ['Koltuk 3: yan koltukta erkek yolcu var. Birlikte yolculuk ediyorlarsa devam edin.']);
+  const sold = seats.map(s => (s.seatNo === 6 ? { ...s, state: 'WAYLO_SOLD', gender: 'MALE' } : s));
+  assert.equal(S.mixedNeighbourWarnings('TWO_PLUS_TWO', sold, [{ seatNo: 5, gender: 'FEMALE' }]).length, 1);
+  assert.equal(S.mixedNeighbourWarnings('TWO_PLUS_TWO', sold, [{ seatNo: 5, gender: 'MALE' }]).length, 0);
+  assert.deepEqual(S.setAllGenders([{ seatNo: 3, gender: null }, { seatNo: 4, gender: 'MALE' }], 'FEMALE').map(p => p.gender), ['FEMALE', 'FEMALE']);
+  assert.match(S.BLOCK_GENDER_TEXT, /yalnız aynı cinsiyetten/);
+});

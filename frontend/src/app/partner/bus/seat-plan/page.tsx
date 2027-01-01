@@ -10,7 +10,7 @@ import { usePartner } from '@/lib/partner-context';
 import { ApiError } from '@/lib/api';
 import { GENDER_LABEL, busErrorMessage, formatTripTime, seatsPerRow, type Gender } from '@/lib/bus';
 import {
-  seatPlanApi, missingGenders, seatPlanErrorText, segmentLabel, selectable, BLOCK_GENDER_TEXT, MARK_SOLD_TEXT,
+  seatPlanApi, missingGenders, mixedNeighbourWarnings, setAllGenders, seatPlanErrorText, segmentLabel, selectable, BLOCK_GENDER_TEXT, MARK_SOLD_TEXT,
   RELEASE_TEXT, SEAT_PLAN_HINT, SEAT_PLAN_TITLE, SEAT_STATE_LABEL, type SeatPlan, type SeatPlanSeat, type SeatPlanState,
 } from '@/lib/bus-seat-plan';
 import { FormError, useFormError } from '@/lib/form-errors';
@@ -58,6 +58,7 @@ function SeatPlanContent() {
   const reload = () => setVersion(v => v + 1);
 
   const missing = useMemo(() => (plan ? missingGenders(plan.layout, plan.seats, picked) : []), [plan, picked]);
+  const mixed = useMemo(() => (plan ? mixedNeighbourWarnings(plan.layout, plan.seats, picked) : []), [plan, picked]);
 
   if (!tripId) return <EmptyState icon="error" title="Sefer seçilmedi" description="Seferler sayfasından bir sefer seçin." />;
   if (workspaceLoading || (!plan && !loadError)) return <LoadingRows />;
@@ -167,6 +168,16 @@ function SeatPlanContent() {
               <p className="text-sm text-on-surface-variant">{cancelled ? 'Sefer iptal edildi.' : 'Planda boş koltuklara dokunarak seçin.'}</p>
             ) : (
               <div className="space-y-3">
+                {picked.length > 1 && (
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Tüm seçilen koltuklar">
+                    {(['FEMALE', 'MALE'] as Gender[]).map(g => (
+                      <button key={g} type="button" onClick={() => setPicked(all => setAllGenders(all, g))}
+                        className={cn('min-h-11 rounded-full border border-outline-variant px-4 text-sm font-medium text-on-surface hover:bg-surface-container-low active:bg-surface-container', focusRing)}>
+                        {g === 'FEMALE' ? 'Hepsi kadın' : 'Hepsi erkek'}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {picked.map(p => (
                   <fieldset key={p.seatNo} className="flex flex-wrap items-center gap-2">
                     <legend className="sr-only">{`Koltuk ${p.seatNo} cinsiyet`}</legend>
@@ -182,6 +193,7 @@ function SeatPlanContent() {
                     {missing.includes(p.seatNo) && <span className="w-full text-xs text-error" role="alert">{BLOCK_GENDER_TEXT}</span>}
                   </fieldset>
                 ))}
+                {mixed.map(w => <p key={w} className="text-sm text-on-tertiary-container" data-testid="mixed-neighbour">{w}</p>)}
                 <label className="flex flex-col gap-1 text-sm text-on-surface">
                   Yolcu adı (isteğe bağlı)
                   <input value={name} onChange={e => setName(e.target.value)} maxLength={150} autoComplete="off" className={cn(inputClass, 'min-h-11')} />
