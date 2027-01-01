@@ -27,6 +27,7 @@ import { airportsOf, busCitiesOf, saveFlightTrip, saveTrip, useTripPrefill } fro
 import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { areaOf } from '@/lib/hotel-area';
 import { PackagesShelf } from '@/components/packages/PackagesShelf';
+import { TripIdeasPanel } from '@/components/home/TripIdeasPanel';
 import { PartyAgesField } from '@/components/plan/PartyAgesField';
 import { CHILD_FARE_HINT, showChildFareHint } from '@/lib/flight-child-fare';
 import { PLAN_ADULT_LABEL, planPartyLimits } from '@/lib/plan-party';
@@ -310,6 +311,7 @@ export default function CustomerHome() {
         </div>
 
         {tab === 'plan' && (
+          <>
           <form id="home-panel-plan" role="tabpanel" aria-labelledby="home-tab-plan" onSubmit={startPlan} onChangeCapture={onEdit} className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto]">
             <p className="text-sm text-on-surface-variant sm:col-span-2">{t('Boş odası olan oteller, sonra ulaşım ve araç: hepsi tek sepette.')}</p>
             {/* both columns: alone in the 1fr column the field ended one gap (16 px) before the card's right edge */}
@@ -346,6 +348,9 @@ export default function CustomerHome() {
               </button>
             </div>
           </form>
+          {/* D141: exact dates and a total budget, no matter where */}
+          <TripIdeasPanel adults={planAdults} childAges={planChildAges} infantAges={planInfantAges} />
+          </>
         )}
 
         {tab !== 'plan' && (

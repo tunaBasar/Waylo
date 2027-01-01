@@ -3898,5 +3898,30 @@
   "Yolda olan bir iadeniz var ({amount}, #{code}). Para kartınıza yine gelir, ama hesabınız kapanınca durumunu buradan izleyemezsiniz.": "You have a refund on its way ({amount}, #{code}). The money still reaches your card, but once your account is closed you cannot follow it here.",
   "Ek tutar depozitoyu {over} aşıyor: depozitonun tamamı tutulur, fark müşteriden ayrıca alınır.": "The extra charges exceed the deposit by {over}: the whole deposit is kept, the rest is charged separately.",
   "Ek tutar yok: {deposit} depozitonun tamamı müşteriye iade edilir.": "No extra charges: the whole {deposit} deposit goes back to the customer.",
-  "{deposit} depozito, {charges} kesinti, {rest} müşteriye kalır.": "{deposit} deposit, {charges} deducted, {rest} stays with the customer."
+  "{deposit} depozito, {charges} kesinti, {rest} müşteriye kalır.": "{deposit} deposit, {charges} deducted, {rest} stays with the customer.",
+  "Aranıyor…": "Searching…",
+  "Bu tarihlerde boş odası olan otel bulunamadı.": "No hotel has a free room on these dates.",
+  "Fiyatlar şu an için, sepette yeniden hesaplanır.": "Prices are for now, the cart recalculates them.",
+  "Giriş tarihi bugünden en fazla 330 gün sonra olabilir.": "Check-in can be at most 330 days from today.",
+  "Konaklama 1 ile 30 gece arasında olabilir.": "The stay can be 1 to 30 nights.",
+  "Nereden yola çıkacağınızı seçin.": "Choose where you set off from.",
+  "Nereden yola çıkıyorsunuz?": "Where do you set off from?",
+  "Nereye gidebilirim?": "Where can I go?",
+  "Oteller şu an alınamadı, lütfen tekrar deneyin.": "Hotels could not be loaded right now, please try again.",
+  "Otobüs fiyatları şu an alınamadı, toplamlar otobüssüz gösteriliyor.": "Bus prices could not be loaded right now, totals are shown without the bus.",
+  "Tarihim ve bütçem belli, nereye gidebilirim?": "I know my dates and budget: where can I go?",
+  "Toplam bütçe (TL, herkes için, vergiler dahil)": "Total budget (TL, for everyone, taxes included)",
+  "Uçuş fiyatları şu an alınamadı, toplamlar uçaksız gösteriliyor.": "Flight prices could not be loaded right now, totals are shown without flights.",
+  "bütçenizi aşıyor": "over your budget",
+  "otel {count} gece {price}": {
+    "one": "hotel {count} night {price}",
+    "other": "hotel {count} nights {price}"
+  },
+  "otobüs gidiş dönüş {price}": "return bus {price}",
+  "otobüsle {price}": "by bus {price}",
+  "uçak gidiş dönüş {price}": "return flight {price}",
+  "uçakla {price}": "by plane {price}",
+  "varış {when}: ilk gece otelde kalmazsınız.": "arrival {when}: you miss the first night at the hotel.",
+  "{city}: {stay}, yol gerekmez.": "{city}: {stay}, no travel needed.",
+  "{city}: {stay}, yol hariç. Uçuşlara bakın.": "{city}: {stay}, travel not included. See flights."
 }

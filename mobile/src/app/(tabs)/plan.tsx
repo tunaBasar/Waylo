@@ -43,6 +43,7 @@ import { planPeople, childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AG
 import { usePlanRooms } from '@/features/plan/usePlanRooms';
 import { MAX_PLAN_ROOMS, nextRooms, plannerNoRoomsText, roomsSubtitle, searchWithRoomsText } from '@/features/hotels/roomsParty';
 import { TripHint } from '@/features/trip/TripHint';
+import { TripIdeasPanel } from '@/components/home/TripIdeasPanel';
 import { trT } from '@/i18n/i18n';
 import { istanbulTodayIso } from '@/features/dates';
 import { useT } from '@/i18n/LanguageContext';
@@ -205,6 +206,7 @@ export default function Plan() {
               <TripHint visible={prefill.filled} onClear={clearPrefill} />
               <Button title={t('Tatil planla')} onPress={() => show()} />
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{t('Otel, ulaşım ve araç tek sepette')}</Text>
+              <TripIdeasPanel adults={adults} childAges={childAges} infantAges={infantAges} />
               </View>
               <PopularCities cards={cities} onPick={pickCity} />
             </View>

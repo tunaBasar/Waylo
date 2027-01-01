@@ -30,13 +30,16 @@ party and the transport choice filled (PlanContext / usePlan, no new flow).
 New read endpoint in package-booking-service (it already calls hotel, bus and flight), public, rate limited:
 `GET /api/trip-ideas?origin=&checkIn=&checkOut=&adults=&childrenAges=&budget=` answering
 `{items: [{city, stay: {amount, nights, hotelId} | null, bus: {out, back, total} | null, flight: {out, back, total} | null,
-known: "STAY_AND_BUS" | "STAY_AND_FLIGHT" | "STAY_ONLY", sum | null}], missing: ["BUS" | "FLIGHT" | "HOTEL"]}`.
+known: "STAY_AND_BUS" | "STAY_AND_FLIGHT" | "STAY_ONLY" | "STAY_AT_HOME", sum | null, fitsBudget, origin}], missing: ["BUS" | "FLIGHT"],
+pricedAt}`. Hotels down is 503 TRIP_IDEAS_UNAVAILABLE (no list), bad inputs 400 TRIP_IDEAS_INVALID.
 It makes exactly three calls, in parallel:
 - hotel-service `GET /internal/hotels/cheapest-stays?checkIn&checkOut&adults&childrenAges` one SQL over all cities
   (the discovery query with an N-night sum instead of one night), at most 60 cities.
 - bus-service `GET /internal/bus-trips/cheapest?fromCity&outDate&backDate` one query over all destinations.
-- flight-service `GET /internal/flights/cheapest?fromCity&outDate&backDate&passengers` one query over own flights with
-  free seats (seat inventory read in the same query, not per flight).
+- flight-seat-inventory-service `GET /internal/flights/cheapest?city&outDate&backDate&adults&children`: one call to
+  flight-service `GET /api/flights/city-connections` (own flights of the city both days) and one seat query for all
+  those flights (not per flight); priced with the same cabin fares and child fare as the offer search.
+- The FLIGHT service fee comes from pricing-service (cached there); without it the flights count as missing.
 The merge is in memory by folded city name (goat's place alias table when it is in master).
 
 ## 5. Cache and failure
