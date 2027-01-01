@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { AppHeader } from '@/components/AppHeader';
 import { StatusPill, type Tone } from '@/components/StatusPill';
@@ -13,7 +13,7 @@ import { Stack, useFocusEffect, useRouter, type Href } from 'expo-router';
 import type { Order } from '@/api';
 import { ordersApi } from '@/features/orders/api';
 import { loadOrdersSnapshot, saveOrdersSnapshot } from '@/features/orders/cache';
-import { pruneTickets, saveTicketsFromList } from '@/features/orders/ticketStore';
+import { pruneTickets, saveTicketsFromList, toSaveFromList } from '@/features/orders/ticketStore';
 import { useAsync } from '@/features/useAsync';
 import { AsyncView, Button, Card, Muted, Screen } from '@/components/ui';
 import { money, orderStatusInfo } from '@/features/format';
@@ -94,6 +94,20 @@ export default function Orders() {
   const { t, locale } = useT();
   const s = useStyles(makeStyles);
   const state = useAsync(async () => { const d = await ordersApi.list(); void saveOrdersSnapshot(d); void saveTicketsFromList(d); return d; }, []);
+  // y10-3 live check: the web build loads each screen's code on first use, so offline the order screen could not open
+  // (chunk not loaded, the screen crashed). While online, the order and e-ticket screens are loaded once ahead.
+  const router = useRouter();
+  const prefetched = useRef(false);
+  const firstSaved = state.data ? toSaveFromList(state.data)[0] ?? null : null;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || prefetched.current || !firstSaved) return;
+    prefetched.current = true;
+    try {
+      router.prefetch(`/orders/${firstSaved.id}` as Href);
+      const bus = (firstSaved.items ?? []).find((i) => i.vertical === 'BUS' && i.fulfillmentRef);
+      if (bus) router.prefetch(`/bus-eticket/${bus.fulfillmentRef}?order=${firstSaved.id}&item=${bus.id}` as Href);
+    } catch { /* only a head start */ }
+  }, [firstSaved, router]);
   // Tabs stay mounted: refetch when the tab is re-focused (first focus is covered by the initial load).
   const focused = useRef(false);
   const { reload } = state;

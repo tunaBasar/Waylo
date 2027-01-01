@@ -243,3 +243,10 @@ test('a foreign flight shows the hours of its airports (i6 live 01.01: Köln 03:
   assert.ok(h.includes('CGN 05.02.2027 03:05 - AYT 05.02.2027 08:54'), 'segment line');
   assert.ok(!h.includes('05:05'), 'never the Turkish hour of the Köln departure');
 });
+
+test('y10-3: the bus plate stands under the PNR with "değişebilir", nothing when it is not known', () => {
+  const order = { id: 'o', status: 'CONFIRMED', createdAt: '2027-01-01T10:00:00Z', totalAmount: 800, currency: 'TRY' };
+  const bus = { id: 'b', vertical: 'BUS', description: 'Ankara - İstanbul', subtotal: 800, currency: 'TRY', pickupAt: '2027-01-02T08:00:00', returnAt: '2027-01-02T14:00:00' };
+  assert.ok(m.bookingDocumentBody({ ...order, items: [{ ...bus, bus: { pnr: 'A3FB5433', plate: '34 KYT 102' } }] }, [], new Date()).includes('34 KYT 102 (değişebilir)'));
+  assert.ok(!m.bookingDocumentBody({ ...order, items: [{ ...bus, bus: { pnr: 'A3FB5433' } }] }, [], new Date()).includes('Plaka'));
+});

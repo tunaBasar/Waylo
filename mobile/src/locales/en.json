@@ -3895,5 +3895,8 @@
   "Zafer Bayramı": "Victory Day",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "E-bilet ekranı için internet bağlantısı gerekir. Binişte bu ekrandaki karekodu ve kısa kodu gösterin.": "The e-ticket screen needs an internet connection. At boarding, show the QR code and short code on this screen.",
+  "Plaka": "Plate",
+  "{plate} (değişebilir)": "{plate} (may change)"
 }

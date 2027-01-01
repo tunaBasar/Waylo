@@ -62,7 +62,7 @@ export interface DocItem {
   carPrice?: { dailyRate: number; priceLines?: { days: number; dailyRate: number }[] | null; /** i6: no QR while pending */ licencePending?: boolean } | null;
   /** Bus booking id (fulfillmentRef) and, resolved by the caller from its e-ticket (`busDocOf`), every passenger with seat (PERSONA-FIXES 9.3). */
   fulfillmentRef?: string | null;
-  bus?: { pnr?: string | null; passengers?: DocPassenger[] | null; /** DECISIONS-3112 3.1: "Koltuk 5: Ayşe Yılmaz" per minor */ guardians?: string[] | null } | null;
+  bus?: { pnr?: string | null; passengers?: DocPassenger[] | null; /** DECISIONS-3112 3.1: "Koltuk 5: Ayşe Yılmaz" per minor */ guardians?: string[] | null; /** y10-3: from 24 h before the departure, read at display time */ plate?: string | null } | null;
   flight?: {
     airline?: string | null; flightNumber?: string | null; departureAt?: string | null; arrivalAt?: string | null;
     /** i6: the hours at the departure and arrival airport (order answer), no zone */
@@ -283,6 +283,7 @@ function itemRows(i: DocItem): string {
     out.push(row(T('Kalkış'), docDateTime(i.pickupAt)));
     out.push(row(T('Varış'), docDateTime(i.returnAt)));
     out.push(row(T('PNR'), i.bus?.pnr));
+    if (i.bus?.plate) out.push(row(T('Plaka'), T('{plate} (değişebilir)', { plate: i.bus.plate })));
     docPassengerLines(i.bus?.passengers).forEach((l) => out.push(row(T('Yolcu'), l)));
     (i.bus?.guardians ?? []).forEach((l) => out.push(row(T('Veli'), l)));
   } else if (i.vertical === 'TOUR') {

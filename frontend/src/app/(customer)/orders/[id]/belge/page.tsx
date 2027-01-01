@@ -62,7 +62,13 @@ export default function BookingDocumentPage() {
         const packageTitle = pkgId
           ? await api.get<CuratedPackage>(curatedPackagePaths.get(pkgId)).then(p => p.data?.title ?? null).catch(() => null)
           : null;
-        const items = await withPlaces(order.items ?? [], placeFetchers);
+        const placed = await withPlaces(order.items ?? [], placeFetchers);
+        // y10-3: the plate of the bus from 24 h before the departure (package-booking decides the window)
+        const plates = await api.get<{ orderItemId: string; plate: string }[]>(`/api/orders/${enc}/bus-plates`).then(x => x.data ?? []).catch(() => []);
+        const items = placed.map(i => {
+          const plate = plates.find(p => p.orderItemId === i.id)?.plate;
+          return plate && i.bus ? { ...i, bus: { ...i.bus, plate } } : i;
+        });
         const invoice = await api.get<OrderInvoice>(`/api/orders/${enc}/invoice`).then(x => x.data).catch(() => null);
         const special = await specialRequestsApi.forOrder(id).then(x => x.data ?? []).catch(() => []);
         const costCode = await api.get<{ costCode: string | null }>(statementPaths.costCode(id)).then(x => x.data?.costCode ?? null).catch(() => null);

@@ -452,7 +452,12 @@ export default function OrderDetail() {
                     ].filter(Boolean).join(' ')}</Text>
                   ) : null}
                   {i.vertical === 'BUS' && o.status === 'CONFIRMED' && !i.cancelOutcome ? <BusPlateLine orderId={o.id} itemId={i.id} /> : null}
-                  {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') && !o.shared ? (
+                  {i.vertical === 'BUS' && (o as { savedAt?: string }).savedAt ? (
+                    // y10-3 live check: the e-ticket screen reads bus-service and cannot open offline; the saved ticket
+                    // (QR, short code, seat, hour, plate) is on this screen
+                    <Muted>{t('E-bilet ekranı için internet bağlantısı gerekir. Binişte bu ekrandaki karekodu ve kısa kodu gösterin.')}</Muted>
+                  ) : null}
+                  {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') && !o.shared && !(o as { savedAt?: string }).savedAt ? (
                     <ActionButton kind="secondary" title={t('E-bileti göster')}
                       onPress={() => router.push(busETicketHref(i.fulfillmentRef as string, i.cancellationPolicy, i.cancelFreeHoursBefore, o.id, i.id) as Href)} />
                   ) : null}

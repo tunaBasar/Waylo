@@ -112,6 +112,8 @@ export async function saveTicketsFromList(orders: Order[], nowMs = Date.now()): 
       const v = await ordersApi.vouchers(o.id);
       latestVouchers.set(o.id, v);
       await saveTicket(o, v, nowMs);
+      // y10-3 live check: the plate (from 24 h before the departure) is kept too, not only when the order was opened
+      if ((o.items ?? []).some((i) => i.vertical === 'BUS')) await loadPlatesOrTicket(o.id);
     } catch { /* this one stays as it was; the next list load tries again */ }
   }
 }

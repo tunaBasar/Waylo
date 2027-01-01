@@ -1,0 +1,20 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+const acc = JSON.parse(fs.readFileSync('/tmp/waylo-persona/fiyat-bus1-account.json', 'utf8'));
+const S = process.env.SHOTS; const MODE = process.env.MODE;
+const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'tr-TR' }); const p = await c.newPage();
+p.on('pageerror', e => console.log('PAGEERR', e.message.slice(0, 120)));
+await p.goto('http://localhost:8081/login'); await p.waitForTimeout(6000);
+await p.locator('input').nth(0).fill(acc.email); await p.locator('input[type=password]').first().fill(acc.password);
+await p.getByRole('button', { name: /Giriş yap/ }).last().click(); await p.waitForTimeout(5000);
+await p.getByText('Seyahatlerim', { exact: false }).first().click(); await p.waitForTimeout(9000);
+if (MODE === 'off') { await c.setOffline(true); await p.waitForTimeout(1500); }
+const link = p.locator('a[href*="a3fb5433"], [href*="a3fb5433"]');
+console.log('links', await link.count());
+const cards = await p.evaluate(() => [...document.querySelectorAll('a')].map(a => a.getAttribute('href')).filter(h => h && h.includes('/orders/')));
+console.log('hrefs', cards.join(' '));
+if (await link.count()) await link.first().click(); else await p.getByText(/Ankara/).first().click();
+await p.waitForTimeout(5000);
+await p.screenshot({ path: `${S}/bus-${MODE}.png`, fullPage: true });
+console.log('URL', p.url(), (await p.evaluate(() => document.body.innerText)).replace(/\n+/g, ' / ').slice(0, 700));
+await b.close();
