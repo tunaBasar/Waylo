@@ -3881,5 +3881,18 @@
   "Zafer Bayramı": "Victory Day",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Aynı gün uçuş bul ({from} - {to})": "Find a flight the same day ({from} - {to})",
+  "Neyi iptal etmek istiyorsunuz?": "What do you want to cancel?",
+  "Otobüs bileti": "Bus ticket",
+  "Siparişinizin şu anki durumu (#{code})": "Your order right now (#{code})",
+  "Tüm siparişi iptal et": "Cancel the whole order",
+  "Waylo tarafından iptal edildi": "cancelled by Waylo",
+  "firma tarafından iptal edildi": "cancelled by the company",
+  "iptal edildi": "cancelled",
+  "sizin tarafınızdan iptal edildi": "cancelled by you",
+  "{amount} iade edildi": "{amount} refunded",
+  "{city} varışında araç kirala": "Rent a car on arrival in {city}",
+  "{name}: geçerli": "{name}: valid",
+  "İptal et": "Cancel"
 }

@@ -101,6 +101,40 @@ export function searchAction(item: HelpItem, hotelCity?: string | null, t: TFn =
   return null;
 }
 
+/** y5 (Okan): what our own search found for the cancelled bus trip's route and day; null = not asked or not answered. */
+export interface RouteAlternatives { flight?: { from: string; to: string } | null; carCity?: string | null; carBranchId?: string | null }
+
+/** The place code of a flight place answer: a city code first ("ANK" all airports), else the first airport. */
+export function flightPlaceCode(places: ReadonlyArray<{ iataCode: string; type?: string | null }> | null | undefined): string | null {
+  const list = places ?? [];
+  return (list.find((p) => p.type === 'city') ?? list[0])?.iataCode ?? null;
+}
+
+const nextIsoDay = (iso: string): string => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+};
+
+/**
+ * y5: besides "başka sefer", a flight on the same route and day and a car at the destination, only when our own search
+ * sells one there (alt.flight found by the fare calendar, alt.carCity by the branch list). Nothing found = no line.
+ */
+export function alternativeActions(item: HelpItem, alt: RouteAlternatives | null | undefined, t: TFn = trT): HelpAction[] {
+  if (item.vertical !== 'BUS' || !alt) return [];
+  const r = busRoute(item.description);
+  if (!r) return [];
+  const out: HelpAction[] = [];
+  if (alt.flight) {
+    out.push({ label: t('Aynı gün uçuş bul ({from} - {to})', { from: r.from, to: r.to }), vertical: 'FLIGHT',
+      params: { from: alt.flight.from, to: alt.flight.to, date: r.date, adults: String(busParty(item.description)) } });
+  }
+  if (alt.carCity) {
+    out.push({ label: t('{city} varışında araç kirala', { city: alt.carCity }), vertical: 'CAR',
+      params: { city: alt.carCity, pickup: r.date, return: nextIsoDay(r.date), ...(alt.carBranchId ? { branch: alt.carBranchId } : {}) } });
+  }
+  return out;
+}
+
 const query = (p: Record<string, string>) => Object.entries(p).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
 /** z7: the special request is about an animal (dog, cat, pet): the other-hotel search gets the "Evcil hayvan kabul edilir" filter. */

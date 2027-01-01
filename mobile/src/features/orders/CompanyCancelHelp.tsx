@@ -8,7 +8,7 @@ import { itemOutcomeText, money } from '@/features/format';
 import { useT } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
 import {
-  companyCancelWho, declinedRequestAction, dependentItems, dependentText, isCompanyCancel, searchAction, type HelpAction, type HelpItem,
+  alternativeActions, busParty, busRoute, companyCancelWho, declinedRequestAction, flightPlaceCode, type RouteAlternatives, dependentItems, dependentText, isCompanyCancel, searchAction, type HelpAction, type HelpItem,
 } from './companyCancelHelp';
 import { specialRequestsApi } from '@/features/specialRequests/api';
 import type { SpecialRequestView } from '@/features/specialRequests/specialRequests';
@@ -69,9 +69,35 @@ export function CompanyCancelHelp({ items, cancelButton, orderId, orderStatus }:
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  // y5: a flight on the same route and day and a car at the destination, only what our own search sells (read when shown)
+  const allGone = (items ?? []).length > 0 && (items ?? []).every((i) => !!i.cancelOutcome);
+  const [alts, setAlts] = useState<Record<string, RouteAlternatives>>({});
+  const busKey = allGone ? '' : cancelled.filter((c) => c.vertical === 'BUS').map((c) => c.id).join(',');
+  useEffect(() => {
+    if (!busKey) return;
+    let live = true;
+    for (const c of cancelled.filter((x) => x.vertical === 'BUS')) {
+      const r = busRoute(c.description);
+      if (!r) continue;
+      const put = (patch: RouteAlternatives) => { if (live) setAlts((a) => ({ ...a, [c.id]: { ...a[c.id], ...patch } })); };
+      const place = (q: string) => api.get<{ iataCode: string; type?: string | null }[]>(`/api/flight-places?q=${encodeURIComponent(q)}`)
+        .then((x) => flightPlaceCode(x)).catch(() => null);
+      void Promise.all([place(r.from), place(r.to)]).then(async ([from, to]) => {
+        if (!from || !to || from === to) return;
+        const cal = await api.get<{ minPrice?: number | null }[]>(
+          `/api/flight-offers/calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&start=${r.date}&days=1&adults=${busParty(c.description)}`).catch(() => null);
+        if (cal?.some((d) => d.minPrice != null)) put({ flight: { from, to } });
+      });
+      api.get<{ id: string }[]>(`/api/car-branches?city=${encodeURIComponent(r.to)}`)
+        .then((x) => { const first = (x ?? [])[0]; if (first) put({ carCity: r.to, carBranchId: first.id }); })
+        .catch(() => { /* nothing offered */ });
+    }
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busKey]);
   if (!cancelled.length && !declined.length) return null;
   // y5: once everything of the order is cancelled (the hotel too) there is nothing left to act on: the box goes
-  if ((items ?? []).length > 0 && (items ?? []).every((i) => !!i.cancelOutcome)) return null;
+  if (allGone) return null;
   const now = new Date();
   return (
     <Card>
@@ -84,6 +110,9 @@ export function CompanyCancelHelp({ items, cancelButton, orderId, orderStatus }:
             {companyCancelWho(c, t).map((l) => <Muted key={l}>{l}</Muted>)}
             <Muted>{itemOutcomeText(c.cancelOutcome ?? '', money(c.refundAmount ?? 0, c.currency, locale), c.openTicketCode, t)}</Muted>
             {action ? <Button title={action.label} onPress={() => router.push(appHref(action))} /> : null}
+            {alternativeActions(c, alts[c.id], t).map((a) => (
+              <Button key={a.vertical} kind="secondary" title={a.label} onPress={() => router.push(appHref(a))} />
+            ))}
             {deps.map((d) => (
               <View key={d.id} style={{ gap: 4 }} testID="company-cancel-dependent">
                 <Muted>{dependentText(d, now, locale, t)}</Muted>

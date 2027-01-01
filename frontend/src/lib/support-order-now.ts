@@ -38,3 +38,19 @@ export function orderSignature(o: NowOrder | null | undefined): string {
   if (!o) return '';
   return [o.status, ...o.items.map((i) => `${i.id}:${i.cancelOutcome ?? ''}`).sort()].join('|');
 }
+
+/**
+ * y5 (Okan): the customer's own support case about an order shows its state of this moment, in the page language:
+ * "Otobüs bileti: firma tarafından iptal edildi, ₺750,00 iade edildi" / "Otel: geçerli".
+ */
+export interface CustomerNowItem extends NowItem { refundAmount?: number | null; currency?: string | null }
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const plain: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (a, k: string) => (k in v ? String(v[k]) : a)) : s);
+export function customerItemLine(i: CustomerNowItem, money: (v: number, c: string) => string, t: TFn = plain): string {
+  const name = t(NAME[i.vertical] ?? i.vertical);
+  if (!i.cancelOutcome) return t('{name}: geçerli', { name });
+  const by = i.cancelledBy === 'SELLER' ? t('firma tarafından iptal edildi') : i.cancelledBy === 'WAYLO' ? t('Waylo tarafından iptal edildi')
+    : i.cancelledBy === 'CUSTOMER' ? t('sizin tarafınızdan iptal edildi') : t('iptal edildi');
+  const refund = (i.refundAmount ?? 0) > 0 && i.currency ? `, ${t('{amount} iade edildi', { amount: money(i.refundAmount ?? 0, i.currency) })}` : '';
+  return `${name}: ${by}${refund}`;
+}

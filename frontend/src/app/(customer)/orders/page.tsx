@@ -388,7 +388,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
   );
 }
 
-function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void }) {
+function CancelPanel({ order, onChanged, autoStart, onBack }: { order: Order; onChanged: () => void; autoStart?: boolean; onBack?: () => void }) {
   const { t, locale } = useT();
   const money = moneyIn(locale);
   const [preview, setPreview] = useState<CancellationPreview | null>(null);
@@ -416,6 +416,9 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     }
   };
 
+  // y5: opened from the "İptal et" choice: the refund sentence comes at once
+  useEffect(() => { if (autoStart) void Promise.resolve().then(loadPreview); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const confirm = async () => {
     setBusy(true);
     setMsg(null);
@@ -463,7 +466,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
           <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="cancel-confirm-button"
             className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:opacity-50">{t('İptali onayla')}</button>
         )}
-        <button type="button" disabled={busy} onClick={() => { back.current = true; setPreview(null); }}
+        <button type="button" disabled={busy} onClick={() => { if (onBack) { setPreview(null); onBack(); return; } back.current = true; setPreview(null); }}
           className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">{t('Vazgeç')}</button>
       </div>
       {msg && <p role="alert" className="text-xs text-error">{msg}</p>}
@@ -476,7 +479,7 @@ interface FlightCheckin { orderItemId: string; seatNumber: string | null; status
 const isDuffelItem = (item: OrderItem) => item.vertical === 'FLIGHT' && item.flight?.supplier === 'DUFFEL';
 
 /** HOTEL, CAR or BUS item of a multi-item order: quote (refund line), then "İptali onayla" (ITEM-CANCEL-CONTRACT 2.1). */
-function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: OrderItem; onChanged: () => void }) {
+function ItemCancelPanel({ order, item, onChanged, autoStart, onBack }: { order: Order; item: OrderItem; onChanged: () => void; autoStart?: boolean; onBack?: () => void }) {
   const { t, locale } = useT();
   const money = moneyIn(locale);
   const toast = useToast();
@@ -510,6 +513,9 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
       setBusy(false);
     }
   };
+  // y5: opened from the "İptal et" choice: the refund sentence comes at once
+  useEffect(() => { if (autoStart) void Promise.resolve().then(loadQuote); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const confirm = async () => {
     setBusy(true);
     setMsg(null);
@@ -543,12 +549,64 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="item-cancel-confirm"
               className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error active:opacity-80 disabled:opacity-50">{busy ? t('İşleniyor...') : roomTexts?.confirm ?? t(ITEM_CANCEL_CONFIRM)}</button>
-            <button type="button" disabled={busy} onClick={() => { itemBack.current = true; setRefund(null); setMsg(null); }}
+            <button type="button" disabled={busy} onClick={() => { if (onBack) { setRefund(null); setMsg(null); onBack(); return; } itemBack.current = true; setRefund(null); setMsg(null); }}
               className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface active:bg-surface-container-high">{t(ITEM_CANCEL_BACK)}</button>
           </div>
         </div>
       )}
       {msg && <p role="alert" className="text-error" data-testid="item-cancel-msg">{msg}</p>}
+    </div>
+  );
+}
+
+/**
+ * y5 (Okan): one "İptal et" instead of "Siparişi iptal et" next to "Bu bileti iptal et" and "Bu oteli iptal et". It opens the
+ * choice (whole order or one item, split rooms with their room texts); the choice starts the same refund step as before, with
+ * the same focus path (into the refund sentence; Vazgeç goes back to the choice, Vazgeç there back to "İptal et").
+ */
+function CancelChooser({ order, items, whole, onChanged }: { order: Order; items: OrderItem[]; whole: boolean; onChanged: () => void }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const [choice, setChoice] = useState<string | null>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const first = useRef<HTMLButtonElement | null>(null);
+  const toTrigger = useRef(false);
+  useEffect(() => {
+    if (open && !choice) first.current?.focus();
+    else if (!open && toTrigger.current) { toTrigger.current = false; trigger.current?.focus(); }
+  }, [open, choice]);
+  if (whole && items.length === 0) return <CancelPanel order={order} onChanged={onChanged} />;
+  if (!whole && items.length === 1) return <ItemCancelPanel order={order} item={items[0]} onChanged={onChanged} />;
+  const back = () => setChoice(null);
+  const picked = items.find(i => i.id === choice);
+  if (choice === 'ORDER') return <CancelPanel order={order} onChanged={onChanged} autoStart onBack={back} />;
+  if (picked) return <ItemCancelPanel order={order} item={picked} onChanged={onChanged} autoStart onBack={back} />;
+  const label = (i: OrderItem) => {
+    const room = splitRoomOf(order.items, i);
+    return room ? roomCancelTexts(room, t).label : `${t(itemCancelLabel(i.vertical))}: ${displayItemText(i.description, t).split(',')[0]}`;
+  };
+  return (
+    <div className="mt-3 space-y-2" data-testid="cancel-chooser">
+      {!open ? (
+        <button ref={trigger} type="button" onClick={() => setOpen(true)} data-testid="cancel-button"
+          className="min-h-11 rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-error">{t('İptal et')}</button>
+      ) : (
+        <div role="group" aria-label={t('Neyi iptal etmek istiyorsunuz?')} className="space-y-2 rounded-xl bg-surface-container p-3">
+          <p className="text-sm font-semibold text-on-surface">{t('Neyi iptal etmek istiyorsunuz?')}</p>
+          <div className="flex flex-col gap-2">
+            {whole && (
+              <button ref={first} type="button" onClick={() => setChoice('ORDER')} data-testid="cancel-choice-order"
+                className="min-h-11 rounded-xl border border-error px-4 py-2 text-left text-sm font-semibold text-error">{t('Tüm siparişi iptal et')}</button>
+            )}
+            {items.map((i, k) => (
+              <button key={i.id} ref={!whole && k === 0 ? first : undefined} type="button" onClick={() => setChoice(i.id)} data-testid="cancel-choice-item"
+                className="min-h-11 rounded-xl border border-error px-4 py-2 text-left text-sm font-semibold text-error">{label(i)}</button>
+            ))}
+          </div>
+          <button type="button" onClick={() => { toTrigger.current = true; setOpen(false); }}
+            className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">{t('Vazgeç')}</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -884,9 +942,6 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
               </button>
             </p>
           )}
-          {canCancelSingleItem(order.status, order.items, item, isOwner, split?.status === 'OPEN') && (
-            <ItemCancelPanel order={order} item={item} onChanged={onChanged} />
-          )}
           {isOwner && order.status === 'CONFIRMED' && !item.cancelOutcome && REBOOK_VERTICALS.includes(item.vertical) && (
             <DateChangePanel orderId={order.id} item={item} orders={allOrders} openChange={changes.find(c => c.oldItemId === item.id) ?? null}
               money={v => money(v, order.currency)} onChanged={onChanged} />
@@ -975,7 +1030,12 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
       {isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins) && (
         <p className="mt-3 text-sm text-on-surface-variant" data-testid="checked-in-no-cancel">{t(CHECKED_IN_NO_CANCEL_TEXT)}</p>
       )}
-      {isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && !(order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins)) && !(order.status === 'CONFIRMED' && order.items?.some(isDuffelItem)) && !(order.status === 'CONFIRMED' && order.items?.some(i => !!i.cancelOutcome)) && <CancelPanel order={order} onChanged={onChanged} />}
+      {(() => {
+        // y5: one "İptal et" for the whole order and the items that can go on their own (CancelChooser)
+        const whole = isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && !(order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins)) && !(order.status === 'CONFIRMED' && order.items?.some(isDuffelItem)) && !(order.status === 'CONFIRMED' && order.items?.some(i => !!i.cancelOutcome));
+        const singles = (order.items ?? []).filter(i => canCancelSingleItem(order.status, order.items, i, isOwner, split?.status === 'OPEN'));
+        return whole || singles.length > 0 ? <CancelChooser order={order} items={singles} whole={!!whole} onChanged={onChanged} /> : null;
+      })()}
       <SupportCasePanel order={order} />
       {canShowBookingDocument(order) && (
         <Link href={`/orders/${encodeURIComponent(order.id)}/belge`} data-testid="booking-doc-link"

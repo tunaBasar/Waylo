@@ -4284,5 +4284,17 @@
   "Zafer Bayramı": "Victory Day",
   "iade edildi": "refunded",
   "İade bankanıza gönderildi{when}. Kartınıza yansıması bankanıza bağlıdır; bir hafta içinde görünmezse bize yazın.": "The refund was sent to your bank{when}. When it shows on your card depends on your bank; if you do not see it within a week, write to us.",
-  "İadem kartıma yansımadı": "My refund has not reached my card"
+  "İadem kartıma yansımadı": "My refund has not reached my card",
+  "Aynı gün uçuş bul ({from} - {to})": "Find a flight the same day ({from} - {to})",
+  "Neyi iptal etmek istiyorsunuz?": "What do you want to cancel?",
+  "Siparişinizin şu anki durumu (#{code})": "Your order right now (#{code})",
+  "Tüm siparişi iptal et": "Cancel the whole order",
+  "Waylo tarafından iptal edildi": "cancelled by Waylo",
+  "firma tarafından iptal edildi": "cancelled by the company",
+  "iptal edildi": "cancelled",
+  "sizin tarafınızdan iptal edildi": "cancelled by you",
+  "{amount} iade edildi": "{amount} refunded",
+  "{city} varışında araç kirala": "Rent a car on arrival in {city}",
+  "{name}: geçerli": "{name}: valid",
+  "İptal et": "Cancel"
 }

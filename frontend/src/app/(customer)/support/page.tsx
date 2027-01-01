@@ -6,6 +6,7 @@ import { Button, Card } from '@/components/partner/ui';
 import { SupportStatusPill, SupportThread } from '@/components/SupportThread';
 import { capabilitiesText, caseOrigin, hasNewAnswer, supportApi, topicFromParam, type SupportCapabilities, type SupportCase } from '@/lib/support';
 import { SupportNewCase } from '@/components/SupportNewCase';
+import { SupportOrderState } from '@/components/SupportOrderState';
 import { disputeApi } from '@/lib/support-dispute';
 import { SUPPORT_HOURS_TEXT } from '@/lib/support-hours';
 import Link from 'next/link';
@@ -116,6 +117,7 @@ function CustomerSupport() {
           </button>
         ))}
       </div>
+      {shown && <SupportOrderState orderId={shown.orderId} />}
       {shown && (
         <SupportThread detail={shown} role="CUSTOMER"
           loadPhoto={photoId => disputeApi.myPhoto(shown.id, photoId)}
