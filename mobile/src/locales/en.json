@@ -619,6 +619,7 @@
     "one": "{range}, {count} night",
     "other": "{range}, {count} nights"
   },
+  "{room}. oda için ilk misafirin adını ve soyadını yazın.": "Please enter the first and last name of the first guest for room {room}.",
   "{rooms} {from}'den başlayan": "{rooms} from {from}",
   "{rooms} oda · {adults} yetişkin · {ages} çocuk{ya}": "{rooms} rooms · {adults} adults · {ages} children{ya}",
   "{row}. sıra": "row {row}",
@@ -3205,6 +3206,7 @@
   "Siparişi iptal et": "Cancel the order",
   "Siparişi oluştur": "Place order",
   "Siparişimi iptal edersem puanlarım ne olur?": "What happens to my points if I cancel my order?",
+  "Siparişiniz oluşturuldu, ancak misafir adları veya özel isteğiniz kaydedilemedi. Lütfen bunları sipariş sayfasından girin.": "Your order has been created, but the guest names or your special request could not be saved. Please enter them on the order page.",
   "Siparişiniz onaylandı": "Your order is confirmed",
   "Siparişiniz onaylanmadığı için değerlendirme yapılamıyor.": "You cannot review because your order was not confirmed.",
   "Siparişinizde araç satırındaki \"İtiraz et\" düğmesi bir destek talebi açar. Waylo kaydı ve fotoğrafları inceler, gerekirse firmaya sorar, sonucu talebe yazar. Waylo para hareketi yapmaz.": "The \"Raise an objection\" button on the car line of your order opens a support request. Waylo checks the record and the photos, asks the company if needed and writes the outcome in the request. Waylo moves no money.",
@@ -3901,7 +3903,5 @@
   "Zafer Bayramı": "Victory Day",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Siparişiniz oluşturuldu, ancak misafir adları veya özel isteğiniz kaydedilemedi. Lütfen bunları sipariş sayfasından girin.": "Your order has been created, but the guest names or your special request could not be saved. Please enter them on the order page.",
-  "{room}. oda için ilk misafirin adını ve soyadını yazın.": "Please enter the first and last name of the first guest for room {room}."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
