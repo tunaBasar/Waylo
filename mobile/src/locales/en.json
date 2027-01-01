@@ -1167,7 +1167,9 @@
   "E-posta (yolcunun kendi adresi)": "Email (the passenger's own address)",
   "E-posta adresi bulunamadı. Şifremi unuttum ekranından tekrar deneyin.": "No email address was found. Try again from the Forgot password screen.",
   "E-posta adresini değiştir": "Change email address",
+  "E-posta adresiniz doğrulandı": "Your email address is verified",
   "E-posta adresiniz doğrulandı. Giriş yapabilirsiniz.": "Your email address is verified. You can sign in.",
+  "E-posta adresiniz henüz doğrulanmadı": "Your email address is not verified yet",
   "E-posta değişikliği kodu": "Email change code",
   "E-posta değiştirilemedi": "Email could not be changed",
   "E-posta doğrulama": "Email verification",
@@ -2926,7 +2928,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "E-posta adresiniz doğrulandı": "Your email address is verified",
-  "E-posta adresiniz henüz doğrulanmadı": "Your email address is not verified yet"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
