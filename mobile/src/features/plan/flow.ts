@@ -34,9 +34,10 @@ export function stepsA11yText(current: PlanStepKey, t: TFn = trT): string {
 }
 
 /** Cart item of a hotel offer: "Otel adı · Oda", Turkish stay line, the stay for planner matching. */
-export function hotelCartItem(q: Pick<Quote, 'quoteId' | 'roomTypeName' | 'checkIn' | 'checkOut' | 'totalAmount' | 'currency'>, hotelName: string): Omit<CartItem, 'id'> {
+export function hotelCartItem(q: Pick<Quote, 'quoteId' | 'roomTypeName' | 'checkIn' | 'checkOut' | 'totalAmount' | 'currency'> & Partial<Pick<Quote, 'cancellationPolicy' | 'freeCancellationDaysBefore'>>, hotelName: string): Omit<CartItem, 'id'> {
   return {
     vertical: 'HOTEL', label: `${hotelName} · ${q.roomTypeName}`, detail: stayDetail(q.checkIn, q.checkOut), stay: { checkIn: q.checkIn, checkOut: q.checkOut },
+    ...(q.cancellationPolicy ? { hotelPolicy: { policy: q.cancellationPolicy, daysBefore: q.freeCancellationDaysBefore ?? null } } : {}),
     amount: q.totalAmount, currency: q.currency, request: { quoteId: q.quoteId },
   };
 }

@@ -26,7 +26,7 @@ import { eligibleTotal, findOpenTicket, pointsFromQuote, promoExcluded, pricingV
 import { applyPoints, balanceText, loyaltyErrorMessage } from '@/lib/loyalty';
 import { MIN_SPEND_POINTS, earnLine, earnPoints, spendHiddenLine } from '@/lib/points-earn';
 import { cartFlightLegs, cartItemShownAmount, effectiveFee, FEE_IN_LINES_TEXT, joinSentences, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
-import { cartItemPolicyText } from '@/lib/cancellation';
+import { cartItemPolicyText, offerPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { TEST_MODE_BADGE } from '@/lib/flight-duffel';
 import { seatsLineText } from '@/lib/seat-map';
@@ -418,6 +418,7 @@ export default function CartPage() {
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
                     <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null, new Date(), t), i.vertical === 'FLIGHT' && feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</p>
                   )}
+                  {i.vertical === 'HOTEL' && i.hotelPolicy && i.stay && <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{offerPolicyText(i.hotelPolicy.policy, i.hotelPolicy.daysBefore, i.stay.checkIn, new Date(), t)}</p>}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'BUS') && <CartPlanLegNotes item={i} />}
                   {i.vertical === 'TOUR' ? <TourCartLines item={i} /> : <SellerBox vertical={i.vertical} provider={i.vertical === 'BUS' ? i.place : null} />}
                 </div>

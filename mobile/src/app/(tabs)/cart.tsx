@@ -20,7 +20,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
 import { useOnline } from '@/features/network/NetworkContext';
-import { verticalText, cartItemPolicyText, money } from '@/features/format';
+import { verticalText, cartItemPolicyText, money, offerPolicyText } from '@/features/format';
 import { useAsync } from '@/features/useAsync';
 import { flightsApi } from '@/features/flights/api';
 import { TEST_MODE_BADGE } from '@/features/flights/duffel';
@@ -213,6 +213,7 @@ export default function CartScreen() {
               <View style={s.rowText}>
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{`${verticalText(i.vertical, t)} · ${cartItemView(i, t).title}`}</Text>
                 {cartItemView(i, t).detail ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{cartItemView(i, t).detail}</Text> : null}
+                {i.vertical === 'HOTEL' && i.hotelPolicy && i.stay ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{offerPolicyText(i.hotelPolicy.policy, i.hotelPolicy.daysBefore, i.stay.checkIn, new Date(), t)}</Text> : null}
                 {i.vertical === 'CAR' && i.carPrice ? <CarPriceLines lines={i.carPrice.priceLines} dailyRate={i.carPrice.dailyRate} currency={i.currency ?? 'TRY'} style={[type.bodyMd, { color: color.onSurfaceVariant }]} /> : null}
                 {i.vertical === 'FLIGHT' && i.testMode ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(TEST_MODE_BADGE)}</Text> : null}
                 {i.vertical === 'FLIGHT' && passengerNamesText(i.request, t) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{passengerNamesText(i.request, t)}</Text> : null}

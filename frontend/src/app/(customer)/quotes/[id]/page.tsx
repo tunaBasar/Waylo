@@ -245,6 +245,7 @@ function QuoteContent() {
   const cartItem = () => ({
     vertical: 'HOTEL' as const, label: `${hotelName || t('Otel')} - ${quote.roomTypeName}`, amount: quote.totalAmount,
     stay: { checkIn: quote.checkIn, checkOut: quote.checkOut },
+    hotelPolicy: { policy: quote.cancellationPolicy, daysBefore: quote.freeCancellationDaysBefore ?? null },
     currency: quote.currency, expiresAt: quote.expiresAt, special: { ...(cleanDraft(special) ?? { text: '' }), slots: roomSlots(quote.roomGuests, quote.adults, quote.childrenAges.length) }, request: {
       quoteId: quote.quoteId,
       ...(isValidGuestName(guestFirst) ? { guestFirstName: guestNameOrUndefined(guestFirst) } : {}),

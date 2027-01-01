@@ -34,6 +34,8 @@ export interface CartItem {
   round?: { returnDate: string; returnList: string };
   /** hotel items: the stay (display only, never sent) */
   stay?: { checkIn: string; checkOut: string };
+  /** y5: hotel items, the offer's cancel rule at add time (display only, never sent; missing in old items = no line) */
+  hotelPolicy?: { policy: string; daysBefore: number | null };
   /** car items: pickup branch name, bus items: company name (display only, never sent) */
   place?: string;
   /** D125 car items: the offer's price lines when it has more than one price (display only, never sent; the hold decides) */
