@@ -16,7 +16,7 @@ test('a new tab takes the session of the open tab, a sign-out reaches both', asy
     sessionStorage.setItem('waylo_refresh', 'refresh-1');
   }, USER);
   await first.reload();
-  await first.waitForLoadState('networkidle');
+  await first.waitForLoadState('load');
 
   // the new tab opens a signed-in page straight away (the contract link, a mail link)
   const second = await context.newPage();
@@ -54,8 +54,8 @@ test('two accounts in two tabs: the customer signs out, the admin stays and keep
   await customer.goto('/');
   await customer.evaluate(put, { u: USER, a: 'cus-a1', r: 'cus-r1' });
   await customer.reload();
-  await admin.waitForLoadState('networkidle');
-  await customer.waitForLoadState('networkidle');
+  await admin.waitForLoadState('load');
+  await customer.waitForLoadState('load');
 
   // the admin refreshes: his new pair names his old refresh token, the customer's tab does not take it
   await admin.evaluate(() => { const c = new BroadcastChannel('waylo-session'); c.postMessage({ type: 'tokens', oldRefresh: 'adm-r1', token: 'adm-a2', refresh: 'adm-r2' }); c.close(); });

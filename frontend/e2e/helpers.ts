@@ -331,13 +331,17 @@ export async function pickDate(page: Page, field: Locator, iso: string): Promise
 
 /**
  * Sandbox payment of one order card. Since 31.12 the pre-information form and distance sales contract must be accepted
- * first: the pay button stays disabled until the box is ticked (this helper checks that, then ticks and pays).
+ * first. Since 052eea6f the pay button stays pressable: a press with the box unticked pays nothing and moves the focus
+ * to the box (this helper checks that, then ticks and pays).
  */
 export async function payTestOrder(card: Locator): Promise<void> {
   const pay = card.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' });
-  await expect(pay).toBeDisabled();
   // the box saves the acceptance on the server first and only then shows as ticked (LegalAcceptBox), so click and wait
   const box = card.getByRole('checkbox', { name: /Ön bilgilendirme formunu ve mesafeli satış sözleşmesini okudum/ });
+  await expect(box).not.toBeChecked();
+  await pay.click();
+  await expect(box).toBeFocused();
+  await expect(pay).toBeVisible(); // nothing was paid
   await box.click();
   await expect(box).toBeChecked();
   await expect(pay).toBeEnabled();
@@ -347,8 +351,8 @@ export async function payTestOrder(card: Locator): Promise<void> {
 /** A split share: like payTestOrder, the own share's acceptance box (only for that share) comes before "Payımı öde". */
 export async function payOwnShare(card: Locator): Promise<void> {
   const pay = card.getByTestId('split-pay-mine');
-  await expect(pay).toBeDisabled();
   const box = card.getByTestId('legal-accept-box');
+  await expect(box).not.toBeChecked(); // the button stays pressable since 052eea6f, the box is the gate
   await box.click();
   await expect(box).toBeChecked();
   await expect(pay).toBeEnabled();

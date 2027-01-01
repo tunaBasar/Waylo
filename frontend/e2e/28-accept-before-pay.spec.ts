@@ -25,17 +25,21 @@ test('payment is blocked until the pre-information and contract box is ticked', 
   const box = card.getByTestId('legal-accept-box');
   const pay = card.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' });
   await expect(box).not.toBeChecked();
-  await expect(pay).toBeDisabled();
+  // 052eea6f: the button stays pressable, a press with the box unticked pays nothing and focuses the box
+  await pay.click();
+  await expect(box).toBeFocused();
+  await expect(card).toContainText('Ödeme bekleniyor');
   await expect(card).toContainText('Ödemeye geçmek için ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylayın.');
   await expect(card.getByTestId('legal-accept-link')).toHaveAttribute('href', new RegExp(`/orders/${orderId}/sozlesme`));
 
   await box.click();
   await expect(box).toBeChecked();
-  await expect(pay).toBeEnabled();
   // unticking blocks again
   await box.click();
   await expect(box).not.toBeChecked();
-  await expect(pay).toBeDisabled();
+  await pay.click();
+  await expect(box).toBeFocused();
+  await expect(card).toContainText('Ödeme bekleniyor');
   // the order stays unpaid: cancel it so the fixture stock is not held
   await api('POST', `/api/orders/${orderId}/cancel`, {}, cust);
 });
