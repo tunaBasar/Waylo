@@ -2,7 +2,7 @@
  * D144 1: the account closing in settings: what the server says is still open, and the texts. Pure, import-free, tested.
  * The server refuses the closing (409 OPEN_BUSINESS) while `blocking` is true; the page cannot go around it.
  */
-export interface OpenOrder { orderId: string; code: string; status: string; totalAmount: number; currency: string; startsAt: string | null; items: string[] }
+export interface OpenOrder { orderId: string; code: string; status: string; totalAmount: number; currency: string; startsAt: string | null; items: string[]; freeCancelUntil?: string | null }
 export interface OpenShare { orderId: string; shareId: string | null; role: 'OWNER' | 'PAYER'; shareStatus: string }
 /** D144 (hog): a refund of the last 14 days, still on its way to the card; a warning, never a block. */
 export interface RefundUnderway { orderId: string; code: string; amount: number; currency: string; refundedAt: string }
@@ -61,3 +61,28 @@ export function closingWarnings(b: Pick<OpenBusiness, 'refunds'> | null, openDis
   for (const r of b?.refunds ?? []) out.push(t(REFUND_WARNING_TEXT, { amount: money(r.amount, r.currency), code: r.code }));
   return out;
 }
+
+/**
+ * z6: the Tehlikeli Bölge says at once, before "Hesabı Sil", what is open: the headline, and per paid trip the free
+ * cancellation line. 00:00 Istanbul means the end of the day before (same rule as the booking document).
+ */
+export const NOTHING_AHEAD_TEXT = 'Açık seyahatiniz ve bekleyen iadeniz yok.';
+export const paidTripsHeadline = (b: Pick<OpenBusiness, 'paidFuture'>, t: TFn = plain): string | null =>
+  b.paidFuture.length ? t('İleride {count} ödenmiş seyahatiniz var.', { count: b.paidFuture.length }) : null;
+export const nothingAhead = (b: OpenBusiness): boolean =>
+  !b.paidFuture.length && !b.unpaid.length && !b.splits.length && !(b.refunds ?? []).length;
+export function freeCancelLine(iso: string | null | undefined, t: TFn = plain): string | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return null;
+  const d = new Date(ms + 3 * 3_600_000);
+  const p = (n: number) => String(n).padStart(2, '0');
+  const date = (x: Date) => `${p(x.getUTCDate())}.${p(x.getUTCMonth() + 1)}.${x.getUTCFullYear()}`;
+  if (d.getUTCHours() === 0 && d.getUTCMinutes() === 0) return t('{date} gün sonuna kadar ücretsiz iptal', { date: date(new Date(d.getTime() - 60_000)) });
+  return t('{time} saatine kadar ücretsiz iptal', { time: `${date(d)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}` });
+}
+
+/** z6 (KVKK m.11): the support form opens with this subject and message already written; the customer only sends it. */
+export const PERSONAL_DATA_SUBJECT = 'Kişisel verilerimin bir kopyasını istiyorum';
+export const PERSONAL_DATA_MESSAGE = 'KVKK madde 11 kapsamında, hesabımdaki kişisel verilerin bir kopyasını ve bunların hangi amaçla, ne kadar süre saklandığını e-posta adresime göndermenizi rica ederim.';
+export const PERSONAL_DATA_BEFORE_CLOSING = 'Kapatmadan önce verilerinizin bir kopyasını isteyebilirsiniz.';

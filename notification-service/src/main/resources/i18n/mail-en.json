@@ -248,5 +248,8 @@
   "Grup yolculuğunuz kesinleşti.": "Your group trip is confirmed.",
   "Grup talebinizde bir adım tamamlandı.": "A step of your group request is done.",
   "Sıradaki adımları talep sayfanızda tarihleriyle görürsünüz.": "You see the next steps with their dates on your request page.",
-  "{date} gün sonuna kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.": "You can cancel free of charge until the end of {date}. Refund: {amount}, to your card."
+  "{date} gün sonuna kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.": "You can cancel free of charge until the end of {date}. Refund: {amount}, to your card.",
+  "Waylo: adresiniz başka bir hesaba eklenmek istendi": "Waylo: someone tried to use your address for another account",
+  "Birisi kendi Waylo hesabının e-posta adresini bu adres olarak değiştirmek istedi. Bu adres sizin hesabınıza bağlı olduğu için hiçbir şey değişmedi, kod da gönderilmedi.": "Someone asked to change the e-mail address of their own Waylo account to this address. Because this address belongs to your account, nothing changed and no code was sent.",
+  "Hesabınız ve şifreniz olduğu gibi duruyor. Bir işlem yapmanız gerekmez; şüpheleniyorsanız destek ekibimize yazın.": "Your account and password are unchanged. You do not need to do anything; if something seems wrong, write to our support team."
 }

@@ -50,7 +50,7 @@ export default function ResetPassword() {
         <>
           <Hint>{t('{email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.', { email })}</Hint>
           <CodeField label={t('Sıfırlama kodu')} value={code} onChange={setCode} clearOn={codeFailed} returnKeyType={NEXT_KEY} onSubmit={() => passwordRef.current?.focus()} />
-          <ResendCodeButton send={() => forgotPassword(email)} onError={setError} />
+          <ResendCodeButton send={() => forgotPassword(email)} onError={setError} onSent={() => setError(null)} />
           <Hint>{passwordHint(t)}</Hint>
           <Field ref={passwordRef} label={t('Yeni şifre')} value={password} onChangeText={setPassword} secureTextEntry
             returnKeyType={NEXT_KEY} submitBehavior="submit" onSubmitEditing={() => confirmRef.current?.focus()} />

@@ -1,10 +1,10 @@
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { ClosingOverview } from '@/features/account/ClosingOverview';
-import { CLOSING_PATH, closingWarnings, PERSONAL_DATA_PATH_APP, PERSONAL_DATA_TEXT, PERSONAL_DATA_TITLE, WARNINGS_READ_TEXT, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/features/account/closing';
+import { CLOSING_PATH, closingWarnings, PERSONAL_DATA_BEFORE_CLOSING, PERSONAL_DATA_PATH_APP, PERSONAL_DATA_TEXT, PERSONAL_DATA_TITLE, WARNINGS_READ_TEXT, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/features/account/closing';
 import { supportApi } from '@/features/support/api';
 import { OBJECTION_TOPIC } from '@/features/orders/car-return';
 import { loyaltyApi } from '@/features/loyalty/api';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { announceLegalMissing } from '@/features/legal/payGate';
 import { emailChangeGap } from '@/features/auth/formGate';
 import { StyleSheet, Switch, Text, View } from 'react-native';
@@ -86,6 +86,13 @@ export default function Settings() {
   const [disputes, setDisputes] = useState(0);
   const [warningsRead, setWarningsRead] = useState(false);
   const warnings = closingWarnings(open, disputes, t);
+  // z6: what is open shows at once in the danger section, before "Hesabımı sil" is pressed
+  const [ahead, setAhead] = useState<OpenBusiness | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api.get<OpenBusiness>(CLOSING_PATH).then((b) => { if (alive) setAhead(b); }).catch(() => { /* the button still checks */ });
+    return () => { alive = false; };
+  }, []);
   async function startClosing() {
     setBusy(true); setError(null);
     try {
@@ -155,7 +162,7 @@ export default function Settings() {
       <Section>
         <Hint>{t(WHAT_IS_DELETED_TEXT)}</Hint>
         <Hint>{t(WHAT_STAYS_TEXT)}</Hint>
-        {!confirming ? <><Button kind="danger" title={t('Hesabımı sil')} disabled={busy} onPress={() => void startClosing()} /><ErrorBanner message={error} /></>
+        {!confirming ? <>{ahead ? <ClosingOverview business={ahead} points={0} /> : null}<Hint>{t(PERSONAL_DATA_BEFORE_CLOSING)}</Hint><Button kind="secondary" title={t(PERSONAL_DATA_TITLE)} onPress={() => router.push(PERSONAL_DATA_PATH_APP as Href)} /><Button kind="danger" title={t('Hesabımı sil')} disabled={busy} onPress={() => void startClosing()} /><ErrorBanner message={error} /></>
           : open?.blocking ? <ClosingOverview business={open} points={points} onLater={() => { setConfirming(false); setOpen(null); }} /> : (
           <>
             {open ? <ClosingOverview business={open} points={points} onLater={() => { setConfirming(false); setOpen(null); }} /> : null}

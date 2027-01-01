@@ -63,7 +63,7 @@ function CodeVerify({ email }: { email: string }) {
       <Hint>{t('Altıncı hane girilince kod kendiliğinden gönderilir.')}</Hint>
       <CodeField value={code} onChange={setCode} clearOn={codeFailed} onSubmit={submitOnDone(!busy && isCompleteCode(code), submit)} />
       <Button title={busy ? t('Doğrulanıyor...') : t('Doğrula ve giriş yap')} onPress={submit} disabled={busy || !isCompleteCode(code)} />
-      <ResendCodeButton send={() => resendVerification(email)} onError={setError} onSent={() => setInfo(t('Yeni kod gönderildi.'))} />
+      <ResendCodeButton send={() => resendVerification(email)} onError={setError} onSent={() => { setError(null); setInfo(null); }} />
     </AuthShell>
   );
 }

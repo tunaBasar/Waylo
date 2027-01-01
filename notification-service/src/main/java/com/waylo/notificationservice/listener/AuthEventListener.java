@@ -82,7 +82,7 @@ public class AuthEventListener {
                 case "EMAIL_CHANGE_CODE" -> emailService.sendEmailCode(
                         event.getEmail(), event.getName(), "CHANGE_EMAIL", event.getToken(), lang);
                 // D144 3: account notices (EMAIL_CHANGED goes to the old address, the token carries the new one)
-                case "PASSWORD_CHANGED", "EMAIL_CHANGED", "ACCOUNT_CLOSED" -> emailService.sendAccountNotice(
+                case "PASSWORD_CHANGED", "EMAIL_CHANGED", "ACCOUNT_CLOSED", "EMAIL_CHANGE_ATTEMPT" -> emailService.sendAccountNotice(
                         event.getEmail(), event.getName(), event.getEventType(), event.getToken(), lang);
                 case "USER_DELETED" -> closedAccounts.erase(event.getUserId()); // D144 2, idempotent
                 case "PROFILE_UPDATED", "USER_UPDATED" -> log.debug("Ignoring non-email auth event: {}", event.getEventType());

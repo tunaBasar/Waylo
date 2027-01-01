@@ -123,8 +123,18 @@ public class AccountService {
         String newEmail = newEmailRaw.trim().toLowerCase(Locale.ROOT);
         if (newEmail.equals(user.getEmail()))
             throw new ResponseStatusException(BAD_REQUEST, "Yeni e-posta mevcut adresinizden farklı olmalı");
-        if (userRepository.existsByEmailIgnoreCase(newEmail))
-            throw new ResponseStatusException(CONFLICT, "Bu e-posta adresi zaten kullanılıyor");
+        // z6: a taken address gets the same answer as a free one (no account is revealed); no code goes out, its owner
+        // is told that someone tried, and nothing changes on either account
+        java.util.Optional<User> holder = userRepository.findByEmailIgnoreCase(newEmail);
+        if (holder.isPresent()) {
+            user.setPendingEmail(null); // an earlier pending change must not be confirmed by the code boxes now shown
+            userRepository.save(user);
+            User owner = holder.get();
+            if (owner.getDeletedAt() == null) {
+                eventPublisher.publish(new AuthEvent("EMAIL_CHANGE_ATTEMPT", owner.getId(), owner.getEmail(), owner.getFullName(), null, owner.getLanguage()));
+            }
+            return;
+        }
         user.setPendingEmail(newEmail);
         userRepository.save(user);
         String code = emailCodeService.issue(userId, EmailCodePurpose.CHANGE_EMAIL);

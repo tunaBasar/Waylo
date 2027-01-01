@@ -112,6 +112,11 @@ public class EmailServiceImpl implements EmailService {
                 lines = java.util.List.of(t.t("Waylo hesabınızın e-posta adresi {email} olarak değiştirildi. Bu adres artık hesabınıza bağlı değil.", "email", detail == null ? "" : detail),
                         t.t("Bunu siz yapmadıysanız hemen destek ekibimize yazın; hesabınızı birlikte geri alırız."));
             }
+            case "EMAIL_CHANGE_ATTEMPT" -> { // z6: someone asked to move his account to this address, which is yours
+                subject = t.t("Waylo: adresiniz başka bir hesaba eklenmek istendi");
+                lines = java.util.List.of(t.t("Birisi kendi Waylo hesabının e-posta adresini bu adres olarak değiştirmek istedi. Bu adres sizin hesabınıza bağlı olduğu için hiçbir şey değişmedi, kod da gönderilmedi."),
+                        t.t("Hesabınız ve şifreniz olduğu gibi duruyor. Bir işlem yapmanız gerekmez; şüpheleniyorsanız destek ekibimize yazın."));
+            }
             case "ACCOUNT_CLOSED" -> {
                 subject = t.t("Waylo: hesabınız kapatıldı");
                 lines = java.util.List.of(t.t("Waylo hesabınız kapatıldı. Kayıtlı yolcularınız, favorileriniz, fiyat alarmlarınız, ehliyet bilgileriniz ve bildirimleriniz silindi."),

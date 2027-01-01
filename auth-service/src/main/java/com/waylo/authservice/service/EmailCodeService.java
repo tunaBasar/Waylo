@@ -21,7 +21,7 @@ import java.util.UUID;
 /**
  * D72: 6-digit e-mail codes for verification, password reset and e-mail change.
  * Codes are stored only as HMAC-SHA256 (keyed by a server secret), live 15 minutes, allow 5 wrong attempts,
- * only the newest code per user and purpose counts, and a new one can be requested after 60 seconds.
+ * only the newest code per user and purpose counts (an older, replaced one answers REPLACED_MESSAGE and costs no try), and a new one can be requested after 60 seconds.
  */
 @Service
 public class EmailCodeService {
@@ -32,6 +32,8 @@ public class EmailCodeService {
 
     public static final String EXPIRED_MESSAGE = "Kodun süresi doldu, yeni kod isteyin.";
     public static final String WRONG_MESSAGE = "Kod hatalı. %d deneme hakkınız kaldı.";
+    /** z6: a code that was replaced by "Kodu tekrar gönder"; it does not cost a try of the newest code. */
+    public static final String REPLACED_MESSAGE = "Bu kod artık geçerli değil, son gelen kodu yazın.";
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -68,7 +70,8 @@ public class EmailCodeService {
                 throw new CodeResendTooSoonException(left);
             }
         });
-        repository.deleteAllFor(userId, purpose);
+        // z6: older codes stay until they expire (only the newest one counts), so an old code gets its own answer
+        repository.deleteExpiredFor(userId, purpose, now);
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         repository.save(new EmailCode(userId, purpose, hash(userId, purpose, code), now, now.plus(TTL)));
         return code;
@@ -91,6 +94,10 @@ public class EmailCodeService {
             repository.save(current);
             return Outcome.OK;
         }
+        boolean replaced = repository.findByUserIdAndPurpose(userId, purpose).stream()
+                .anyMatch(c -> c != current && c.getExpiresAt().isAfter(now)
+                        && MessageDigest.isEqual(c.getCodeHash().getBytes(StandardCharsets.US_ASCII), actual));
+        if (replaced) return new Outcome(false, REPLACED_MESSAGE);
         current.setAttempts(current.getAttempts() + 1);
         repository.save(current);
         int left = MAX_ATTEMPTS - current.getAttempts();

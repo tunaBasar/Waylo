@@ -105,4 +105,19 @@ class OpenBusinessServiceTest {
             assertThat(r.amount()).isEqualByComparingTo("1800.00");
         });
     }
+
+    @Test
+    void thePaidTripCarriesItsFreeCancelDeadline_z6() {
+        Order paid = order(OrderStatus.CONFIRMED), nonRefundable = order(OrderStatus.CONFIRMED);
+        OrderItem stay = hotel(paid, LocalDate.of(2027, 1, 20), LocalDate.of(2027, 1, 22));
+        stay.setCancelFreeHoursBefore(48);
+        when(orders.findByCustomerId(user)).thenReturn(List.of(paid, nonRefundable));
+        when(items.findByOrderIdIn(any())).thenReturn(List.of(stay, hotel(nonRefundable, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 2))));
+        var b = service.of(user);
+        // check-in 20.01 00:00 Istanbul minus 48 hours = 18.01 00:00 Istanbul (17.01 21:00 UTC)
+        assertThat(b.paidFuture()).filteredOn(o -> o.orderId().equals(paid.getId())).singleElement()
+                .satisfies(o -> assertThat(o.freeCancelUntil()).isEqualTo(Instant.parse("2027-01-17T21:00:00Z")));
+        assertThat(b.paidFuture()).filteredOn(o -> o.orderId().equals(nonRefundable.getId())).singleElement()
+                .satisfies(o -> assertThat(o.freeCancelUntil()).isNull());
+    }
 }

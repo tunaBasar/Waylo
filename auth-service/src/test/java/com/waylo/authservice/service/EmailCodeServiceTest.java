@@ -24,6 +24,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /** D72 code life cycle: hash only, 15-minute expiry, 5 attempts, newest only, 60-second resend cooldown. */
@@ -70,15 +71,34 @@ class EmailCodeServiceTest {
     }
 
     @Test
-    void issue_deletesOlderCodes_soOnlyTheNewestCounts() {
+    void issue_deletesOnlyExpiredCodes_theReplacedOneStaysToBeRecognised_z6() {
         when(repo.findFirstByUserIdAndPurposeOrderByCreatedAtDesc(USER, P))
                 .thenReturn(Optional.of(stored("111111", Instant.now().minusSeconds(120))));
 
         service.issue(USER, P);
 
         InOrder order = inOrder(repo);
-        order.verify(repo).deleteAllFor(USER, P);
+        order.verify(repo).deleteExpiredFor(eq(USER), eq(P), any(Instant.class));
         order.verify(repo).save(any(EmailCode.class));
+        verify(repo, never()).deleteAllFor(any(), any());
+    }
+
+    @Test
+    void replacedCode_hasItsOwnAnswer_andCostsNoTry_z6() {
+        EmailCode old = stored("111111", Instant.now().minusSeconds(120));
+        EmailCode newest = stored("222222", Instant.now().minusSeconds(30));
+        when(repo.findTopByUserIdAndPurposeOrderByCreatedAtDesc(USER, P)).thenReturn(Optional.of(newest));
+        when(repo.findByUserIdAndPurpose(USER, P)).thenReturn(List.of(old, newest));
+
+        EmailCodeService.Outcome o = service.verify(USER, P, "111111");
+        assertThat(o.valid()).isFalse();
+        assertThat(o.message()).isEqualTo("Bu kod artık geçerli değil, son gelen kodu yazın.");
+        assertThat(newest.getAttempts()).isZero();
+
+        EmailCodeService.Outcome wrong = service.verify(USER, P, "999999");
+        assertThat(wrong.message()).isEqualTo("Kod hatalı. 4 deneme hakkınız kaldı.");
+        assertThat(newest.getAttempts()).isEqualTo(1);
+        assertThat(service.verify(USER, P, "222222").valid()).isTrue();
     }
 
     @Test

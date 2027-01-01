@@ -132,12 +132,26 @@ class EmailChangeTest {
     }
 
     @Test
-    void request_duplicateEmail_409() {
-        when(users.existsByEmailIgnoreCase("taken@waylo.test")).thenReturn(true);
-        assertThatThrownBy(() -> accountService.requestEmailChange(userId, "taken@waylo.test", "pw"))
-                .extracting(e -> ((ResponseStatusException) e).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    void request_takenEmail_answersLikeAFreeOne_noCode_ownerIsTold_z6() {
+        User owner = new User();
+        owner.setId(UUID.randomUUID());
+        owner.setEmail("taken@waylo.test");
+        owner.setFirstName("Ece");
+        owner.setLastName("Kaya");
+        user.setPendingEmail("earlier@waylo.test");
+        when(users.findByEmailIgnoreCase("taken@waylo.test")).thenReturn(Optional.of(owner));
+
+        accountService.requestEmailChange(userId, "Taken@waylo.test", "pw"); // no exception: same answer as a free address
+
+        assertThat(user.getEmail()).isEqualTo("old@waylo.test");
         assertThat(user.getPendingEmail()).isNull();
-        verify(publisher, never()).publish(any());
+        assertThat(owner.getEmail()).isEqualTo("taken@waylo.test");
+        verify(codes, never()).issue(any(), any());
+        ArgumentCaptor<AccountService.AuthEvent> cap = ArgumentCaptor.forClass(AccountService.AuthEvent.class);
+        verify(publisher, times(1)).publish(cap.capture());
+        assertThat(cap.getValue().eventType()).isEqualTo("EMAIL_CHANGE_ATTEMPT");
+        assertThat(cap.getValue().email()).isEqualTo("taken@waylo.test");
+        assertThat(cap.getValue().userId()).isEqualTo(owner.getId());
     }
 
     @Test

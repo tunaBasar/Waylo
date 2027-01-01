@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
+import { PERSONAL_DATA_MESSAGE, PERSONAL_DATA_SUBJECT } from '@/lib/account-closing';
 import { Button, Card, Field, inputClass } from '@/components/partner/ui';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import {
@@ -27,8 +28,10 @@ export function SupportNewCase({ fixedTopic, initialTopic, onCreated, onCancel }
   const formRef = useRef<HTMLFormElement>(null);
   const { error, attempt, setError } = useFormError();
   const [topic, setTopic] = useState<SupportTopic | ''>(fixedTopic ?? initialTopic ?? '');
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
+  // z6: "Verilerimi iste" arrives with the KVKK topic; subject and message are written for the customer
+  const dataRequest = (fixedTopic ?? initialTopic) === 'PERSONAL_DATA';
+  const [subject, setSubject] = useState(() => (dataRequest ? t(PERSONAL_DATA_SUBJECT) : ''));
+  const [message, setMessage] = useState(() => (dataRequest ? t(PERSONAL_DATA_MESSAGE) : ''));
   const [busy, setBusy] = useState(false);
   const [fieldErr, setFieldErr] = useState<{ topic: string | null; subject: string | null; message: string | null }>(
     { topic: null, subject: null, message: null });

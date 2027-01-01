@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -55,7 +56,9 @@ public class OpenBusinessService {
         this.clock = clock;
     }
 
-    public record OpenOrder(UUID orderId, String code, String status, BigDecimal totalAmount, String currency, Instant startsAt, List<String> items) {}
+    /** z6: freeCancelUntil, the earliest free cancellation deadline of its items (start minus their free hours), null without one. */
+    public record OpenOrder(UUID orderId, String code, String status, BigDecimal totalAmount, String currency, Instant startsAt, List<String> items,
+                            Instant freeCancelUntil) {}
     public record OpenShare(UUID orderId, UUID shareId, String role, String shareStatus) {}
     /** D144 (hog): a refund of the last REFUND_ON_ITS_WAY_DAYS days, still on its way to the card. Warns, never blocks. */
     public record RefundUnderway(UUID orderId, String code, BigDecimal amount, String currency, Instant refundedAt) {}
@@ -83,9 +86,16 @@ public class OpenBusinessService {
         return end == null || end.isAfter(now);
     }
 
+    static Instant freeCancelUntil(List<OrderItem> its) {
+        return its.stream().filter(i -> i.getCancelOutcome() == null && i.getCancelFreeHoursBefore() != null && startOf(i) != null)
+                .map(i -> startOf(i).minus(java.time.Duration.ofHours(i.getCancelFreeHoursBefore())))
+                .min(Comparator.naturalOrder()).orElse(null);
+    }
+
     private static OpenOrder view(Order o, List<OrderItem> its, Instant startsAt) {
         return new OpenOrder(o.getId(), o.getId().toString().substring(0, 8), o.getStatus().name(), o.getTotalAmount(), o.getCurrency(), startsAt,
-                its.stream().filter(i -> i.getCancelOutcome() == null).map(OrderItem::getDescription).filter(Objects::nonNull).toList());
+                its.stream().filter(i -> i.getCancelOutcome() == null).map(OrderItem::getDescription).filter(Objects::nonNull).toList(),
+                freeCancelUntil(its));
     }
 
     @Transactional(readOnly = true)

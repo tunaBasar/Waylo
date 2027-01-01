@@ -91,7 +91,7 @@ function ResetContent() {
               <div className="flex flex-col gap-2 items-center">
                 <span className="text-xs font-medium text-on-surface-variant self-start">{t('Sıfırlama kodu')}</span>
                 <CodeInput value={boxes} onChange={setBoxes} disabled={loading} label={t('Sıfırlama kodu')} clearOn={codeFailed} />
-                {email && <ResendCodeButton send={() => forgotPassword(email)} onError={setError} />}
+                {email && <ResendCodeButton send={() => forgotPassword(email)} onError={setError} onSent={() => setError('')} />}
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-on-surface-variant">{t('Yeni Şifre')}</label>

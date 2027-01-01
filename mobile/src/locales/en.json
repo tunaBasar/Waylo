@@ -3809,5 +3809,6 @@
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
   "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
   "Bu teklifin tarihleri ({actual}) seçtiğiniz yeni tarihlerle ({wanted}) aynı değil. Ödeme yapmayın, yeni tarihleri yeniden arayın.": "The dates of this offer ({actual}) are not the new dates you chose ({wanted}). Do not pay, search the new dates again.",
-  "{old} yerine {new}": "{new} instead of {old}"
+  "{old} yerine {new}": "{new} instead of {old}",
+  "{time} saatine kadar ücretsiz iptal": "Free cancellation until {time}"
 }

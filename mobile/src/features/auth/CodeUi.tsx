@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ReturnKeyTypeOptions } from 'react-native';
+import { Text, View, type ReturnKeyTypeOptions } from 'react-native';
 import { Button, Field, type FieldRef } from '@/components/ui';
 import { useT } from '@/i18n/LanguageContext';
 import { errorText } from '@/i18n/error-text';
@@ -34,6 +34,7 @@ export function ResendCodeButton({ send, onError, onSent }: { send: () => Promis
   const { t, lang } = useT();
   const [left, setLeft] = useState(RESEND_COOLDOWN_SECONDS);
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
   useEffect(() => {
     if (left <= 0) return;
     const timer = setTimeout(() => setLeft((s) => s - 1), 1000);
@@ -41,9 +42,16 @@ export function ResendCodeButton({ send, onError, onSent }: { send: () => Promis
   }, [left]);
   async function press() {
     setBusy(true);
-    try { await send(); setLeft(RESEND_COOLDOWN_SECONDS); onSent?.(); }
+    setSent(false);
+    try { await send(); setLeft(RESEND_COOLDOWN_SECONDS); setSent(true); onSent?.(); }
     catch (e) { onError(errorText(e, t, lang, 'Gönderilemedi')); }
     finally { setBusy(false); }
   }
-  return <Button kind="secondary" title={resendLabel(left, t)} onPress={press} disabled={busy || left > 0} />;
+  // z6: the resend says so itself, the screen clears its old error in onSent
+  return (
+    <View style={{ gap: 4 }}>
+      <Button kind="secondary" title={resendLabel(left, t)} onPress={press} disabled={busy || left > 0} />
+      {sent ? <Text accessibilityRole="alert" testID="code-resent">{t('Yeni kod gönderildi.')}</Text> : null}
+    </View>
+  );
 }

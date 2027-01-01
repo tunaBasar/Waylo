@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PERSONAL_DATA_MESSAGE, PERSONAL_DATA_SUBJECT } from '@/features/account/closing';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -28,8 +29,9 @@ function NewTopicCase({ initialTopic }: { initialTopic: SupportTopic | null }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const [topic, setTopic] = useState<SupportTopic | null>(initialTopic);
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
+  // z6: "Verilerimi iste" arrives with the KVKK topic; subject and message are written for the customer
+  const [subject, setSubject] = useState(() => (initialTopic === 'PERSONAL_DATA' ? t(PERSONAL_DATA_SUBJECT) : ''));
+  const [message, setMessage] = useState(() => (initialTopic === 'PERSONAL_DATA' ? t(PERSONAL_DATA_MESSAGE) : ''));
   const [errs, setErrs] = useState<{ topic: string | null; subject: string | null; message: string | null } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

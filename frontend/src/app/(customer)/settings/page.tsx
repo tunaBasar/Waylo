@@ -10,7 +10,7 @@ import { applyThemePreference, readThemePreference, type ThemePreference } from 
 import { useT } from '@/lib/i18n-context';
 import { LanguageSettings } from '@/components/i18n/LanguageChoice';
 import { ClosingOverview } from '@/components/account/ClosingOverview';
-import { CLOSING_PATH, closingWarnings, isOpenBusiness, PERSONAL_DATA_PATH_WEB, PERSONAL_DATA_TEXT, PERSONAL_DATA_TITLE, WARNINGS_READ_TEXT, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/lib/account-closing';
+import { CLOSING_PATH, closingWarnings, isOpenBusiness, PERSONAL_DATA_BEFORE_CLOSING, PERSONAL_DATA_PATH_WEB, PERSONAL_DATA_TEXT, PERSONAL_DATA_TITLE, WARNINGS_READ_TEXT, WHAT_IS_DELETED_TEXT, WHAT_STAYS_TEXT, type OpenBusiness } from '@/lib/account-closing';
 import { supportApi } from '@/lib/support';
 import { isDispute } from '@/lib/support-dispute';
 
@@ -94,6 +94,13 @@ export default function SettingsPage() {
     }
   };
   const warnings = closingWarnings(open, disputes, t);
+  // z6: what is open shows at once in the Tehlikeli Bölge, before "Hesabı Sil" is pressed
+  const [ahead, setAhead] = useState<OpenBusiness | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api.get<OpenBusiness>(CLOSING_PATH).then(r => { if (alive) setAhead(r.data); }).catch(() => { /* the button still checks */ });
+    return () => { alive = false; };
+  }, []);
   const [password, setPassword] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -240,6 +247,10 @@ export default function SettingsPage() {
         <p className="text-xs text-on-surface-variant mb-3" data-testid="closing-stays">{t(WHAT_STAYS_TEXT)}</p>
         {!confirmingDelete ? (
           <>
+            {ahead && <div className="mb-3"><ClosingOverview business={ahead} points={0} /></div>}
+            <p className="mb-3 text-xs text-on-surface-variant" data-testid="closing-data-request">
+              {t(PERSONAL_DATA_BEFORE_CLOSING)} <Link href={PERSONAL_DATA_PATH_WEB} className="font-medium text-primary underline">{t(PERSONAL_DATA_TITLE)}</Link>
+            </p>
             <button onClick={() => void startClosing()} disabled={checking} className="min-h-11 px-4 py-2 rounded-xl bg-error text-on-error text-xs font-medium shadow-sm active:scale-95 transition-all disabled:opacity-50">
               {checking ? t('Kontrol ediliyor...') : t('Hesabı Sil')}
             </button>
