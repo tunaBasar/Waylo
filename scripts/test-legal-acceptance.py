@@ -97,12 +97,13 @@ def main():
         check('flag on: payment without acceptance is refused (LEGAL_ACCEPTANCE_REQUIRED)', s == 422 and e == 'LEGAL_ACCEPTANCE_REQUIRED', (s, e))
     s, b, _ = accept(t['cust'], oid, channel='app')
     a = data(b) or {}
-    check('acceptance stored with version, channel APP and time', s == 200 and a.get('documentVersion') == VERSION
+    check('acceptance stored with version, channel APP and time', s == 200 and str(a.get('documentVersion', '')).split('|')[0] == VERSION
           and a.get('channel') == 'APP' and a.get('userId') == sub(t['cust']), (s, a))
     s, b2, _ = accept(t['cust'], oid, channel='APP')
     check('repeating returns the same row', (data(b2) or {}).get('id') == a.get('id'), (data(b2) or {}).get('id'))
     row = psql('package_booking_db', f"SELECT document_version||'|'||channel FROM order_legal_acceptances WHERE order_id='{oid}'")
-    check('exactly one row in order_legal_acceptances', row == f'{VERSION}|APP', row)
+    # since 1ea84f42 the stored version names the documents too: taslak-...|OBF+MSS
+    check('exactly one row in order_legal_acceptances', '\n' not in row and row.startswith(VERSION) and row.endswith('|APP'), row)
     mine = data(call('GET', f'/api/orders/{oid}/legal-acceptance', token=t['cust'])) or []
     check('the customer reads the own acceptance', len(mine) == 1, len(mine))
     s, e = pay(t['cust'], oid)
