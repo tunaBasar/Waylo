@@ -5,6 +5,7 @@ import { useRouter, type Href } from 'expo-router';
 import { api } from '@/api';
 import { Button } from '@/components/ui';
 import { money } from '@/features/format';
+import { displayItemText } from '@/features/format';
 import { useT } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
 import {
@@ -43,7 +44,7 @@ export function ClosingOverview({ business, points, onLater }: { business: OpenB
         const p = previews[o.orderId];
         return (
           <View key={o.orderId} style={{ gap: 4 }}>
-            <Text style={[text, { textDecorationLine: 'underline' }]} accessibilityRole="link" onPress={() => open(o.orderId)}>{openOrderLine(o)}</Text>
+            <Text style={[text, { textDecorationLine: 'underline' }]} accessibilityRole="link" onPress={() => open(o.orderId)}>{openOrderLine(o, line => displayItemText(line, t))}</Text>
             {freeCancelLine(o.freeCancelUntil, t) ? <Text style={muted}>{freeCancelLine(o.freeCancelUntil, t)}</Text> : null}
             <Text style={muted}>{p === undefined ? t('İade tutarı hesaplanıyor...') : p === null ? t('İade tutarı şu an alınamadı; sipariş sayfasında görebilirsiniz.')
               : p.cancellable ? t('Şimdi iptal ederseniz iade: {amount}', { amount: money(p.totalRefund, p.currency) }) : (p.blockedReason ?? t('Bu sipariş artık iptal edilemez.'))}</Text>
@@ -58,7 +59,7 @@ export function ClosingOverview({ business, points, onLater }: { business: OpenB
         </Text>
       ))}
       {paidShares.length ? <Text style={[type.bodyMd, { color: color.error }]}>{t(PAID_SHARE_TEXT)}</Text> : null}
-      {business.unpaid.length ? <Text style={muted}>{`${t(UNPAID_TEXT)} ${business.unpaid.map(openOrderLine).join('; ')}`}</Text> : null}
+      {business.unpaid.length ? <Text style={muted}>{`${t(UNPAID_TEXT)} ${business.unpaid.map(o => openOrderLine(o, line => displayItemText(line, t))).join('; ')}`}</Text> : null}
       {invites.length ? <Text style={muted}>{t(INVITE_TEXT)}</Text> : null}
       {points > 0 ? <Text style={muted}>{t('{count} puanınız hesabınızla birlikte kaybolur.', { count: points.toLocaleString('tr-TR') })}</Text> : null}
       {nothing ? <Text style={muted} testID="closing-nothing">{t(NOTHING_AHEAD_TEXT)}</Text> : null}

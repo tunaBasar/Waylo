@@ -29,7 +29,9 @@ export function startText(iso: string | null): string {
 }
 
 /** Twin of frontend/src/lib/account-closing.ts. "Kaleiçi Yat Limanı Pansiyon, 20.01.2027 · #7b573d2b" */
-export const openOrderLine = (o: OpenOrder): string => `${o.items.join(', ') || `#${o.code}`}${o.startsAt ? `, ${startText(o.startsAt)}` : ''} · #${o.code}`;
+/** `item` turns the stored Turkish item line into the page language (displayItemText with t); default as stored. */
+export const openOrderLine = (o: OpenOrder, item: (line: string) => string = (line) => line): string =>
+  `${o.items.map(item).join(', ') || `#${o.code}`}${o.startsAt ? `, ${startText(o.startsAt)}` : ''} · #${o.code}`;
 
 /** Twin of frontend/src/lib/account-closing.ts. The 409 body of DELETE /api/me is the same list. */
 export const isOpenBusiness = (v: unknown): v is OpenBusiness =>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { displayItemText } from '@/lib/order-text';
 import { useT } from '@/lib/i18n-context';
 import {
   AFTER_TRIP_TEXT, BLOCKED_TEXT, CANCEL_AND_REFUND_TEXT, INVITE_TEXT, PAID_SHARE_TEXT, UNPAID_TEXT,
@@ -43,7 +44,7 @@ export function ClosingOverview({ business, points, onLater }: { business: OpenB
         const p = previews[o.orderId];
         return (
           <div key={o.orderId} className="rounded-xl bg-surface-container-lowest p-3" data-testid="closing-paid-order">
-            <p className="font-medium text-on-surface"><Link href={`/orders#order-${o.orderId}`} className="underline">{openOrderLine(o)}</Link></p>
+            <p className="font-medium text-on-surface"><Link href={`/orders#order-${o.orderId}`} className="underline">{openOrderLine(o, line => displayItemText(line, t))}</Link></p>
             {freeCancelLine(o.freeCancelUntil, t) && <p className="text-on-surface-variant" data-testid="closing-free-cancel">{freeCancelLine(o.freeCancelUntil, t)}</p>}
             {p === undefined ? <p className="text-on-surface-variant">{t('İade tutarı hesaplanıyor...')}</p>
               : p === null ? <p className="text-on-surface-variant">{t('İade tutarı şu an alınamadı; sipariş sayfasında görebilirsiniz.')}</p>
@@ -62,7 +63,7 @@ export function ClosingOverview({ business, points, onLater }: { business: OpenB
         </p>
       ))}
       {paidShares.length > 0 && <p className="text-error">{t(PAID_SHARE_TEXT)}</p>}
-      {business.unpaid.length > 0 && <p className="text-on-surface-variant">{t(UNPAID_TEXT)} {business.unpaid.map(openOrderLine).join('; ')}</p>}
+      {business.unpaid.length > 0 && <p className="text-on-surface-variant">{t(UNPAID_TEXT)} {business.unpaid.map(o => openOrderLine(o, line => displayItemText(line, t))).join('; ')}</p>}
       {invites.length > 0 && <p className="text-on-surface-variant">{t(INVITE_TEXT)}</p>}
       {lost && <p className="text-on-surface-variant" data-testid="closing-points">{t('{count} puanınız hesabınızla birlikte kaybolur.', { count: points.toLocaleString('tr-TR') })}</p>}
       {nothing && <p className="text-on-surface-variant" data-testid="closing-nothing">{t(NOTHING_AHEAD_TEXT)}</p>}
