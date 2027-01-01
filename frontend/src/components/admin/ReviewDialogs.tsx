@@ -71,8 +71,11 @@ export function DocumentPreviewDialog({ title, fileName, load, onClose }: {
     load()
       .then(blob => {
         if (cancelled) return;
-        created = URL.createObjectURL(blob);
-        setType(blob.type);
+        // the frame shows a PDF only with the PDF type on the blob (a file named .pdf from a generic download type)
+        const pdf = previewKind(blob.type, fileName) === 'pdf' && blob.type !== 'application/pdf';
+        const shown = pdf ? new Blob([blob], { type: 'application/pdf' }) : blob;
+        created = URL.createObjectURL(shown);
+        setType(shown.type);
         setUrl(created);
       })
       .catch(e => { if (!cancelled) setError(e instanceof Error && e.message ? e.message : 'Belge açılamadı.'); });
@@ -80,15 +83,23 @@ export function DocumentPreviewDialog({ title, fileName, load, onClose }: {
       cancelled = true;
       if (created) URL.revokeObjectURL(created);
     };
-  }, [load]);
+  }, [load, fileName]);
 
   const kind = previewKind(type, fileName);
+  // a browser without a PDF viewer (headless test browsers, some phones) leaves the frame empty: say so instead
+  const noPdfViewer = typeof navigator !== 'undefined' && (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled === false;
   return (
     <Modal title={title} onClose={onClose} wide>
       {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {!error && !url && <p className="py-12 text-center text-sm text-on-surface-variant">Belge yükleniyor...</p>}
-      {url && kind === 'pdf' && (
+      {url && kind === 'pdf' && !noPdfViewer && (
         <iframe title={title} src={url} className="h-[75vh] w-full rounded-lg border border-outline-variant bg-surface" />
+      )}
+      {url && kind === 'pdf' && (
+        <p className="text-sm text-on-surface-variant" data-testid="pdf-fallback">
+          {noPdfViewer ? 'Bu tarayıcı PDF dosyalarını sayfada gösteremiyor. ' : 'Belge yukarıda görünmüyorsa '}
+          <a href={url} download={fileName || 'belge.pdf'} className="font-semibold text-primary underline hover:no-underline">belgeyi indirip açın</a>.
+        </p>
       )}
       {url && kind === 'image' && (
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto">
