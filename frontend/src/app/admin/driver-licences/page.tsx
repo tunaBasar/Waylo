@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { driverLicenceApi, sortLicencesForAdmin, statusLabel, type AdminDriverLicence } from '@/lib/licence';
 import { countryName, formatIstanbul, licenceClassLabel, timeLeftText } from '@/lib/licence-wait';
+import { firstUnticked, LICENCE_CHECK_MISSING_TEXT, licenceCheckRows, type LicenceCheckKey } from '@/lib/licence-check';
 
 type Side = 'front' | 'back' | 'extra';
 type LicenceTab = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
@@ -59,6 +60,15 @@ export default function DriverLicencesPage() {
   const [error, setError] = useState('');
   const [rejectFor, setRejectFor] = useState<{ licence: AdminDriverLicence; revoke: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  // w1-operasyon-3: per pending licence, which typed fields the employee compared with the picture
+  const [ticks, setTicks] = useState<Record<string, Set<LicenceCheckKey>>>({});
+  const [checkMsg, setCheckMsg] = useState<{ id: string; text: string } | null>(null);
+  const tick = (id: string, key: LicenceCheckKey, on: boolean) => setTicks(o => {
+    const next = new Set(o[id] ?? []);
+    if (on) next.add(key); else next.delete(key);
+    return { ...o, [id]: next };
+  });
+  const rowsOf = (l: AdminDriverLicence) => licenceCheckRows(l, iso => fmt(iso), countryName, licenceClassLabel);
   const [preview, setPreview] = useState<{ title: string; load: () => Promise<Blob> } | null>(null);
   // DECISIONS-3112 2.5: '' all, TR, FOREIGN
   const [country, setCountry] = useState('');
@@ -77,6 +87,15 @@ export default function DriverLicencesPage() {
   useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
 
   async function approve(id: string, licenceClass?: string) {
+    // the button stays pressable: a missing tick is named and its box gets the focus
+    const missing = firstUnticked(ticks[id]);
+    if (missing) {
+      const row = rowsOf(items.find(x => x.id === id)!).find(x => x.key === missing)!;
+      setCheckMsg({ id, text: LICENCE_CHECK_MISSING_TEXT.replace('{label}', row.label) });
+      document.getElementById(`licence-check-${id}-${missing}`)?.focus();
+      return;
+    }
+    setCheckMsg(null);
     await flight(`licence-approve:${id}`, async () => {
       setError('');
       try { await driverLicenceApi.approve(id, licenceClass); load(); }
@@ -170,6 +189,19 @@ export default function DriverLicencesPage() {
                   <LicenceImage id={l.id} side="front" label="Ön yüz" onOpen={() => open(l, 'front')} />
                   <LicenceImage id={l.id} side="back" label="Arka yüz" onOpen={() => open(l, 'back')} />
                   {l.hasExtraFile && <LicenceImage id={l.id} side="extra" label="Tercüme veya uluslararası belge" onOpen={() => open(l, 'extra')} />}
+                  {l.status === 'PENDING' && (
+                    <fieldset className="w-full space-y-1 rounded-lg border border-outline-variant p-2 text-xs" data-testid="licence-check">
+                      <legend className="px-1 font-semibold text-on-surface">Görselle karşılaştırın (formda yazan)</legend>
+                      {rowsOf(l).map(row => (
+                        <label key={row.key} className="flex min-h-8 items-center gap-2 text-on-surface">
+                          <input id={`licence-check-${l.id}-${row.key}`} type="checkbox" checked={ticks[l.id]?.has(row.key) ?? false}
+                            onChange={e => tick(l.id, row.key, e.target.checked)} />
+                          <span>{row.label}: <span className="font-semibold">{row.value}</span></span>
+                        </label>
+                      ))}
+                      {checkMsg?.id === l.id && <p role="alert" className="text-error">{checkMsg.text}</p>}
+                    </fieldset>
+                  )}
                 </span>
               ),
             },

@@ -42,6 +42,10 @@ test('licence: customer uploads on the profile, admin approves in the UI, custom
     await expect(card).toHaveCount(1);
     await expect(card.getByText('Onay bekliyor', { exact: true })).toBeVisible();
     await expect(card.getByAltText('Ön yüz')).toBeVisible(); // images are fetched with the bearer token
+    // w1-operasyon-3: "Onayla" first names the unticked field; the employee ticks the five typed fields against the picture
+    await card.getByRole('button', { name: 'Onayla', exact: true }).click();
+    await expect(card.getByRole('alert')).toContainText('Ad soyad');
+    for (const box of await card.getByTestId('licence-check').getByRole('checkbox').all()) await box.check();
     await card.getByRole('button', { name: 'Onayla', exact: true }).click();
     await expect(card.getByText('Onaylandı', { exact: true })).toBeVisible();
     await expect(card.getByRole('button', { name: 'Onayla', exact: true })).toHaveCount(0);
