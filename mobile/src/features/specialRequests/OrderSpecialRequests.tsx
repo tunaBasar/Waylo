@@ -82,6 +82,9 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
             {items.length > 1 ? <Text style={[type.labelLg, { color: color.onSurface }]}>{item.description}</Text> : null}
             {row?.assistance ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{row.assistance}</Text> : null}
             {names && (row?.guestNames || slots.length > 1) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${t('Misafirler')}: ${names}`}</Text> : null}
+            {/* i3-3: the guests without a name are said, the button below adds them (free name change) */}
+            {item.vertical === 'HOTEL' && leadName && Math.max(0, (item.adults ?? 0) + (item.childrenCount ?? 0) - 1 - (row?.guestNames ?? []).flat().filter((n) => n && n.trim()).length) > 0
+              ? <Text style={[type.bodyMd, { color: color.onSurface }]} testID="guests-unnamed">{t('{count} kişi daha (adı girilmedi)', { count: Math.max(0, (item.adults ?? 0) + (item.childrenCount ?? 0) - 1 - (row?.guestNames ?? []).flat().filter((n) => n && n.trim()).length) })}</Text> : null}
             {row?.namesChangedAt ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Misafir adları değiştirildi, otele bildirildi.')}</Text> : null}
             {row?.text ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{`${t('Özel istek')}: ${row.text}`}</Text> : null}
             {status ? <Text style={[type.labelLg, { color: color.onSurface }]}>{row?.answerNote ? `${status} · ${row.answerNote}` : status}</Text> : null}

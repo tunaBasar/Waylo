@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CAR_DEPOSIT_HELP_LINK } from '@/features/cars/depositHelp';
-import { orderPeople, perPersonText } from '@/features/perPerson';
+import { itemPeople, orderPeople, perPersonText } from '@/features/perPerson';
 import { tourSaleLines } from '@/features/tours/tourTrust';
 import { announce, focusScreenTitle } from '@/a11y/focus';
 import { BackHandler, Linking, StyleSheet, Text, View } from 'react-native';
@@ -410,6 +410,8 @@ export default function OrderDetail() {
               {(o.items ?? []).map((i) => (
                 <View key={i.id} style={{ gap: 4 }}>
                   <Muted>{o.status === 'CANCELLED' || i.cancelOutcome ? displayItemText(i.description, t) : `${displayItemText(i.description, t)} · ${orderItemPolicyText(i, new Date(), t)}`}</Muted>
+                  {/* i1-3: from 2 travellers the item's price per person next to its total */}
+                  {perPersonText(i.subtotal, itemPeople(i), i.currency, t, locale) ? <Muted>{`${money(i.subtotal, i.currency, locale)} · ${perPersonText(i.subtotal, itemPeople(i), i.currency, t, locale)}`}</Muted> : null}
                   {taxLinesText(i.taxLines, i.currency) ? <Muted>{`${t('Vergiler dahil')}: ${taxLinesText(i.taxLines, i.currency, t, locale)}`}</Muted> : null}
                   {i.taxLines?.some((x) => x.type === 'KONAKLAMA_VERGISI') ? <TermHelp term="Konaklama vergisi" /> : null}
                   <OrderItemSellerBox item={i} />
@@ -426,7 +428,12 @@ export default function OrderDetail() {
                   {i.vertical === 'TOUR' && i.tourDeparture ? departureMinimumLines(i.tourDeparture, t, (d) => dayMonthYearText(d, locale)).map((l) => <Muted key={l}>{l}</Muted>) : null}
                   {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') && o.shared ? (
                     // i1: the e-ticket belongs to the owner; a payer boards with the order's QR (SPLIT-BILL 2.6)
-                    <Muted>{o.ownerDisplayName ? t('E-bilet sipariş sahibinde ({owner}). Siz binişte aşağıdaki karekodu gösterebilirsiniz.', { owner: o.ownerDisplayName }) : t('E-bilet sipariş sahibinde. Siz binişte aşağıdaki karekodu gösterebilirsiniz.')}</Muted>
+                    // i1-3: the payer's seats and the code on this page are true; only the PDF is with the owner
+                    <Text style={[type.bodyLg, { color: color.onSurface }]} testID="bus-eticket-owner-note">{[
+                      /koltuk ([0-9A-Za-z]+(?:, [0-9A-Za-z]+)*)$/u.exec(i.description ?? '')?.[1] ? t('Koltuk: {seats}.', { seats: /koltuk ([0-9A-Za-z]+(?:, [0-9A-Za-z]+)*)$/u.exec(i.description ?? '')?.[1] as string }) : '',
+                      t('Binişte bu sayfadaki karekodu ya da kısa kodu gösterin.'),
+                      o.ownerDisplayName ? t("E-bilet PDF'i sipariş sahibinde ({owner}).", { owner: o.ownerDisplayName }) : t("E-bilet PDF'i sipariş sahibinde."),
+                    ].filter(Boolean).join(' ')}</Text>
                   ) : null}
                   {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') && !o.shared ? (
                     <ActionButton kind="secondary" title={t('E-bileti göster')}

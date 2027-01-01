@@ -34,14 +34,15 @@ export function orderPeople(items: Parameters<typeof itemPeople>[0][]): number |
   return counts.length === 1 ? counts[0] : null;
 }
 
-/** Travellers of a cart item: flight party or passenger count, bus passengers, tour travellers. Hotels and cars: none. */
+/** Travellers of a cart item: flight party or passenger count, bus passengers, tour travellers, hotel guests (i1-3). Cars: none. */
 export function cartItemPeople(item: { vertical: string; request?: Record<string, unknown>; trip?: { passengers?: number; party?: { adults: number; children: number; infants: number } } | null;
-  tour?: { travellers?: number } | null }): number | null {
+  tour?: { travellers?: number } | null; people?: number | null }): number | null {
   if (item.vertical === 'TOUR' && item.tour?.travellers) return item.tour.travellers;
   if (item.vertical === 'FLIGHT') {
     const p = item.trip?.party;
     return p ? p.adults + p.children + p.infants : item.trip?.passengers ?? null;
   }
   if (item.vertical === 'BUS' && Array.isArray(item.request?.passengers)) return (item.request?.passengers as unknown[]).length;
+  if (item.vertical === 'HOTEL' && typeof item.people === 'number' && item.people > 0) return item.people;
   return null;
 }

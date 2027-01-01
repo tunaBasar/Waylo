@@ -26,6 +26,12 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/I
  * room and the company's answer. Unpaid: the owner can still write or change it. Paid hotel: "Misafir adını değiştir"
  * until the check-in day (names only, free, the hotel is told). Flights get the airline note.
  */
+/** i3-3: guests of a hotel item that have no name yet (the party minus the lead guest and the names typed). */
+function unnamedGuests(item: { adults?: number | null; childrenCount?: number | null }, names: string[][] | null | undefined): number {
+  const typed = (names ?? []).flat().filter(n => n && n.trim()).length;
+  return Math.max(0, (item.adults ?? 0) + (item.childrenCount ?? 0) - 1 - typed);
+}
+
 export function OrderSpecialRequests({ order }: { order: { id: string; status: string; items?: ItemLike[] | null } }) {
   const { t } = useT();
   const [rows, setRows] = useState<SpecialRequestView[] | null>(null);
@@ -79,6 +85,10 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
             {items.length > 1 && <p className="text-xs font-bold text-on-surface">{item.description}</p>}
             {row?.assistance && <p className="text-xs text-on-surface" data-testid="order-bus-assistance">{row.assistance}</p>}
             {names && (row?.guestNames || slots.length > 1) && <p className="text-xs text-on-surface-variant">{t('Misafirler')}: {names}</p>}
+            {/* i3-3: the guests without a name are said, the button below adds them (free name change) */}
+            {item.vertical === 'HOTEL' && leadName && unnamedGuests(item, row?.guestNames) > 0 && (
+              <p className="text-xs text-on-surface" data-testid="guests-unnamed">{t('{count} kişi daha (adı girilmedi)', { count: unnamedGuests(item, row?.guestNames) })}</p>
+            )}
             {row?.namesChangedAt && <p className="text-xs text-on-surface-variant">{t('Misafir adları değiştirildi, otele bildirildi.')}</p>}
             {row?.text && <p className="whitespace-pre-line break-words text-xs text-on-surface"><span className="font-bold">{t('Özel istek')}:</span> {row.text}</p>}
             {status && (

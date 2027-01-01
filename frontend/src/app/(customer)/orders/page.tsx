@@ -1,7 +1,7 @@
 'use client';
 
 import { HOTEL_DESK_TITLE, hotelDeskLines } from '@/lib/hotel-desk';
-import { orderPeople, perPersonText } from '@/lib/per-person';
+import { orderPeople, perPersonText, itemPeople } from '@/lib/per-person';
 import { tourSaleLines } from '@/lib/tour-trust';
 import { orderBalance, orderBalanceText } from '@/lib/order-balance';
 import { announce, focusHeading } from '@/lib/a11y';
@@ -363,7 +363,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
 
   if (mode === null) return <p className="mt-3 text-xs text-on-surface-variant">{t('Ödeme seçenekleri hazırlanıyor…')}</p>;
   // i7: a short summary of this order in the reader's language above the box (the Turkish documents stay binding)
-  const legalBox = <><OrderSummary order={order as SummaryOrder} /><LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map(i => i.vertical)} onChange={a => { setAccepted(a); if (a) setLegalMsg(null); }} />
+  const legalBox = <><OrderSummary order={{ ...order, items: (order.items ?? []).map(i => factItem(i, !order.shared)) } as SummaryOrder} /><LegalAcceptBox orderId={order.id} verticals={(order.items ?? []).map(i => i.vertical)} onChange={a => { setAccepted(a); if (a) setLegalMsg(null); }} />
     {legalMsg && !accepted && <p role="alert" className="text-xs font-semibold text-error" data-testid="legal-missing">{legalMsg}</p>}</>;
   if (mode === 'HOSTED_PAGE') return <div className="mt-3 space-y-2">{legalBox}<HostedPay guard={legalOk} invoiceOrderId={order.id} createIntent={async () => (await intentCreate()).id} /></div>;
 
@@ -802,6 +802,10 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
       {order.items && order.items.map(item => (
         <div key={item.id} className="mt-1 text-xs text-on-surface-variant">
           <p>{displayItemText(item.description, t)}</p>
+          {/* i1-3: from 2 travellers a small price per person next to the item's total (never in its place) */}
+          {perPersonText(item.netAmount ?? item.subtotal, itemPeople(item), item.currency, t, locale) && (
+            <p className="num" data-testid="item-per-person">{money(item.netAmount ?? item.subtotal, item.currency)} · {perPersonText(item.netAmount ?? item.subtotal, itemPeople(item), item.currency, t, locale)}</p>
+          )}
           {item.discountAmount != null && item.discountAmount > 0 && item.grossAmount != null && item.netAmount != null && (
             <p data-testid="item-breakdown" className="num">
               {t('Fiyat')}: {money(item.grossAmount, item.currency)} · {t('İndirim')}{item.promoCode ? ` (${item.promoCode})` : ''}: -{money(item.discountAmount, item.currency)} · {t('Ödenen')}: {money(item.netAmount, item.currency)}
@@ -813,7 +817,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
           {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">{t('Vergiler dahil')}: {taxLinesText(item.taxLines, item.currency, t, locale)}</p>}
           {item.taxLines?.some(l => l.type === 'KONAKLAMA_VERGISI') && <p className="text-xs" data-testid="accommodation-tax-explain">{t(ACCOMMODATION_TAX_EXPLAIN)}</p>}
           {item.taxNote && <p data-testid="item-tax-note">{item.taxNote}</p>}
-          <OrderItemSeller item={item} />
+          <OrderItemSeller item={factItem(item, isOwner)} />
           {item.cancelOutcome && (
             <p data-testid="item-cancel-outcome">
               {cancelledItemPrefix(order.status, item.cancelOutcome, t)}{itemOutcomeText(item.cancelOutcome, money(item.refundAmount ?? 0, item.currency), item.openTicketCode, t)}
@@ -829,7 +833,12 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
           {item.vertical === 'BUS' && item.fulfillmentRef && canShowTicket(order.status, item) && (isOwner
             ? <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />
             // i1: the e-ticket (passenger list, PNR) belongs to the owner; a payer boards with the order's QR (SPLIT-BILL 2.6)
-            : <p className="text-xs text-on-surface-variant" data-testid="bus-eticket-owner-note">{order.ownerDisplayName ? t('E-bilet sipariş sahibinde ({owner}). Siz binişte aşağıdaki karekodu gösterebilirsiniz.', { owner: order.ownerDisplayName }) : t('E-bilet sipariş sahibinde. Siz binişte aşağıdaki karekodu gösterebilirsiniz.')}</p>)}
+            // i1-3: what is true for the payer: his seats and the code on this page; only the PDF is with the owner
+            : <p className="text-sm text-on-surface" data-testid="bus-eticket-owner-note">{[
+                busSeatsOf(item.description) ? t('Koltuk: {seats}.', { seats: busSeatsOf(item.description) as string }) : '',
+                t('Binişte bu sayfadaki karekodu ya da kısa kodu gösterin.'),
+                order.ownerDisplayName ? t("E-bilet PDF'i sipariş sahibinde ({owner}).", { owner: order.ownerDisplayName }) : t("E-bilet PDF'i sipariş sahibinde."),
+              ].filter(Boolean).join(' ')}</p>)}
           {item.vertical === 'CAR' && item.fulfillmentRef && <CarLicenceWaitNote rentalId={item.fulfillmentRef} />}
           {item.vertical === 'CAR' && <p className="mt-1 text-xs"><Link href={CAR_DEPOSIT_HELP_PATH} className="text-primary underline" data-testid="order-car-deposit-help">{t(CAR_DEPOSIT_HELP_LINK)}</Link></p>}
           {item.vertical === 'TOUR' && [...tourOrderLines(item, t, locale), ...tourSaleLines(t, item.tourSale, locale)].map(l => <p key={l} data-testid="item-tour-line">{l}</p>)}
@@ -896,7 +905,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
       {isOwner && <OrderSpecialRequests order={order} />}
       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <OrderInvoiceBlock orderId={order.id} owner={isOwner} status={order.status} />}
       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <CostCodeField orderId={order.id} owner={isOwner} />}
-      {order.status === 'CONFIRMED' && <InvoiceIssuerLine items={order.items ?? []} />}
+      {order.status === 'CONFIRMED' && <InvoiceIssuerLine items={(order.items ?? []).map(i => factItem(i, !order.shared))} />}
       {order.status === 'CONFIRMED' && <PaidOrderActions orderId={order.id} owner={isOwner} items={order.items ?? []} />}
       {order.status === 'PENDING' && isOwner && split === null && <PayPanel order={order} onPaid={onChanged} />}
       {isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins) && (
@@ -984,6 +993,20 @@ function OrdersContent() {
       )}
     </div>
   );
+}
+
+/** i1-3: "koltuk 9, 10" from a bus item line ("..., koltuk 9, 10"), null when it has none. */
+function busSeatsOf(description: string | null | undefined): string | null {
+  const m = /koltuk ([0-9A-Za-z]+(?:, [0-9A-Za-z]+)*)$/u.exec(description ?? '');
+  return m ? m[1] : null;
+}
+
+/**
+ * i1-3: a payer of a shared order may not read the owner's bus booking (bus-service answers 404), so the seller lookups
+ * get no bus booking id for him instead of asking and failing in the console.
+ */
+function factItem<T extends { vertical: string; fulfillmentRef?: string | null }>(item: T, owner: boolean): T {
+  return owner || item.vertical !== 'BUS' ? item : { ...item, fulfillmentRef: null };
 }
 
 export default function OrdersPage() {

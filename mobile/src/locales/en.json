@@ -3637,5 +3637,14 @@
   "Bu otel için henüz değerlendirme yok. Değerlendirmeyi yalnız bu otelde konaklamış misafirler, konaklamadan sonra yazabilir.": "This hotel has no reviews yet. Only guests who stayed at this hotel can write one, after their stay.",
   "Tek yön kalsın": "Keep it one way",
   "{name} için kayıtlı T.C. kimlik numarası yok. Numarayı aşağıdaki alana yazın.": "{name} has no saved Turkish ID number. Enter the number in the field below.",
-  "İade edilebilir, havayolu kuralına göre ceza en çok {amount}. Kesin iade tutarını iptal ekranı havayolundan alır.": "Refundable, the airline's rule allows a penalty of at most {amount}. The cancel screen gets the exact refund from the airline."
+  "İade edilebilir, havayolu kuralına göre ceza en çok {amount}. Kesin iade tutarını iptal ekranı havayolundan alır.": "Refundable, the airline's rule allows a penalty of at most {amount}. The cancel screen gets the exact refund from the airline.",
+  "Binişte bu sayfadaki karekodu ya da kısa kodu gösterin.": "Show the QR code or the short code on this page when boarding.",
+  "E-bilet PDF'i sipariş sahibinde ({owner}).": "The e-ticket PDF is with the order owner ({owner}).",
+  "E-bilet PDF'i sipariş sahibinde.": "The e-ticket PDF is with the order owner.",
+  "Koltuk: {seats}.": "Seat: {seats}.",
+  "{city}: satıştaki oteller": "{city}: hotels on sale",
+  "{count} kişi daha (adı girilmedi)": {
+    "one": "{count} more guest (name not given)",
+    "other": "{count} more guests (names not given)"
+  }
 }

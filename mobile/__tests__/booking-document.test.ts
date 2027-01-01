@@ -125,7 +125,7 @@ describe('bookingDocumentHtml (D116)', () => {
     expect(h).toContain('<th scope="row">Giriş</th><td>20.12.2026</td>');
     expect(h).toContain('<th scope="row">Çıkış</th><td>23.12.2026</td>');
     expect(h).toContain('<td>2 yetişkin, 1 çocuk</td>');
-    expect(h).toContain('<th scope="row">Misafir adı</th><td>Ayşe Yılmaz</td>');
+    expect(h).toContain('<th scope="row">Misafir adı</th><td>Ayşe Yılmaz');
   });
 
   it('D120 leaves rows out when data is missing or a fetch failed', () => {

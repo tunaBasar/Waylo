@@ -415,6 +415,8 @@ export interface CartItem {
   detail?: string;
   /** Hotel items: the stay of the offer (planner matching). */
   stay?: { checkIn: string; checkOut: string };
+  /** i1-3: guests of a hotel item, for the price per person in the cart */
+  people?: number;
   /** y5: hotel items, the offer's cancel rule at add time (display only, never sent; old items = no line) */
   hotelPolicy?: { policy: string; daysBefore: number | null };
   /** Flight/bus items: local departure/arrival ("yyyy-MM-ddTHH:mm") and places, so the car step can follow the trip. */

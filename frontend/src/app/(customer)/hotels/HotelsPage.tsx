@@ -2,6 +2,7 @@
 
 import { HotelPriceAlert } from '@/components/hotel/HotelPriceAlert';
 import { FormError } from '@/lib/form-errors';
+import { perPersonText } from '@/lib/per-person';
 import { resizeParty, splitAges } from '@/lib/party-text';
 import { listRoomsEmptyText, moreRoomsOf, nightlyForText, planRoomsEmptyButton, roomsForParty } from '@/lib/rooms';
 import { DateField } from '@/components/calendar/DateField';
@@ -618,6 +619,9 @@ function HotelsContent() {
                 detail={offer ? (
                   <>
                     <p className="text-on-surface">{t('{count} gece, toplam', { count: offer.nights })} <span className="num-strong">{landingMoney(offer.totalAmount, offer.currency, locale)}</span></p>
+                    {activeQuery && perPersonText(offer.totalAmount, activeQuery.adults + activeQuery.childrenAges.length, offer.currency, t, locale) && (
+                      <p className="num" data-testid="hotel-per-person">{perPersonText(offer.totalAmount, activeQuery.adults + activeQuery.childrenAges.length, offer.currency, t, locale)}</p>
+                    )}
                     {badges && <p>{[badges.meal, badges.policy].filter(Boolean).join(' · ')}</p>}
                   </>
                 ) : nightly ? <p>{landingNightlyMeaning(formAdults, formChildrenAges.length, t)}</p> : <p>{t('Müsaitlik ve fiyatları görün')}</p>}

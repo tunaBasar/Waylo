@@ -43,6 +43,8 @@ export interface DocItem {
   /** TOUR-TRUST-CONTRACT 1, 3: what the buyer was shown at the sale (order answer items[].tourSale), fields may be absent. */
   tourSale?: DocTourSale | null;
   guestFirstName?: string | null; guestLastName?: string | null;
+  /** i3-3: the further guests typed for this item (special request names), so the guest line lists everyone */
+  otherGuests?: string[] | null;
   /** D121: who slept in which room, as the hotel split the group at the hold (order API); null on old orders. */
   roomGuests?: DocRoomGuest[] | null;
   hotelId?: string | null; pickupBranchId?: string | null; returnBranchId?: string | null;
@@ -288,7 +290,13 @@ function itemRows(i: DocItem): string {
     out.push(row(T('Çıkış'), dateOnly(i.checkOut)));
     out.push(row(T('Misafirler'), guestCounts(i.adults, i.childrenCount)));
     out.push(row(T('Odalar'), docRoomsText(i.roomGuests)));
-    out.push(row(T('Misafir adı||ad ve soyad'), joinNonEmpty([i.guestFirstName, i.guestLastName], ' ')));
+    // i3-3: everyone by name, and for the guests without a name "1 kişi daha (adı girilmedi)" instead of silence
+    const lead = joinNonEmpty([i.guestFirstName, i.guestLastName], ' ');
+    const others = (i.otherGuests ?? []).map((n) => n.trim()).filter(Boolean);
+    const party = (i.adults ?? 0) + (i.childrenCount ?? 0);
+    const unnamed = party - (lead ? 1 : 0) - others.length;
+    out.push(row(T('Misafir adı||ad ve soyad'), joinNonEmpty([joinNonEmpty([lead, ...others], ', '),
+      lead && unnamed > 0 ? T('{count} kişi daha (adı girilmedi)', { count: unnamed }) : ''], ', ')));
   } else {
     out.push(row(T('Hizmet'), text));
   }

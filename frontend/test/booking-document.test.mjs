@@ -142,7 +142,7 @@ test('D120 hotel rows: name, address, stay, dates, guests and lead guest', () =>
   assert.ok(h.includes('<th scope="row">Giriş</th><td>20.12.2026</td>'));
   assert.ok(h.includes('<th scope="row">Çıkış</th><td>23.12.2026</td>'));
   assert.ok(h.includes('<td>2 yetişkin, 1 çocuk</td>'));
-  assert.ok(h.includes('<th scope="row">Misafir adı</th><td>Ayşe Yılmaz</td>'));
+  assert.ok(h.includes('<th scope="row">Misafir adı</th><td>Ayşe Yılmaz'));
 });
 
 test('D120 hotel rows are left out when data is missing or the fetch failed', () => {
@@ -205,4 +205,11 @@ test('English document: slash dates and the bus line frames (boarding at, seats)
   const tr = m.bookingDocumentHtml({ ...order, items: [bus] }, [], NOW, qr);
   assert.match(tr, /biniş Esenler Otogarı, koltuk 1, 2/);
   assert.match(tr, /14\.12\.2026/);
+});
+
+test('i3-3: the guest line lists the other guests and says who has no name', () => {
+  const base = { id: 'h', vertical: 'HOTEL', description: 'Otel', subtotal: 100, currency: 'TRY', adults: 3, guestFirstName: 'Hüseyin', guestLastName: 'Yılmaz' };
+  const order = (it) => ({ id: 'o', status: 'CONFIRMED', createdAt: '2027-01-01T10:00:00Z', totalAmount: 100, currency: 'TRY', items: [it] });
+  assert.ok(m.bookingDocumentBody(order({ ...base, otherGuests: ['Fatma Yılmaz'] }), [], new Date()).includes('Hüseyin Yılmaz, Fatma Yılmaz, 1 kişi daha (adı girilmedi)'));
+  assert.ok(m.bookingDocumentBody(order({ ...base, adults: 2, otherGuests: ['Fatma Yılmaz'] }), [], new Date()).includes('<td>Hüseyin Yılmaz, Fatma Yılmaz</td>'));
 });

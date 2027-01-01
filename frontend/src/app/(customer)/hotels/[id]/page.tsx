@@ -625,6 +625,7 @@ function HotelsDetailContent() {
               key={g.roomTypeId}
               group={g}
               checkIn={searchQuery!.checkIn}
+              people={searchQuery!.adults + searchQuery!.childrenAges.length}
               pending={pendingQuote}
               onSelect={o => handleLockPrice(o.roomTypeId, o.ratePlanId, searchQuery!)}
             />

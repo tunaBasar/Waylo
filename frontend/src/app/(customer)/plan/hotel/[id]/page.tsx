@@ -295,7 +295,7 @@ export default function PlanHotelPage() {
               roomTypeIdOf={g => g.roomTypeId} render={g => (
             <div key={g.roomTypeId} className="relative">
               {preset?.roomTypeId === g.roomTypeId && <PackageBadge className="absolute right-3 top-3 z-10" />}
-              <RoomGroupCard group={g} checkIn={stay?.checkIn ?? ''} pending={quoting} onSelect={lock} />
+              <RoomGroupCard group={g} checkIn={stay?.checkIn ?? ''} people={adults + childrenAges.length} pending={quoting} onSelect={lock} />
             </div>
           )} />
           )}

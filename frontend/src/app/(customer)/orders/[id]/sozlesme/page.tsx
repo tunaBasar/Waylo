@@ -28,7 +28,7 @@ interface ContractOrderItem {
   /** TOUR items: what was shown at the sale (TOUR-TRUST-CONTRACT 1, 3) */
   tourSale?: TourSale | null;
 }
-interface ContractOrder { id: string; currency: string; totalAmount: number; createdAt: string; items?: ContractOrderItem[] | null }
+interface ContractOrder { id: string; currency: string; totalAmount: number; createdAt: string; items?: ContractOrderItem[] | null; shared?: boolean | null }
 
 const KIND: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', BUS: 'Otobüs', CAR: 'Araç kiralama', TOUR: 'Paket tur' };
 
@@ -51,7 +51,7 @@ export default function OrderContractPage() {
         const o = r.data;
         const items = o.items ?? [];
         // 6.3: in a split the reader accepts only his own share; no split (404) leaves the whole order
-        const [sellers, split] = await Promise.all([sellerFacts(items), splitApi.get(o.id).then((x) => x.data).catch(() => null)]);
+        const [sellers, split] = await Promise.all([sellerFacts(o.shared ? items.map(i => (i.vertical === 'BUS' ? { ...i, fulfillmentRef: null } : i)) : items), splitApi.get(o.id).then((x) => x.data).catch(() => null)]);
         const myShare = split?.myShareId ? split.shares.find((x) => x.shareId === split.myShareId) : null;
         const facts: ContractItemFacts[] = items.map((i) => ({
           vertical: i.vertical,
