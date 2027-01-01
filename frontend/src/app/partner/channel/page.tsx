@@ -16,6 +16,7 @@ import {
   type ChannelKey, type ChannelPermission,
 } from '@/lib/channel-keys';
 import { channelKeysApi } from '@/lib/channel-keys-api';
+import { ChannelHowTo } from '@/components/partner/ChannelHowTo';
 
 export default function ChannelPage() {
   const toast = useToast();
@@ -102,6 +103,7 @@ export default function ChannelPage() {
     <div className="space-y-space-md">
       <PageHeader title="Kanal bağlantısı"
         subtitle="Kullandığınız bir otel programı, müsaitliğinizi ve fiyatlarınızı bu anahtarla Waylo'ya yazabilir, Waylo rezervasyonlarınızı okuyabilir. Bir anahtar işletmenizin tüm otellerine erişir. Teknik ayrıntılar programınızı kuran kişi için CHANNEL-API belgesindedir." />
+      <ChannelHowTo />
 
       {secret && (
         <Card className="p-3 space-y-2 border-primary" >
