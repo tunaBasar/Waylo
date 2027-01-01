@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { faqGroups, filterFaq } from '@/lib/faq';
+import { CAR_DEPOSIT_HELP_PATH, CAR_DEPOSIT_HELP_TITLE } from '@/lib/car-deposit-help';
 import { useT } from '@/lib/i18n-context';
 import { supportHoursText } from '@/lib/support-hours';
 import { inputClass } from '@/components/partner/ui';
@@ -19,6 +20,7 @@ export default function HelpPage() {
       <header className="space-y-1">
         <h2 className="text-2xl font-semibold tracking-tight text-on-surface">{t('Yardım ve sık sorulan sorular')}</h2>
         <p className="text-sm text-on-surface-variant">{supportHoursText(t)}</p>
+        <p className="text-sm"><Link href={CAR_DEPOSIT_HELP_PATH} className="font-medium text-primary underline" data-testid="help-car-deposit">{t(CAR_DEPOSIT_HELP_TITLE)}</Link></p>
       </header>
 
       <div role="search">

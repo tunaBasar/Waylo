@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CAR_DEPOSIT_HELP_LINK } from '@/features/cars/depositHelp';
 import { branchLabel, CITY_PICK_BRANCH_TEXT, keepReturn, returnOptionText, SAME_BRANCH_ONLY_TEXT, type ReturnOptions } from '@/features/cars/returns';
 import { StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
@@ -71,6 +72,7 @@ export default function Cars() {
   const rules = usePlatformPolicies();
   const cart = useCart();
   const s = useStyles(makeStyles);
+  const { color } = useTheme();
   const router = useRouter();
   const { user } = useAuth();
   const branches = useAsync(() => carsApi.branches(), []);
@@ -301,6 +303,8 @@ export default function Cars() {
                   <Text style={s.muted}>{t('Depozito')}</Text>
                   <Price amount={o.depositAmount} currency={o.currency} size="sm" />
                 </View>
+                {o.currency === 'TRY' && o.depositAmount != null ? <ApproxForeign amount={o.depositAmount} /> : null}
+                <Pressable accessibilityRole="link" onPress={() => router.push('/arac-hasar-depozito' as never)} style={{ minHeight: 44, justifyContent: 'center' }} testID="car-deposit-help"><Text style={{ color: color.primary, textDecorationLine: 'underline' }}>{t(CAR_DEPOSIT_HELP_LINK)}</Text></Pressable>
                 {platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null, undefined, t) ? <Text style={s.muted}>{platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null, undefined, t)}</Text> : null}
                 {licenceNote(q?.pickupAt) ? (
                   <>

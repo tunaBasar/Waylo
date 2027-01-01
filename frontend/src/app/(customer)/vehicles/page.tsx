@@ -43,6 +43,7 @@ import { formatDmy } from '@/components/calendar/calendar-utils';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
+import { CAR_DEPOSIT_HELP_LINK, CAR_DEPOSIT_HELP_PATH } from '@/lib/car-deposit-help';
 import { CarPriceLines } from '@/components/CarPriceLines';
 import { hasSeasonLines } from '@/lib/car-price-lines';
 
@@ -580,7 +581,8 @@ function VehiclesContent() {
                 {offer.oneWayFee > 0 && (
                   <p>{t('Tek yön ücreti:')} <span className="font-medium text-on-surface">{money(offer.oneWayFee, offer.currency)}</span></p>
                 )}
-                <p>{t('Depozito:')} <span className="font-medium text-on-surface">{money(offer.depositAmount, offer.currency)}</span></p>
+                <p>{t('Depozito:')} <span className="font-medium text-on-surface">{money(offer.depositAmount, offer.currency)}</span>{offer.currency === 'TRY' && offer.depositAmount != null && <> <ApproxForeign amount={offer.depositAmount} /></>}
+                  {' '}<Link href={CAR_DEPOSIT_HELP_PATH} className="text-primary underline" data-testid="car-deposit-help">{t(CAR_DEPOSIT_HELP_LINK)}</Link></p>
                 <p>{t('Kilometre:')} <span className="font-medium text-on-surface">{offer.kmLimitPerDay == null ? t('Sınırsız km') : t('{count} km/gün', { count: offer.kmLimitPerDay })}</span></p>
                 {offer.extraKmFee != null && (
                   <p>{t('Ek km ücreti:')} <span className="font-medium text-on-surface">{money(offer.extraKmFee, offer.currency)}</span></p>

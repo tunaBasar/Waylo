@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { CAR_DEPOSIT_HELP_TITLE } from '@/features/cars/depositHelp';
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { faqGroups, filterFaq } from '@/features/help/faq';
@@ -34,6 +36,7 @@ function Question({ q, a, open }: { q: string; a: string; open: boolean }) {
 /** Help and frequently asked questions (SUPPORT-HOURS-CONTRACT.md section 2). */
 export default function Help() {
   const { color, type } = useTheme();
+  const router = useRouter();
   const s = useStyles(makeStyles);
   const { t } = useT();
   const [query, setQuery] = useState('');
@@ -43,6 +46,7 @@ export default function Help() {
     <StackScreen title={t('Yardım ve sık sorulan sorular')} subtitle={t(SUPPORT_HOURS_TEXT)}>
       <TextInput accessibilityLabel={t('Sorularda ara')} placeholder={t('Örneğin: iptal, otobüs, check-in')} placeholderTextColor={color.outline}
         value={query} onChangeText={setQuery} autoCorrect={false} style={[s.search, type.bodyLg, { color: color.onSurface }]} />
+      <Pressable accessibilityRole="link" onPress={() => router.push('/arac-hasar-depozito' as never)} style={{ minHeight: 44, justifyContent: 'center' }} testID="help-car-deposit"><Text style={{ color: color.primary, textDecorationLine: 'underline' }}>{t(CAR_DEPOSIT_HELP_TITLE)}</Text></Pressable>
       {groups.length === 0 ? <Hint>{t('Aramanızla eşleşen soru yok. Başka bir sözcük deneyin.')}</Hint> : null}
       {groups.map((g) => (
         <Section key={g.id} title={g.title}>

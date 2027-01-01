@@ -72,6 +72,7 @@ import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { TripPlanCard } from '@/components/trip/TripPlanEntry';
 import { CarLicenceWaitNote } from '@/components/CarLicenceWaitNote';
 import { CarQrGate } from '@/components/car/CarQrGate';
+import { CAR_DEPOSIT_HELP_LINK, CAR_DEPOSIT_HELP_PATH } from '@/lib/car-deposit-help';
 import { eTicketText } from '@/lib/ticket-numbers';
 import { CarReturnPanel } from '@/components/car/CarReturnPanel';
 import { TermHelp } from '@/components/TermHelp';
@@ -809,6 +810,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
             // i1: the e-ticket (passenger list, PNR) belongs to the owner; a payer boards with the order's QR (SPLIT-BILL 2.6)
             : <p className="text-xs text-on-surface-variant" data-testid="bus-eticket-owner-note">{order.ownerDisplayName ? t('E-bilet sipariş sahibinde ({owner}). Siz binişte aşağıdaki karekodu gösterebilirsiniz.', { owner: order.ownerDisplayName }) : t('E-bilet sipariş sahibinde. Siz binişte aşağıdaki karekodu gösterebilirsiniz.')}</p>)}
           {item.vertical === 'CAR' && item.fulfillmentRef && <CarLicenceWaitNote rentalId={item.fulfillmentRef} />}
+          {item.vertical === 'CAR' && <p className="mt-1 text-xs"><Link href={CAR_DEPOSIT_HELP_PATH} className="text-primary underline" data-testid="order-car-deposit-help">{t(CAR_DEPOSIT_HELP_LINK)}</Link></p>}
           {item.vertical === 'TOUR' && [...tourOrderLines(item, t, locale), ...tourSaleLines(t, item.tourSale, locale)].map(l => <p key={l} data-testid="item-tour-line">{l}</p>)}
           {item.vertical === 'TOUR' && item.tourDeparture && departureMinimumLines(item.tourDeparture, t, d => dayMonthYearText(d, locale)).map(l => <p key={l} data-testid="item-tour-minimum">{l}</p>)}
           {item.vertical === 'FLIGHT' && item.flight && (
