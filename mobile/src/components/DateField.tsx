@@ -1,4 +1,5 @@
 import { createElement, useState } from 'react';
+import { typedLocalDate } from '@/features/typedDate';
 import { Platform, Text, View, StyleSheet } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
@@ -60,12 +61,9 @@ export function DateField({ label, value, onChange, mode = 'date', minimumDate, 
           style: { position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 0, padding: 0, margin: 0 },
           onClick: (e: { currentTarget: { showPicker?: () => void } }) => { try { e.currentTarget.showPicker?.(); } catch { /* not allowed */ } },
           onChange: (e: { target: { value: string } }) => {
-            const t = e.target.value;
-            if (!t) return;
-            const [dp, tp] = t.split('T');
-            const [y, m, d] = dp.split('-').map(Number);
-            const [hh, mm] = (tp ?? '00:00').split(':').map(Number);
-            onChange(new Date(y, m - 1, d, hh, mm));
+            // only a complete year (1900 or later) counts, never a year half typed
+            const next = typedLocalDate(e.target.value);
+            if (next) onChange(next);
           },
         })}
       </View>
