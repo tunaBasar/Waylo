@@ -20,6 +20,8 @@ import {
 import { applyHotelFilters, decodeHotelFilters, encodeHotelFilters, hasHotelFilters, type HotelFilters } from '@/lib/hotel-filters';
 import { AmenityEmpty, AmenityFilterButton } from '@/components/AmenityFilter';
 import { amenityParam, parseAmenityParam } from '@/lib/hotel-amenities';
+import { hotelLoosenSteps } from '@/lib/hotel-empty';
+import { AmenityLoosen, LoosenButtons } from '@/components/hotel/HotelLoosen';
 import { useT } from '@/lib/i18n-context';
 import { HotelFilterBar } from '@/components/HotelFilterBar';
 import { hotelCoverUrl } from '@/lib/hotel-media';
@@ -301,6 +303,13 @@ function HotelsContent() {
     h.name?.toLowerCase().includes(search.toLowerCase()) ||
     h.city?.toLowerCase().includes(search.toLowerCase())), [list, search]);
   const filtered = useMemo(() => applyHotelFilters(named, filters), [named, filters]);
+  // i3: which filter to loosen when nothing is left, with true counts
+  const loosen = useMemo(() => (filtered.length === 0 && list.length > 0 ? hotelLoosenSteps(list, search, filters, applyHotelFilters,
+    (rows, q) => rows.filter(h => !q || h.name?.toLowerCase().includes(q.toLowerCase()) || h.city?.toLowerCase().includes(q.toLowerCase())), t) : []),
+  [filtered.length, list, search, filters, t]);
+  const countWithout = (codes: string[]) => searchActive && activeQuery
+    ? hotelStayApi.search(activeQuery, { city: new URLSearchParams(paramsText).get('city') ?? '', amenities: codes }).then(res => res.data.length)
+    : api.getWithTotal<DiscoverItem>(`/api/hotels/discover?${landingDiscoverQuery()}${codes.length ? `&amenities=${encodeURIComponent(amenityParam(codes))}` : ''}`).then(res => res.total ?? (res.body?.data ?? []).length);
   const areaParam = new URLSearchParams(paramsText).get('area');
   const areaSplit = useMemo(() => (searchActive ? splitByArea(filtered, areaParam) : null), [searchActive, filtered, areaParam]);
   const shownList = areaSplit ? [...areaSplit.inside, ...areaSplit.others] : filtered;
@@ -512,11 +521,12 @@ function HotelsContent() {
           <button onClick={loadHotels} className="px-4 py-2 min-h-11 rounded-full bg-primary text-on-primary text-sm font-medium">{t('Tekrar dene')}</button>
         </div>
       ) : list.length === 0 && amenities.length > 0 ? (
-        <AmenityEmpty onClear={() => setAmenities([])} />
+        <div><AmenityEmpty onClear={() => setAmenities([])} /><AmenityLoosen codes={amenities} countWithout={countWithout} onDrop={c => setAmenities(amenities.filter(x => x !== c))} /></div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12">
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
           <p className="text-on-surface-variant text-sm">{moreRooms !== null && searchActive && !search && !hasHotelFilters(filters) ? listRoomsEmptyText(activeQuery!.rooms, t) : searchActive || search || hasHotelFilters(filters) ? t('Otel bulunamadı') : t('Şu an satışta otel yok.')}</p>
+          <LoosenButtons steps={loosen} onPick={st => { setSearch(st.search); setFilters(st.filters); }} />
           {moreRooms !== null && searchActive && activeQuery && (
             <button type="button" data-testid="list-more-rooms" onClick={() => { const next = new URLSearchParams(paramsText); next.set('rooms', String(moreRooms)); router.push(`/hotels?${next.toString()}`); }}
               className="mt-3 min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary">

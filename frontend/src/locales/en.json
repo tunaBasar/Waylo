@@ -3490,5 +3490,16 @@
   "U-ETDS": "U-ETDS",
   "U-ETDS, Ulaştırma Bakanlığının yolcu listesi sistemidir. Otobüs firması yolcu adını ve kimlik numarasını yasa gereği buraya bildirir.": "U-ETDS is the passenger list system of the Turkish Ministry of Transport. By law, the bus company reports each passenger's name and ID number there.",
   "Yetki belgesi": "Authorisation certificate",
-  "Yetki belgesi, firmaya yolcu taşıma izni veren resmî belgedir. D1 bu izin türünün adıdır.": "The authorisation certificate is the official permit to carry passengers. D1 is the name of this permit type."
+  "Yetki belgesi, firmaya yolcu taşıma izni veren resmî belgedir. D1 bu izin türünün adıdır.": "The authorisation certificate is the official permit to carry passengers. D1 is the name of this permit type.",
+  "\"Kahvaltı dahil\" filtresini kaldırın": "Remove the \"Breakfast included\" filter",
+  "\"Puanı 4 ve üzeri\" filtresini kaldırın": "Remove the \"Rating 4 and above\" filter",
+  "\"{name}\" olmadan arayın": "Search without \"{name}\"",
+  "\"{text}\" aramasını kaldırın": "Remove the search \"{text}\"",
+  "\"Ücretsiz iptal\" filtresini kaldırın": "Remove the \"Free cancellation\" filter",
+  "Yıldız filtresini kaldırın": "Remove the star filter",
+  "{label} ({count} otel)": {
+    "one": "{label} ({count} hotel)",
+    "other": "{label} ({count} hotels)"
+  },
+  "Şunlardan birini deneyin:": "Try one of these:"
 }

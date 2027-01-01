@@ -8,6 +8,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { API_URL } from '@/config';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { AmenityEmpty, AmenityFilterButton } from '@/components/hotel/AmenityFilter';
+import { AmenityLoosen, LoosenButtons } from '@/components/hotel/HotelLoosen';
+import { hotelLoosenSteps } from '@/features/hotels/empty';
 import { amenityParam, parseAmenityParam } from '@/features/hotels/amenities';
 import { useBackToForm } from '@/features/nav/useBackToForm';
 import { PlaceField } from '@/components/PlaceField';
@@ -87,6 +89,10 @@ export default function Hotels() {
   const amenityKey = amenityParam(parseAmenityParam(amenityRaw ?? null));
   const amenities = parseAmenityParam(amenityKey);
   const setAmenities = (codes: string[]) => router.setParams({ amenities: amenityParam(codes) || undefined });
+  // i3: true counts for "search without this amenity"
+  const countWithout = (codes: string[]) => (query ? hotelsApi.search(query, searchCity, codes).then((r) => r.length)
+    : discoverHotels({ ...LANDING_QUERY, amenities: codes }).then((p) => p.total ?? p.items.length));
+  const dropAmenity = (c: string) => setAmenities(amenities.filter((x) => x !== c));
   const state = useAsync(() => (query ? hotelsApi.search(query, searchCity, parseAmenityParam(amenityKey)) : Promise.resolve([] as Hotel[])), [query, searchCity, amenityKey], query !== null);
 
   const landing = useAsync(() => discoverHotels({ ...LANDING_QUERY, amenities: parseAmenityParam(amenityKey) }), [amenityKey]);
@@ -264,7 +270,7 @@ export default function Hotels() {
               <AmenityFilterButton value={amenities} onChange={setAmenities} />
             ) : null}
             {!landing.loading && !landing.error && landingItems.length === 0 && amenities.length > 0 ? (
-              <AmenityEmpty onClear={() => setAmenities([])} />
+              <><AmenityEmpty onClear={() => setAmenities([])} /><AmenityLoosen codes={amenities} countWithout={countWithout} onDrop={dropAmenity} /></>
             ) : null}
             {landing.loading ? (
               <View accessible accessibilityLabel={t('Satıştaki oteller yükleniyor')} style={s.landing}>
@@ -315,6 +321,7 @@ export default function Hotels() {
                   return (
                     <>
                 <ResultSummary kind="hotel" total={hotels.length} shown={shown.length} onClear={() => setFilters({ ...DEFAULT_HOTEL_FILTERS, sort: filters.sort })} />
+                {shown.length === 0 ? <LoosenButtons steps={hotelLoosenSteps(hotels, '', filters, applyHotelFilters, (rows) => rows, t)} onPick={(st) => setFilters(st.filters)} /> : null}
                 {split ? (
                   <>
                     {split.inside.length > 0
@@ -335,7 +342,7 @@ export default function Hotels() {
           </AsyncView>
         )}
         {query && !showForm && amenities.length > 0 && !state.loading && !state.error && state.data && state.data.length === 0 ? (
-          <AmenityEmpty onClear={() => setAmenities([])} />
+          <><AmenityEmpty onClear={() => setAmenities([])} /><AmenityLoosen codes={amenities} countWithout={countWithout} onDrop={dropAmenity} /></>
         ) : null}
         {query && !showForm && amenities.length === 0 && moreRooms && !state.loading && !state.error && state.data && state.data.length === 0 ? (
           <Button title={searchWithRoomsText(moreRooms, t)} kind="secondary" onPress={() => { setRooms(moreRooms); setAdults((a) => Math.max(a, moreRooms)); runSearch(searchCity, checkIn, checkOut, moreRooms, Math.max(adults, moreRooms), ages); }} />

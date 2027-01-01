@@ -3143,5 +3143,16 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "\"Kahvaltı dahil\" filtresini kaldırın": "Remove the \"Breakfast included\" filter",
+  "\"Puanı 4 ve üzeri\" filtresini kaldırın": "Remove the \"Rating 4 and above\" filter",
+  "\"{name}\" olmadan arayın": "Search without \"{name}\"",
+  "\"{text}\" aramasını kaldırın": "Remove the search \"{text}\"",
+  "\"Ücretsiz iptal\" filtresini kaldırın": "Remove the \"Free cancellation\" filter",
+  "Yıldız filtresini kaldırın": "Remove the star filter",
+  "{label} ({count} otel)": {
+    "one": "{label} ({count} hotel)",
+    "other": "{label} ({count} hotels)"
+  },
+  "Şunlardan birini deneyin:": "Try one of these:"
 }
