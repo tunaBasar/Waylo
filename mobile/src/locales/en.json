@@ -112,6 +112,10 @@
     "one": "{count} stop ({stops})",
     "other": "{count} stops ({stops})"
   },
+  "{count} araç": {
+    "one": "{count} car",
+    "other": "{count} cars"
+  },
   "{count} araçtan {shown} tanesi gösteriliyor": {
     "one": "Showing {shown} of {count} car",
     "other": "Showing {shown} of {count} cars"
@@ -284,6 +288,10 @@
     "one": "{count} option, from {price}, {party}",
     "other": "{count} options, from {price}, {party}"
   },
+  "{count} sefer": {
+    "one": "{count} trip",
+    "other": "{count} trips"
+  },
   "{count} seferden {shown} tanesi gösteriliyor": {
     "one": "Showing {shown} of {count} trip",
     "other": "Showing {shown} of {count} trips"
@@ -303,6 +311,10 @@
   "{count} tur bulundu": {
     "one": "{count} tour found",
     "other": "{count} tours found"
+  },
+  "{count} uçuş": {
+    "one": "{count} flight",
+    "other": "{count} flights"
   },
   "{count} uçuştan {shown} tanesi gösteriliyor": {
     "one": "Showing {shown} of {count} flight",
@@ -356,6 +368,7 @@
   "{d} gün {h} saat": "{d} d {h} h",
   "{d} gün öncesine kadar ücretsiz iptal": "Free cancellation up to {d} days before",
   "{d} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {d}",
+  "{date} {time} kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {date} {time}.",
   "{date} {weekday}": "{weekday} {date}",
   "{date} {weekday}, {time}": "{weekday} {date}, {time}",
   "{date} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {date}",
@@ -475,6 +488,7 @@
   "{name} (tüm havalimanları, {iataCode})": "{name} (all airports, {iataCode})",
   "{name} (yetişkin)": "{name} (adult)",
   "{name} arkadaşlıktan çıkar": "Remove {name} from friends",
+  "{name} hâlâ geçerli.": "{name} is still valid.",
   "{name} hesabı sizinle bölüşmek istiyor": "{name} wants to split with you",
   "{name} isteğini kabul et": "Accept the request from {name}",
   "{name} isteğini reddet": "Decline the request from {name}",
@@ -491,6 +505,7 @@
   "{name}, {city}, {toLowerCase} {from}'den başlayan": "{name}, {city}, {toLowerCase} from {from}",
   "{name}, {city}, gecelik {currency}'den başlayan": "{name}, {city}, from {currency} per night",
   "{name}, {city}, gecelik {price}'den başlayan": "{name}, {city}, from {price} per night",
+  "{name}, {dates} hâlâ geçerli.": "{name}, {dates} is still valid.",
   "{name}, gecelik {price}": "{name}, {price} per night",
   "{name}, gecelik {price}'den": "{name}, from {price} per night",
   "{name}: takvimden seçin": "{name}: pick from the calendar",
@@ -766,6 +781,8 @@
   "Ayarlar": "Settings",
   "Ayırma süresi doldu. Uçuşu yeniden seçin.": "The hold has expired. Choose the flight again.",
   "Ayırmanızın süresi doldu. Turu yeniden sepete ekleyin.": "The places held for you have expired. Add the tour to the cart again.",
+  "Aynı güzergâhta başka sefer bul": "Find another trip on the same route",
+  "Aynı güzergâhta başka uçuş bul": "Find another flight on the same route",
   "Aynı kimlik bilgisi başka bir yolcuda var.": "The same identity details are used for another passenger.",
   "Aynı kimlik bilgisi bir biletlemede iki kez kullanılamaz.": "The same ID cannot be used twice in one booking.",
   "Aynı kimlik numarası birden fazla yolcuda kullanılamaz.": "The same ID number cannot be used for more than one passenger.",
@@ -774,6 +791,8 @@
   "Aynı koltuk iki yolcuya seçilemez.": "The same seat cannot be chosen for two passengers.",
   "Aynı koltuk iki yolcuya seçilmiş.": "The same seat was chosen for two passengers.",
   "Aynı sepette otel, uçuş, araç ve otobüs alabilir miyim?": "Can I buy a hotel, flight, car and bus in the same cart?",
+  "Aynı şehirde, aynı tarihlerde otel bul": "Find a hotel in the same city for the same dates",
+  "Aynı yerde, aynı tarihlerde araç bul": "Find a car at the same place for the same dates",
   "Ayrılıyor...": "Reserving...",
   "Ayrıntılar": "Details",
   "Azerbaycan": "Azerbaijan",
@@ -947,6 +966,8 @@
   "Bu güzergah için fiyat yok.": "No price for this route.",
   "Bu güzergahta otobüs seferi bulunmuyor. Uçak ya da araç kiralama seçeneklerine bakın.": "There are no bus trips on this route. Look at the flight or car rental options.",
   "Bu hazır paket artık satışta değil. Ürünleri tek tek satın alabilirsiniz.": "This ready-made package is no longer on sale. You can buy the products one by one.",
+  "Bu hizmeti firma iptal etti.": "The company cancelled this service.",
+  "Bu hizmeti Waylo iptal etti.": "Waylo cancelled this service.",
   "Bu iptalde iade yapılmaz: iptal koşulu gereği tutar işletmeye ödenir.": "No refund for this cancellation: under the cancellation terms the amount is paid to the business.",
   "Bu isteği çok kez değiştirdiniz.": "You have changed this request too many times.",
   "Bu işlem için yetkiniz yok.": "You are not allowed to do this.",
@@ -1077,6 +1098,7 @@
   "Bu tur yayında değil.": "This tour is not on sale.",
   "Bu turda tek kişilik oda sunulmuyor.": "This tour offers no single room.",
   "Bu turu iptal et": "Cancel this tour",
+  "Bu turun başka tarihlerini gör": "See other dates of this tour",
   "Bu turun yaş sınırının dışında.": "Outside this tour's age limit.",
   "Bu tutarda tek ödeme şu an alınamıyor, sepeti bölerek deneyin.": "A single payment of this amount cannot be taken right now, try splitting the cart.",
   "Bu tutarları Waylo tahsil etmez, depozitonuzdan firma düşer.": "Waylo does not collect these amounts. The company deducts them from your deposit.",
@@ -2846,6 +2868,7 @@
   "Şifrenizi yazın.": "Enter your password.",
   "Şifreyi güncelle": "Update password",
   "Şikayet için acente: {contact}": "Complaints to the agency: {contact}",
+  "Şimdi ne yapabilirsiniz?": "What can you do now?",
   "Şimdi: {currency}": "Now: {currency}",
   "Şimdi: {price}": "Now: {price}",
   "Şirket": "Company",
@@ -3325,28 +3348,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Aynı güzergâhta başka sefer bul": "Find another trip on the same route",
-  "Aynı güzergâhta başka uçuş bul": "Find another flight on the same route",
-  "Aynı yerde, aynı tarihlerde araç bul": "Find a car at the same place for the same dates",
-  "Aynı şehirde, aynı tarihlerde otel bul": "Find a hotel in the same city for the same dates",
-  "Bu hizmeti Waylo iptal etti.": "Waylo cancelled this service.",
-  "Bu hizmeti firma iptal etti.": "The company cancelled this service.",
-  "Bu turun başka tarihlerini gör": "See other dates of this tour",
-  "{count} araç": {
-    "one": "{count} car",
-    "other": "{count} cars"
-  },
-  "{count} sefer": {
-    "one": "{count} trip",
-    "other": "{count} trips"
-  },
-  "{count} uçuş": {
-    "one": "{count} flight",
-    "other": "{count} flights"
-  },
-  "{date} {time} kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {date} {time}.",
-  "{name} hâlâ geçerli.": "{name} is still valid.",
-  "{name}, {dates} hâlâ geçerli.": "{name}, {dates} is still valid.",
-  "Şimdi ne yapabilirsiniz?": "What can you do now?"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
