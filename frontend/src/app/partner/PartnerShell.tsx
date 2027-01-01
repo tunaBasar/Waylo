@@ -9,6 +9,7 @@ import { SurfaceGuard } from '@/components/SurfaceGuard';
 import { ApplicationNotice } from '@/components/partner/ApplicationNotice';
 import { inputClass } from '@/components/partner/ui';
 import { cn } from '@/lib/utils';
+import { todayInIstanbul } from '@/lib/istanbul-time';
 import { missingOrgDocumentsText, documentTypeLabel, partnerCarApi, type PartnerCarStatus } from '@/lib/partner-car';
 import { BUS_DOC_LABEL, missingBusDocumentsText, partnerBusApi, type BusPartnerStatus } from '@/lib/bus';
 import { TOUR_NAV } from './tour/nav';
@@ -41,7 +42,7 @@ function CarStatusBanner() {
 
   const status = loaded && loaded.orgId === organizationId ? loaded.status : null;
   if (!status) return null;
-  const docSplit = splitDocumentBanner(status.missingOrgDocuments, loaded?.docs ?? [], new Date().toISOString().slice(0, 10));
+  const docSplit = splitDocumentBanner(status.missingOrgDocuments, loaded?.docs ?? [], todayInIstanbul());
 
   const isIndividual = membership?.organizationLegalType === 'INDIVIDUAL';
   const gateClosed = isIndividual && !status.individualGateOpen;
@@ -102,7 +103,7 @@ function BusStatusBanner() {
 
   const status = loaded && loaded.orgId === organizationId ? loaded.status : null;
   if (!status || (status.sellable && status.salesEnabled)) return null;
-  const docSplit = splitDocumentBanner(status.missingOrgDocuments, loaded?.docs ?? [], new Date().toISOString().slice(0, 10));
+  const docSplit = splitDocumentBanner(status.missingOrgDocuments, loaded?.docs ?? [], todayInIstanbul());
   return (
     <div className="space-y-2 rounded-xl bg-warning-container px-4 py-3 text-sm text-on-warning-container">
       {!status.salesEnabled && (

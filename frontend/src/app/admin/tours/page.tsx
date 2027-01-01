@@ -9,9 +9,10 @@ import { Button, DataTable, EmptyState, PageHeader, Section, StatusChip, type Co
 import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
 import { ErrorNotice } from '@/components/packages/panel/Dialogs';
 import { TourReviewFacts } from '@/components/admin/TourReviewFacts';
+import { istanbulDateTime } from '@/lib/istanbul-time';
 import { useAuth } from '@/lib/auth';
 import {
-  AGENCY_DOC_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, adminTourApi, durationText, formatDate, formatTry, istanbulToday,
+  AGENCY_DOC_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, adminTourApi, durationText, formatTry, istanbulToday,
   tourErrorText, type AgencyDocument, type ManagedTour, type TourPhoto,
 } from '@/lib/tours';
 
@@ -92,7 +93,7 @@ export default function AdminToursPage() {
     { key: 'type', header: 'Belge', primary: true, cell: d => AGENCY_DOC_LABEL[d.type] },
     { key: 'number', header: 'Belge no', cell: d => d.documentNumber },
     { key: 'org', header: 'İşletme', cell: d => d.organizationId.slice(0, 8) },
-    { key: 'date', header: 'Yüklendi', cell: d => formatDate(d.createdAt) },
+    { key: 'date', header: 'Yüklendi', cell: d => istanbulDateTime(d.createdAt) },
   ];
   const tourColumns: Column<ManagedTour>[] = [
     { key: 'title', header: 'Tur', primary: true, cell: t => t.title },

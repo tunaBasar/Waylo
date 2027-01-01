@@ -4,6 +4,7 @@ import { DateField } from '@/components/calendar/DateField';
 
 /** "Haftalik sefer planlari": weekly timetables the backend turns into trips every day. */
 import { useEffect, useState } from 'react';
+import { todayInIstanbul } from '@/lib/istanbul-time';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import {
   busErrorMessage, formatClock, formatTripTime, partnerBusApi, scheduleClockErrors, scheduleOffsets, validateFares, weekdayLabel, WEEKDAYS,
@@ -14,7 +15,7 @@ import { Button, DataTable, EmptyState, Field, Section, StatusChip, inputClass }
 
 const HORIZONS = [14, 30, 60, 90];
 const emptyStop = (): ScheduleClockStop => ({ terminalId: '', arrival: '', arrivalNextDay: false, departure: '', departureNextDay: false });
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => todayInIstanbul();
 
 function route(s: TripSchedule): string {
   return s.stops.map(x => x.city ?? '?').join(' > ');

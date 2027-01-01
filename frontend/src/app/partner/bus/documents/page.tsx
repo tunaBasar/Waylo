@@ -5,6 +5,7 @@ import { DateField } from '@/components/calendar/DateField';
 /** Company and bus documents of a BUS partner org (upload, review status, download). */
 import { FileDrop } from '@/components/FileDrop';
 import { useEffect, useRef, useState } from 'react';
+import { todayInIstanbul } from '@/lib/istanbul-time';
 import { notifyDocumentsChanged } from '@/lib/documents-changed';
 import { usePartner } from '@/lib/partner-context';
 import {
@@ -135,7 +136,7 @@ export default function BusDocumentsPage() {
 
   if (workspaceLoading || loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInIstanbul();
 
   return (
     <div className="space-y-space-lg">

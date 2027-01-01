@@ -16,6 +16,7 @@ import { useSingleFlight } from '@/lib/use-single-flight';
 import type { Airport } from '@/lib/types';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/panel';
 import { chipClass } from '@/components/admin/FilterChips';
+import { todayInIstanbul } from '@/lib/istanbul-time';
 
 interface CabinForm { seatType: SeatType; fromRow: string; toRow: string; letters: string; price: string }
 interface Form {
@@ -26,7 +27,7 @@ interface Form {
 function emptyForm(): Form {
   return {
     code: '', airline: '', from: '', to: '', weekdays: [], departureTime: '09:00', durationMinutes: '90',
-    validFrom: new Date().toISOString().slice(0, 10), validTo: '', horizonDays: '30',
+    validFrom: todayInIstanbul(), validTo: '', horizonDays: '30',
     cabins: DEFAULT_CABINS.map(c => ({ ...c })),
   };
 }
