@@ -71,7 +71,9 @@ describe('hotel offer to cart', () => {
   });
   it('writes the plan stay from the offer', () => {
     const hotel = { id: 'h1', name: 'Otel Ege', city: 'İzmir' };
-    expect(stayFromQuote(quote, hotel)).toEqual({ hotel, checkIn: '2026-12-20', checkOut: '2026-12-23', adults: 2 });
+    expect(stayFromQuote({ checkIn: '2026-12-20', checkOut: '2026-12-23', adults: 2 }, hotel)).toEqual({ hotel, checkIn: '2026-12-20', checkOut: '2026-12-23', adults: 2 });
+    // persona y9: the child of the offer travels on to flights and bus (6 seated, 1 on the lap)
+    expect(stayFromQuote({ checkIn: '2026-12-20', checkOut: '2026-12-23', adults: 2, childrenAges: [6, 1] }, hotel)).toMatchObject({ adults: 2, childAges: [6], infantAges: [1] });
   });
 });
 

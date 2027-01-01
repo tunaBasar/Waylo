@@ -1,5 +1,6 @@
 /** Trip-first flow helpers (TRIP-FLOW-CONTRACT.md sections 1-3). Pure, unit tested, no I/O. */
 
+import { quotePartyAges } from '@/features/plan/planParty';
 import { trT, type TFn } from '@/i18n/i18n';
 
 const t: TFn = trT;
@@ -70,9 +71,10 @@ export function addHotelOnce(
 export const updatedToast = (product: string, t: TFn = trT): string => t('{product} sepette güncellendi', { product });
 export const swappedToast = (added: string, removed: string, t: TFn = trT): string => t('{added} sepete eklendi, {removed} çıkarıldı', { added, removed });
 
-/** Plan state written from an offer (section 1): hotel, stay and adults. */
-export const stayFromQuote = (q: Pick<Quote, 'checkIn' | 'checkOut' | 'adults'> & { rooms?: number }, hotel: PlanHotel) =>
-  ({ hotel, checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults >= 1 ? q.adults : undefined, ...(q.rooms && q.rooms > 1 ? { rooms: q.rooms } : {}) });
+/** Plan state written from an offer (section 1): hotel, stay, adults and (persona y9) the children with their ages. */
+export const stayFromQuote = (q: Pick<Quote, 'checkIn' | 'checkOut' | 'adults'> & { rooms?: number; childrenAges?: number[] | null }, hotel: PlanHotel) =>
+  ({ hotel, checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults >= 1 ? q.adults : undefined, ...(q.rooms && q.rooms > 1 ? { rooms: q.rooms } : {}),
+    ...(q.childrenAges ? quotePartyAges(q.childrenAges) : {}) });
 
 export const addedToast = (product: string, t: TFn = trT): string => t('{product} sepete eklendi', { product });
 export const ADD_FAILED_TEXT = t('Bu ürün zaten sepetinizde veya sepetiniz dolu.');

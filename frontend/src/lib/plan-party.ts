@@ -85,3 +85,18 @@ export const agesOf = (p: PlanAges | null | undefined): PlanAges => ({
   ...(p?.childAges?.length ? { childAges: [...p.childAges] } : {}),
   ...(p?.infantAges?.length ? { infantAges: [...p.infantAges] } : {}),
 });
+
+/**
+ * Persona y9: the party of a hotel offer travels with the plan to flights and bus. Hotel children ages 0..17 split into
+ * seated children (2-17) and lap infants (0-1); both lists are always set, so an offer without children clears old ones.
+ */
+export function quotePartyAges(childrenAges: readonly number[] | null | undefined): { childAges: number[]; infantAges: number[] } {
+  const ages = (childrenAges ?? []).filter((a) => Number.isInteger(a) && a >= 0 && a <= 17);
+  return { childAges: ages.filter((a) => a >= 2), infantAges: ages.filter((a) => a < 2) };
+}
+
+/** Persona y9: the party the offer's total is for, "2 yetişkin, 1 çocuk için" (children 2-17, lap infants 0-1). */
+export function quotePartyLine(adults: number, childrenAges: readonly number[] | null | undefined, t: TFn = trT): string {
+  const a = quotePartyAges(childrenAges);
+  return t('{party} için', { party: partyText({ adults, children: a.childAges.length, infants: a.infantAges.length }, t) });
+}

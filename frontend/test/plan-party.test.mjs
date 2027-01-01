@@ -118,3 +118,11 @@ test('the cart tag follows the package hotel', () => {
   assert.equal(pkg.parseTagHotel('{"id":"p1","title":"T"}'), null);
   assert.deepEqual(pkg.parseTag('{"id":"p1","title":"T","hotelName":"Deniz Otel"}'), { id: 'p1', title: 'T' });
 });
+
+test('persona y9: the party of a hotel offer travels with the plan and is named at the total', () => {
+  assert.deepEqual(m.quotePartyAges([6]), { childAges: [6], infantAges: [] });
+  assert.deepEqual(m.quotePartyAges([6, 1, 0, 18]), { childAges: [6], infantAges: [1, 0] });
+  assert.deepEqual(m.quotePartyAges(undefined), { childAges: [], infantAges: [] });
+  assert.equal(m.quotePartyLine(2, [6]), '2 yetişkin, 1 çocuk için');
+  assert.equal(m.quotePartyLine(2, []), '2 yetişkin için');
+});

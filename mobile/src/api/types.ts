@@ -108,6 +108,8 @@ export interface Quote {
   nights: number;
   rooms: number;
   adults: number;
+  /** Children ages 0..17 of the offer (the server sends them; persona y9: they travel on with the plan). */
+  childrenAges?: number[] | null;
   roomGuests?: { adults: number; children: number }[] | null;
   currency: string;
   totalAmount: number;

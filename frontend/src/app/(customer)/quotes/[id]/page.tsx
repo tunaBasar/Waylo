@@ -1,6 +1,7 @@
 'use client';
 
 import { checkoutErrorSentence } from '@/lib/checkout-errors';
+import { quotePartyAges, quotePartyLine } from '@/lib/plan-party';
 import { roomSplitText } from '@/lib/rooms';
 import { PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { useToast } from '@/components/Toast';
@@ -263,10 +264,11 @@ function QuoteContent() {
     else if (loadCart().length >= CART_MAX_ITEMS) toast.warning(notAddedMessage(loadCart().length, CART_MAX_ITEMS, t));
     if (planned && plan) {
       // D118: a package plan keeps its transport mode unless the customer picks another one.
-      setPlan({ ...plan, transport: next ?? (plan.curatedPackage ? plan.transport : undefined) });
+      // persona y9: the party of this offer (adults, children with their ages) goes on to flights, bus and the cart
+      setPlan({ ...plan, adults: quote!.adults, ...quotePartyAges(quote!.childrenAges), transport: next ?? (plan.curatedPackage ? plan.transport : undefined) });
     } else {
       setPlan({
-        city, adults: quote!.adults, from: quote!.checkIn,
+        city, adults: quote!.adults, from: quote!.checkIn, ...quotePartyAges(quote!.childrenAges),
         hotel: { id: String(quote!.hotelId), name: hotelName!, city },
         checkIn: quote!.checkIn, checkOut: quote!.checkOut, transport: next,
       });
@@ -367,6 +369,7 @@ function QuoteContent() {
             {quote.nights > 1 && (
               <p className="num text-right text-xs text-on-surface-variant">{quote.nights} × {formatCurrency(perNight, quote.currency, locale)}</p>
             )}
+            <p className="text-right text-xs text-on-surface-variant" data-testid="quote-party-line">{quotePartyLine(quote.adults, quote.childrenAges, t)}</p>
           </div>
 
           {expired ? <QuoteExpired quote={quote} /> : (

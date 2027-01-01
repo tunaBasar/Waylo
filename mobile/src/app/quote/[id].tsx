@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { quotePartyLine } from '@/features/plan/planParty';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
@@ -138,6 +139,7 @@ export default function QuoteScreen() {
             <View style={{ flex: 1 }}>
               <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Otel sepetinize eklenir')}</Text>
               <Price amount={q.totalAmount} currency={q.currency} />
+              <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{quotePartyLine(q.adults, q.childrenAges, t)}</Text>
             </View>
             <View style={{ flex: 1.3 }}>
               <Button title={going ? t('Hazırlanıyor...') : t('Ulaşımı seçin')} disabled={going} onPress={() => { void chooseTransport(q); }} />
