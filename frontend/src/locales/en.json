@@ -3769,5 +3769,9 @@
   "Önce yeni tarihte aynı ürünü ayırtıp ödersiniz, sonra eskisini iptal edersiniz. Eski rezervasyonunuz siz iptal edene kadar geçerli kalır.": "First you book and pay for the same product on the new date, then you cancel the old one. Your old booking stays valid until you cancel it.",
   "İkisini de tut": "Keep both",
   "İndirim kodu yeni rezervasyona taşınmaz.": "The discount code is not carried over to the new booking.",
-  "İşlem yapılamadı.": "The action could not be completed."
+  "İşlem yapılamadı.": "The action could not be completed.",
+  "Başka bir şubeye teslim için önce alış şubesini seçin.": "To return at another branch, first choose the pick-up branch.",
+  "Bu firma yalnız aldığınız şubeye teslim alıyor.": "This company only takes the car back at the pick-up branch.",
+  "{branch} (aldığınız şube)": "{branch} (pick-up branch)",
+  "{branch}, tek yön +{fee}": "{branch}, one-way +{fee}"
 }

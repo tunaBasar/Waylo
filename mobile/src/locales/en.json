@@ -3425,5 +3425,9 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Başka bir şubeye teslim için önce alış şubesini seçin.": "To return at another branch, first choose the pick-up branch.",
+  "Bu firma yalnız aldığınız şubeye teslim alıyor.": "This company only takes the car back at the pick-up branch.",
+  "{branch} (aldığınız şube)": "{branch} (pick-up branch)",
+  "{branch}, tek yön +{fee}": "{branch}, one-way +{fee}"
 }

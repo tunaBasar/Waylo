@@ -9,7 +9,8 @@ import { currentLoginUrl } from '@/lib/surface';
 import { FormEvent, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { ApiError, connectionErrorText } from '@/lib/api';
+import { api, ApiError, connectionErrorText } from '@/lib/api';
+import { branchLabel, CITY_PICK_BRANCH_TEXT, keepReturn, returnOptionText, SAME_BRANCH_ONLY_TEXT, type ReturnOptions } from '@/lib/car-returns';
 import {
   getCarBranches, getCarOffers, getCarUnavailable, getCityCarOffers, postCarOrder, errorToMessage, pickupLeadError,
   generateTimeSlots, offerPlaceName, toLocalDateTime, formatLocalDateTime,
@@ -148,11 +149,19 @@ function VehiclesContent() {
     [branches, city],
   );
 
-  // Return branches: same as pickup unless city changed
-  const returnBranches = useMemo(
-    () => branches.filter(b => !city || b.city === city),
-    [branches, city],
-  );
+  // i6: return branches are the pickup branch and the company's one-way routes from it (with the fee), asked per pickup
+  const [returnOptions, setReturnOptions] = useState<ReturnOptions | null>(null);
+  const specificPickup = pickupBranchId && pickupBranchId !== ALL_BRANCHES ? pickupBranchId : '';
+  useEffect(() => {
+    if (!specificPickup) return;
+    let live = true;
+    api.get<ReturnOptions>(`/api/car-branches/${encodeURIComponent(specificPickup)}/returns`)
+      .then(r => { if (live) setReturnOptions(r.data); })
+      .catch(() => { if (live) setReturnOptions({ pickupBranchId: specificPickup, oneWay: [] }); });
+    return () => { live = false; };
+  }, [specificPickup]);
+  const shownReturns = returnOptions && returnOptions.pickupBranchId === specificPickup ? returnOptions.oneWay : null;
+  const shownReturnId = specificPickup ? keepReturn(specificPickup, returnBranchId, returnOptions) : returnBranchId;
 
   // Opening hours of the chosen branches: the time pickers only offer these (a city search spans its branches).
   const windowOf = (branchId: string, cityName: string): HoursWindow | null => {
@@ -234,7 +243,7 @@ function VehiclesContent() {
   async function searchOffers(event?: FormEvent<HTMLFormElement>, fromRecent?: CarRecent) {
     event?.preventDefault();
     const q_pickupBranchId = fromRecent?.pickupBranchId ?? pickupBranchId;
-    const q_returnBranchId = fromRecent?.returnBranchId ?? returnBranchId;
+    const q_returnBranchId = fromRecent?.returnBranchId ?? shownReturnId;
     const q_pickupDate = fromRecent ? fromRecent.pickupAt.slice(0, 10) : pickupDate;
     const q_returnDate = fromRecent ? fromRecent.returnAt.slice(0, 10) : returnDate;
     const q_pickupTime = fromRecent ? fromRecent.pickupAt.slice(11, 16) : pickupTime;
@@ -337,9 +346,9 @@ function VehiclesContent() {
 
   function searchFreeDates(w: { pickupDate: string; pickupTime: string; returnDate: string; returnTime: string }) {
     pickRecent({
-      pickupBranchId, returnBranchId,
+      pickupBranchId, returnBranchId: shownReturnId,
       pickupLabel: branches.find(b => b.id === pickupBranchId)?.name ?? pickupBranchId,
-      returnLabel: branches.find(b => b.id === returnBranchId)?.name ?? returnBranchId,
+      returnLabel: branches.find(b => b.id === shownReturnId)?.name ?? shownReturnId,
       pickupAt: toLocalDateTime(w.pickupDate, w.pickupTime),
       returnAt: toLocalDateTime(w.returnDate, w.returnTime),
     });
@@ -427,20 +436,24 @@ function VehiclesContent() {
             onChange={e => { setPickupBranchId(e.target.value); setReturnBranchId(e.target.value === ALL_BRANCHES ? '' : e.target.value); fitTimes(e.target.value, e.target.value === ALL_BRANCHES ? '' : e.target.value, city); }}
             className={SEARCH_FIELD}>
             {city ? <option value={ALL_BRANCHES}>{t('Tüm şubeler')}</option> : <option value="">{t('Şube seçin')}</option>}
-            {pickupBranches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.city})</option>)}
+            {pickupBranches.map(b => <option key={b.id} value={b.id}>{branchLabel(b)}</option>)}
           </select>
         </div>
 
         {/* Return branch: hidden in city mode (kept in the DOM so the field order stays stable) */}
         {cityMode && (
-          <p id="car-city-note" className="self-end pb-2 text-sm text-on-surface-variant">{t('Aracı aldığınız şubeye teslim edersiniz.')}</p>
+          <p id="car-city-note" className="self-end pb-2 text-sm text-on-surface-variant">{t('Aracı aldığınız şubeye teslim edersiniz.')} {t(CITY_PICK_BRANCH_TEXT)}</p>
         )}
-        <div hidden={cityMode}>
+        {!cityMode && specificPickup && shownReturns !== null && shownReturns.length === 0 && (
+          <p id="car-return-note" className="self-end pb-2 text-sm text-on-surface-variant" data-testid="car-same-branch-only">{t(SAME_BRANCH_ONLY_TEXT)}</p>
+        )}
+        <div hidden={cityMode || (!!specificPickup && (shownReturns === null || shownReturns.length === 0))}>
           <label className={SEARCH_LABEL} htmlFor={`${fid}-return`}>{t('Teslim şubesi')}</label>
-          <select id={`${fid}-return`} value={returnBranchId} onChange={e => { setReturnBranchId(e.target.value); fitTimes(pickupBranchId, e.target.value, city); }}
-            className={SEARCH_FIELD}>
-            <option value="">{t('Şube seçin')}</option>
-            {returnBranches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.city})</option>)}
+          <select id={`${fid}-return`} value={shownReturnId} onChange={e => { setReturnBranchId(e.target.value); fitTimes(pickupBranchId, e.target.value, city); }}
+            className={SEARCH_FIELD} data-testid="car-return-select">
+            {!specificPickup && <option value="">{t('Şube seçin')}</option>}
+            {specificPickup && (() => { const b = branches.find(x => x.id === specificPickup); return b ? <option value={b.id}>{t('{branch} (aldığınız şube)', { branch: branchLabel(b) })}</option> : null; })()}
+            {(shownReturns ?? []).map(o => <option key={o.branch.id} value={o.branch.id}>{returnOptionText(o, money, t)}</option>)}
           </select>
         </div>
 

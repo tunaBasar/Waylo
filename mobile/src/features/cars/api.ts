@@ -15,6 +15,8 @@ export const carsApi = {
   branches: (city?: string) => api.get<Branch[]>(`/api/car-branches${city ? `?city=${encodeURIComponent(city)}` : ''}`),
   /** D120: one public branch by id (booking document); 404 when the list would not show it. */
   branch: (id: string) => api.get<Branch>(`/api/car-branches/${encodeURIComponent(id)}`),
+  /** i6: where a car picked up here can be returned (one-way routes of the company, with the fee) */
+  returns: (id: string) => api.get<import('@/features/cars/returns').ReturnOptions>(`/api/car-branches/${encodeURIComponent(id)}/returns`),
   /** D125: the customer's rental, for its price lines (booking document). */
   rental: (id: string) => api.get<{ dailyRate: number; priceLines?: { days: number; dailyRate: number }[] | null }>(`/api/rentals/${encodeURIComponent(id)}`),
   offers: (p: { pickupBranchId: string; returnBranchId: string; pickupAt: string; returnAt: string; driverAge: number }) =>

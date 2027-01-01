@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { branchLabel, CITY_PICK_BRANCH_TEXT, keepReturn, returnOptionText, SAME_BRANCH_ONLY_TEXT, type ReturnOptions } from '@/features/cars/returns';
 import { StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
@@ -41,7 +42,7 @@ import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type CarRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
 import { buildCarsReturn, carsReturnSignature, parseCarsReturn, type CarsReturn } from '@/features/returnState';
-import { platformPolicyText } from '@/features/format';
+import { money, platformPolicyText } from '@/features/format';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { carPrefill } from '@/features/trip/trip';
@@ -141,7 +142,16 @@ export default function Cars() {
       : carsApi.cityOffers({ city: q.city ?? '', ...times });
     return call.catch((e: unknown) => { throw new Error(carErrorMessage(e)); });
   }, [q], q !== null);
-  const returnId = ret ?? pickup;
+  // i6: one-way routes of the pickup branch (asked per pickup); a return branch not offered falls back to the pickup
+  const [returnOptions, setReturnOptions] = useState<ReturnOptions | null>(null);
+  useEffect(() => {
+    if (!pickup) return;
+    let live = true;
+    carsApi.returns(pickup).then((r) => { if (live) setReturnOptions(r); }, () => { if (live) setReturnOptions({ pickupBranchId: pickup, oneWay: [] }); });
+    return () => { live = false; };
+  }, [pickup]);
+  const shownReturns = pickup && returnOptions && returnOptions.pickupBranchId === pickup ? returnOptions.oneWay : null;
+  const returnId = pickup ? keepReturn(pickup, ret, returnOptions) : ret;
   const branchMode = q !== null && q.pickupBranchId !== null;
   // Reasons and nearest free dates (UX-FIXES 8) exist per branch only: city mode asks the customer to pick a branch.
   const notOffered = useAsync(() => (q && q.pickupBranchId
@@ -230,12 +240,14 @@ export default function Cars() {
                   <>
                     <Text style={s.label}>{t('Alış şubesi')}</Text>
                     <BranchRow text={`${t(ALL_BRANCHES)} · ${resolvedCity}`} on={pickup === null} onPress={() => { edit(); setPickup(null); setRet(null); }} />
-                    {cityBranches.map((b) => <BranchRow key={b.id} text={`${b.name} · ${b.city}`} on={pickup === b.id} onPress={() => { edit(); setPickup(b.id); setRet(b.id); }} />)}
-                    {pickup === null ? <Muted>{t(CITY_MODE_NOTE)}</Muted> : (
+                    {cityBranches.map((b) => <BranchRow key={b.id} text={branchLabel(b)} on={pickup === b.id} onPress={() => { edit(); setPickup(b.id); setRet(b.id); }} />)}
+                    {pickup === null ? <Muted>{`${t(CITY_MODE_NOTE)} ${t(CITY_PICK_BRANCH_TEXT)}`}</Muted> : (
                       <>
                         <Text style={s.label}>{t('Teslim şubesi')}</Text>
-                        <Muted>{t('Farklı şube seçerseniz tek yön kiralama olur, ek ücret olabilir.')}</Muted>
-                        {list.map((b) => <BranchRow key={`r-${b.id}`} text={`${b.name} · ${b.city}`} on={returnId === b.id} onPress={() => { edit(); setRet(b.id); }} />)}
+                        {/* i6: the pickup branch and the company's one-way routes from it, with the fee */}
+                        {shownReturns !== null && shownReturns.length === 0 ? <Muted>{t(SAME_BRANCH_ONLY_TEXT)}</Muted> : null}
+                        {(() => { const b = list.find((x) => x.id === pickup); return b ? <BranchRow text={t('{branch} (aldığınız şube)', { branch: branchLabel(b) })} on={returnId === b.id} onPress={() => { edit(); setRet(b.id); }} /> : null; })()}
+                        {(shownReturns ?? []).map((o) => <BranchRow key={`r-${o.branch.id}`} text={returnOptionText(o, (a, c) => money(a, c), t)} on={returnId === o.branch.id} onPress={() => { edit(); setRet(o.branch.id); }} />)}
                       </>
                     )}
                   </>

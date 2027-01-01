@@ -1,3 +1,4 @@
+import { branchLabel } from './car-returns';
 import { api } from './api';
 
 /** One selectable place in a typeahead list. `value` is what the search uses (city name or IATA code).
@@ -90,7 +91,7 @@ export const fetchBusCityOptions: PlaceFetcher = async q => {
 
 export const fetchBranchOptions: PlaceFetcher = async q => {
   const res = await api.get<Array<{ id: string; name: string; city: string }>>(`/api/car-branches?q=${enc(q.trim())}`);
-  return (res.data ?? []).map(b => ({ key: b.id, label: `${b.name} (${b.city})`, value: b.id }));
+  return (res.data ?? []).map(b => ({ key: b.id, label: branchLabel(b), value: b.id }));
 };
 
 /** Selected option if any, else an exact folded match among fresh suggestions (used on submit), else null. */

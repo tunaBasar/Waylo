@@ -152,7 +152,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             return true;
         }
         // Car rental catalog (sellable branches and offers)
-        if (path.equals("/api/car-branches") || path.matches("/api/car-branches/[^/]+") || path.equals("/api/car-offers") || path.equals("/api/car-offers/city") || path.equals("/api/car-offers/unavailable")
+        if (path.equals("/api/car-branches") || path.matches("/api/car-branches/[^/]+(/returns)?") || path.equals("/api/car-offers") || path.equals("/api/car-offers/city") || path.equals("/api/car-offers/unavailable")
                 || path.equals("/api/car-settings")) {
             return true;
         }
