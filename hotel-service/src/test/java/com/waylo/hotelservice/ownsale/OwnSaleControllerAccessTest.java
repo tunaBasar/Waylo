@@ -26,7 +26,7 @@ class OwnSaleControllerAccessTest {
     void createNeedsReservationRedeemNotRoomManage() {
         OwnSaleRequest req = new OwnSaleRequest(UUID.randomUUID(), LocalDate.now().plusDays(1), LocalDate.now().plusDays(2), 1, "Selma Aydın", null);
         controller.create(user, hotel, req);
-        verify(guard).requireReservationRedeem(user, hotel);
+        verify(guard).requireOwnSale(user, hotel); // RESERVATION_REDEEM + an ACTIVE company (ORG-SUSPEND)
         verify(guard, never()).requireRoomManage(any(), any());
         verify(service).create(eq(hotel), eq(user), eq(req));
     }

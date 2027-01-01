@@ -9,7 +9,7 @@ import {
 } from '@/lib/commission';
 import { adminApi, type AdminOrganization, type OrgFilter } from '@/lib/admin';
 import { submissionLabel } from '@/lib/org-application';
-import { ORG_STATUSES as STATUSES, ORG_TONE as TONE, orgActions, orgStatusLabel } from '@/lib/org-status';
+import { ORG_STATUSES as STATUSES, ORG_TONE as TONE, SUSPEND_GOES_ON, SUSPEND_STOPS, orgActions, orgStatusLabel } from '@/lib/org-status';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusChip, Toolbar, inputClass } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
 import { MoreRows } from '@/components/admin/MoreRows';
@@ -53,7 +53,7 @@ async function loadTaxRows(): Promise<TaxDocRow[]> {
   return results.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
 }
 
-type ReasonAction = { org: AdminOrganization; kind: 'return' | 'suspend' };
+type ReasonAction = { org: AdminOrganization; kind: 'return' | 'suspend' | 'reinstate' };
 
 export default function AdminOrganizationsPage() {
   const toast = useToast();
@@ -208,6 +208,11 @@ export default function AdminOrganizationsPage() {
                         {o.status === 'SUSPENDED' ? 'Askıya alma nedeni' : 'Geri çevirme nedeni'}: {o.statusReason}
                       </span>
                     )}
+                    {o.status === 'SUSPENDED' && (
+                      <span className="block text-xs font-normal text-on-surface" data-testid="org-suspend-effects">
+                        Durdu: {SUSPEND_STOPS.join(' ')} Sürüyor: {SUSPEND_GOES_ON.join(' ')}
+                      </span>
+                    )}
                     {o.statusChangedAt && (
                       <span className="block text-xs font-normal text-on-surface-variant">
                         Son karar: {userLabel(deciders, o.statusChangedBy) ?? 'bir yönetici'}, {fmtDateTime(o.statusChangedAt)}
@@ -229,6 +234,10 @@ export default function AdminOrganizationsPage() {
                     {orgActions(o.status, o.submittedAt).giveBack && (
                       <Button variant="secondary" icon="undo" disabled={busy === o.id}
                         onClick={() => setReasonFor({ org: o, kind: 'return' })}>Geri çevir</Button>
+                    )}
+                    {orgActions(o.status, o.submittedAt).reinstate && (
+                      <Button variant="secondary" icon="restart_alt" disabled={busy === o.id}
+                        onClick={() => setReasonFor({ org: o, kind: 'reinstate' })}>Askıyı kaldır</Button>
                     )}
                     {orgActions(o.status, o.submittedAt).suspend && (
                       <Button variant="danger" icon="block" disabled={busy === o.id}
@@ -266,16 +275,19 @@ export default function AdminOrganizationsPage() {
       }} />}
       {reasonFor && (
         <ReasonDialog
-          title={reasonFor.kind === 'return' ? 'Başvuruyu geri çevir' : 'İşletmeyi askıya al'}
+          title={reasonFor.kind === 'return' ? 'Başvuruyu geri çevir' : reasonFor.kind === 'reinstate' ? 'Askıyı kaldır' : 'İşletmeyi askıya al'}
           text={reasonFor.kind === 'return'
             ? 'Başvuru sahibine geri gönderilir. Başvuru sahibi gerekçeyi görür, düzeltip yeniden gönderebilir.'
-            : 'İşletmenin satışı durur. İşletme gerekçeyi görür.'}
-          confirmLabel={reasonFor.kind === 'return' ? 'Geri çevir' : 'Askıya al'}
+            : reasonFor.kind === 'reinstate'
+              ? 'İşletme yeniden satış yapar, teklifleri en geç 1 dakika içinde geri gelir.'
+              : `Durur: ${SUSPEND_STOPS.join(' ')} Sürer: ${SUSPEND_GOES_ON.join(' ')} İşletme gerekçeyi görür.`}
+          confirmLabel={reasonFor.kind === 'return' ? 'Geri çevir' : reasonFor.kind === 'reinstate' ? 'Askıyı kaldır' : 'Askıya al'}
           busy={busy === reasonFor.org.id}
           onClose={() => setReasonFor(null)}
           onConfirm={r => {
             const o = reasonFor.org;
             if (reasonFor.kind === 'return') void run(o.id, () => adminApi.returnOrganization(o.id, r), 'Başvuru geri çevrildi', `org-return:${o.id}`);
+            else if (reasonFor.kind === 'reinstate') void run(o.id, () => adminApi.reinstateOrganization(o.id, r), 'Askı kaldırıldı', `org-reinstate:${o.id}`);
             else void run(o.id, () => adminApi.suspendOrganization(o.id, r), 'İşletme askıya alındı', `org-suspend:${o.id}`);
           }}
         />

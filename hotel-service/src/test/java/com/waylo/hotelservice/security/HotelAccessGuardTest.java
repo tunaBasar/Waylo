@@ -228,6 +228,19 @@ class HotelAccessGuardTest {
     }
 
     @Test
+    void requireOwnSale_suspendedCompany_refused_activeCompany_passes() {
+        readableHotel(com.waylo.hotelservice.domain.PublicationStatus.PUBLISHED, true, orgId);
+        when(authAccessClient.check(userId, orgId, hotelId, "RESERVATION_REDEEM")).thenReturn(new AccessDecision(true, List.of("HOTEL_STAFF")));
+        when(authAccessClient.activeOrganizationIds()).thenReturn(List.of());
+        assertThatThrownBy(() -> guard.requireOwnSale(userId, hotelId)).isInstanceOf(com.waylo.hotelservice.exception.AccessDeniedException.class)
+                .hasMessageContaining("askıya");
+        // serving a paid booking (redeem) stays open
+        guard.requireReservationRedeem(userId, hotelId);
+        when(authAccessClient.activeOrganizationIds()).thenReturn(List.of(orgId));
+        guard.requireOwnSale(userId, hotelId);
+    }
+
+    @Test
     void requireReadable_unknownHotel_404() {
         when(hotelRepository.findById(hotelId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> guard.requireReadable(null, null, hotelId)).isInstanceOf(ResourceNotFoundException.class);

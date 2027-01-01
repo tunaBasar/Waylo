@@ -229,6 +229,7 @@ export const adminApi = {
   approveOrganization: (id: string) => api.post<null>(`/api/admin/organizations/${enc(id)}/approve`, {}),
   /** 5.2: back to the applicant with a reason (3..500), only for a submitted PENDING application. */
   returnOrganization: (id: string, reason: string) => api.post<AdminOrganization>(`/api/admin/organizations/${enc(id)}/return`, { reason }),
+  reinstateOrganization: (id: string, reason: string) => api.post<null>(`/api/admin/organizations/${enc(id)}/reinstate`, { reason }),
   suspendOrganization: (id: string, reason: string) => api.post<null>(`/api/admin/organizations/${enc(id)}/suspend`, { reason }),
 
   userByEmail: (email: string) => api.get<AdminUser>(`/api/admin/users?email=${enc(email)}`),

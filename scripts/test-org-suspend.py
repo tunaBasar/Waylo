@@ -8,7 +8,7 @@ After POST /api/admin/organizations/{id}/suspend and at most 65 s (the services 
   - hotel: not in /api/hotels/search of its city, page /api/hotels/{id} 404, city box without it, no new quote;
   - car: branch not in /api/car-branches, no offer;
   - the unpaid order cannot be paid (payment intent refused), the paid order stays CONFIRMED and readable by its customer;
-  - the company's owner still reads its bookings (order items), payouts refused;
+  - the company's owner still reads its bookings (order items, serve paid), a new own sale and payouts are refused;
   - tour and bus lists hold no offer of any SUSPENDED company (auth_db read only).
 After POST /{id}/reinstate: hotel back in search and bookable again.
 Users @orgsuspend.walkthrough.dev, everything without money removed at the end; the test hotel is taken off sale.
@@ -105,6 +105,9 @@ def main():
         check(f"paid order stays {(data(b) or {}).get('status')}", s == 200 and (data(b) or {}).get('status') == 'CONFIRMED', s)
         s, b, _ = call('GET', f'/api/partner/organizations/{org}/order-items?page=0&size=20', None, O)
         check(f'owner still sees his bookings ({s})', s == 200 and paid.get('id', 'x')[:8] in str(b), s)
+        s, b, _ = call('POST', f"/api/hotels/{h['id']}/own-sales", {'roomTypeId': h['room']['id'], 'checkIn': nights[1],
+                                                               'checkOut': nights[2], 'rooms': 1, 'guestName': 'Askı Testi'}, O)
+        check(f'own sale (a new sale) refused ({s} {err(b)})', s == 403, (s, err(b)))
         s, b, _ = call('POST', f'/api/partner/organizations/{org}/payouts', {'currency': 'TRY', 'amount': '1.00'}, O)
         check(f'payout request refused ({s})', s >= 400, (s, err(b)))
 

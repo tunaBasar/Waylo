@@ -26,10 +26,24 @@ export function orgStatusLabel(status: OrgStatus, submittedAt?: string | null): 
  * Approve, return and suspend buttons: archived organisations offer no action, "Geri çevir" only for a sent
  * application (5.2).
  */
-export function orgActions(status: OrgStatus, submittedAt?: string | null): { approve: boolean; suspend: boolean; giveBack: boolean } {
+export function orgActions(status: OrgStatus, submittedAt?: string | null): { approve: boolean; suspend: boolean; giveBack: boolean; reinstate: boolean } {
   return {
     approve: status === 'PENDING',
     suspend: status === 'PENDING' || status === 'ACTIVE',
     giveBack: status === 'PENDING' && !!submittedAt,
+    reinstate: status === 'SUSPENDED',
   };
 }
+
+/** ORG-SUSPEND (docs/contracts/ORG-SUSPEND-0101.md): what a suspension stops and what goes on, for operations. */
+export const SUSPEND_STOPS = [
+  'Otel, araç, otobüs ve tur teklifleri aramadan, sayfalardan, şehir ve şube listelerinden, gezi fikirlerinden ve fiyat alarmlarından çıkar (en geç 1 dakika içinde).',
+  'Sepette bekleyen veya daha önce alınmış tekliflerin ödemesi alınmaz.',
+  'Personel yeni satış (kendi satışı) kaydedemez, fiyat ve takvim yönetemez.',
+  'Ödeme talebi yapılamaz, onaylanmış kullanımların parası bakiyede bekler.',
+];
+export const SUSPEND_GOES_ON = [
+  'Ödenmiş siparişler geçerli kalır, müşteriye otomatik bir şey yapılmaz: her siparişe siz karar verirsiniz.',
+  'Personel ödenmiş rezervasyonları görür ve hizmet verir (giriş, QR okutma, biniş, teslim).',
+  'Askıyı kaldırdığınızda teklifler kendiliğinden geri gelir.',
+];

@@ -15,11 +15,13 @@ test('the organisations page has a Taslak and an Arşiv filter', () => {
 });
 
 test('archived organisations offer neither approve nor suspend, Geri çevir only for a sent application', () => {
-  assert.deepEqual(m.orgActions('ARCHIVED'), { approve: false, suspend: false, giveBack: false });
-  assert.deepEqual(m.orgActions('PENDING'), { approve: true, suspend: true, giveBack: false });
-  assert.deepEqual(m.orgActions('PENDING', '2026-12-30T10:00:00Z'), { approve: true, suspend: true, giveBack: true });
-  assert.deepEqual(m.orgActions('ACTIVE', '2026-12-30T10:00:00Z'), { approve: false, suspend: true, giveBack: false });
-  assert.deepEqual(m.orgActions('SUSPENDED'), { approve: false, suspend: false, giveBack: false });
+  assert.deepEqual(m.orgActions('ARCHIVED'), { approve: false, suspend: false, giveBack: false, reinstate: false });
+  assert.deepEqual(m.orgActions('PENDING'), { approve: true, suspend: true, giveBack: false, reinstate: false });
+  assert.deepEqual(m.orgActions('PENDING', '2026-12-30T10:00:00Z'), { approve: true, suspend: true, giveBack: true, reinstate: false });
+  assert.deepEqual(m.orgActions('ACTIVE', '2026-12-30T10:00:00Z'), { approve: false, suspend: true, giveBack: false, reinstate: false });
+  assert.deepEqual(m.orgActions('SUSPENDED'), { approve: false, suspend: false, giveBack: false, reinstate: true });
+  assert.ok(m.SUSPEND_STOPS.some(t => /ödemesi alınmaz/.test(t)));
+  assert.ok(m.SUSPEND_GOES_ON.some(t => /hizmet verir/.test(t)));
 });
 
 test('a PENDING organization without a sent application is labelled Taslak', () => {

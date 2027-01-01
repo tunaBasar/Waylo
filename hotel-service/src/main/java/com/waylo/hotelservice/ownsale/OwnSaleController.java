@@ -51,7 +51,7 @@ public class OwnSaleController {
             @Valid @RequestBody OwnSaleRequest request) {
         // D133 / y6: the reception answers the phone, so every hotel role of the hotel writes the booking
         // (RESERVATION_REDEEM); the calendar, prices, closing days and taking a sale back stay ROOM_MANAGE
-        accessGuard.requireReservationRedeem(userId, hotelId);
+        accessGuard.requireOwnSale(userId, hotelId); // ORG-SUSPEND: no new sale
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.create(hotelId, userId, request)));
     }
 

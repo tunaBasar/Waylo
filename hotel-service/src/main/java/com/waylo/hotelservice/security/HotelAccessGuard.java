@@ -57,6 +57,19 @@ public class HotelAccessGuard {
         check(userId, hotel.getOrganizationId(), hotelId, "RESERVATION_REDEEM");
     }
 
+    /**
+     * ORG-SUSPEND: an own sale is a new sale, not service to a paying guest. auth lets the staff of a suspended company
+     * redeem (serve paid bookings), so the own sale also needs an ACTIVE company (403 ORGANIZATION_SUSPENDED, fail closed).
+     */
+    public void requireOwnSale(UUID userId, UUID hotelId) {
+        requireReservationRedeem(userId, hotelId);
+        Hotel hotel = hotelRepository.findById(hotelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", hotelId));
+        if (!orgIsActive(hotel.getOrganizationId())) {
+            throw new AccessDeniedException("İşletmeniz askıya alındı: yeni satış kaydedilemez, ödenmiş rezervasyonlara hizmet sürer.", "ORGANIZATION_SUSPENDED");
+        }
+    }
+
     public void requireRoomManage(UUID userId, UUID hotelId) {
         Hotel hotel = hotelRepository.findById(hotelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", hotelId));
