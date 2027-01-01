@@ -59,7 +59,8 @@ const NO_HELPER_OK = {
 
 /** True when the file shows Turkish text (outside comments and the metadata title of a layout) and never uses the helper. */
 function withoutHelper(src, rel) {
-  if (!rel.endsWith('.tsx') || /\buseT\s*\(|\bTFn\b|\btrT\b/.test(src)) return false;
+  // pageMetadata (lib/seo-server) translates its title and description with the same dictionary
+  if (!rel.endsWith('.tsx') || /\buseT\s*\(|\bTFn\b|\btrT\b|\bpageMetadata\s*\(/.test(src)) return false;
   let code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   if (/(^|\/)layout\.tsx$/.test(rel)) code = code.replace(/\btitle:\s*(\{[^}]*\}|'[^']*'|"[^"]*")/g, '');
   return TR_LETTER.test(code);

@@ -884,7 +884,10 @@
   "Bu kişi sayısı için fiyat tanımlı değil ({date}).": "No price is set for this number of guests ({date}).",
   "Bu kişi sayısı için fiyat tanımlı değil.": "No price is set for this number of guests.",
   "Bu kişi sayısı için fiyat tanımlı değil{d}.": "No price is set for this number of guests{d}.",
-  "Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.": "This code is for all {count} passengers and is scanned once at boarding.",
+  "Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.": {
+    "one": "This code is for {count} passenger and is scanned once at boarding.",
+    "other": "This code is for all {count} passengers and is scanned once at boarding."
+  },
   "Bu kod bu sipariş için uygulanamıyor.": "This code cannot be applied to this order.",
   "Bu konaklama için araç sepette": "Car in the cart for this stay",
   "Bu konaklama için çıkışınız (check-out) henüz kaydedilmedi.": "Your check-out for this stay has not been recorded yet.",
