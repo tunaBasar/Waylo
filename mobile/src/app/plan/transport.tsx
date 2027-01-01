@@ -13,7 +13,8 @@ import { busApi } from '@/features/bus/api';
 import { istanbulTodayIso } from '@/features/dates';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
 import { FareStrip } from '@/components/FareStrip';
-import { airportSuggestions, airportTitle, airportToSuggestion, busCitySuggestions } from '@/features/places/api';
+import { airportTitle, airportToSuggestion, busCitySuggestions, flightPlaceSuggestions } from '@/features/places/api';
+import { withAliases } from '@/features/places/placeAliases';
 import type { Suggestion } from '@/features/places/fold';
 import { buildBusReturn } from '@/features/returnState';
 import { useCart } from '@/features/cart/CartContext';
@@ -188,7 +189,7 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
     <View style={s.card}>
       {limitNote ? <Muted>{limitNote}</Muted> : null}
       <PlaceField recentKind="airport" label={t('Nereden?')} placeholder={t('Şehir veya havalimanı')} required value={origin} selected={originSel}
-        fetchSuggestions={airportSuggestions}
+        fetchSuggestions={(q) => flightPlaceSuggestions(q, t)}
         onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
         onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
       {originChoices.length > 1 ? (
@@ -225,7 +226,7 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
           </>
         ) : (
           <PlaceField recentKind="airport" label={t('Nereye?')} placeholder={t('Şehir veya havalimanı')} required value={destText} selected={destSel}
-            fetchSuggestions={airportSuggestions}
+            fetchSuggestions={(q) => flightPlaceSuggestions(q, t)}
             onChangeText={(t) => { setDestText(t); setDestSel(null); }}
             onSelect={(sg) => { setDestText(sg.title); setDestSel(sg); }} />
         )}
@@ -370,7 +371,7 @@ function BusPart({ city, checkIn, checkOut, adults, onFlights, onCars }: { city:
           return (
             <>
               <PlaceField recentKind="busCity" label={t('Nereden?')} placeholder={t('Şehir yazın, örn. Ankara')} required value={origin} selected={originSel}
-                fetchSuggestions={(q) => busCitySuggestions(q, t)}
+                fetchSuggestions={withAliases((q) => busCitySuggestions(q, t))}
                 onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
                 onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
               <Muted>{t('Nereye: {place}', { place: to })}</Muted>

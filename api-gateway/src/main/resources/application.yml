@@ -79,7 +79,7 @@ spring:
             - id: flight-seat-inventory-service
               uri: lb://flight-seat-inventory-service
               predicates:
-                - Path=/api/seat-inventory/**,/api/flight-offers,/api/flight-offers/**,/api/flight-places,/api/fx-rates,/api/admin/duffel-tickets,/api/admin/duffel-tickets/**
+                - Path=/api/seat-inventory/**,/api/flight-offers,/api/flight-offers/**,/api/flight-places,/api/place-aliases,/api/fx-rates,/api/admin/duffel-tickets,/api/admin/duffel-tickets/**
             - id: hotel-service
               uri: lb://hotel-service
               predicates:

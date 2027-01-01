@@ -2,14 +2,15 @@
 
 import { DateField } from '@/components/calendar/DateField';
 
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
 import { cn, formatCurrency } from '@/lib/utils';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
-import { fetchAirportOptions, fetchBusCityOptions, fetchCityOptions, resolvePlace } from '@/lib/places';
+import { fetchBusCityOptions, fetchCityOptions, flightPlaceFetcher, resolvePlace } from '@/lib/places';
+import { withAliases } from '@/lib/place-aliases';
 import type { PlaceOption } from '@/lib/places';
 import { PLAN_MAX_ADULTS, PLAN_BUDGETS, PLAN_MIN_ADULTS, PLAN_WINDOWS, addDays, clampRooms, customRooms, planUrl, savePlan } from '@/lib/plan';
 import { todayIso } from '@/lib/hotel-stay';
@@ -51,7 +52,9 @@ const stepper = cn('flex h-11 w-11 items-center justify-center rounded-xl border
 
 export default function CustomerHome() {
   const { user } = useAuth();
-  const { t, locale } = useT();
+  const { t, locale, lang } = useT();
+  const busFetch = useMemo(() => withAliases(fetchBusCityOptions, lang), [lang]);
+  const airFetch = useMemo(() => flightPlaceFetcher(t, lang), [t, lang]);
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('plan');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -191,7 +194,7 @@ export default function CustomerHome() {
       saveTrip({ adults: planAdults, childAges: planChildAges, infantAges: planInfantAges }, 'HOTEL');
     }
     if (tab === 'flights') {
-      const [fromPick, toPick] = await Promise.all([resolvePlace(from, fromSel, fetchAirportOptions), resolvePlace(to, toSel, fetchAirportOptions)]);
+      const [fromPick, toPick] = await Promise.all([resolvePlace(from, fromSel, airFetch), resolvePlace(to, toSel, airFetch)]);
       if (fromPick) params.set('from', fromPick.value);
       if (toPick) params.set('to', toPick.value);
       if (date) params.set('date', date);
@@ -207,7 +210,7 @@ export default function CustomerHome() {
       }
     }
     if (tab === 'bus') {
-      const [fromPick, toPick] = await Promise.all([resolvePlace(busFrom, busFromSel, fetchBusCityOptions), resolvePlace(busTo, busToSel, fetchBusCityOptions)]);
+      const [fromPick, toPick] = await Promise.all([resolvePlace(busFrom, busFromSel, busFetch), resolvePlace(busTo, busToSel, busFetch)]);
       // /bus reads ?from=&to= as city names (the terminal city of fetchBusCityOptions) and ?date= as yyyy-MM-dd,
       // and searches at once when all three are set; unresolved text is passed as typed so /bus can resolve it.
       const f = (fromPick?.value ?? busFrom).trim(), t = (toPick?.value ?? busTo).trim();
@@ -357,18 +360,18 @@ export default function CustomerHome() {
             {tab === 'hotels' && partyFields}
             {tab === 'flights' && (
               <>
-                <PlaceTypeahead label={t('Kalkış')} text={from} onTextChange={setFrom} onSelect={setFromSel} fetchOptions={fetchAirportOptions}
+                <PlaceTypeahead label={t('Kalkış')} text={from} onTextChange={setFrom} onSelect={setFromSel} fetchOptions={airFetch}
                   placeholder={t('Havalimanı veya şehir')} labelClassName={label} inputClassName={field} />
-                <PlaceTypeahead label={t('Varış')} text={to} onTextChange={setTo} onSelect={setToSel} fetchOptions={fetchAirportOptions}
+                <PlaceTypeahead label={t('Varış')} text={to} onTextChange={setTo} onSelect={setToSel} fetchOptions={airFetch}
                   placeholder={t('Havalimanı veya şehir')} labelClassName={label} inputClassName={field} />
                 <DateField kind="travel" label={t('Tarih')} value={date} onChange={v => { touch(); setDate(v); }} />
               </>
             )}
             {tab === 'bus' && (
               <>
-                <PlaceTypeahead label={t('Nereden')} text={busFrom} onTextChange={setBusFrom} onSelect={setBusFromSel} fetchOptions={fetchBusCityOptions}
+                <PlaceTypeahead label={t('Nereden')} text={busFrom} onTextChange={setBusFrom} onSelect={setBusFromSel} fetchOptions={busFetch}
                   placeholder={t('Şehir girin')} labelClassName={label} inputClassName={field} />
-                <PlaceTypeahead label={t('Nereye')} text={busTo} onTextChange={setBusTo} onSelect={setBusToSel} fetchOptions={fetchBusCityOptions}
+                <PlaceTypeahead label={t('Nereye')} text={busTo} onTextChange={setBusTo} onSelect={setBusToSel} fetchOptions={busFetch}
                   placeholder={t('Şehir girin')} labelClassName={label} inputClassName={field} />
                 <DateField kind="travel" label={t('Tarih')} value={busDate} onChange={v => { touch(); setBusDate(v); }} />
               </>

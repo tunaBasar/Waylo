@@ -20,7 +20,7 @@ public class FlightPlacesController {
     public FlightPlacesController(FlightPlacesService places) { this.places = places; }
 
     @GetMapping
-    public ApiResponse<List<Place>> search(@RequestParam(defaultValue = "") String q) {
-        return ApiResponse.of(places.search(q));
+    public ApiResponse<List<Place>> search(@RequestParam(defaultValue = "") String q, @RequestParam(required = false) String lang) {
+        return ApiResponse.of(places.search(q, lang));
     }
 }

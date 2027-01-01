@@ -144,7 +144,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             return true;
         }
         // Flight place search for the from/to fields (DUFFEL-ADAPTER-CONTRACT.md 2.6)
-        if (path.equals("/api/flight-places")) {
+        if (path.equals("/api/flight-places") || path.equals("/api/place-aliases")) {
             return true;
         }
         // TCMB display rates for "yaklaşık € 65" (DECISIONS-3112-CONTRACT 9.2): public, no customer data.

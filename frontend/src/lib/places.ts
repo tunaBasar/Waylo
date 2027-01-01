@@ -67,11 +67,11 @@ export const fetchAirportOptions: PlaceFetcher = async q => {
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const fill: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (m, k: string) => (values && k in values ? String(values[k]) : m));
 
-export const flightPlaceFetcher = (t: TFn = fill): PlaceFetcher => async q => {
+export const flightPlaceFetcher = (t: TFn = fill, lang?: string): PlaceFetcher => async q => {
   const text = q.trim().slice(0, 50);
   if (text.length < 2) return [];
   try {
-    const res = await api.get<Array<{ iataCode: string; name: string; cityName?: string | null; countryCode?: string | null; type?: string | null }>>(`/api/flight-places?q=${enc(text)}`);
+    const res = await api.get<Array<{ iataCode: string; name: string; cityName?: string | null; countryCode?: string | null; type?: string | null }>>(`/api/flight-places?q=${enc(text)}${lang ? `&lang=${lang}` : ''}`);
     return (res.data ?? []).map(p => {
       const city = p.type === 'city';
       const where = p.countryCode && p.countryCode !== 'TR' && p.cityName && p.cityName !== p.name ? `, ${p.cityName}` : '';

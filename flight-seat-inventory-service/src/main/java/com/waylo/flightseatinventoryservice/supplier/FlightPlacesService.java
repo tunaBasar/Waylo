@@ -34,7 +34,12 @@ public class FlightPlacesService {
     static final Duration DUFFEL_CACHE = Duration.ofDays(1);
     static final int LIMIT = 20;
 
-    public record Place(String iataCode, String name, String cityName, String countryCode, String type) {}
+    /** reason: why an alias answer stands first ("Kapadokya için en yakın: Nevşehir, Kayseri"), null otherwise. */
+    public record Place(String iataCode, String name, String cityName, String countryCode, String type, String reason) {
+        public Place(String iataCode, String name, String cityName, String countryCode, String type) {
+            this(iataCode, name, cityName, countryCode, type, null);
+        }
+    }
 
     private record Cached(Instant at, List<Place> places) {}
 
@@ -50,16 +55,57 @@ public class FlightPlacesService {
     }
 
     public List<Place> search(String rawQuery) {
+        return search(rawQuery, null);
+    }
+
+    /**
+     * SEARCH-DISCOVERY-CONTRACT.md 19: alias answers first (names people know, with the reason), then our airports, then
+     * Duffel. When an alias matched, Duffel rows that do not contain the query (fuzzy guesses like "Larsen Bay" for "Köln")
+     * are dropped. Known airports are named in the reader's language (lang "en" English, otherwise Turkish).
+     */
+    public List<Place> search(String rawQuery, String lang) {
+        boolean en = lang != null && lang.trim().toLowerCase(Locale.ROOT).startsWith("en");
         String q = rawQuery == null ? "" : rawQuery.trim();
         if (q.length() < 2) {
             throw new BadRequestException("INVALID_PLACE_QUERY", "q must have at least 2 characters");
         }
         Map<String, Place> byCode = new LinkedHashMap<>();
+        List<PlaceAliases.Alias> aliases = PlaceAliases.find(q);
+        for (PlaceAliases.Alias al : aliases) {
+            String reason = PlaceAliases.reason(al, en);
+            for (String iata : al.iatas()) {
+                PlaceAliases.Airport ap = PlaceAliases.airport(iata);
+                if (ap != null) byCode.putIfAbsent("airport:" + iata, new Place(iata, ap.name(en), ap.city(en), ap.country(), "airport", reason));
+            }
+        }
         List<Place> own = ours(q);
-        for (Place p : own) byCode.putIfAbsent(p.type() + ":" + p.iataCode(), p);
-        for (Place p : turkishCityNames(duffelPlaces(q), own, this::ours)) byCode.putIfAbsent(p.type() + ":" + p.iataCode(), p);
+        for (Place p : own) byCode.putIfAbsent(p.type() + ":" + p.iataCode(), named(p, en));
+        String fq = PlaceAliases.fold(q);
+        for (Place p : turkishCityNames(duffelPlaces(q), own, this::ours)) {
+            if (!aliases.isEmpty() && !mentions(p, fq)) continue;
+            byCode.putIfAbsent(p.type() + ":" + p.iataCode(), named(p, en));
+        }
         List<Place> out = new ArrayList<>(byCode.values());
         return out.size() > LIMIT ? List.copyOf(out.subList(0, LIMIT)) : out;
+    }
+
+    /** A Duffel or own row in the reader's language when the alias table knows the airport. */
+    static Place named(Place p, boolean en) {
+        PlaceAliases.Airport ap = "airport".equals(p.type()) ? PlaceAliases.airport(p.iataCode()) : null;
+        if (ap != null) return new Place(p.iataCode(), ap.name(en), ap.city(en), p.countryCode(), p.type(), p.reason());
+        if (!en && "city".equals(p.type())) {
+            for (PlaceAliases.Airport a : PlaceAliases.AIRPORTS.values()) {
+                if (PlaceAliases.fold(a.cityEn()).equals(PlaceAliases.fold(p.name()))) {
+                    return new Place(p.iataCode(), a.cityTr(), a.cityTr(), p.countryCode(), p.type(), p.reason());
+                }
+            }
+        }
+        return p;
+    }
+
+    private static boolean mentions(Place p, String foldedQuery) {
+        return PlaceAliases.fold(p.name()).contains(foldedQuery) || PlaceAliases.fold(p.cityName()).contains(foldedQuery)
+                || PlaceAliases.fold(p.iataCode()).equals(foldedQuery);
     }
 
     private List<Place> ours(String q) {

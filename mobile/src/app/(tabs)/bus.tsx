@@ -37,6 +37,7 @@ import { AsyncView, Button, Card, ErrorBanner, Field, Muted, Screen } from '@/co
 import { PlaceField, PlacePair } from '@/components/PlaceField';
 import { busCitySuggestions } from '@/features/places/api';
 import { NoBusCityNote } from '@/features/bus/NoBusCityNote';
+import { withAliases } from '@/features/places/placeAliases';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import { AppHeader } from '@/components/AppHeader';
 import { SearchCard, SearchHeader } from '@/components/SearchHeader';
@@ -426,7 +427,7 @@ export default function Bus() {
   const { writeTrip } = useTrip();
   const swap = () => { edit(); setFrom(to); setTo(from); setFromSel(toSel); setToSel(fromSel); setFromError(undefined); setToError(undefined); };
   const searchTrips = async () => {
-    const [f, t] = await Promise.all([resolvePlace(from, fromSel, busCitySuggestions), resolvePlace(to, toSel, busCitySuggestions)]);
+    const [f, t] = await Promise.all([resolvePlace(from, fromSel, withAliases(busCitySuggestions)), resolvePlace(to, toSel, withAliases(busCitySuggestions))]);
     setFromError(f ? undefined : 'Şehir seçin'); setToError(t ? undefined : 'Şehir seçin');
     if (!f || !t) return;
     setFromSel(f); setToSel(t);
@@ -536,11 +537,11 @@ export default function Bus() {
                 <SearchCard>
                   <PlacePair onSwap={swap} first={
                   <PlaceField recentKind="busCity" inFrame label={tx('Nereden')} placeholder={tx('Şehir yazın, örn. Ankara')} required value={from} selected={fromSel} error={fromError ? tx(fromError) : fromError}
-                    fetchSuggestions={(q) => busCitySuggestions(q, tx)}
+                    fetchSuggestions={withAliases((q) => busCitySuggestions(q, tx))}
                     onChangeText={(v) => { edit(); setFrom(v); setFromSel(null); setFromError(undefined); }}
                     onSelect={(sg) => { edit(); setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
                   <PlaceField recentKind="busCity" inFrame label={tx('Nereye')} placeholder={tx('Şehir yazın, örn. İzmir')} required value={to} selected={toSel} error={toError ? tx(toError) : toError}
-                    fetchSuggestions={(q) => busCitySuggestions(q, tx)}
+                    fetchSuggestions={withAliases((q) => busCitySuggestions(q, tx))}
                     onChangeText={(v) => { edit(); setTo(v); setToSel(null); setToError(undefined); }}
                     onSelect={(sg) => { edit(); setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
                   <NoBusCityNote text={fromSel ? to : from} chosen={!!fromSel && !!toSel} />

@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { todayIso } from '@/lib/hotel-stay';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
-import { airportOption, fetchAirportOptions, fetchBusCityOptions, resolvePlace, type PlaceOption } from '@/lib/places';
+import { airportOption, fetchBusCityOptions, flightPlaceFetcher, resolvePlace, type PlaceOption } from '@/lib/places';
+import { withAliases } from '@/lib/place-aliases';
 import { FlightGroupCard } from '@/components/FlightGroupCard';
 import { groupFlights } from '@/lib/offer-groups';
 import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers, type FlightOffer, type PartyAges } from '@/lib/flight';
@@ -192,7 +193,9 @@ function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlight
 }
 
 export default function PlanTransportPage() {
-  const { t: tx, locale } = useT();
+  const { t: tx, locale, lang } = useT();
+  const busFetch = useMemo(() => withAliases(fetchBusCityOptions, lang), [lang]);
+  const airFetch = useMemo(() => flightPlaceFetcher(tx, lang), [tx, lang]);
   const { plan, loaded, setPlan } = usePlan();
   const cart = useCartItems();
   const [today] = useState(todayIso);
@@ -301,7 +304,7 @@ export default function PlanTransportPage() {
   }
 
   async function confirmOrigin() {
-    const fetcher = mode === 'FLIGHT' ? fetchAirportOptions : fetchBusCityOptions;
+    const fetcher = mode === 'FLIGHT' ? airFetch : busFetch;
     const pick = await resolvePlace(originText, originSel, fetcher);
     if (!pick) { setOriginError(tx('Listeden bir yer seçin.')); return; }
     setOriginError(null);
@@ -362,7 +365,7 @@ export default function PlanTransportPage() {
       {(mode === 'FLIGHT' || mode === 'BUS') && (
         <div className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto]">
           <PlaceTypeahead key={mode} label={tx('Nereden?')} text={originText} onTextChange={setOriginText} onSelect={setOriginSel}
-            fetchOptions={mode === 'FLIGHT' ? fetchAirportOptions : fetchBusCityOptions}
+            fetchOptions={mode === 'FLIGHT' ? airFetch : busFetch}
             placeholder={mode === 'FLIGHT' ? tx('Havalimanı veya şehir') : tx('Şehir')} error={originError} />
           <div className="flex items-end">
             <button type="button" onClick={() => void confirmOrigin()} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">{tx('Seferleri göster')}</button>
@@ -408,7 +411,7 @@ export default function PlanTransportPage() {
           )}
           {mode === 'FLIGHT' && cityAirports?.length === 0 && (
             <div className="md:col-span-2">
-              <PlaceTypeahead label={tx('Nereye?')} text={destText} onTextChange={setDestText} onSelect={setDestTyped} fetchOptions={fetchAirportOptions} placeholder={tx('Havalimanı veya şehir')} />
+              <PlaceTypeahead label={tx('Nereye?')} text={destText} onTextChange={setDestText} onSelect={setDestTyped} fetchOptions={airFetch} placeholder={tx('Havalimanı veya şehir')} />
             </div>
           )}
           {mode === 'BUS' && busDest && !busDest.value && (

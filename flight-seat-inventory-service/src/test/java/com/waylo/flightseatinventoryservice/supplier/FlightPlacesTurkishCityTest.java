@@ -77,7 +77,7 @@ class FlightPlacesTurkishCityTest {
         List<Place> out = service.search("izmir");
         assertEquals("İzmir", find(out, "city", "IZM").name());
         assertEquals("İzmir", find(out, "city", "IZM").cityName());
-        assertEquals("Adnan Menderes Airport", find(out, "airport", "ADB").name()); // airports are not renamed
+        assertEquals("İzmir Adnan Menderes Havalimanı", find(out, "airport", "ADB").name()); // SEARCH-DISCOVERY 19: known airports in Turkish
     }
 
     @Test
@@ -97,13 +97,49 @@ class FlightPlacesTurkishCityTest {
     }
 
     @Test
-    void londonAndUnknownTurkishCitiesStayAsTheyCome() {
+    void londonTakesItsTurkishNameAndFuzzyRowsGoWhenTheAliasMatched() {
         when(duffel.placeSuggestions("lon")).thenReturn(duffelJson("[" + city("LON", "London", "GB") + ","
                 + city("XQZ", "Nowhereabad", "TR") + "]"));
         List<Place> out = service.search("lon");
+        assertEquals("Londra Heathrow Havalimanı", out.get(0).name()); // alias table first (Londra, London)
+        assertEquals("Londra", find(out, "city", "LON").name());
+        assertEquals("London", find(service.search("lon", "en"), "city", "LON").name());
+        assertEquals(0, out.stream().filter(p -> p.iataCode().equals("XQZ")).count()); // does not contain "lon"
+        verify(airports, never()).search(eq("London"), anyInt()); // foreign cities are never looked up
+    }
+
+    @Test
+    void kolnFindsCologneFirstAndNotLarsenBay() {
+        when(duffel.placeSuggestions("Köln")).thenReturn(duffelJson("[" + airport("KLN", "Larsen Bay Airport", "Larsen Bay", "US") + ","
+                + airport("CGN", "Cologne Bonn Airport", "Cologne", "DE") + "]"));
+        List<Place> out = service.search("Köln");
+        assertEquals("CGN", out.get(0).iataCode());
+        assertEquals("Köln Bonn Havalimanı", out.get(0).name());
+        assertEquals(0, out.stream().filter(p -> p.iataCode().equals("KLN")).count());
+        assertEquals("Cologne Bonn Airport", service.search("Köln", "en").get(0).name());
+    }
+
+    @Test
+    void kapadokyaSaysWhy() {
+        when(duffel.placeSuggestions("Kapadokya")).thenReturn(duffelJson("[]"));
+        List<Place> out = service.search("Kapadokya");
+        assertEquals("NAV", out.get(0).iataCode());
+        assertEquals("ASR", out.get(1).iataCode());
+        assertEquals("Kapadokya için en yakın: Nevşehir, Kayseri", out.get(0).reason());
+    }
+
+    @Test
+    void unknownTurkishCitiesStayAsTheyCome() {
+        when(duffel.placeSuggestions("now")).thenReturn(duffelJson("[" + city("XQZ", "Nowhereabad", "TR") + "]"));
+        assertEquals("Nowhereabad", find(service.search("now"), "city", "XQZ").name());
+    }
+
+    @Test
+    void londonStaysLondonInEnglish() {
+        when(duffel.placeSuggestions("lon")).thenReturn(duffelJson("[" + city("LON", "London", "GB") + ","
+                + city("XQZ", "Nowhereabad", "TR") + "]"));
+        List<Place> out = service.search("lon", "en");
         assertEquals("London", find(out, "city", "LON").name());
-        assertEquals("London", find(out, "city", "LON").cityName());
-        assertEquals("Nowhereabad", find(out, "city", "XQZ").name());
         verify(airports, never()).search(eq("London"), anyInt()); // foreign cities are never looked up
     }
 
