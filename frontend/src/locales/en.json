@@ -4074,5 +4074,6 @@
   "En fazla {n} gece seçebilirsiniz.": "You can choose at most {n} nights.",
   "Tarihler belli": "I know my dates",
   "{from} - {to}, {n} gece": "{from} - {to}, {n} nights",
-  "Çıkış, girişten sonra olmalı.": "Check-out must be after check-in."
+  "Çıkış, girişten sonra olmalı.": "Check-out must be after check-in.",
+  "Sipariş iptal edildi.": "The order was cancelled."
 }

@@ -388,6 +388,14 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   usePageShown(() => { setPreview(null); setMsg(null); }); // back on the page: no refund preview of the last visit
+  // i5-3: focus into the block when it opens, back to "Siparişi iptal et" on Vazgeç, the result sentence is announced
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const block = useRef<HTMLParagraphElement | null>(null);
+  const back = useRef(false);
+  useEffect(() => {
+    if (preview) block.current?.focus();
+    else if (back.current) { back.current = false; trigger.current?.focus(); }
+  }, [preview]);
 
   const loadPreview = async () => {
     setBusy(true);
@@ -406,8 +414,14 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     setMsg(null);
     try {
       await api.post(`/api/orders/${encodeURIComponent(order.id)}/cancel`, {});
+      const said = preview?.cancellable && order.status !== 'PENDING'
+        ? payerRefundLine(preview.totalRefund, preview.payerRefunds, order.customerId, (v) => money(v, preview.currency), t)
+          ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items, t)
+        : '';
       setPreview(null);
       onChanged();
+      announce(joinSentences(t('Sipariş iptal edildi.'), said));
+      setTimeout(() => { const c = document.getElementById(`order-status-${order.id}`); if (c) { c.tabIndex = -1; c.focus(); } }, 300);
     } catch (err) {
       if (connectionErrorText(err)) { setPreview(null); onChanged(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
       setMsg(err instanceof ApiError ? t(err.message) : t('İptal edilemedi'));
@@ -419,33 +433,33 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
   if (!preview) {
     return (
       <div className="mt-3 space-y-1">
-        <button type="button" disabled={busy} onClick={() => void loadPreview()} data-testid="cancel-button"
+        <button ref={trigger} type="button" disabled={busy} onClick={() => void loadPreview()} data-testid="cancel-button"
           className="min-h-11 rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-error disabled:opacity-50">{t('Siparişi iptal et')}</button>
-        {msg && <p className="text-xs text-error">{msg}</p>}
+        {msg && <p role="alert" className="text-xs text-error">{msg}</p>}
       </div>
     );
   }
   return (
     <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="cancel-confirm">
       {preview.cancellable ? (
-        <p className="text-sm font-semibold text-on-surface" data-testid="refund-preview">
+        <p ref={block} tabIndex={-1} className="text-sm font-semibold text-on-surface outline-none" data-testid="refund-preview">
           {order.status === 'PENDING' ? t('Ödeme yapılmadı, tutar çekilmeyecek.')
             : joinSentences(payerRefundLine(preview.totalRefund, preview.payerRefunds, order.customerId, (v) => money(v, preview.currency), t)
               ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items, t),
               order.items?.some(i => (i.serviceFeeAmount ?? 0) > 0) ? t(SERVICE_FEE_NOT_REFUNDED) : null)}
         </p>
       ) : (
-        <p className="text-sm font-semibold text-error">{cancelBlockedText(preview.blockedReason, t)}</p>
+        <p ref={block} tabIndex={-1} className="text-sm font-semibold text-error outline-none">{cancelBlockedText(preview.blockedReason, t)}</p>
       )}
       <div className="flex gap-2">
         {preview.cancellable && (
           <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="cancel-confirm-button"
-            className="rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:opacity-50">{t('İptali onayla')}</button>
+            className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:opacity-50">{t('İptali onayla')}</button>
         )}
-        <button type="button" disabled={busy} onClick={() => setPreview(null)}
-          className="rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">{t('Vazgeç')}</button>
+        <button type="button" disabled={busy} onClick={() => { back.current = true; setPreview(null); }}
+          className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">{t('Vazgeç')}</button>
       </div>
-      {msg && <p className="text-xs text-error">{msg}</p>}
+      {msg && <p role="alert" className="text-xs text-error">{msg}</p>}
     </div>
   );
 }
@@ -464,6 +478,14 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   usePageShown(() => { setRefund(null); setPayers(null); setMsg(null); });
+  // i5-3: same focus path as the order cancel: into the refund sentence, back to the button on Vazgeç
+  const itemTrigger = useRef<HTMLButtonElement | null>(null);
+  const itemBlock = useRef<HTMLParagraphElement | null>(null);
+  const itemBack = useRef(false);
+  useEffect(() => {
+    if (refund !== null) itemBlock.current?.focus();
+    else if (itemBack.current) { itemBack.current = false; itemTrigger.current?.focus(); }
+  }, [refund]);
   const fail = (err: unknown, fallback: string) => (err instanceof ApiError ? flightErrorMessage(err.code, err.message || fallback, t) : fallback);
   const loadQuote = async () => {
     setBusy(true);
@@ -484,8 +506,11 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
     setMsg(null);
     try {
       await cancelItemNow(order.id, item.id);
+      const said = refund !== null ? (payerRefundLine(refund, payers, order.customerId, (v) => money(v, order.currency), t) ?? itemRefundLine(refund, money(refund, order.currency), t)) : '';
       setRefund(null);
       toast.success(t(itemCancelToast(item.vertical)));
+      if (said) announce(said); // the toast says the cancel itself
+      setTimeout(() => { const c = document.getElementById(`order-status-${order.id}`); if (c) { c.tabIndex = -1; c.focus(); } }, 300);
       onChanged();
     } catch (err) {
       if (connectionErrorText(err)) { setRefund(null); onChanged(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
@@ -497,24 +522,24 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
   return (
     <div className="mt-1 space-y-1" data-testid="item-cancel">
       {refund === null && (
-        <button type="button" disabled={busy} onClick={() => void loadQuote()} data-testid="item-cancel-quote"
+        <button ref={itemTrigger} type="button" disabled={busy} onClick={() => void loadQuote()} data-testid="item-cancel-quote"
           className="min-h-11 rounded-xl border border-error px-4 py-2 text-sm font-semibold text-error active:bg-error-container disabled:opacity-50">
           {busy ? t('İade tutarı hesaplanıyor...') : t(itemCancelLabel(item.vertical))}
         </button>
       )}
       {refund !== null && (
         <div className="space-y-1 rounded-lg bg-surface-container p-3" data-testid="item-cancel-quote-block">
-          <p className="font-semibold text-on-surface">{payerRefundLine(refund, payers, order.customerId, (v) => money(v, order.currency), t)
+          <p ref={itemBlock} tabIndex={-1} className="font-semibold text-on-surface outline-none">{payerRefundLine(refund, payers, order.customerId, (v) => money(v, order.currency), t)
             ?? itemRefundLine(refund, money(refund, order.currency), t)}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="item-cancel-confirm"
               className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error active:opacity-80 disabled:opacity-50">{busy ? t('İşleniyor...') : t(ITEM_CANCEL_CONFIRM)}</button>
-            <button type="button" disabled={busy} onClick={() => { setRefund(null); setMsg(null); }}
+            <button type="button" disabled={busy} onClick={() => { itemBack.current = true; setRefund(null); setMsg(null); }}
               className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface active:bg-surface-container-high">{t(ITEM_CANCEL_BACK)}</button>
           </div>
         </div>
       )}
-      {msg && <p className="text-error" data-testid="item-cancel-msg">{msg}</p>}
+      {msg && <p role="alert" className="text-error" data-testid="item-cancel-msg">{msg}</p>}
     </div>
   );
 }

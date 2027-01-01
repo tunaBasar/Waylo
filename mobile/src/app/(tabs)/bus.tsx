@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
 import type { SpecialDraft } from '@/features/specialRequests/specialRequests';
 import { ACCESS_ASK_TEXT, ACCESS_FILTER_LABEL, ACCESS_NOT_STATED_TEXT, ACCESS_SOURCE_TEXT, accessLine, hasWheelchairSpace } from '@/features/bus/access';
 import { CompanyPetRule } from '@/features/pets/PetRule';
-import { StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { TermHelp } from '@/components/TermHelp';
 import { Pressable } from '@/components/Tap';
@@ -147,6 +147,8 @@ function SeatPicker({ offer, search, onBar, register }: {
   const [picked, setPicked] = useState<Picked[]>(() => takeBusDraft(busTripKey(offer), user?.id ?? null) ?? []);
   // 3.1: nobody is preselected, the gender is chosen before the first seat
   const [defaultGender, setDefaultGender] = useState<Gender | null>(null);
+  // i5-3: a seat pressed before the gender moves the screen reader to the gender choice itself
+  const genderRef = useRef<ComponentRef<typeof Pressable> | null>(null);
   const toast = useToast();
   const { t: tx } = useT();
   const { plan, setLeg } = usePlan();
@@ -191,7 +193,12 @@ function SeatPicker({ offer, search, onBar, register }: {
       return;
     }
     if (picked.length >= MAX_SEATS) { setErr('Tek seferde en fazla 5 koltuk seçilebilir.'); return; }
-    if (!defaultGender) { setErr(GENDER_FIRST_TEXT); return; }
+    if (!defaultGender) {
+      setErr(GENDER_FIRST_TEXT);
+      const node = genderRef.current ? findNodeHandle(genderRef.current) : null;
+      if (node) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(node), 50);
+      return;
+    }
     const fresh = newPassenger(seatNo, defaultGender);
     // Passenger 1 only, and only when its name is still empty: prefill from the account (name only, never identity).
     if (picked.length === 0) { const pre = passengerPrefill(user); fresh.firstName = pre.first; fresh.lastName = pre.last; }
@@ -277,7 +284,7 @@ function SeatPicker({ offer, search, onBar, register }: {
               <Text style={s.monoSm}>{tx('{layout} · {count} koltuk', { layout: m.layout === 'TWO_PLUS_TWO' ? '2+2' : '2+1', count: m.seats.length })}</Text>
             </View>
             <Text style={s.label}>{tx('Koltuk seçmeden önce cinsiyet:')}</Text>
-            <GenderToggle value={defaultGender} onChange={setDefaultGender} />
+            <GenderToggle value={defaultGender} onChange={setDefaultGender} firstRef={genderRef} />
             <View style={s.map}>
               {seatRows(m.layout, m.seats).map((row, i) => (
                 <View key={i} style={s.mapRow}>
@@ -398,18 +405,18 @@ function RouteToggle({ trip }: { trip: TripOffer }) {
   );
 }
 
-function GenderToggle({ value, onChange }: { value: Gender | null; onChange: (g: Gender) => void }) {
+function GenderToggle({ value, onChange, firstRef }: { value: Gender | null; onChange: (g: Gender) => void; firstRef?: RefObject<ComponentRef<typeof Pressable> | null> }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   const { t: tx } = useT();
   return (
     <View style={s.toggleRow}>
-      {GENDERS.map((g) => {
+      {GENDERS.map((g, k) => {
         const on = value === g;
         const bg = g === 'FEMALE' ? color.seatFemaleBg : color.seatMaleBg;
         const fg = g === 'FEMALE' ? color.seatFemaleFg : color.seatMaleFg;
         return (
-          <Pressable key={g} accessibilityRole="button" accessibilityLabel={tx(GENDER_LABEL[g])} accessibilityState={{ selected: on }} onPress={() => onChange(g)}
+          <Pressable key={g} ref={k === 0 ? firstRef : undefined} accessibilityRole="button" accessibilityLabel={tx(GENDER_LABEL[g])} accessibilityState={{ selected: on }} onPress={() => onChange(g)}
             style={[s.toggle, on ? { backgroundColor: bg, borderColor: fg } : null]}>
             {on ? <MaterialCommunityIcons name="check" size={16} color={fg} accessibilityElementsHidden importantForAccessibility="no" /> : null}
             <Text style={[s.toggleText, { color: on ? fg : color.onSurface }]}>{tx(GENDER_LABEL[g])}</Text>

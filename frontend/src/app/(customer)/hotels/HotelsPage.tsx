@@ -141,6 +141,8 @@ function HotelsContent() {
         setSearchResults(res.data);
         setSearchActive(true);
         setActiveQuery(query);
+        // i5-3: the focus goes to the result heading, not back to the body
+        setTimeout(() => document.getElementById(`${uid}-results`)?.focus(), 0);
       })
       .catch(e => {
         setSearchError(hotelErrorText(e, t('Arama sırasında hata oluştu.'), t));
@@ -359,7 +361,7 @@ function HotelsContent() {
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex flex-col items-start gap-space-xs sm:flex-row sm:items-center sm:justify-between sm:gap-space-sm">
         <div className="flex flex-col items-start gap-space-xs min-w-0 sm:flex-row sm:items-center">
-          <h2 id={`${uid}-results`} className="text-xl font-semibold text-on-surface tracking-tight outline-none">{headerLabel}</h2>
+          <h2 id={`${uid}-results`} tabIndex={-1} className="text-xl font-semibold text-on-surface tracking-tight outline-none">{headerLabel}</h2>
           {headerCount && (
             <span className="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-surface-container-high text-primary-pressed text-xs font-semibold">
               {headerCount}

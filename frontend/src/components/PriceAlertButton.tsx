@@ -14,7 +14,8 @@ import {
  * "Fiyat alarmı kur" for exactly the search that is shown. Guests go through login and come back to the same
  * search (nothing is posted before login); members get the result text in a live region.
  */
-export function PriceAlertButton({ request }: { request: PriceAlertRequest }) {
+/** context (i5-3): the search in words ("İstanbul - Ankara, 20.01.2027"), so the button's name says which alert it sets. */
+export function PriceAlertButton({ request, context }: { request: PriceAlertRequest; context?: string | null }) {
   const { user, loading } = useAuth();
   const { t } = useT();
   const router = useRouter();
@@ -41,6 +42,7 @@ export function PriceAlertButton({ request }: { request: PriceAlertRequest }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <button type="button" onClick={() => void click()} disabled={busy} aria-busy={busy} data-testid="price-alert-button"
+        aria-label={context ? `${t(PRICE_ALERT_BUTTON_LABEL)}: ${context}` : undefined}
         className="flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant px-4 text-sm font-medium text-primary disabled:opacity-50">
         <span className="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
         {t(PRICE_ALERT_BUTTON_LABEL)}

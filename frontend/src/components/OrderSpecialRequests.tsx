@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '@/lib/i18n-context';
 import { ApiError } from '@/lib/api';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
@@ -35,6 +35,9 @@ function unnamedGuests(item: { adults?: number | null; childrenCount?: number | 
 export function OrderSpecialRequests({ order }: { order: { id: string; status: string; items?: ItemLike[] | null } }) {
   const { t } = useT();
   const [rows, setRows] = useState<SpecialRequestView[] | null>(null);
+  // i5-3: the edit block takes the focus on open (first field), Vazgeç gives it back to the button that opened it
+  const editBox = useRef<HTMLDivElement | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<SpecialDraft>({ text: '' });
   const [lead, setLead] = useState({ first: '', last: '' });
@@ -100,11 +103,13 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
               <button type="button" className={`${BTN} mt-2`} data-testid={namesMode ? 'guest-names-change' : undefined} onClick={() => {
                 setDraft({ text: row?.text ?? '', guestNames: row?.guestNames ?? undefined });
                 setLead({ first: item.guestFirstName ?? '', last: item.guestLastName ?? '' });
+                opener.current = document.activeElement as HTMLElement | null;
                 setEditing(item.id); setError('');
+                setTimeout(() => editBox.current?.querySelector<HTMLElement>('input, textarea, button')?.focus(), 0);
               }}>{namesMode ? t('Misafir adını değiştir') : row ? t('İsteği değiştir') : t('Özel istek ekleyin')}</button>
             )}
             {editing === item.id && (
-              <div className="mt-2 space-y-2">
+              <div ref={editBox} className="mt-2 space-y-2">
                 {namesMode && (
                   <>
                     <p className="text-xs text-on-surface-variant">{t('Ücretsizdir. Giriş gününe kadar değiştirebilirsiniz, otele eski ve yeni ad bildirilir.')}</p>
@@ -122,7 +127,7 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
                 {error && <p className="text-xs text-error" role="alert">{error}</p>}
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={BTN} disabled={saving} aria-busy={saving} onClick={() => void save(item, namesMode)}>{t('Kaydet')}</button>
-                  <button type="button" className={BTN} onClick={() => setEditing(null)}>{t('Vazgeç')}</button>
+                  <button type="button" className={BTN} onClick={() => { setEditing(null); setTimeout(() => opener.current?.focus(), 0); }}>{t('Vazgeç')}</button>
                 </div>
               </div>
             )}

@@ -88,3 +88,25 @@ test('car desk screens: rentals with the hand over by code', async ({ page, cont
   await signIn(context, s.carPartner);
   await checkPage(page, '/partner/car/rentals');
 });
+
+// i5-3 (Can, third visit): the focus follows the action, never falls to the body.
+test('order cancel: focus into the refund sentence, Vazgeç back to the button', async ({ page, context }) => {
+  const s = loadState();
+  test.skip(!s.hotelOrderId, 'no paid hotel order in the fixture');
+  await signIn(context, s.customer);
+  await page.goto(`/orders#order-${s.hotelOrderId}`);
+  const card = page.locator(`[data-order-id="${s.hotelOrderId}"]`);
+  const open = card.getByTestId('cancel-button');
+  test.skip(!(await open.count()), 'order not cancellable');
+  await open.press('Enter');
+  await expect(card.getByTestId('refund-preview')).toBeFocused();
+  await card.getByRole('button', { name: 'Vazgeç' }).press('Enter');
+  await expect(card.getByTestId('cancel-button')).toBeFocused();
+});
+
+test('flight search: the focus lands on the result heading', async ({ page }) => {
+  await page.goto('/flights?from=IST&to=AYT&date=' + new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10));
+  const heading = page.getByTestId('flight-results-heading');
+  test.skip(!(await heading.count().catch(() => 0)) && !(await page.waitForTimeout(3000).then(() => heading.count())), 'no result list');
+  await expect(heading).toBeFocused();
+});

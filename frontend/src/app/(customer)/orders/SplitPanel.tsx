@@ -31,6 +31,14 @@ export function SplitCreate({ orderId, total, currency, items, onCreated }: { or
   const { t, locale } = useT();
   const money = moneyIn(locale);
   const [open, setOpen] = useState(false);
+  // i5-3: the block's title takes the focus on open, Vazgeç returns it to "Hesabı bölüştür"
+  const splitTitle = useRef<HTMLParagraphElement | null>(null);
+  const splitTrigger = useRef<HTMLButtonElement | null>(null);
+  const splitBack = useRef(false);
+  useEffect(() => {
+    if (open) splitTitle.current?.focus();
+    else if (splitBack.current) { splitBack.current = false; splitTrigger.current?.focus(); }
+  }, [open]);
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   // D145: how many people each one pays for (missing = 1), the owner too
@@ -77,11 +85,11 @@ export function SplitCreate({ orderId, total, currency, items, onCreated }: { or
 
   if (blocked) return <p className="mt-3 text-xs text-on-surface-variant" data-testid="split-blocked">{blocked}</p>;
   if (!open) {
-    return <p className="mt-3"><button type="button" onClick={start} data-testid="split-open" className={btn2}>{t('Hesabı bölüştür')}</button><TermHelp term="Hesabı bölüştür" /></p>;
+    return <p className="mt-3"><button ref={splitTrigger} type="button" onClick={start} data-testid="split-open" className={btn2}>{t('Hesabı bölüştür')}</button><TermHelp term="Hesabı bölüştür" /></p>;
   }
   return (
     <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="split-create">
-      <p className="text-sm font-semibold text-on-surface">{t('Hesabı bölüştür')}</p>
+      <p ref={splitTitle} tabIndex={-1} className="text-sm font-semibold text-on-surface outline-none">{t('Hesabı bölüştür')}</p>
       {friends === null ? (
         !msg && <p className="text-xs text-on-surface-variant">{t('Yükleniyor...')}</p>
       ) : friends.length === 0 ? (
@@ -124,7 +132,7 @@ export function SplitCreate({ orderId, total, currency, items, onCreated }: { or
       <p className="text-xs text-on-surface-variant">{t(SPLIT_DEADLINE_NOTE)}</p>
       <div className="flex gap-2">
         <button type="button" disabled={busy || picked.length === 0 || tooMany} onClick={() => void confirm()} data-testid="split-confirm" className={btn}>{t('Bölüşmeyi başlat')}</button>
-        <button type="button" disabled={busy} onClick={() => setOpen(false)} className={btn2}>{t('Vazgeç')}</button>
+        <button type="button" disabled={busy} onClick={() => { splitBack.current = true; setOpen(false); }} className={btn2}>{t('Vazgeç')}</button>
       </div>
       {msg && <p role="alert" className="text-xs text-error">{msg}</p>}
     </div>

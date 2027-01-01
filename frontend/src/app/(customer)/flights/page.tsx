@@ -131,7 +131,7 @@ function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filter
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">{t('Bu tarihte uygun uçuş bulunamadı')}</p>}
       {cur && cur.offers.length > 0 && visible.length === 0 && <p className="text-sm text-on-surface-variant">{t('Bu filtrelerle sonuç yok.')}</p>}
       {groups.map(g => <FlightGroupCard key={g.key} group={g} sameNumber={sameNumberOtherTime(groups).has(g.key)} feePerPax={feePerPax} inCart={o => inCart.includes(o)} selectHref={o => offerHref(o.offerId, adults, back, ages)} />)}
-      <PriceAlertButton request={alertRequestFromFlightSearch({ from, to, date, adults })} />
+      <PriceAlertButton request={alertRequestFromFlightSearch({ from, to, date, adults })} context={`${from} - ${to}, ${date.split('-').reverse().join('.')}`} />
     </section>
   );
 }
@@ -174,6 +174,7 @@ function FlightsContent() {
   // i5: which search fields are missing, marked invalid and focused on submit
   const [missing, setMissing] = useState<{ from?: boolean; to?: boolean; date?: boolean }>({});
   const formRef = useRef<HTMLFormElement>(null);
+  const resultsRef = useRef<HTMLHeadingElement>(null);
   const errorId = useId();
   const [fares, setFares] = useState<FareDay[] | null>(null);
   const [faresLoading, setFaresLoading] = useState(false);
@@ -225,6 +226,7 @@ function FlightsContent() {
       const res = await searchFlightOffers({ from: f, to, date: d, adults: n, cabin: c, ...ages });
       setOffers(res.data);
       setPartial(res.partial);
+      setTimeout(() => resultsRef.current?.focus(), 0);
     } catch (cause) {
       setOffers(null);
       setPartial(false);
@@ -428,13 +430,17 @@ function FlightsContent() {
         </div>
       ) : (
         <div className="space-y-space-sm">
+          {/* i5-3: the focus lands here after a search instead of on the body */}
+          <h2 ref={resultsRef} tabIndex={-1} className="sr-only focus:not-sr-only focus:block focus:text-sm focus:font-semibold focus:text-on-surface" data-testid="flight-results-heading">
+            {t('{count} uçuş', { count: visibleOneWay.length })}
+          </h2>
           {visibleOneWay.map(g => <FlightGroupCard key={g.key} group={g} sameNumber={sameNumberOtherTime(visibleOneWay).has(g.key)} feePerPax={feePerPax} inCart={() => false} selectHref={o => offerHref(o.offerId, urlAdults, backHref, urlAges)} />)}
         </div>
       )}
       {!roundView && !loading && offers && params.get('from') && params.get('to') && params.get('date') && (
         <PriceAlertButton request={alertRequestFromFlightSearch({
           from: params.get('from') ?? '', to: params.get('to') ?? '', date: params.get('date') ?? '', adults: urlAdults,
-        })} />
+        })} context={`${params.get('from')} - ${params.get('to')}, ${(params.get('date') ?? '').split('-').reverse().join('.')}`} />
       )}
     </div>
   );

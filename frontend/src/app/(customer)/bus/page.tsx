@@ -132,6 +132,13 @@ function BusContent() {
   const [picked, setPicked] = useState<Picked[]>([]);
   // 3.1: nobody is preselected, the gender is chosen before the first seat
   const [defaultGender, setDefaultGender] = useState<Gender | null>(null);
+  // i5-3: a seat pressed before the gender: the alert only speaks, the focus goes to the gender choice itself
+  const genderRef = useRef<HTMLInputElement | null>(null);
+  const [genderMsg, setGenderMsg] = useState<string | null>(null);
+  useEffect(() => { if (focusResults.current && offers) { focusResults.current = false; resultsRef.current?.focus(); } }, [offers]);
+  // i5-3: after "Sefer ara" the focus moves to the result heading ("3 sefer") instead of staying on the body
+  const resultsRef = useRef<HTMLHeadingElement | null>(null);
+  const focusResults = useRef(false);
   // booking contact and KVKK consent (BUS-COMPLIANCE section 3); e-mail prefilled from the account
   const [contactPhoneTyped, setContactPhone] = useState<string | null>(null);
   const [contactEmail, setContactEmail] = useState<string | null>(null);
@@ -243,6 +250,7 @@ function BusContent() {
     try {
       const res = await customerBusApi.search(fromCity, toCity, day);
       setOffers(res.data ?? []);
+      focusResults.current = true;
     } catch (err) {
       setError(busErrorMessage(err, 'Seferler yüklenemedi.'));
     } finally {
@@ -331,7 +339,7 @@ function BusContent() {
         return p.filter(x => x.seatNo !== seatNo);
       }
       if (p.length >= 5) { setError('Tek seferde en fazla 5 koltuk seçilebilir.'); return p; }
-      if (!defaultGender) { setError(GENDER_FIRST_TEXT); return p; }
+      if (!defaultGender) { setGenderMsg(GENDER_FIRST_TEXT); setTimeout(() => genderRef.current?.focus(), 0); return p; }
       // i2: seat 2.. take the further guests typed on the hotel page of the same plan (names only)
       const pre = p.length === 0 ? passengerPrefill(user, authLoading) : planGuestNames(cart, user)[p.length - 1] ?? null;
       return [...p, { seatNo, firstName: pre?.firstName ?? '', lastName: pre?.lastName ?? '', gender: defaultGender, disabled: false, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '',
@@ -477,6 +485,9 @@ function BusContent() {
           )}
         </div>
       )}
+      <h2 ref={resultsRef} tabIndex={-1} className="sr-only focus:not-sr-only focus:block focus:text-sm focus:font-semibold focus:text-on-surface" data-testid="bus-results-heading">
+        {offers ? t('{count} sefer', { count: offers.length }) : ''}
+      </h2>
       {offers && offers.length > 0 && (
         <label className="flex min-h-11 items-center gap-2 text-sm text-on-surface">
           <input type="checkbox" checked={wheelchairOnly} onChange={e => setWheelchairOnly(e.target.checked)} data-testid="bus-wheelchair-filter" />
@@ -502,26 +513,30 @@ function BusContent() {
             <p className="text-xs text-on-surface-variant">{t('{count} boş koltuk', { count: o.availableSeats })}</p>
             {fromPlanner && arrivesAfterCheckIn(plan?.checkIn, o.departureAt, o.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="bus-next-day-night">{BUS_NEXT_DAY_TEXT}</p>}
             <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency, lang)} <ApproxForeign amount={o.currency === 'TRY' ? o.price : null} /></p>
-            <button onClick={() => choose(o)} className={PRIMARY_BUTTON}>{t('Koltuk seç')}</button>
+            <button type="button" onClick={() => choose(o)} className={PRIMARY_BUTTON}
+              aria-label={`${t('Koltuk seç')}: ${o.companyName ?? t('Otobüs firması')}, ${formatClock(o.departureAt)} - ${formatClock(o.arrivalAt)}, ${formatMoney(o.price, o.currency, lang)}`}>{t('Koltuk seç')}</button>
             <BusRoute stops={o.stops} fromSeq={o.fromSeq} toSeq={o.toSeq} />
           </div>
         ))}
       </div>
       {searched && offers && !searching && (
-        <PriceAlertButton request={alertRequestFromBusSearch({ fromCity: searched.from, toCity: searched.to, date: searched.date })} />
+        <PriceAlertButton request={alertRequestFromBusSearch({ fromCity: searched.from, toCity: searched.to, date: searched.date })} context={`${searched.from} - ${searched.to}, ${searched.date.split('-').reverse().join('.')}`} />
       )}
 
       {selected && seatMap && (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-3">
             <div className="flex items-center gap-3 text-xs text-on-surface-variant">
-              <span>{t('Koltuk seçmeden önce cinsiyet:')}</span>
-              {(['MALE', 'FEMALE'] as Gender[]).map(g => (
-                <label key={g} className="flex items-center gap-1">
-                  <input type="radio" name="g" checked={defaultGender === g} onChange={() => setDefaultGender(g)} />{t(GENDER_LABEL[g])}
+              <span id="bus-gender-label">{t('Koltuk seçmeden önce cinsiyet:')}</span>
+              {(['MALE', 'FEMALE'] as Gender[]).map((g, k) => (
+                <label key={g} className="flex min-h-11 items-center gap-1">
+                  <input ref={k === 0 ? genderRef : undefined} type="radio" name="g" checked={defaultGender === g}
+                    aria-describedby={genderMsg ? 'bus-gender-msg' : undefined}
+                    onChange={() => { setDefaultGender(g); setGenderMsg(null); }} />{t(GENDER_LABEL[g])}
                 </label>
               ))}
             </div>
+            {genderMsg && <p id="bus-gender-msg" role="alert" className="text-sm font-medium text-error">{t(genderMsg)}</p>}
             <div className="space-y-1.5">
               <BusFront t={t} />
               {seatRows(seatMap.layout, seatMap.seats).map((row, i) => (
