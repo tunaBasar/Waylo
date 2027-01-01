@@ -147,6 +147,7 @@ class OrderInvoiceServiceTest {
         item.setSupplierOrganizationId(org);
         when(items.findById(itemId)).thenReturn(Optional.of(item));
         when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
         service.putOwn(customer, orderId, company(VKN, false));
 
         assertThatThrownBy(() -> service.forPartnerItem(user, org, itemId)).isInstanceOf(ResourceNotFoundException.class);
@@ -156,10 +157,31 @@ class OrderInvoiceServiceTest {
 
         UUID otherOrg = UUID.randomUUID();
         when(auth.check(user, otherOrg, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
+        when(auth.check(user, otherOrg, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
         assertThatThrownBy(() -> service.forPartnerItem(user, otherOrg, itemId)).isInstanceOf(ResourceNotFoundException.class);
 
         UUID stranger = UUID.randomUUID();
         when(auth.check(stranger, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
         assertThatThrownBy(() -> service.forPartnerItem(stranger, org, itemId)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void staff_reads_reservations_but_not_the_invoice_data_s4() {
+        UUID org = UUID.randomUUID();
+        UUID staff = UUID.randomUUID();
+        UUID itemId = UUID.randomUUID();
+        OrderItem item = new OrderItem();
+        item.setId(itemId);
+        item.setOrderId(orderId);
+        item.setSupplierOrganizationId(org);
+        when(items.findById(itemId)).thenReturn(Optional.of(item));
+        service.putOwn(customer, orderId, company(VKN, false));
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.setPaidAt(NOW);
+        for (String role : List.of("ORGANIZATION_STAFF", "HOTEL_STAFF")) {
+            when(auth.check(staff, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of(role)));
+            when(auth.check(staff, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of(role)));
+            assertThatThrownBy(() -> service.forPartnerItem(staff, org, itemId)).as(role).isInstanceOf(AccessDeniedException.class);
+        }
     }
 }

@@ -6,6 +6,7 @@ import { guestLine } from '@/lib/guest';
 import { docRoomsText } from '@/lib/booking-document';
 import { useEffect, useRef, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
+import { canViewFinance } from '@/lib/partner-permissions';
 import {
   ORDER_STATUS_LABEL, VOUCHER_STATUS_LABEL, partnerErrorMessage, partnerApi, checkOutOrderItem, checkOutErrorMessage,
   type PartnerOrderItem, type PartnerOrderPage, type PartnerOrderStatus,
@@ -38,7 +39,9 @@ function dates(i: PartnerOrderItem): string | null {
 }
 
 export default function PartnerOrdersPage() {
-  const { organizationId, loading: workspaceLoading, isBusOrg, isTourOrg, isCarRentalOrg, hotelId } = usePartner();
+  const { organizationId, loading: workspaceLoading, isBusOrg, isTourOrg, isCarRentalOrg, hotelId, membership } = usePartner();
+  // s4: the customer's invoice data is for the one who issues the invoice (FINANCE_READ), not for staff or reception
+  const invoiceReader = canViewFinance(membership);
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   const [status, setStatus] = useState('');
   const [from, setFrom] = useState('');
@@ -144,7 +147,7 @@ export default function PartnerOrdersPage() {
                         : guest && <p className="text-sm font-normal text-on-surface-variant">Misafir/yolcu: {guest}</p>}
                       {i.vertical === 'HOTEL' && docRoomsText(i.roomGuests) && <p className="text-sm font-normal text-on-surface-variant" data-testid="partner-room-guests">{docRoomsText(i.roomGuests)}</p>}
                       {organizationId && <PartnerSpecialRequest organizationId={organizationId} row={findSpecialRequest(special.rows, i.orderItemId)} onAnswered={special.reload} />}
-                      {i.orderStatus === 'CONFIRMED' && organizationId && <PartnerOrderInvoice organizationId={organizationId} orderItemId={i.orderItemId} />}
+                      {i.orderStatus === 'CONFIRMED' && organizationId && invoiceReader && <PartnerOrderInvoice organizationId={organizationId} orderItemId={i.orderItemId} />}
                     </div>
                   );
                 },

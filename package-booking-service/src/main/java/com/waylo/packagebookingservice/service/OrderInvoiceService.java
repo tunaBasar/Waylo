@@ -134,6 +134,7 @@ public class OrderInvoiceService {
     public InvoiceResponse forPartnerItem(UUID userId, UUID organizationId, UUID orderItemId) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
         com.waylo.packagebookingservice.client.HotelScope scope = requireReservationRead(userId, organizationId);
+        requireInvoiceRead(userId, organizationId);
         OrderItem item = items.findById(orderItemId)
                 .filter(i -> organizationId.equals(i.getSupplierOrganizationId()) && scope.covers(i.getHotelId())) // D148
                 .orElseThrow(() -> new ResourceNotFoundException("OrderInvoice", "orderItemId", orderItemId));
@@ -179,6 +180,23 @@ public class OrderInvoiceService {
         }
         TenantContext.authorizePartner(organizationId);
         return com.waylo.packagebookingservice.client.HotelScope.of(decision);
+    }
+
+    /**
+     * s4 01.01.2027: the customer's invoice data (tax number, address) is for the one who issues the invoice. FINANCE_READ:
+     * organization owner, hotel owner, hotel manager. The "Çalışan" (ORGANIZATION_STAFF) and the reception (HOTEL_STAFF)
+     * read the reservations, not the invoice data.
+     */
+    private void requireInvoiceRead(UUID userId, UUID organizationId) {
+        AuthAccessClient.AccessDecision decision;
+        try {
+            decision = accessClient.check(userId, organizationId, "FINANCE_READ");
+        } catch (RuntimeException e) {
+            throw new AuthorizationUnavailableException("Authorization service unavailable");
+        }
+        if (decision == null || !decision.allowed()) {
+            throw new AccessDeniedException("Only the owner or the manager sees the invoice data of an order");
+        }
     }
 
     private static BusinessRuleException invalid(String field) {
