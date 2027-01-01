@@ -840,7 +840,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           )}
         </div>
       ))}
-      <CompanyCancelHelp items={order.items} cancelButton={d => canCancelSingleItem(order.status, order.items, d as OrderItem, isOwner, split?.status === 'OPEN') ? <ItemCancelPanel order={order} item={d as OrderItem} onChanged={onChanged} /> : null} />
+      <CompanyCancelHelp items={order.items} orderId={isOwner ? order.id : undefined} orderStatus={order.status} cancelButton={d => canCancelSingleItem(order.status, order.items, d as OrderItem, isOwner, split?.status === 'OPEN') ? <ItemCancelPanel order={order} item={d as OrderItem} onChanged={onChanged} /> : null} />
       {order.status === 'PENDING' && order.holdExpiresAt && (
         <p className="text-xs font-medium text-error" data-testid="order-pay-left">
           {payLeft ?? t('Ödeme süresi doldu')} {payUntilText(fmt(order.holdExpiresAt), t)}

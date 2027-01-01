@@ -3378,5 +3378,8 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Firma özel isteğinizi karşılayamıyor.": "The company cannot meet your special request.",
+  "Firma özel isteğinizi karşılayamıyor: {note}": "The company cannot meet your special request: {note}",
+  "{city} için Waylo'da henüz sefer satan otobüs firması yok. Uçak ya da araç kiralama seçeneklerine bakın.": "No bus company sells trips for {city} on Waylo yet. Look at flights or car rental."
 }

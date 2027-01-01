@@ -212,5 +212,6 @@
   "Siparişinizdeki diğer hizmetler geçerli. Gerekmiyorsa sipariş sayfasından iptal edebilirsiniz.": "The other items of your order are still valid. If you no longer need them, you can cancel them on the order page.",
   "Şimdi ne yapabilirsiniz?": "What can you do now?",
   "Kişisel verilerim (KVKK)": "My personal data (KVKK)",
-  "Tarih değişikliği": "Change of dates"
+  "Tarih değişikliği": "Change of dates",
+  "{until} tarihine kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.": "You can cancel free of charge until {until}. Refund: {amount}, to your card."
 }

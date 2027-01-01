@@ -3723,5 +3723,7 @@
   },
   "Adımı gösterme": "Do not show my name",
   "Yorumunuz \"Waylo misafiri\" adıyla yayınlanır.": "Your review is published as \"Waylo guest\".",
-  "Yorumunuz \"{name}\" adıyla yayınlanır.": "Your review is published as \"{name}\"."
+  "Yorumunuz \"{name}\" adıyla yayınlanır.": "Your review is published as \"{name}\".",
+  "Firma özel isteğinizi karşılayamıyor.": "The company cannot meet your special request.",
+  "Firma özel isteğinizi karşılayamıyor: {note}": "The company cannot meet your special request: {note}"
 }

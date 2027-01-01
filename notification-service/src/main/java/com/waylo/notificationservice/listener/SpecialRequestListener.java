@@ -131,8 +131,32 @@ public class SpecialRequestListener {
             body.append(t.t("Firmanın notu: {note}", "note", e.getReason().trim())).append("\n");
         }
         String base = appBaseUrl == null ? "" : appBaseUrl.trim().replaceAll("/+$", "");
+        if (!accepted) body.append(declinedNextSteps(e, java.time.Instant.now(), t));
         body.append(t.t("Ayrıntıları görün: {link}", "link", base + "/orders"));
         return new String[] {subject, body.toString()};
+    }
+
+    /**
+     * z7 (COMPANY-CANCEL-HELP-CONTRACT): after a declined request of an active item, what he can do now: the free cancellation
+     * time with the paid amount going back (only while it runs), and the search for another one. Empty without the facts.
+     */
+    static String declinedNextSteps(SpecialRequestEvent e, java.time.Instant now, MailText t) {
+        if (e.getVertical() == null) return "";
+        StringBuilder sb = new StringBuilder("\n").append(t.t("Şimdi ne yapabilirsiniz?")).append("\n");
+        if (e.getFreeCancelUntil() != null && e.getFreeCancelUntil().isAfter(now) && e.getPaidAmount() != null) {
+            String until = t.dateTime().format(e.getFreeCancelUntil().atZone(java.time.ZoneId.of("Europe/Istanbul")));
+            sb.append("- ").append(t.t("{until} tarihine kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.",
+                    "until", until, "amount", t.lira(e.getPaidAmount(), e.getCurrency()))).append("\n");
+        }
+        String next = switch (e.getVertical()) {
+            case "HOTEL" -> t.t("Aynı şehirde, aynı tarihlerde başka otel bulabilirsiniz.");
+            case "CAR" -> t.t("Aynı şehirde, aynı tarihlerde başka araç bulabilirsiniz.");
+            case "BUS" -> t.t("Aynı güzergâhta başka sefer bulabilirsiniz.");
+            case "TOUR" -> t.t("Aynı şehirde başka tur bulabilirsiniz.");
+            default -> null;
+        };
+        if (next != null) sb.append("- ").append(next).append("\n");
+        return sb.toString();
     }
 
     private void send(UUID userId, UUID orderId, String[] text, String language) {

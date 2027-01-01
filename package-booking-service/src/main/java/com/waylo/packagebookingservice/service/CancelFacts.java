@@ -16,6 +16,20 @@ public final class CancelFacts {
 
     private CancelFacts() {}
 
+    /**
+     * z7: last instant of a full refund of an active item, as the order card computes it (OrderServiceImpl.freeCancellationUntil):
+     * FREE_UNTIL = service start - hours, FREE_CANCELLATION = service start, NON_REFUNDABLE or unknown start = null.
+     */
+    public static Instant freeUntil(OrderItem item) {
+        if (item == null || "NON_REFUNDABLE".equals(item.getCancellationPolicy())) return null;
+        Instant start = CancellationPolicyResolver.serviceStart(item);
+        if (start == null) return null;
+        if ("FREE_UNTIL".equals(item.getCancellationPolicy()) && item.getCancelFreeHoursBefore() != null) {
+            return start.minus(java.time.Duration.ofHours(item.getCancelFreeHoursBefore()));
+        }
+        return "FREE_CANCELLATION".equals(item.getCancellationPolicy()) ? start : null;
+    }
+
     /** Records the cancel once (the first writer wins, a repeated call keeps the first time and reason). */
     public static void mark(OrderItem item, String by, String reason) {
         if (item == null || item.getCancelledBy() != null) return;

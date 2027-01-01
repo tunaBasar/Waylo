@@ -8,8 +8,10 @@ import { itemOutcomeText, money } from '@/features/format';
 import { useT } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
 import {
-  companyCancelWho, dependentItems, dependentText, isCompanyCancel, searchAction, type HelpAction, type HelpItem,
+  companyCancelWho, declinedRequestAction, dependentItems, dependentText, isCompanyCancel, searchAction, type HelpAction, type HelpItem,
 } from './companyCancelHelp';
+import { specialRequestsApi } from '@/features/specialRequests/api';
+import type { SpecialRequestView } from '@/features/specialRequests/specialRequests';
 
 interface Item extends HelpItem {
   refundAmount?: number | null;
@@ -17,23 +19,44 @@ interface Item extends HelpItem {
   currency: string;
 }
 
-/** App route of an action: bus and flights read from/to/date, tours open the tour; hotel and car open their search tab. */
+/** App route of an action: bus, flight, car and hotel get their search prefilled, tours open the tour. */
 export function appHref(a: HelpAction): Href {
   if (a.vertical === 'TOUR') return `/tur/${encodeURIComponent(a.params.tourId)}` as Href;
   if (a.vertical === 'BUS') return { pathname: '/bus', params: a.params } as Href;
   if (a.vertical === 'FLIGHT') return { pathname: '/flights', params: a.params } as Href;
-  return (a.vertical === 'HOTEL' ? '/hotels' : '/cars') as Href;
+  if (a.vertical === 'CAR') {
+    // the cars tab reads pickup, ret, pickupAt and returnAt (features/returnState.ts parseCarsReturn)
+    const p = a.params;
+    return { pathname: '/cars', params: { pickup: p.branch, ...(p.returnBranch ? { ret: p.returnBranch } : {}),
+      ...(p.pickupTime ? { pickupAt: `${p.pickup}T${p.pickupTime}` } : {}), ...(p.returnTime ? { returnAt: `${p.return}T${p.returnTime}` } : {}) } } as Href;
+  }
+  if (a.vertical === 'HOTEL') {
+    return { pathname: '/hotels', params: { city: a.params.city, checkIn: a.params.checkIn, checkOut: a.params.checkOut,
+      ...(a.params.amenities ? { amenities: a.params.amenities } : {}) } } as Href;
+  }
+  return '/hotels' as Href;
 }
 
 /** COMPANY-CANCEL-HELP-CONTRACT.md (D139): twin of the web's components/CompanyCancelHelp.tsx. */
-export function CompanyCancelHelp({ items, cancelButton }: { items: Item[] | null | undefined; cancelButton?: (item: Item) => ReactNode }) {
+export function CompanyCancelHelp({ items, cancelButton, orderId, orderStatus }: {
+  items: Item[] | null | undefined; cancelButton?: (item: Item) => ReactNode; orderId?: string; orderStatus?: string;
+}) {
   const { t, locale } = useT();
   const router = useRouter();
   const { type, color } = useTheme();
   const cancelled = (items ?? []).filter(isCompanyCancel);
   const [cities, setCities] = useState<Record<string, string | undefined>>({});
+  const [requests, setRequests] = useState<SpecialRequestView[]>([]);
+  const askable = orderStatus === 'CONFIRMED' && !!orderId && (items ?? []).some((i) => !i.cancelOutcome && ['HOTEL', 'CAR', 'BUS', 'TOUR'].includes(i.vertical));
+  useEffect(() => {
+    if (!askable || !orderId) return;
+    let live = true;
+    specialRequestsApi.forOrder(orderId).then((r) => { if (live) setRequests(r ?? []); }).catch(() => { /* no block without the answer */ });
+    return () => { live = false; };
+  }, [askable, orderId]);
+  const declined = (items ?? []).filter((i) => !i.cancelOutcome && requests.some((r) => r.orderItemId === i.id && r.status === 'DECLINED'));
   const wanted = (items ?? []).filter((i) => (i.vertical === 'HOTEL' && i.hotelId) || (i.vertical === 'CAR' && i.pickupBranchId));
-  const key = cancelled.length ? wanted.map((i) => i.id).join(',') : '';
+  const key = cancelled.length || declined.length ? wanted.map((i) => i.id).join(',') : '';
   useEffect(() => {
     if (!key) return;
     let live = true;
@@ -46,7 +69,7 @@ export function CompanyCancelHelp({ items, cancelButton }: { items: Item[] | nul
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  if (!cancelled.length) return null;
+  if (!cancelled.length && !declined.length) return null;
   const now = new Date();
   return (
     <Card>
@@ -65,6 +88,18 @@ export function CompanyCancelHelp({ items, cancelButton }: { items: Item[] | nul
                 {cancelButton?.(d)}
               </View>
             ))}
+          </View>
+        );
+      })}
+      {declined.map((d) => {
+        const row = requests.find((r) => r.orderItemId === d.id);
+        const action = declinedRequestAction(d, row?.text, cities[d.id], t);
+        return (
+          <View key={d.id} style={{ gap: 6 }} testID="company-declined-request">
+            <Muted>{row?.answerNote ? t('Firma özel isteğinizi karşılayamıyor: {note}', { note: row.answerNote }) : t('Firma özel isteğinizi karşılayamıyor.')}</Muted>
+            <Muted>{dependentText(d, now, locale, t)}</Muted>
+            {cancelButton?.(d)}
+            {action ? <Button title={action.label} onPress={() => router.push(appHref(action))} /> : null}
           </View>
         );
       })}

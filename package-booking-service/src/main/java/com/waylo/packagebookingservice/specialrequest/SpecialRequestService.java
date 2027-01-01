@@ -228,8 +228,15 @@ public class SpecialRequestService {
         row.updatedAt = row.answeredAt;
         requests.save(row);
         OrderItem item = items.findById(itemId).orElse(null);
-        new SpecialRequestAnsweredEvent(row.customerId, organizationId, row.orderId,
-                item == null ? null : item.getDescription(), decision, row.answerNote).writeTo(outbox);
+        SpecialRequestAnsweredEvent answered = new SpecialRequestAnsweredEvent(row.customerId, organizationId, row.orderId,
+                item == null ? null : item.getDescription(), decision, row.answerNote);
+        if (item != null && "DECLINED".equals(decision) && item.getCancelOutcome() == null) { // z7 (D139): what he can do now
+            answered.setVertical(item.getVertical().name());
+            answered.setFreeCancelUntil(com.waylo.packagebookingservice.service.CancelFacts.freeUntil(item));
+            answered.setPaidAmount(item.getNetAmount() != null ? item.getNetAmount() : item.getSubtotal());
+            answered.setCurrency(item.getCurrency());
+        }
+        answered.writeTo(outbox);
         log.info("Special request answered: orderItemId={}, decision={}", itemId, decision);
         return view(row, item, true);
     }

@@ -72,3 +72,11 @@ test('dative of clock times', () => {
   assert.equal(m.clockDative('09.20'), "'ye");
   assert.equal(m.clockDative('06.00'), "'ya");
 });
+
+test('z7: a declined pet request searches hotels with the pets filter', () => {
+  const h = { id: 'h', vertical: 'HOTEL', description: 'Mavi Konak Kaş · Standart', checkIn: '2027-01-22', checkOut: '2027-01-25' };
+  assert.equal(m.isPetRequest('12 kiloluk köpeğimiz Fıstık ile geliyoruz'), true);
+  assert.equal(m.isPetRequest('Bebek yatağı rica ediyoruz.'), false);
+  assert.equal(m.webHref(m.declinedRequestAction(h, 'Köpeğimizle geliyoruz', 'Kaş')), '/hotels?city=Ka%C5%9F&checkIn=2027-01-22&checkOut=2027-01-25&amenities=pets_allowed');
+  assert.equal(m.webHref(m.declinedRequestAction(h, 'Sessiz oda', 'Kaş')), '/hotels?city=Ka%C5%9F&checkIn=2027-01-22&checkOut=2027-01-25');
+});

@@ -54,4 +54,18 @@ public class SpecialRequestAnsweredEvent extends BaseEvent {
     public void setReason(String v) { this.reason = v; }
     public String getLink() { return link; }
     public void setLink(String v) { this.link = v; }
+
+    /** z7 (D139): DECLINED of an active item: its vertical, the last free-cancel instant, the paid amount (refunded in full until then). */
+    private String vertical;
+    private java.time.Instant freeCancelUntil;
+    private java.math.BigDecimal paidAmount;
+    private String currency;
+    public String getVertical() { return vertical; }
+    public void setVertical(String v) { this.vertical = v; }
+    public java.time.Instant getFreeCancelUntil() { return freeCancelUntil; }
+    public void setFreeCancelUntil(java.time.Instant v) { this.freeCancelUntil = v; }
+    public java.math.BigDecimal getPaidAmount() { return paidAmount; }
+    public void setPaidAmount(java.math.BigDecimal v) { this.paidAmount = v; }
+    public String getCurrency() { return currency; }
+    public void setCurrency(String v) { this.currency = v; }
 }

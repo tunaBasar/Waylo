@@ -103,6 +103,21 @@ export function searchAction(item: HelpItem, hotelCity?: string | null, t: TFn =
 
 const query = (p: Record<string, string>) => Object.entries(p).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
+/** z7: the special request is about an animal (dog, cat, pet): the other-hotel search gets the "Evcil hayvan kabul edilir" filter. */
+export function isPetRequest(text: string | null | undefined): boolean {
+  return /köpe[kğ]|kedi|evcil|\bpets?\b|\bdog\b|\bcat\b/iu.test(text ?? '');
+}
+
+/**
+ * z7 (D129 + D139): the company declined a special request of an active item. The same search as after a company cancel, for a
+ * pet request with the pets filter. Null when the item does not give the data.
+ */
+export function declinedRequestAction(item: HelpItem, requestText: string | null | undefined, hotelCity?: string | null, t: TFn = trT): HelpAction | null {
+  const a = searchAction(item, hotelCity, t);
+  if (!a) return null;
+  return a.vertical === 'HOTEL' && isPetRequest(requestText) ? { ...a, params: { ...a.params, amenities: 'pets_allowed' } } : a;
+}
+
 /** Web address of an action (the search pages read these parameters). */
 export function webHref(a: HelpAction): string {
   if (a.vertical === 'TOUR') return `/turlar/${encodeURIComponent(a.params.tourId)}`;

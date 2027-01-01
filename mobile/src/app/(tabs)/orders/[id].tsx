@@ -425,7 +425,7 @@ export default function OrderDetail() {
               ))}
               {o.status === 'PENDING' && o.holdExpiresAt ? <Muted>{`${t('Ödeme son zamanı')}: ${fmtLocal(o.holdExpiresAt)}`}</Muted> : null}
             </Card>
-            <CompanyCancelHelp items={o.items} cancelButton={(d) => split.data?.status !== 'OPEN' && canCancelSingleItem(o.status, o.items, d as OrderItem, !o.shared) ? <ItemCancel order={o} item={d as OrderItem} onChanged={state.reload} /> : null} />
+            <CompanyCancelHelp items={o.items} orderId={!o.shared ? o.id : undefined} orderStatus={o.status} cancelButton={(d) => split.data?.status !== 'OPEN' && canCancelSingleItem(o.status, o.items, d as OrderItem, !o.shared) ? <ItemCancel order={o} item={d as OrderItem} onChanged={state.reload} /> : null} />
             <ErrorBanner message={msg} />
             {o.status === 'CONFIRMED' && split.data && splitMode.data?.testMode === true ? <TestBanner done /> : null}
             {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} testMode={splitMode.data?.testMode === true} onChanged={() => { state.reload(); split.reload(); }} /> : null}
