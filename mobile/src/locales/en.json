@@ -1769,6 +1769,7 @@
   "Fitness merkezi": "Fitness centre",
   "Fiyat": "Price",
   "Fiyat {amount} {currency} üzerinden TCMB döviz satış kuru ({rate}, {date}) ile hesaplandı.": "The price was calculated from {amount} {currency} with the TCMB foreign exchange selling rate ({rate}, {date}).",
+  "Fiyat {by} düştü, güncel fiyat {total}": "The price fell by {by}, current price {total}",
   "Fiyat alarmı kur": "Set a price alert",
   "Fiyat alarmı kurulamadı. Tekrar deneyin.": "The price alert could not be set. Try again.",
   "Fiyat alarmı kuruldu.": "Price alert set.",
@@ -3894,6 +3895,5 @@
   "Zafer Bayramı": "Victory Day",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Fiyat {by} düştü, güncel fiyat {total}": "The price fell by {by}, current price {total}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
