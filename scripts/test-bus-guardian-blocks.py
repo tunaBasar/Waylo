@@ -255,7 +255,10 @@ def blocks_part(f):
     check("another company cannot mark seats of this trip (404)", r[0] == 404, r)
     man = data(call('GET', f"{f['P']}/trips/{f['trip']}/manifest", token=f['partner'])) or {}
     company = sorted(x['seatNo'] for x in man.get('rows', []) if x.get('companySale'))
-    check('manifest lists the company seats as Firma satışı', {5, 6, 9, 2, 13, 14} <= set(company), company)
+    check('manifest lists the company seats as Firma satışı', {5, 6, 9, 13, 14} <= set(company), company)
+    # 6af57c50: a block without a passenger name or gender (seat 2) is a closed seat, listed apart and not a passenger
+    check('manifest lists seat 2 (no gender) among the closed seats, not as a sale', 2 in (man.get('closedSeats') or []) and 2 not in company,
+          (man.get('closedSeats'), company))
     plan = data(call('GET', f"{f['P']}/trips/{f['trip']}/seat-plan", token=f['partner'])) or {}
     states = {x['seatNo']: x['state'] for x in plan.get('seats', [])}
     check('seat plan shows them as COMPANY_SOLD', states.get(5) == 'COMPANY_SOLD' and states.get(6) == 'COMPANY_SOLD', states.get(5))
