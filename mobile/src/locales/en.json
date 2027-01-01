@@ -164,6 +164,10 @@
     "one": "{count} minute",
     "other": "{count} minutes"
   },
+  "{count} firma": {
+    "one": "{count} company",
+    "other": "{count} companies"
+  },
   "{count} gece": {
     "one": "{count} night",
     "other": "{count} nights"
@@ -3754,9 +3758,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "{count} firma": {
-    "one": "{count} company",
-    "other": "{count} companies"
-  }
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
