@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { orderPeople, perPersonText } from '@/features/perPerson';
 import { tourSaleLines } from '@/features/tours/tourTrust';
 import { announce, focusScreenTitle } from '@/a11y/focus';
@@ -60,6 +60,7 @@ import {
 } from '@/features/flights/duffel';
 import { voucherWindow } from '@/features/orders/voucherWindow';
 import { loadOrderOrTicket, loadVouchersOrTicket } from '@/features/orders/ticketStore';
+import { usePayWatch } from '@/features/orders/usePayWatch';
 import { SavedTicketNote } from '@/features/orders/SavedTicketNote';
 import { dayMonthYearText } from '@/features/shortDate';
 import { departureMinimumLines } from '@/features/tours/tourMinimum';
@@ -289,6 +290,11 @@ export default function OrderDetail() {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) throw new Error(t('Bu sipariş hesabınızda bulunamadı.'));
     throw e;
   }), [id]);
+  // y10: a slow or lost payment answer keeps the pay buttons locked until the order was read again
+  const watch = usePayWatch(state.reload, online);
+  const lostWith = useRef<unknown>(null);
+  const { waitingForLine, settled } = watch;
+  useEffect(() => { if (waitingForLine && state.data !== lostWith.current) settled(); }, [state.data, waitingForLine, settled]);
   // Cleared only once the order is shown: right after login the router guard can unmount this screen once.
   const loaded = state.data != null;
   useEffect(() => { if (id && loaded) orderLinkOpened(id); }, [id, loaded]);
@@ -310,8 +316,10 @@ export default function OrderDetail() {
     if (!legalOk()) return;
     if (!(await ensureInvoiceSaved(id))) return; // DECISIONS-3112 7.1: unsaved Kurumsal data is saved first
     setBusy(true); setMsg(null);
+    watch.start();
     try {
       const o = await paySandbox(id, token);
+      watch.settled();
       // Only the backend's order status decides success.
       if (o.status !== 'CONFIRMED') {
         const m = token === 'TEST_DECLINE' ? t('Test ödemesi reddedildi.') : t('Ödeme onaylanmadı (durum: {status}).', { status: orderStatusInfo(o.status, t).label });
@@ -325,7 +333,8 @@ export default function OrderDetail() {
       state.reload();
     } catch (e) {
       // the payment may have gone through: reload the order first (a paid order then shows as confirmed)
-      if (lostAnswer(e)) { state.reload(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
+      if (lostAnswer(e)) { lostWith.current = state.data; watch.lost(); state.reload(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
+      watch.settled();
       setMsg(e instanceof ApiError ? checkoutErrorMessage(e, 'offer', t) : t('Ödeme başarısız'));
     }
     finally { setBusy(false); }
@@ -433,8 +442,9 @@ export default function OrderDetail() {
               <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online} guard={legalOk}>
                 <TestBanner />
                 <LiraPaymentNote />
-                <Button title={busy ? 'İşleniyor...' : payTitle} disabled={busy || !online} onPress={() => pay('TEST_OK')} />
-                <Button kind="secondary" title={t('Reddedilen test ödemesi')} disabled={busy || !online} onPress={() => pay('TEST_DECLINE')} />
+                <Button title={busy ? 'İşleniyor...' : payTitle} disabled={busy || !online || watch.checking} onPress={() => pay('TEST_OK')} />
+                <Button kind="secondary" title={t('Reddedilen test ödemesi')} disabled={busy || !online || watch.checking} onPress={() => pay('TEST_DECLINE')} />
+                {watch.checking ? <Text accessibilityRole="alert" testID="pay-checking" style={[type.labelLg, { color: color.onSurface }]}>{t('Ödemenizin sonucunu kontrol ediyoruz. Tekrar basmayın.')}</Text> : null}
               </OrderPayMode>
             )}
             <OrderPackageTag order={o} />

@@ -3362,5 +3362,6 @@
   "salı": "Tuesday",
   "{hour}.00": "{hour}:00",
   "çarşamba": "Wednesday",
-  "Şu an mesai dışındayız; ekibimiz {when} 09.00'da başlar ve yanıtı genellikle o gün {close} saatine kadar verir.": "We are outside working hours now; our team starts {when} at 09:00 and usually replies by {close} that day."
+  "Şu an mesai dışındayız; ekibimiz {when} 09.00'da başlar ve yanıtı genellikle o gün {close} saatine kadar verir.": "We are outside working hours now; our team starts {when} at 09:00 and usually replies by {close} that day.",
+  "Ödemenizin sonucunu kontrol ediyoruz. Tekrar basmayın.": "We are checking the result of your payment. Please do not press again."
 }
