@@ -2908,5 +2908,6 @@
   "{count} kişi, 1 gece · önümüzdeki 30 günün en düşüğü": {
     "one": "{count} guest, 1 night · lowest in the next 30 days",
     "other": "{count} guests, 1 night · lowest in the next 30 days"
-  }
+  },
+  "Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.": "This code is for all {count} passengers and is scanned once at boarding."
 }

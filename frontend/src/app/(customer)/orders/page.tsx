@@ -11,6 +11,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode';
+import { busSeatCount, partyQrNote } from '@/lib/party-qr';
 import { api, ApiError, connectionErrorText, RELOADED_AFTER_DROP_TEXT } from '@/lib/api';
 import { displayItemText, payUntilText } from '@/lib/order-text';
 import { formatDateTime } from '@/lib/car';
@@ -253,6 +254,7 @@ function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; 
           {v.status === 'ACTIVE' && <p className="text-xs text-on-surface-variant" data-testid="voucher-window">{w.note}</p>}
           {voucherShowsCode(v, order) && v.payload && <QrImage payload={v.payload} />}
           {voucherShowsCode(v, order) && <p className="text-sm text-on-surface-variant">{t('Görevliye bu karekodu gösterin ya da kodu okuyun.')}</p>}
+          {voucherShowsCode(v, order) && partyQrNote(busSeatCount(v.description), t) && <p className="text-sm font-semibold text-on-surface" data-testid="party-qr-note">{partyQrNote(busSeatCount(v.description), t)}</p>}
           {voucherShowsCode(v, order) && (
             <div className="flex flex-wrap items-center gap-2">
               <code className="num break-all rounded-lg bg-surface-container-lowest px-2 py-1 text-xs text-on-surface">{v.payload}</code>

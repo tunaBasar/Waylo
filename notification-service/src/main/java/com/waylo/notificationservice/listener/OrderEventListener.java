@@ -216,6 +216,22 @@ public class OrderEventListener {
                 "amount", t.lira(v, currency));
     }
 
+    /** i3: passengers of the largest bus item (its passenger list, else the seats of ", koltuk 1, 2"); 0 without a bus item. */
+    static int busParty(java.util.List<OrderEvent.Item> items) {
+        int max = 0;
+        if (items == null) return 0;
+        for (OrderEvent.Item i : items) {
+            if (!"BUS".equals(i.vertical())) continue;
+            int n = i.passengers() != null && !i.passengers().isEmpty() ? i.passengers().size() : 0;
+            if (n == 0 && i.description() != null) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile(", koltuk ([0-9A-Za-z]+(?:, [0-9A-Za-z]+)*)$").matcher(i.description());
+                if (m.find()) n = m.group(1).split(", ").length;
+            }
+            max = Math.max(max, n);
+        }
+        return max;
+    }
+
     static String seatRefusedText(BigDecimal seatRefund) {
         return seatRefusedText(seatRefund, MailText.TR);
     }
@@ -412,6 +428,9 @@ public class OrderEventListener {
         }
         if (e.getItems() == null || e.getItems().isEmpty()) qr = true;
         if (qr) sb.append(t.t("QR kodunuz Seyahatlerim sayfasında."));
+        // i3: one code for a bus party of several passengers, scanned once at boarding
+        int party = busParty(e.getItems());
+        if (qr && party > 1) sb.append(" ").append(t.t("Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.", "count", String.valueOf(party)));
         if (qr && eTicket) sb.append("\n");
         if (eTicket) sb.append(t.t("E-biletiniz ve rezervasyon kodunuz Seyahatlerim sayfasında."));
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();

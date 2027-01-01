@@ -277,7 +277,10 @@ function itemSection(i: DocItem, vouchers: DocVoucher[], qr: QrSvg | undefined):
   let code = '';
   if (!cancelled && v?.payload) {
     const svg = qr ? qr(v.payload) : null;
-    code = `<div class="qr">${svg ?? ''}<div class="code">${escapeHtml(v.payload)}</div></div>`;
+    // i3: one code for the whole bus party, scanned once at boarding (the company ticks each passenger)
+    const seats = i.vertical === 'BUS' ? (i.bus?.passengers?.length || (/, koltuk ([0-9A-Za-z]+(?:, [0-9A-Za-z]+)*)$/u.exec(i.description ?? '')?.[1].split(', ').length ?? 0)) : 0;
+    const party = seats > 1 ? `<div class="party">${escapeHtml(T('Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.', { count: seats }))}</div>` : '';
+    code = `<div class="qr">${svg ?? ''}<div class="code">${escapeHtml(v.payload)}</div>${party}</div>`;
   }
   return `<section class="item"><h2>${escapeHtml(KIND_TR[i.vertical] ? T(KIND_TR[i.vertical]) : i.vertical)}</h2>`
     + `${cancelled ? `<p class="cancelled">${escapeHtml(T('İptal edildi'))}</p>` : ''}`
