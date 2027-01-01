@@ -43,6 +43,11 @@ public class DateChangeService {
     private final PaymentEscrowClient escrow;
     private final OrderService orderService;
     private final Clock clock;
+    private com.waylo.packagebookingservice.specialrequest.SpecialRequestService specialRequests;
+
+    /** D138: optional so the unit tests keep their constructor. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setSpecialRequests(com.waylo.packagebookingservice.specialrequest.SpecialRequestService s) { this.specialRequests = s; }
 
     public DateChangeService(OrderRepository orders, OrderItemRepository items, OrderSplitRepository splits, DateChangeRepository changes,
                              PaymentEscrowClient escrow, OrderService orderService, Clock clock) {
@@ -111,11 +116,12 @@ public class DateChangeService {
         }
         if (changes.existsByNewOrderId(newOrderId)) throw new SplitException(409, "DATE_CHANGE_NEW_ORDER", "Bu sipariş başka bir tarih değişikliğine bağlı.");
         OrderItem old = items.findById(itemId).orElseThrow();
-        boolean same = items.findByOrderId(newOrderId).stream().anyMatch(n -> sameProduct(old, n));
-        if (!same) {
+        OrderItem match = items.findByOrderId(newOrderId).stream().filter(n -> sameProduct(old, n)).findFirst().orElse(null);
+        if (match == null) {
             throw new SplitException(409, "DATE_CHANGE_NEW_ORDER", "Yeni sipariş aynı otel, araç firması ya da otobüs firmasından olmalı.");
         }
         DateChange c = changes.save(new DateChange(userId, orderId, itemId, newOrderId, clock.instant()));
+        if (specialRequests != null) specialRequests.carryOver(itemId, match, fresh.getStatus());
         return view(c);
     }
 

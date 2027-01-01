@@ -234,7 +234,49 @@ public class SpecialRequestService {
         List<SpecialRequest> rows = requests.findForPartner(organizationId, openOnly, scope.all(), scope.queryHotels(), PageRequest.of(0, 500));
         Map<UUID, OrderItem> byId = items.findAllById(rows.stream().map(r -> r.orderItemId).toList()).stream()
                 .collect(Collectors.toMap(OrderItem::getId, Function.identity()));
-        return rows.stream().map(r -> view(r, byId.get(r.orderItemId), true)).toList();
+        // D138: a cancelled item waits for no answer, so it is not in "Yanıt bekleyenler"
+        return rows.stream().filter(r -> !openOnly || !cancelled(byId.get(r.orderItemId)))
+                .map(r -> view(r, byId.get(r.orderItemId), true)).toList();
+    }
+
+    static boolean cancelled(OrderItem item) {
+        return item != null && item.getCancelledAt() != null;
+    }
+
+    /**
+     * D138: on a date change the request and guest names of the old item go to the new item while the new order waits for
+     * payment, as a draft the customer sees and may change before paying. An existing row of the new item is kept; names that
+     * do not fit the new rooms are left out.
+     */
+    @Transactional
+    public void carryOver(UUID oldItemId, OrderItem newItem, OrderStatus newOrderStatus) {
+        if (newItem == null || newOrderStatus != OrderStatus.PENDING || requests.existsById(newItem.getId())) return;
+        SpecialRequest old = requests.findById(oldItemId).filter(r -> r.erasedAt == null).orElse(null);
+        if (old == null || (old.text == null && old.guestNamesJson == null)) return;
+        String names = null;
+        if (old.guestNamesJson != null && newItem.getVertical() == OrderItemVertical.HOTEL) {
+            try {
+                names = JSON.writeValueAsString(SpecialRequestRules.guestNames(
+                        JSON.readValue(old.guestNamesJson, new TypeReference<List<List<String>>>() {}), roomLimits(newItem)));
+            } catch (RuntimeException e) {
+                log.info("Guest names not carried over (rooms differ): orderItemId={}", newItem.getId());
+            }
+        }
+        if (old.text == null && names == null) return;
+        Instant now = Instant.now(clock);
+        SpecialRequest row = new SpecialRequest();
+        row.orderItemId = newItem.getId();
+        row.orderId = newItem.getOrderId();
+        row.customerId = old.customerId;
+        row.supplierOrganizationId = newItem.getSupplierOrganizationId();
+        row.vertical = newItem.getVertical().name();
+        row.createdAt = now;
+        row.updatedAt = now;
+        row.text = old.text;
+        row.guestNamesJson = names;
+        row.status = old.text == null ? null : SpecialRequest.Status.OPEN;
+        requests.save(row);
+        log.info("Special request carried over: from orderItemId={} to orderItemId={}", oldItemId, newItem.getId());
     }
 
     /** Section 3: once, only while OPEN, only for a paid order. */
@@ -371,6 +413,6 @@ public class SpecialRequestService {
         }
         return new View(r.orderItemId, r.orderId, company && item != null ? item.getFulfillmentRef() : null, r.vertical,
                 company && item != null ? item.getDescription() : null, startsAt, r.text, names,
-                r.status == null ? null : r.status.name(), r.answerNote, r.answeredAt, r.namesChangedAt, assistance(item));
+                r.status == null || (r.status == SpecialRequest.Status.OPEN && cancelled(item)) ? null : r.status.name(), r.answerNote, r.answeredAt, r.namesChangedAt, assistance(item));
     }
 }

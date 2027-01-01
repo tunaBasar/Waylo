@@ -64,6 +64,47 @@ class SpecialRequestServiceTest {
     }
 
     @Test
+    void dateChangeCarriesTextAndNamesToThePendingNewItem() {
+        SpecialRequest old = new SpecialRequest();
+        old.orderItemId = UUID.randomUUID();
+        old.customerId = customer;
+        old.text = "Bebek yatağı rica ediyoruz.";
+        old.guestNamesJson = "[[\"Ayşe Yılmaz\"]]";
+        old.status = SpecialRequest.Status.OPEN;
+        when(repo.findById(old.orderItemId)).thenReturn(Optional.of(old));
+        service.carryOver(old.orderItemId, item, OrderStatus.PENDING);
+        ArgumentCaptor<SpecialRequest> saved = ArgumentCaptor.forClass(SpecialRequest.class);
+        verify(repo).save(saved.capture());
+        assertThat(saved.getValue().orderItemId).isEqualTo(item.getId());
+        assertThat(saved.getValue().text).isEqualTo("Bebek yatağı rica ediyoruz.");
+        assertThat(saved.getValue().guestNamesJson).contains("Ayşe Yılmaz");
+        assertThat(saved.getValue().status).isEqualTo(SpecialRequest.Status.OPEN);
+    }
+
+    @Test
+    void dateChangeDoesNotOverwriteOrCopyIntoAPaidOrder() {
+        SpecialRequest old = new SpecialRequest();
+        old.orderItemId = UUID.randomUUID();
+        old.text = "Sessiz oda";
+        when(repo.findById(old.orderItemId)).thenReturn(Optional.of(old));
+        service.carryOver(old.orderItemId, item, OrderStatus.CONFIRMED);
+        when(repo.existsById(item.getId())).thenReturn(true);
+        service.carryOver(old.orderItemId, item, OrderStatus.PENDING);
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    void cancelledItemWaitsForNoAnswer() {
+        SpecialRequest r = new SpecialRequest();
+        r.orderItemId = item.getId();
+        r.text = "Bebek yatağı";
+        r.status = SpecialRequest.Status.OPEN;
+        item.setCancelledAt(java.time.Instant.now());
+        assertThat(SpecialRequestService.view(r, item, false).status()).isNull();
+        assertThat(SpecialRequestService.view(r, item, true).text()).isEqualTo("Bebek yatağı");
+    }
+
+    @Test
     void customerWritesTextAndSpouseNameWhilePending() {
         var v = service.write(customer, order.getId(), item.getId(),
                 new SpecialRequestService.WriteRequest("Bebek yatağı rica ediyoruz.", List.of(List.of("Ayşe Yılmaz"))));
