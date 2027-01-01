@@ -21,6 +21,7 @@ import { RecentHotels } from '@/components/RecentHotels';
 import { upcomingTrips, type TripOrder } from '@/lib/upcoming-trips';
 import { nextTrip } from '@/lib/next-trip';
 import { NextTripCard } from '@/components/home/NextTripCard';
+import { displayItemText } from '@/lib/order-text';
 import { homeGreeting, pickFeatured, pickHero, type CityCard } from '@/lib/home';
 import { FeaturedCity, PopularCities, usePopularCities } from '@/components/home/PopularCities';
 import { HomeHero } from '@/components/home/HomeHero';
@@ -450,7 +451,7 @@ export default function CustomerHome() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs text-on-surface-variant">{tr.summary}</span>
+                  <span className="truncate text-xs text-on-surface-variant">{displayItemText(tr.summary, t)}</span>
                   <span className="num-strong shrink-0 text-sm text-on-surface">{formatCurrency(tr.totalAmount, tr.currency, locale)}</span>
                 </div>
               </Link>
