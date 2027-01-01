@@ -24,7 +24,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { useAsync } from '@/features/useAsync';
 import { setReturnTo } from '@/features/auth/gate';
 import { FavouriteError } from '@/features/favourites/HeartButton';
-import { AsyncView, Button, ErrorBanner } from '@/components/ui';
+import { AsyncView, Button, ErrorBanner, Muted } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { ExploreHeader } from '@/components/explore/ExploreHeader';
 import { HotelPhotoCard, HotelPhotoCardSkeleton } from '@/components/explore/HotelPhotoCard';
@@ -33,6 +33,7 @@ import { PhotoFallback } from '@/components/PhotoFallback';
 import { CoverCredit } from '@/components/CoverCredit';
 import { DateField } from '@/components/DateField';
 import { Stepper } from '@/components/Stepper';
+import { AgePicker, ageRange } from '@/components/AgeGrid';
 import { addDays, fmtDate, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate, validateStayDates } from '@/features/dates';
 import { hotelsNoRoomsText, nextRooms, searchWithRoomsText } from '@/features/hotels/roomsParty';
 import { MAX_ADULTS_PER_ROOM, MAX_CHILD_AGE, MAX_CHILDREN, MAX_ROOMS, clampInt, maxAdultsFor } from '@/features/hotels/guests';
@@ -82,6 +83,7 @@ export default function Hotels() {
   const [checkOut, setCheckOut] = useState(() => (linkStay ? parseIsoDate(link.checkOut as string) as Date : addDays(istanbulToday(), 9)));
   const [rooms, setRooms] = useState(1);
   const [adults, setAdults] = useState(2);
+  const [roomsRaisedAdults, setRoomsRaisedAdults] = useState<number | null>(null);
   const [ages, setAges] = useState<number[]>([]);
   const [guestsOpen, setGuestsOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -239,7 +241,9 @@ export default function Hotels() {
               </Pressable>
               {guestsOpen ? (
                 <View style={s.steppers}>
-                  <Stepper label={t('Oda')} value={rooms} min={1} max={MAX_ROOMS} onChange={(n) => { edit(); setRooms(n); setAdults((a) => Math.min(maxAdultsFor(n), Math.max(a, n))); }} />
+                  <Stepper label={t('Oda')} value={rooms} min={1} max={MAX_ROOMS} onChange={(n) => { edit(); setRooms(n); setRoomsRaisedAdults(adults < n ? n : null); setAdults((a) => Math.min(maxAdultsFor(n), Math.max(a, n))); }} />
+                  {/* y4: the adults a room count raised are said, so 3 rooms and 4 more adults do not surprise with 7 */}
+                  {roomsRaisedAdults != null ? <Muted>{t('Her odada en az bir yetişkin olmalı, yetişkin sayısı {count} oldu.', { count: roomsRaisedAdults })}</Muted> : null}
                   {rooms >= MAX_ROOMS ? <GroupLimitLink /> : null}
                   <Stepper label={t('Yetişkin')} value={adults} min={rooms} max={maxAdultsFor(rooms)} onChange={(n) => { edit(); setAdults(n); }} />
                   {/* i2: children (2-17) and babies (0-1) apart, one ages list sent as before */}
@@ -247,8 +251,8 @@ export default function Hotels() {
                   <Stepper label={t('Bebek (0-1)')} value={splitAges(ages).infants} min={0} max={MAX_CHILDREN} onChange={(n) => { edit(); setAges((a) => resizeParty(a, splitAges(a).childAges.length, n, MAX_CHILDREN)); }} />
                   {ages.map((a, i) => (
                     a <= 1
-                      ? <Stepper key={i} label={t('Bebek {index} yaşı', { index: i + 1 - splitAges(ages).childAges.length })} value={a} min={0} max={1} onChange={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 0, 1) : x))); }} />
-                      : <Stepper key={i} label={t('Çocuk {index} yaşı', { index: i + 1 })} value={a} min={2} max={MAX_CHILD_AGE} onChange={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 2, MAX_CHILD_AGE) : x))); }} />
+                      ? <AgePicker key={i} label={t('Bebek {index} yaşı', { index: i + 1 - splitAges(ages).childAges.length })} options={ageRange(0, 1)} value={a} onPick={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 0, 1) : x))); }} />
+                      : <AgePicker key={i} label={t('Çocuk {index} yaşı', { index: i + 1 })} options={ageRange(2, MAX_CHILD_AGE)} value={a} onPick={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 2, MAX_CHILD_AGE) : x))); }} />
                   ))}
                 </View>
               ) : null}

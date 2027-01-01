@@ -66,3 +66,25 @@ export function canCancelSingleItem(
 export function cancelledItemPrefix(orderStatus: string, outcome: string | null | undefined, t: FillT = fillT): string {
   return orderStatus === 'CONFIRMED' && outcome ? `${t('İptal edildi.')} ` : '';
 }
+
+/**
+ * y4 (D146 split rooms): a hotel booked as one item per room. The room's number among the rooms of the same stay and its
+ * lead guest (only when the rooms have different lead guests, so no room is named after the account holder by mistake).
+ * Null for a single hotel item.
+ */
+export function splitRoomOf(items: { id: string; vertical: string; hotelId?: string | null; checkIn?: string | null;
+  guestFirstName?: string | null; guestLastName?: string | null }[] | null | undefined, item: { id: string }): { number: number; guest: string | null } | null {
+  const me = (items ?? []).find(i => i.id === item.id);
+  if (!me || me.vertical !== 'HOTEL') return null;
+  const rooms = (items ?? []).filter(i => i.vertical === 'HOTEL' && (i.hotelId ?? '') === (me.hotelId ?? '') && (i.checkIn ?? '') === (me.checkIn ?? ''));
+  if (rooms.length < 2) return null;
+  const name = (i: typeof me) => [i.guestFirstName, i.guestLastName].map(x => (x ?? '').trim()).filter(Boolean).join(' ');
+  const distinct = new Set(rooms.map(name)).size === rooms.length;
+  return { number: rooms.indexOf(me) + 1, guest: distinct && name(me) ? name(me) : null };
+}
+
+/** y4: button, confirm and toast of one room: "Odayı iptal et: 2. oda, Mehmet Yılmaz". */
+export function roomCancelTexts(room: { number: number; guest: string | null }, t: FillT = fillT): { label: string; confirm: string; toast: string } {
+  const which = room.guest ? t('{n}. oda, {guest}', { n: room.number, guest: room.guest }) : t('{n}. oda', { n: room.number });
+  return { label: `${t('Odayı iptal et')}: ${which}`, confirm: `${t('İptali onayla')}: ${which}`, toast: `${t('Oda iptal edildi')}: ${which}` };
+}

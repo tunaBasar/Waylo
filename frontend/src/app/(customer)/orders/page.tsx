@@ -52,7 +52,7 @@ import { TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_M
 import { orderPassengerLines, type OrderPassenger } from '@/lib/flight-extras';
 import { cancelItemNow, confirmItemCancel, flightErrorMessage, formatCountdown, getCancelQuote, secondsLeft } from '@/lib/flight';
 import {
-  ITEM_CANCEL_BACK, ITEM_CANCEL_CONFIRM, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, itemCancelToast, itemRefundLine,
+  ITEM_CANCEL_BACK, ITEM_CANCEL_CONFIRM, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, roomCancelTexts, splitRoomOf, itemCancelToast, itemRefundLine,
   payerRefundLine, type PayerRefund,
 } from '@/lib/item-cancel';
 import { useToast } from '@/components/Toast';
@@ -479,6 +479,8 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
   const { t, locale } = useT();
   const money = moneyIn(locale);
   const toast = useToast();
+  const room = splitRoomOf(order.items, item);
+  const roomTexts = room ? roomCancelTexts(room, t) : null;
   const [refund, setRefund] = useState<number | null>(null);
   const [payers, setPayers] = useState<PayerRefund[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -514,7 +516,7 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
       await cancelItemNow(order.id, item.id);
       const said = refund !== null ? (payerRefundLine(refund, payers, order.customerId, (v) => money(v, order.currency), t) ?? itemRefundLine(refund, money(refund, order.currency), t)) : '';
       setRefund(null);
-      toast.success(t(itemCancelToast(item.vertical)));
+      toast.success(roomTexts?.toast ?? t(itemCancelToast(item.vertical)));
       if (said) announce(said); // the toast says the cancel itself
       setTimeout(() => { const c = document.getElementById(`order-status-${order.id}`); if (c) { c.tabIndex = -1; c.focus(); } }, 300);
       onChanged();
@@ -530,7 +532,7 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
       {refund === null && (
         <button ref={itemTrigger} type="button" disabled={busy} onClick={() => void loadQuote()} data-testid="item-cancel-quote"
           className="min-h-11 rounded-xl border border-error px-4 py-2 text-sm font-semibold text-error active:bg-error-container disabled:opacity-50">
-          {busy ? t('İade tutarı hesaplanıyor...') : t(itemCancelLabel(item.vertical))}
+          {busy ? t('İade tutarı hesaplanıyor...') : roomTexts?.label ?? t(itemCancelLabel(item.vertical))}
         </button>
       )}
       {refund !== null && (
@@ -539,7 +541,7 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
             ?? itemRefundLine(refund, money(refund, order.currency), t)}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="item-cancel-confirm"
-              className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error active:opacity-80 disabled:opacity-50">{busy ? t('İşleniyor...') : t(ITEM_CANCEL_CONFIRM)}</button>
+              className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error active:opacity-80 disabled:opacity-50">{busy ? t('İşleniyor...') : roomTexts?.confirm ?? t(ITEM_CANCEL_CONFIRM)}</button>
             <button type="button" disabled={busy} onClick={() => { itemBack.current = true; setRefund(null); setMsg(null); }}
               className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface active:bg-surface-container-high">{t(ITEM_CANCEL_BACK)}</button>
           </div>
@@ -829,6 +831,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
       )}
       {order.items && order.items.map(item => (
         <div key={item.id} className="mt-1 text-xs text-on-surface-variant">
+          {(() => { const room = splitRoomOf(order.items, item); return room ? <p className="font-semibold" data-testid="split-room-label">{room.guest ? t('{n}. oda, {guest}', { n: room.number, guest: room.guest }) : t('{n}. oda', { n: room.number })}</p> : null; })()}
           <p>{displayItemText(item.description, t)}</p>
           {/* i1-3: from 2 travellers a small price per person next to the item's total (never in its place) */}
           {perPersonText(item.netAmount ?? item.subtotal, itemPeople(item), item.currency, t, locale) && (

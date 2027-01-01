@@ -20,7 +20,7 @@ export function perPersonText(total: number | null | undefined, people: number |
 
 /** Travellers of an order item: tour travellers, flight passengers, hotel guests (adults + children), bus seats. */
 export function itemPeople(item: { vertical: string; quantity?: number | null; adults?: number | null; childrenCount?: number | null;
-  tourTravellers?: unknown[] | null; flight?: { passengers?: unknown[] | null } | null }): number | null {
+  tourTravellers?: unknown[] | null; flight?: { passengers?: unknown[] | null } | null; hotelId?: string | null; checkIn?: string | null }): number | null {
   if (item.tourTravellers?.length) return item.tourTravellers.length;
   if (item.flight?.passengers?.length) return item.flight.passengers.length;
   if (item.vertical === 'HOTEL' && (item.adults ?? 0) > 0) return (item.adults ?? 0) + (item.childrenCount ?? 0);
@@ -30,7 +30,18 @@ export function itemPeople(item: { vertical: string; quantity?: number | null; a
 
 /** Travellers of a whole order: the same count on every item that has one, else none (a mixed order gets no line). */
 export function orderPeople(items: Parameters<typeof itemPeople>[0][]): number | null {
-  const counts = [...new Set(items.map(itemPeople).filter((n): n is number => n != null))];
+  // y4 (D146): split rooms are one HOTEL item per room, each with its own guests: the rooms add up (3 rooms of 3 = 9)
+  // (same hotel and check-in day); two hotels one after the other are the same people and stay separate counts
+  const stays = new Map<string, number | null>();
+  for (const i of items) {
+    if (i.vertical !== 'HOTEL') continue;
+    const key = `${i.hotelId ?? ''}|${i.checkIn ?? ''}`;
+    const n = itemPeople(i);
+    const had = stays.has(key) ? stays.get(key) ?? null : 0;
+    stays.set(key, had == null || n == null ? null : had + n);
+  }
+  const others = items.filter(i => i.vertical !== 'HOTEL').map(itemPeople);
+  const counts = [...new Set([...stays.values(), ...others].filter((n): n is number => n != null))];
   return counts.length === 1 ? counts[0] : null;
 }
 

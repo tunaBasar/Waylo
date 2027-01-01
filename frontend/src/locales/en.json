@@ -4202,5 +4202,11 @@
   "İleride {count} ödenmiş seyahatiniz var.": {
     "one": "You have {count} paid trip ahead.",
     "other": "You have {count} paid trips ahead."
-  }
+  },
+  "Her odada en az bir yetişkin olmalı, yetişkin sayısı {count} oldu.": "Each room needs at least one adult, so the adults are now {count}.",
+  "Misafirler: {name}": "Guests: {name}",
+  "Oda iptal edildi": "Room cancelled",
+  "Odayı iptal et": "Cancel the room",
+  "{n}. oda, {guest}": "Room {n}, {guest}",
+  "{people} kişi için en büyük araç {largest} koltuklu. Bu grup için {cars} araç gerekir: {split} kişi. İkinci aracı aynı tarihler için aşağıdan sepete ekleyebilirsiniz.": "The largest car for {people} people has {largest} seats. This group needs {cars} cars: {split} people. You can add the second car for the same dates below."
 }

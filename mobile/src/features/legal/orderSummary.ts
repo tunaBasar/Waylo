@@ -57,6 +57,8 @@ export interface SummaryLineFacts {
   /** rental: deposit as shown money text, km per day (null = no limit known), licence sentence of the rental */
   deposit?: string | null; kmLimitPerDay?: number | null; kmUnlimited?: boolean; licence?: string | null;
   bus?: { from?: string | null; to?: string | null; at?: string | null; passengers?: string[] | null } | null;
+  /** y4: names typed for this room of a split order (special request guestNames), used instead of the account holder */
+  roomNames?: string[] | null;
 }
 
 export interface SummaryFormat {
@@ -91,8 +93,10 @@ export function summaryItemLines(i: SummaryLineItem, f: SummaryLineFacts, t: Sum
       const names = (r.names ?? []).map(n => n.trim()).filter(Boolean);
       out.push(`${t('{number}. oda', { number: k + 1 })}: ${who}${names.length ? ` (${names.join(', ')})` : ''}`);
     });
-    const guest = fullName(i.guestFirstName, i.guestLastName);
-    if (guest && !rooms.some(r => (r.names ?? []).length > 0)) out.push(t('Misafir: {name}', { name: guest }));
+    // y4: a room of a split order (one item per room) names the guests typed for that room, not the account holder again
+    const typed = (f.roomNames ?? []).map(n => n.trim()).filter(Boolean);
+    const guest = typed.length ? typed.join(', ') : fullName(i.guestFirstName, i.guestLastName);
+    if (guest && !rooms.some(r => (r.names ?? []).length > 0)) out.push(t(typed.length > 1 ? 'Misafirler: {name}' : 'Misafir: {name}', { name: guest }));
   } else if (i.vertical === 'CAR') {
     if (i.pickupAt) out.push(t('Alış: {when}', { when: fmt.dateTime(i.pickupAt) }) + (f.pickupBranch ? `, ${f.pickupBranch}` : ''));
     if (i.returnAt) out.push(t('Dönüş: {when}', { when: fmt.dateTime(i.returnAt) }) + (f.returnBranch ? `, ${f.returnBranch}` : ''));

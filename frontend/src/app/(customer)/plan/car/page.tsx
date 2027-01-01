@@ -16,6 +16,7 @@ import {
 import { CarFilterBar } from '@/components/CarFilterBar';
 import { CarLicenceOrderNote } from '@/components/CarLicenceOrderNote';
 import { applyCarFilters, cityEmptyText, companyBranchLine, decodeCarFilters, type CarFilters } from '@/lib/car-filters';
+import { carSplitText } from '@/lib/car-group';
 import { branchesForCity, carInCart, carTimes, planApi, stayText, type PlanBranch } from '@/lib/plan';
 import { fitCarTimes, fixButtonText, hoursLine, hoursWindow, timeFix, type HoursWindow } from '@/lib/car-form';
 import { carModelText } from '@/lib/cart-display';
@@ -234,6 +235,11 @@ export default function PlanCarPage() {
       {offers && searched && cityResult && offers.length > 0 && (
         <CarFilterBar value={filters} onChange={setFilters} offers={offers as CityCarOffer[]} shown={shown.length} />
       )}
+      {offers && searched && plan && (() => {
+        const people = plan.adults + (plan.childAges?.length ?? 0) + (plan.infantAges?.length ?? 0);
+        const text = carSplitText(people, shown.map(o => o.seatCount), tr);
+        return text ? <p role="status" className="rounded-xl bg-surface-container p-3 text-sm font-medium text-on-surface" data-testid="car-group-split">{text}</p> : null;
+      })()}
       {offers && searched && shown.length > 0 && <CarLicenceOrderNote pickups={[toLocalDateTime(searched.pickupDate, searched.pickupTime)]} />}
       {offers && searched && shown.map(o => {
         const pickupAt = toLocalDateTime(searched.pickupDate, searched.pickupTime);

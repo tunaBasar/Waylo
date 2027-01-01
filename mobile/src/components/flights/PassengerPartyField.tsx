@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tap } from '@/components/Tap';
 import { Stepper } from '@/components/Stepper';
+import { AgePicker } from '@/components/AgeGrid';
 import { Button } from '@/components/ui';
 import {
   ADULT_STEPPER_LABEL, CHILD_AGE_OPTIONS, CHILD_STEPPER_LABEL, INFANT_AGE_OPTIONS, INFANT_STEPPER_LABEL, MAX_PASSENGERS_TEXT, MAX_SEATED, partyLimits, partyText,
@@ -74,27 +75,6 @@ function PartySheet({ value, onChange, onClose }: { value: Party; onChange: (p: 
 }
 
 /** One radio chip per age; nothing is selected until the customer picks. */
-function AgePicker({ label, options, value, onPick }: { label: string; options: number[]; value: number | null; onPick: (a: number) => void }) {
-  const { color } = useTheme();
-  const s = useStyles(makeStyles);
-  return (
-    <View style={{ gap: space.xs }}>
-      <Text style={s.fieldLabel}>{label}</Text>
-      <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
-        {options.map((a) => {
-          const on = value === a;
-          return (
-            <Tap key={a} accessibilityRole="radio" accessibilityLabel={`${label}: ${a}`} accessibilityState={{ selected: on, checked: on }}
-              onPress={() => onPick(a)} style={[s.chip, on && s.chipOn]}>
-              <Text style={[s.chipText, on && { color: color.onPrimary }]}>{String(a)}</Text>
-            </Tap>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
 const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   field: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.surfaceLowest, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, paddingHorizontal: space.md, paddingVertical: space.sm },
   fieldLabel: { ...type.labelSm, color: color.onSurfaceVariant },

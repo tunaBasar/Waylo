@@ -63,7 +63,7 @@ import { flightErrorText } from '@/features/flights/passengers';
 import { orderPassengerLines } from '@/features/flights/extras';
 import { useToast } from '@/components/Toast';
 import {
-  ITEM_CANCEL_BACK, ITEM_CANCEL_CONFIRM, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, itemCancelToast, itemRefundLine,
+  ITEM_CANCEL_BACK, ITEM_CANCEL_CONFIRM, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, roomCancelTexts, splitRoomOf, itemCancelToast, itemRefundLine,
   payerRefundLine, type PayerRefund,
 } from '@/features/orders/itemCancel';
 import {
@@ -127,6 +127,8 @@ function ItemCancel({ order, item, onChanged }: { order: Order; item: OrderItem;
   const [payers, setPayers] = useState<PayerRefund[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const room = splitRoomOf(order.items, item);
+  const roomTexts = room ? roomCancelTexts(room, t) : null;
   const fail = (e: unknown, fallback: string) => (e instanceof ApiError ? t(flightErrorText(e.code) ?? (e.message || fallback)) : t(fallback));
   async function loadQuote() {
     setBusy(true); setMsg(null);
@@ -136,7 +138,7 @@ function ItemCancel({ order, item, onChanged }: { order: Order; item: OrderItem;
   }
   async function confirm() {
     setBusy(true); setMsg(null);
-    try { await ordersApi.itemCancel(order.id, item.id); setRefund(null); toast.show(t(itemCancelToast(item.vertical))); onChanged(); }
+    try { await ordersApi.itemCancel(order.id, item.id); setRefund(null); toast.show(roomTexts?.toast ?? t(itemCancelToast(item.vertical))); onChanged(); }
     catch (e) {
       if (lostAnswer(e)) { setRefund(null); onChanged(); setMsg(t(RELOADED_AFTER_DROP_TEXT)); return; }
       setMsg(fail(e, 'İptal edilemedi.'));
@@ -145,11 +147,11 @@ function ItemCancel({ order, item, onChanged }: { order: Order; item: OrderItem;
   }
   return (
     <>
-      {refund === null ? <ActionButton kind="tonalError" title={busy ? t('İade tutarı hesaplanıyor...') : t(itemCancelLabel(item.vertical))} disabled={busy} onPress={() => { void loadQuote(); }} /> : null}
+      {refund === null ? <ActionButton kind="tonalError" title={busy ? t('İade tutarı hesaplanıyor...') : roomTexts?.label ?? t(itemCancelLabel(item.vertical))} disabled={busy} onPress={() => { void loadQuote(); }} /> : null}
       {refund !== null ? (
         <Card>
           <Text style={{ ...type.titleMd, color: color.onSurface }}>{payerRefundLine(refund, payers, order.customerId, (v) => money(v, order.currency, locale), t) ?? itemRefundLine(refund, money(refund, order.currency, locale), t)}</Text>
-          <Button kind="danger" title={busy ? t('İşleniyor...') : t(ITEM_CANCEL_CONFIRM)} disabled={busy} onPress={() => { void confirm(); }} />
+          <Button kind="danger" title={busy ? t('İşleniyor...') : roomTexts?.confirm ?? t(ITEM_CANCEL_CONFIRM)} disabled={busy} onPress={() => { void confirm(); }} />
           <Button kind="secondary" title={t(ITEM_CANCEL_BACK)} disabled={busy} onPress={() => { setRefund(null); setMsg(null); }} />
         </Card>
       ) : null}
@@ -410,6 +412,7 @@ export default function OrderDetail() {
               {o.currency === 'TRY' && o.status !== 'PENDING' ? <OrderLoyaltyLines orderId={o.id} order={o} /> : null}
               {(o.items ?? []).map((i) => (
                 <View key={i.id} style={{ gap: 4 }}>
+                  {(() => { const room = splitRoomOf(o.items, i); return room ? <Muted>{room.guest ? t('{n}. oda, {guest}', { n: room.number, guest: room.guest }) : t('{n}. oda', { n: room.number })}</Muted> : null; })()}
                   <Muted>{o.status === 'CANCELLED' || i.cancelOutcome ? displayItemText(i.description, t) : `${displayItemText(i.description, t)} · ${orderItemPolicyText(i, new Date(), t)}${i.freeCancellationUntil && new Date(i.freeCancellationUntil).getTime() > Date.now() ? ownHourSuffix(i.freeCancellationUntil, t, locale) : ''}`}</Muted>
                   {/* i1-3: from 2 travellers the item's price per person next to its total */}
                   {perPersonText(i.subtotal, itemPeople(i), i.currency, t, locale) ? <Muted>{`${money(i.subtotal, i.currency, locale)} · ${perPersonText(i.subtotal, itemPeople(i), i.currency, t, locale)}`}</Muted> : null}

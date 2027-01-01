@@ -22,6 +22,7 @@ import { extraDayNote } from '@/features/cars/rentalDays';
 import { addDays, isoLocalDateTime, validateRentalTimes } from '@/features/dates';
 import { fold } from '@/features/places/fold';
 import { useAsync } from '@/features/useAsync';
+import { carSplitText } from '@/features/car/carGroup';
 import { activeStay, usePlan } from '@/features/plan/PlanContext';
 import { planApi } from '@/features/plan/api';
 import { carInCart, carTimes, ddMM } from '@/features/plan/plan';
@@ -256,6 +257,10 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
                 <ResultSummary kind="car" total={found.length} shown={shown.length} onClear={() => setFilters({ ...DEFAULT_CAR_FILTERS, sort: filters.sort })} />
               </>
             ) : null}
+            {(() => {
+              const text = plan && carSplitText(plan.adults + (plan.childAges?.length ?? 0) + (plan.infantAges?.length ?? 0), shown.map((o) => o.seatCount), t);
+              return text ? <Muted>{text}</Muted> : null;
+            })()}
             {shown.map((o, i) => {
               const where = companyBranchLine(o);
               return (

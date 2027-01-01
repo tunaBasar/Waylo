@@ -1,3 +1,4 @@
+import { specialRequestsApi } from '@/features/specialRequests/api';
 import { ArrivalSummaryLines } from '@/features/orders/HotelArrivalFacts';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -23,6 +24,20 @@ export function OrderSummary({ order }: { order: Order }) {
   const items = order.items ?? [];
   const [sellers, setSellers] = useState<Record<string, { provider: string | null }>>({});
   const ids = items.map((i) => i.id).join(',');
+  // y4: one item per room (split rooms): each room's typed names come from its special request row
+  const hotelCount = items.filter(x => x.vertical === 'HOTEL').length;
+  const [splitNames, setSplitNames] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    if (hotelCount < 2) return;
+    let alive = true;
+    specialRequestsApi.forOrder(order.id).then(r => {
+      if (!alive) return;
+      const m: Record<string, string[]> = {};
+      for (const row of r ?? []) if (row.guestNames?.[0]?.length) m[row.orderItemId] = row.guestNames[0];
+      setSplitNames(m);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [order.id, hotelCount]);
   useEffect(() => {
     let alive = true;
     void sellerFacts(items, undefined, t).then((f) => { if (alive) setSellers(f); }).catch(() => {});
@@ -47,7 +62,7 @@ export function OrderSummary({ order }: { order: Order }) {
       {items.map((i) => (
         <View key={i.id} style={{ gap: 2 }}>
           <Text style={s.item}>{`${t(ORDER_SUMMARY_KIND[i.vertical] ?? 'Hizmet')}: ${displayItemText(i.description, t)}`}</Text>
-          {summaryItemLines(i, facts[i.id] ?? {}, t, fmt).map((line, k) => (
+          {summaryItemLines(i, { ...(facts[i.id] ?? {}), roomNames: splitNames[i.id] ?? null }, t, fmt).map((line, k) => (
             <Text key={k} style={s.muted} testID="order-summary-line">{line}</Text>
           ))}
           {sellers[i.id]?.provider ? <Text style={s.muted}>{t(i.vertical === 'BUS' ? ORDER_SUMMARY_TEXTS.busCarrier : ORDER_SUMMARY_TEXTS.seller, { name: sellers[i.id].provider as string })}</Text> : null}
