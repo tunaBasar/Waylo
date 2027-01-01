@@ -215,7 +215,7 @@ export default function DriverLicencesPage() {
                     <fieldset className="w-full space-y-1 rounded-lg border border-outline-variant p-2 text-xs" data-testid="licence-check">
                       <legend className="px-1 font-semibold text-on-surface">Görselle karşılaştırın (formda yazan)</legend>
                       {rowsOf(l).map(row => (
-                        <label key={row.key} className="flex min-h-8 items-center gap-2 text-on-surface">
+                        <label key={row.key} className="flex min-h-11 items-center gap-2 text-on-surface">
                           <input id={`licence-check-${l.id}-${row.key}`} type="checkbox" checked={ticks[l.id]?.has(row.key) ?? false}
                             onChange={e => tick(l.id, row.key, e.target.checked)} />
                           <span>{row.label}: <span className="font-semibold">{row.value}</span></span>
@@ -253,8 +253,9 @@ export default function DriverLicencesPage() {
           ...rowsOf(preview.licence).map(row => ({
             label: row.label,
             value: preview.licence.status === 'PENDING' ? (
-              <label className="flex min-h-8 items-center gap-2">
-                <input type="checkbox" checked={ticks[preview.licence.id]?.has(row.key) ?? false}
+              <label className="flex min-h-11 items-center gap-2">
+                {/* F5: the field in the name, the dt next to it is not its label */}
+                <input type="checkbox" aria-label={`${row.label}: ${row.value}`} checked={ticks[preview.licence.id]?.has(row.key) ?? false}
                   onChange={e => tick(preview.licence.id, row.key, e.target.checked)} />
                 <span>{row.value}</span>
               </label>
