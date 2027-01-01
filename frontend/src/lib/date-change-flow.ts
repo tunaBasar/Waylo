@@ -35,8 +35,11 @@ export const DATE_CHANGE_CONFIRM = '{label} iptal edilecek, {refund} kartınıza
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const fill: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (m, k: string) => (values && k in values ? String(values[k]) : m));
 
+// Bus, car and hotel times are the wall clock of the place ("2027-01-20T21:30:00", no zone): the day is read from the
+// text itself, never through the device's zone (a reader in Köln or London saw "21-21 Ocak").
+const HAS_ZONE = /(Z|[+-]\d{2}:?\d{2})$/;
 const ist = (iso: string, locale: string, o: Intl.DateTimeFormatOptions) =>
-  new Date(iso.length === 10 ? `${iso}T12:00:00+03:00` : iso).toLocaleDateString(locale, { timeZone: 'Europe/Istanbul', ...o });
+  new Date(iso.length === 10 || !HAS_ZONE.test(iso) ? `${iso.slice(0, 10)}T12:00:00+03:00` : iso).toLocaleDateString(locale, { timeZone: 'Europe/Istanbul', ...o });
 
 /** "22-25 Ocak", "30 Ocak - 2 Şubat": the days of the old booking, no year. */
 export function shortRange(from: string | null | undefined, to: string | null | undefined, locale = 'tr-TR'): string {

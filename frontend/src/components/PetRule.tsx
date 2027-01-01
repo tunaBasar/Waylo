@@ -3,7 +3,8 @@
 // D143: the pet rule of a hotel (hotel page, offer, order) and of a bus or car company (before buying).
 import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n-context';
-import { ASK_HOTEL, companyPetLine, hotelPetLines, petRuleIncomplete, petRulesApi, type HotelPetRule } from '@/lib/pet-rules';
+import { ASK_HOTEL, companyPetLine, hotelPetLines, petRuleIncomplete, type HotelPetRule } from '@/lib/pet-rules';
+import { petRulesApi } from '@/lib/pet-rules-api';
 
 /** GET /api/hotels/{id}/pet-rule; undefined while loading, null after an error (then nothing is claimed). */
 export function useHotelPetRule(hotelId: string | null | undefined): HotelPetRule | null | undefined {

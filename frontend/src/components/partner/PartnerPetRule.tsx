@@ -2,7 +2,8 @@
 
 /** D143: partner forms for the pet rule. Hotel: kilos, animals, fee per night paid at the hotel, rooms. Car: one text. */
 import { useEffect, useState } from 'react';
-import { petRulesApi, type HotelPetRule } from '@/lib/pet-rules';
+import { type HotelPetRule } from '@/lib/pet-rules';
+import { petRulesApi } from '@/lib/pet-rules-api';
 import { useToast } from '@/components/Toast';
 import { Button, Section, inputClass } from '@/components/partner/ui';
 

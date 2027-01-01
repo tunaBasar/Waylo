@@ -2,10 +2,8 @@
  * D143 pets (notes/feedback/2027-01-01/z7-kopekli.md). The hotel states kilos, animals, a fee per night paid at the
  * hotel (never part of our price) and rooms; an empty field says "Kuralı otele sorun". Bus and car companies have one
  * text, shown before buying, nothing when empty. A guide dog is not a pet (law, no fee) and none of this applies to it.
- * Twin: mobile/src/features/pets/petRules.ts (generated from this file without the api part).
+ * Twin: mobile/src/features/pets/petRules.ts (generated from this file); the API calls are in ./pet-rules-api.ts.
  */
-import { api } from './api';
-
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const trT: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (m, k: string) => (values && k in values ? String(values[k]) : m));
 
@@ -47,11 +45,3 @@ export function companyPetLine(rule: string | null | undefined, t: TFn = trT): s
   return r ? t('Evcil hayvan kuralı: {rule}', { rule: r }) : null;
 }
 
-export const petRulesApi = {
-  hotel: (hotelId: string) => api.get<HotelPetRule>(`/api/hotels/${encodeURIComponent(hotelId)}/pet-rule`).then(r => r.data ?? null),
-  saveHotel: (hotelId: string, rule: HotelPetRule) => api.put<HotelPetRule>(`/api/hotels/${encodeURIComponent(hotelId)}/pet-rule`, rule),
-  bus: (orgId: string) => api.get<{ petRule: string | null }>(`/api/bus-trips/pet-rule?organizationId=${encodeURIComponent(orgId)}`).then(r => r.data?.petRule ?? null),
-  car: (orgId: string) => api.get<{ petRule: string | null }>(`/api/car-offers/pet-rule?organizationId=${encodeURIComponent(orgId)}`).then(r => r.data?.petRule ?? null),
-  carPartner: (orgId: string) => api.get<{ petRule: string | null }>(`/api/partner/organizations/${encodeURIComponent(orgId)}/car-pet-rule`).then(r => r.data?.petRule ?? null),
-  saveCar: (orgId: string, petRule: string) => api.put(`/api/partner/organizations/${encodeURIComponent(orgId)}/car-pet-rule`, { petRule }),
-};
