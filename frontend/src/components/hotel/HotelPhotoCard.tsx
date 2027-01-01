@@ -51,20 +51,16 @@ export function HotelPhotoCard({
   const rating = ratingChip(averageScore, reviewCount, locale, t);
   const label = nightlyLabel ?? t('Gecelik');
   const price = nightly ? nightlyText(nightly, priceDecimals, locale, t) : null;
-  // Accessible name: name, town, stars, then the price line (rule of lib/a11y-names hotelCardName), in the language.
-  const cardName = [name, town, starRating ? t('{count} yıldızlı', { count: starRating }) : '', price ? `${label} ${price}` : '']
-    .filter(Boolean).join(', ');
   return (
     <div className={`relative ${className}`}>
       {action && <div className="absolute right-3 top-3 z-10"><HotelNameContext.Provider value={name}>{action}</HotelNameContext.Provider></div>}
       {/* the name leaves out the photo credit (it stays visible) */}
       <Link href={href} data-testid={testId} onClick={onClick}
-        aria-label={cardName}
         className="group block h-full overflow-hidden rounded-photo bg-surface-container-lowest shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-container">
           {coverUrl && !failed ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={coverUrl} alt={name} loading="lazy" onError={() => setFailed(true)}
+            <img src={coverUrl} alt="" loading="lazy" onError={() => setFailed(true)}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-surface-container-high">

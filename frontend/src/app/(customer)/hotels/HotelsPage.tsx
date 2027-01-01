@@ -361,7 +361,7 @@ function HotelsContent() {
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex flex-col items-start gap-space-xs sm:flex-row sm:items-center sm:justify-between sm:gap-space-sm">
         <div className="flex flex-col items-start gap-space-xs min-w-0 sm:flex-row sm:items-center">
-          <h2 id={`${uid}-results`} tabIndex={-1} className="text-xl font-semibold text-on-surface tracking-tight outline-none">{headerLabel}</h2>
+          <h1 id={`${uid}-results`} tabIndex={-1} className="text-xl font-semibold text-on-surface tracking-tight outline-none">{headerLabel}</h1>
           {headerCount && (
             <span className="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-surface-container-high text-primary-pressed text-xs font-semibold">
               {headerCount}
@@ -464,7 +464,7 @@ function HotelsContent() {
         {/* Clear button */}
         {searchActive && (
           <button onClick={clearSearch}
-            className="mt-3 text-sm text-on-surface-variant underline hover:text-on-surface transition-colors">
+            className="mt-3 min-h-11 px-1 text-sm text-on-surface-variant underline hover:text-on-surface transition-colors">
             {t('Tarih filtresini temizle')}
           </button>
         )}

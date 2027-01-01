@@ -19,7 +19,7 @@ interface Props {
 }
 
 const chip = (on: boolean) =>
-  `inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+  `inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
     on ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:border-outline'}`;
 
 function Chip({ label, count, on, onClick, testid }: { label: string; count: number; on: boolean; onClick: () => void; testid: string }) {
@@ -54,7 +54,7 @@ export function HotelFilterBar({ value, onChange, hotels, shown, total: allHotel
             return (
               <button key={o.key} type="button" role="radio" aria-checked={on} data-testid={`hotel-sort-${o.key}`}
                 onClick={() => onChange({ ...value, sort: o.key })}
-                className={`min-h-9 rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? 'bg-primary font-semibold text-on-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
+                className={`min-h-11 rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? 'bg-primary font-semibold text-on-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
                 {t(o.label)}
               </button>
             );
@@ -101,7 +101,7 @@ export function HotelFilterBar({ value, onChange, hotels, shown, total: allHotel
         </p>
         {(empty || hasHotelFilters(value)) && (
           <button type="button" onClick={() => onChange(clearHotelFilters(value))}
-            className="min-h-9 rounded-lg px-2 text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            className="min-h-11 rounded-lg px-2 text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             {t('Filtreleri temizle')}
           </button>
         )}

@@ -75,7 +75,7 @@ export function FeaturedCity({ city, onPick }: { city: CityCard; onPick: (c: Cit
   return (
     <section aria-labelledby="featured-title" className="space-y-3">
       <h2 id="featured-title" className="text-xl font-bold text-on-surface">{t('Öne çıkan')}</h2>
-      <button type="button" onClick={() => onPick(city)} aria-label={t('{title}, gecelik {price}\'den, tatil planlayın', { title: t(city.title), price: priceIn(city, locale) })}
+      <button type="button" onClick={() => onPick(city)}
         className={cn(pressable, 'relative block h-56 w-full overflow-hidden rounded-photo bg-surface-container shadow-card sm:h-72')}>
         {city.cover && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -102,7 +102,7 @@ export function PopularCities({ cards, onPick }: { cards: CityCard[]; onPick: (c
       <ul className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
         {cards.map(c => (
           <li key={c.value} className="w-56 shrink-0 snap-start lg:w-auto">
-            <button type="button" onClick={() => onPick(c)} aria-label={t('{title}, gecelik {price}\'den', { title: t(c.title), price: priceIn(c, locale) })}
+            <button type="button" onClick={() => onPick(c)}
               className={cn(pressable, 'block w-full overflow-hidden rounded-photo border border-outline-variant bg-surface-container-lowest shadow-card hover:border-primary')}>
               <span className="relative block aspect-[4/3] w-full overflow-hidden bg-surface-container">
                 {c.cover ? (
