@@ -9,6 +9,7 @@ E the new order runs out and the old item stays untouched. Cleans up everything 
 import importlib.util
 import json
 import pathlib
+import re
 import secrets
 import sys
 import time
@@ -21,7 +22,13 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 spec = importlib.util.spec_from_file_location('tp', ROOT / 'scripts' / 'test-payments.py')
 tp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tp)
-req, must, psql, env_value = tp.req, tp.must, tp.psql, tp.env_value
+must, psql, env_value = tp.must, tp.psql, tp.env_value
+
+
+def req(method, path, body=None, token=None):
+    """tp.req with the ApiResponse envelope taken off: (status, data or the error body)."""
+    s, d = tp.req(method, path, body, token)
+    return s, (d.get('data') if isinstance(d, dict) and 'data' in d and d.get('success') is not False else d)
 import split_helper  # noqa: E402
 P = F = 0
 
@@ -109,7 +116,7 @@ def main():
         a = order(0)
         ia = item_of(a)
         oa = options(a, ia['id'])
-        ok(oa['eligible'] and oa['outcome'] == 'FULL_REFUND', f"A: old item can change, full refund ({oa['outcome']}, {oa['refund']})")
+        ok(oa['eligible'] and oa['outcome'] == 'REFUND' and Decimal(str(oa['refund'])) == Decimal(str(oa['charged'])), f"A: old item can change, full refund ({oa['outcome']}, {oa['refund']})")
         a2 = order(7, pay=False)
         s, d = link(a, ia['id'], a2)
         ok(s == 200 and d['status'] == 'STARTED' and not d['newOrderPaid'], f'A: new order linked, STARTED ({s})')
@@ -145,9 +152,10 @@ def main():
         cost = options(b, ib['id'])
         ok(not cost['eligible'] and cost['reason'] == 'COST', f"B: now the cancel costs ({cost['reason']}, refund {cost['refund']})")
         s, d = req('POST', f'/api/orders/date-changes/{change_b}/complete', {'seenRefund': ob['refund']}, cust)
-        new_amount = Decimal(str(cost['refund'] or 0)).quantize(Decimal('0.01'))
-        ok(s == 409 and 'DATE_CHANGE_COST_CHANGED' in json.dumps(d) and str(new_amount) in json.dumps(d, ensure_ascii=False),
-           f'B: 409 with the new amount {new_amount} ({s})')
+        new_amount = Decimal(str(cost['refund'] or 0))
+        said = re.search(r'İade tutarı: ([0-9.]+) TL', json.dumps(d, ensure_ascii=False))
+        ok(s == 409 and 'DATE_CHANGE_COST_CHANGED' in json.dumps(d) and said is not None and Decimal(said.group(1)) == new_amount,
+           f'B: 409 with the new amount {new_amount} ({s}, {said.group(1) if said else None})')
         ok(item_of(b)['cancelOutcome'] is None, 'B: nothing cancelled on the 409')
         s, d = req('POST', f'/api/orders/date-changes/{change_b}/complete', {'seenRefund': cost['refund']}, cust)
         ok(s == 200 and d['status'] == 'DONE', f'B: cancelled with the amount the customer saw ({s})')
@@ -195,8 +203,8 @@ def main():
         ok(psql('payment_db', f"SELECT status FROM escrow_items WHERE order_id = '{e1}'") == 'HELD', 'E: old escrow still held')
         s, d = req('POST', f'/api/orders/date-changes/{change_e}/complete', {}, cust)
         ok(s == 409 and 'DATE_CHANGE_CLOSED' in json.dumps(d), f'E: step 2 on a run-out change refused ({s})')
-    except AssertionError as exc:
-        ok(False, str(exc))
+    except Exception as exc:  # noqa: BLE001 - a crash is one FAIL, the cleanup below always runs
+        ok(False, f'{type(exc).__name__}: {exc}')
     finally:
         ids = ','.join(f"'{i}'" for i in order_ids)
         if ids:
