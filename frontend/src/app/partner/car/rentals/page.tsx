@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
-import { partnerCarApi, type Rental, formatDriverLicence, rentalStatusChip, CATEGORY_LABEL, TRANSMISSION_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
+import { partnerCarApi, type Rental, formatDriverLicence, rentalStatusChip, rentalWho, CATEGORY_LABEL, TRANSMISSION_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
 import { categoryGearboxLabel } from '@/lib/panel-labels';
 import { DataTable, EmptyState, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
 import Link from 'next/link';
@@ -22,6 +22,7 @@ export default function RentalsPage() {
   const [error, setError] = useState<string | null>(null);
   const [rentals, setRentals] = useState<Rental[]>([]);
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
+  const [vehicles, setVehicles] = useState<{ id: string; plateNumber: string }[]>([]);
   const [states, setStates] = useState<Record<string, RentalState>>({});
   const [money, setMoney] = useState<Record<string, CarMoney>>({});
   const [tab, setTab] = useState<ReturnPhase>('TO_PICK_UP');
@@ -34,8 +35,10 @@ export default function RentalsPage() {
       partnerCarApi.branches(organizationId),
       carReturnApi.states(organizationId).catch(() => ({ data: [] as RentalState[] })),
       carReturnApi.money(organizationId).catch(() => ({ data: [] as CarMoney[] })),
-    ]).then(([rentalsRes, branchesRes, statesRes, moneyRes]) => {
+      partnerCarApi.vehicles(organizationId).catch(() => ({ data: [] as { id: string; plateNumber: string }[] })),
+    ]).then(([rentalsRes, branchesRes, statesRes, moneyRes, vehiclesRes]) => {
       if (alive) {
+        setVehicles(vehiclesRes.data ?? []);
         setRentals(rentalsRes.data ?? []);
         setBranches(branchesRes.data ?? []);
         setStates(Object.fromEntries((statesRes.data ?? []).map(s => [s.rentalId, s])));
@@ -91,14 +94,16 @@ export default function RentalsPage() {
               key: 'rental', header: 'Kiralama', primary: true,
               cell: r => (
                 <div className="min-w-0">
-                  <p className="font-semibold text-on-surface">ID: {r.id}</p>
+                  <p className="font-semibold text-on-surface">{rentalWho(r, vehicles).driver}</p>
+                  <p className="text-sm font-normal text-on-surface-variant">
+                    {[rentalWho(r, vehicles).orderCode, rentalWho(r, vehicles).plate].filter(Boolean).join(' · ')}
+                  </p>
                   <p className="num text-sm font-normal text-on-surface-variant">
                     {formatLocalDateTime(r.pickupAt)} - {formatLocalDateTime(r.returnAt)}
                   </p>
                   {(r.status === 'HELD' || r.status === 'CONFIRMED') && (
                     <p className="text-sm font-normal text-on-surface-variant">
                       {formatDriverLicence(r.driverLicence)}
-                      {r.driverLicence?.fullName ? ` - ${r.driverLicence.fullName}` : ''}
                     </p>
                   )}
                 </div>

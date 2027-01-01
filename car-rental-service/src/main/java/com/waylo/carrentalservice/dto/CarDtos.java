@@ -117,20 +117,20 @@ public final class CarDtos {
                                  BigDecimal depositAmount, Integer kmLimitPerDay, int driverAge, RentalStatus status,
                                  Instant holdExpiresAt, Instant createdAt, Instant updatedAt,
                                  DriverLicenceSummary driverLicence, boolean licencePending, Instant licenceDeadlineAt,
-                                 String cancelReason, RentalProvider provider) {
+                                 String cancelReason, RentalProvider provider, String orderCorrelationId) {
         public static RentalResponse of(Rental r) {
             return new RentalResponse(r.id, r.organizationId, r.customerId, r.vehicleId, r.pickupBranchId,
                     r.returnBranchId, r.category, r.transmission, local(r.pickupAt), local(r.returnAt),
                     r.chargeableDays, r.dailyRate, r.oneWayFee, r.totalAmount, r.currency, r.depositAmount,
                     r.kmLimitPerDay, r.driverAge, r.status, r.holdExpiresAt, r.createdAt, r.updatedAt, null,
-                    r.licencePending, r.licenceDeadlineAt, r.cancelReason, null);
+                    r.licencePending, r.licenceDeadlineAt, r.cancelReason, null, r.orderCorrelationId);
         }
 
         public RentalResponse withDriverLicence(DriverLicenceSummary summary) {
             return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
                     category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
                     currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    summary, licencePending, licenceDeadlineAt, cancelReason, provider);
+                    summary, licencePending, licenceDeadlineAt, cancelReason, provider, orderCorrelationId);
         }
 
         /** DECISIONS-3112 6.5: the rental detail names the company (seller box and order documents). */
@@ -138,7 +138,7 @@ public final class CarDtos {
             return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
                     category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
                     currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    driverLicence, licencePending, licenceDeadlineAt, cancelReason, p);
+                    driverLicence, licencePending, licenceDeadlineAt, cancelReason, p, orderCorrelationId);
         }
     }
 
@@ -154,8 +154,9 @@ public final class CarDtos {
         /** Rental snapshot first (taken at the hold gate, so APPROVED), the current record only for older rentals. */
         public static DriverLicenceSummary of(Rental r, DriverLicence current) {
             if (r.licencePending) {
-                // DECISIONS-3112 2.4: "Ehliyet onayı bekleniyor"; no unapproved data is shown to the partner
-                return new DriverLicenceSummary("PENDING", null, null, null, null);
+                // DECISIONS-3112 2.4: "Ehliyet onayı bekleniyor"; class and expiry stay hidden until approval, the name from
+                // the licence form is shown so the company knows who comes (feedback 2027-01-01 s2)
+                return new DriverLicenceSummary("PENDING", null, null, current != null ? current.fullName : null, null);
             }
             if (r.licenceClass != null) {
                 return new DriverLicenceSummary("APPROVED", r.licenceClass, r.licenceExpiryDate,

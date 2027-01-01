@@ -263,7 +263,7 @@ public class FleetService {
     private RentalResponse withLicence(Rental r) {
         RentalResponse base = RentalResponse.of(r);
         if (r.status != RentalStatus.HELD && r.status != RentalStatus.CONFIRMED) return base;
-        DriverLicence current = r.licenceClass != null ? null : licences.findByUserId(r.customerId).orElse(null);
+        DriverLicence current = r.licenceClass != null && !r.licencePending ? null : licences.findByUserId(r.customerId).orElse(null);
         return base.withDriverLicence(DriverLicenceSummary.of(r, current));
     }
 

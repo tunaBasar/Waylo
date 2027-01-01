@@ -398,3 +398,11 @@ test('branch hours: a whole day reads 7/24 açık', () => {
   assert.strictEqual(m.branchHoursText('00:00:00', '23:59:00'), '7/24 açık');
   assert.strictEqual(m.branchHoursText('09:00:00', '18:00:00'), '9:00 - 18:00 (her gün)');
 });
+
+test('rental row names the driver, the order code and the plate', () => {
+  const w = m.rentalWho({ driverLicence: { fullName: 'Ayşe Demir' }, orderCorrelationId: '8d6fb3f9-aaaa', vehicleId: 'v1' }, [{ id: 'v1', plateNumber: '07 ABC 12' }]);
+  assert.deepStrictEqual(w, { driver: 'Ayşe Demir', orderCode: 'Sipariş #8d6fb3f9', plate: 'Plaka 07 ABC 12' });
+  const none = m.rentalWho({ driverLicence: null, orderCorrelationId: null, vehicleId: 'x' }, []);
+  assert.strictEqual(none.plate, 'Araç teslimde seçilir');
+  assert.strictEqual(none.orderCode, null);
+});

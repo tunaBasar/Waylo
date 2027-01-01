@@ -308,6 +308,8 @@ export interface Rental {
   updatedAt: string | null;
   /** Licence summary of the renter (HELD/CONFIRMED only), null when none. No photos, no birth date. */
   driverLicence?: DriverLicenceSummary | null;
+  /** The order id; the customer sees its first 8 characters as "Sipariş #…". */
+  orderCorrelationId?: string | null;
 }
 
 export interface DriverLicenceSummary {
@@ -586,4 +588,18 @@ export function branchHoursText(openTime: string, closeTime: string): string {
   const o = toHhmm(openTime), c = toHhmm(closeTime);
   if (o === '00:00' && c === '23:59') return '7/24 açık';
   return `${formatTime(openTime)} - ${formatTime(closeTime)} (her gün)`;
+}
+
+/**
+ * Who comes (feedback s2): the driver's name from the licence form (also while it is checked), the order code the customer
+ * sees too ("Sipariş #8d6fb3f9") and the plate of the car, or that the car is chosen at pick-up.
+ */
+export function rentalWho(r: { driverLicence?: { fullName: string | null } | null; orderCorrelationId?: string | null; vehicleId: string | null },
+  vehicles: { id: string; plateNumber: string }[]): { driver: string; orderCode: string | null; plate: string } {
+  const plate = vehicles.find(v => v.id === r.vehicleId)?.plateNumber;
+  return {
+    driver: r.driverLicence?.fullName?.trim() || 'Sürücü adı henüz yok',
+    orderCode: r.orderCorrelationId ? `Sipariş #${r.orderCorrelationId.slice(0, 8)}` : null,
+    plate: plate ? `Plaka ${plate}` : 'Araç teslimde seçilir',
+  };
 }

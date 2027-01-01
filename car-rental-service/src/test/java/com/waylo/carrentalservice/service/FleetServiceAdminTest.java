@@ -295,6 +295,25 @@ class FleetServiceAdminTest {
     }
 
     @Test
+    void partnerRentals_pendingLicenceShowsOnlyTheName_andTheOrderCode() {
+        FleetService svc = service();
+        UUID orgId = UUID.randomUUID();
+        Rental r = rental(RentalStatus.CONFIRMED, orgId);
+        r.licencePending = true;
+        r.orderCorrelationId = "8d6fb3f9-0000-0000-0000-000000000000";
+        when(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(eq(orgId), any())).thenReturn(List.of(r));
+        when(licences.findByUserId(r.customerId)).thenReturn(java.util.Optional.of(currentLicence()));
+
+        var res = svc.partnerRentals(UUID.randomUUID(), orgId).get(0);
+
+        assertThat(res.driverLicence().status()).isEqualTo("PENDING");
+        assertThat(res.driverLicence().fullName()).isEqualTo("Ayse Demir");
+        assertThat(res.driverLicence().licenceClass()).isNull();
+        assertThat(res.driverLicence().expiryDate()).isNull();
+        assertThat(res.orderCorrelationId()).startsWith("8d6fb3f9");
+    }
+
+    @Test
     void partnerRentals_noLicenceIsNull_andCancelledHasNoSummary() {
         FleetService svc = service();
         UUID orgId = UUID.randomUUID();

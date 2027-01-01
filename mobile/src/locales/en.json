@@ -2822,5 +2822,6 @@
   "Başlangıçtan {count} saat öncesine kadar ücretsiz iptal": {
     "one": "Free cancellation up to {count} hour before the start",
     "other": "Free cancellation up to {count} hours before the start"
-  }
+  },
+  "Kiraladığınız firma adınızı ve soyadınızı, ehliyetiniz onaylanınca ehliyet sınıfını ve geçerlilik tarihini görür; fotoğraflarınızı ve doğum tarihinizi görmez.": "The rental company sees your first and last name and, once your licence is approved, its class and expiry date; it never sees your photos or your birth date."
 }

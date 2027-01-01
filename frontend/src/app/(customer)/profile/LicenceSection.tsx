@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { carSearchReturnPath } from '@/lib/car-search';
 import {
-  driverLicenceApi, isLicenceImage, licenceDatesChosen, statusLabel, validateLicenceFiles, licenceFormProblem, LICENCE_PROBLEM_TEXT, LICENCE_DATE_PLACEHOLDER, LICENCE_KVKK_NOTE,
+  driverLicenceApi, isLicenceImage, licenceDatesChosen, statusLabel, validateLicenceFiles, licenceFormProblem, LICENCE_PROBLEM_TEXT, LICENCE_DATE_PLACEHOLDER, LICENCE_KVKK_NOTE, LICENCE_PARTNER_NOTE,
   type LicenceField, type LicenceProblem,
   type DriverLicence,
 } from '@/lib/licence';
@@ -184,7 +184,7 @@ export function LicenceSection() {
             <FileDrop label={t(LICENCE_EXTRA_FILE_LABEL)} value={extra} onChange={setExtra} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
           </div>
         )}
-        <p className="text-sm text-on-surface-variant">{t(LICENCE_KVKK_NOTE)} <Link href="/yasal/gizlilik" target="_blank" className="font-semibold text-primary underline">{t('Aydınlatma metni')}</Link></p>
+        <p className="text-sm text-on-surface-variant">{t(LICENCE_KVKK_NOTE)} {t(LICENCE_PARTNER_NOTE)} <Link href="/yasal/gizlilik" target="_blank" className="font-semibold text-primary underline">{t('Aydınlatma metni')}</Link></p>
         <FormError id="lic-error" message={error ? t(error) : error} attempt={attempt} className="text-xs text-error" />
         {msg && <p className="text-xs text-success">{t(msg)}</p>}
         <button onClick={submit} disabled={busy || !licenceDatesChosen(form)}
