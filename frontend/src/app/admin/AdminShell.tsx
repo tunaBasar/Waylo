@@ -44,6 +44,7 @@ const nav: NavItem[] = [
   { href: '/admin/payouts', label: 'Hak ediş ödemeleri', icon: 'account_balance', group: FINANS },
   { href: '/admin/tax-rates', label: 'Vergi oranları', icon: 'receipt_long', group: FINANS },
   { href: '/admin/withholding-tax', label: 'Stopaj raporu', icon: 'request_quote', group: FINANS },
+  { href: '/admin/month-end', label: 'Ay sonu', icon: 'summarize', group: FINANS },
   { href: '/admin/campaigns', label: 'Kampanyalar', icon: 'sell', group: FINANS },
   { href: '/admin/users', label: 'Kullanıcılar', icon: 'manage_accounts', group: KULLANICILAR },
   { href: '/admin/customers', label: 'Müşteriler', icon: 'group', group: KULLANICILAR },

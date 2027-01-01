@@ -2519,6 +2519,18 @@ Admin (`ADMIN`): `GET /api/admin/hotel-media?status=&page=&size=`, `GET /api/adm
   `{items:[{id, paymentIntentId, orderId, providerPaymentId, intentStatus, orderStatus, status, detail, createdAt}], page, size, total}`.
   `status` is `ESCROW_REPAIRED` (order CONFIRMED but escrow/ledger missing: rebuilt exactly as confirm would),
   `PROVIDER_CANCELLED` (order not paid: provider payment cancelled, intent CANCELLED) or `MANUAL_REVIEW`.
+  D136: every item also has `notes:[{id, authorName, note, closes, createdAt}]` (oldest first) and `closed` (a note with `closes`).
+- `POST /api/admin/payment-reconciliation/{id}/notes` (ADMIN) `{note (3..1000), close?}` -> the note; `authorName` is the admin's
+  X-User-Email. Append only, never touches money. 400 VALIDATION_ERROR, 404 unknown finding.
+- D136 month end (docs/contracts/MONTH-END-CONTRACT.md), ADMIN, read only:
+  `GET /api/admin/month-end?month=YYYY-MM` -> `{month, monthOpen, from, to, rows:[{organizationId, currency, legalTitle, taxIdMissing,
+  opening, sales, commission, withholding, released, ledgerDebits, adjustments, reservedForPayout, paidOut, closing, toPay, debt,
+  itemCount, balanced}], totals:[{currency, opening, released, closing, ledger, matchesLedger}]}`;
+  `GET /api/admin/month-end.csv?month=` (UTF-8 BOM, `;`, decimal comma); `GET /api/admin/month-end/detail?month=&organizationId=`
+  -> `{items:[{orderId, orderItemId, vertical, currency, releasedAt, sales, commission, withholding, net, status}], payoutLedger:[{at, type, currency, delta, reference}]}`;
+  `GET /api/admin/month-end/waiting` -> `[{organizationId, currency, legalTitle, releasedOpen, since, businessDaysGone, late,
+  bankAccountStatus, payoutProfileStatus, openRequestStatus}]` (every company with money owed, nothing is paid automatically).
+- `GET /api/admin/ledger/orders/{id}` items carry `withholdingBase` and `withholdingRate` too (D136 3).
 
 ### 16.7 Notification delivery retries (RM-30)
 
