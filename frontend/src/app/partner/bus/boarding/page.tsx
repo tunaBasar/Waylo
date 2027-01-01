@@ -1,0 +1,156 @@
+'use client';
+
+/**
+ * Conductor's boarding list (BUS-BOARDING-CONTRACT.md, D126): one big "Bindi" button per passenger, "12 yolcunun 9'u
+ * bindi" on top, "Hepsi bindi" for one booking after a scan (?booking=). A tick stays on the row until the server
+ * confirms it; a failed save says so with a retry button. Information only, no effect on money.
+ */
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { usePartner } from '@/lib/partner-context';
+import { busErrorMessage, formatTripTime } from '@/lib/bus';
+import { boardingApi } from '@/lib/bus-boarding';
+import {
+  INFO_ONLY_TEXT, NOT_SAVED_TEXT, applySaved, boardedText, countWithPending, markFailed, rowState,
+  type BoardingList, type BoardingRow, type BoardingTrip, type Pending,
+} from '@/lib/bus-boarding-rules';
+import { Button, EmptyState, LoadingRows, PageHeader } from '@/components/partner/ui';
+
+function TripPicker({ orgId }: { orgId: string }) {
+  const [trips, setTrips] = useState<BoardingTrip[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    boardingApi.trips(orgId).then(r => { if (alive) setTrips(r.data ?? []); })
+      .catch(e => { if (alive) { setTrips([]); setError(busErrorMessage(e, 'Seferler yüklenemedi')); } });
+    return () => { alive = false; };
+  }, [orgId]);
+  if (trips === null) return <LoadingRows />;
+  return (
+    <div className="space-y-3">
+      {error && <p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
+      {trips.length === 0 ? <EmptyState icon="directions_bus" title="Bugün ve yarın sefer yok." /> : (
+        <ul className="space-y-2">
+          {trips.map(t => (
+            <li key={t.tripId}>
+              <Link href={`/partner/bus/boarding?trip=${encodeURIComponent(t.tripId)}`}
+                className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 active:bg-surface-container">
+                <span className="min-w-0">
+                  <span className="block font-semibold text-on-surface">{formatTripTime(t.departureAt)} · {t.code}</span>
+                  <span className="block text-sm text-on-surface-variant">{t.route}</span>
+                </span>
+                <span className="shrink-0 text-sm tabular-nums text-on-surface-variant">{boardedText(t.boarded, t.passengers)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Row({ row, pending, onTap }: { row: BoardingRow; pending: Pending; onTap: (boarded: boolean) => void }) {
+  const s = rowState(row, pending);
+  return (
+    <li className={`rounded-xl border p-3 ${s.boarded ? 'border-primary bg-primary-container/40' : 'border-outline-variant bg-surface-container-lowest'}`}
+      data-testid="boarding-row">
+      <div className="flex items-center gap-3">
+        <span className="num w-10 shrink-0 text-center text-xl font-semibold text-on-surface" aria-label={`Koltuk ${row.seatNo}`}>{row.seatNo}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-on-surface">{row.passengerName}</span>
+          <span className="block text-xs text-on-surface-variant">{[row.boardingStop, row.alightingStop].filter(Boolean).join(' > ')}</span>
+        </span>
+        {s.canTap ? (
+          <button type="button" disabled={s.saving} aria-pressed={s.boarded} onClick={() => onTap(!s.boarded)}
+            className={`min-h-14 min-w-28 shrink-0 rounded-full px-4 text-base font-semibold active:scale-95 disabled:opacity-60 ${s.boarded ? 'bg-primary text-on-primary' : 'border-2 border-primary text-primary'}`}>
+            {s.saving ? 'Kaydediliyor' : s.boarded ? 'Bindi ✓' : 'Bindi'}
+          </button>
+        ) : (
+          <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${s.boarded ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant'}`}>{s.label}</span>
+        )}
+      </div>
+      {s.failed && (
+        <p role="alert" className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
+          <span>{NOT_SAVED_TEXT}</span>
+          <button type="button" className="min-h-11 rounded-full px-3 font-semibold underline" onClick={() => onTap(s.boarded)}>Yeniden dene</button>
+        </p>
+      )}
+    </li>
+  );
+}
+
+function TripBoarding({ orgId, tripId, bookingId }: { orgId: string; tripId: string; bookingId: string | null }) {
+  const [list, setList] = useState<BoardingList | null>(null);
+  const [pending, setPending] = useState<Pending>({});
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    boardingApi.list(orgId, tripId).then(r => { if (alive) { setList(r.data); setError(null); } })
+      .catch(e => { if (alive) setError(busErrorMessage(e, 'Biniş listesi yüklenemedi')); });
+    return () => { alive = false; };
+  }, [orgId, tripId]);
+
+  const save = useCallback(async (ids: string[], boarded: boolean, call: () => Promise<BoardingRow[]>) => {
+    setPending(p => { const n = { ...p }; for (const id of ids) n[id] = { boarded, failed: false }; return n; });
+    try {
+      const saved = await call();
+      setList(l => (l ? applySaved(l, saved, {}).list : l));
+      setPending(p => { const n = { ...p }; for (const r of saved) delete n[r.ticketId]; return n; });
+    } catch {
+      setPending(p => markFailed(p, ids, boarded));
+    }
+  }, []);
+
+  if (error && !list) return <p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>;
+  if (!list) return <LoadingRows />;
+  const rows = bookingId ? list.rows.filter(r => r.bookingId === bookingId) : list.rows;
+  const count = countWithPending(list, pending, bookingId);
+  const anyOpen = rows.some(r => r.open);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-on-surface-variant">{formatTripTime(list.departureAt)} · {list.code}</p>
+      <p className="text-2xl font-semibold tabular-nums text-on-surface" role="status" aria-live="polite">{boardedText(count.boarded, count.passengers)}</p>
+      <p className="text-xs text-on-surface-variant">{INFO_ONLY_TEXT}</p>
+      {bookingId && rows.length > 1 && anyOpen && (
+        <Button className="min-h-14 w-full text-base"
+          onClick={() => void save(rows.map(r => r.ticketId), true, async () => (await boardingApi.booking(orgId, bookingId, true)).data ?? [])}>
+          Hepsi bindi
+        </Button>
+      )}
+      {rows.length === 0 ? <EmptyState icon="airline_seat_recline_normal" title="Bu seferde yolcu yok." /> : (
+        <ul className="space-y-2">
+          {rows.map(r => (
+            <Row key={r.ticketId} row={r} pending={pending}
+              onTap={b => void save([r.ticketId], b, async () => [(await boardingApi.ticket(orgId, r.ticketId, b)).data])} />
+          ))}
+        </ul>
+      )}
+      {bookingId && (
+        <Link href={`/partner/bus/boarding?trip=${encodeURIComponent(tripId)}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline">
+          Tüm yolcular
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function BoardingContent() {
+  const params = useSearchParams();
+  const tripId = params.get('trip');
+  const bookingId = params.get('booking');
+  const { organizationId } = usePartner();
+  return (
+    <div className="mx-auto max-w-xl space-y-4">
+      <PageHeader title="Biniş" back={tripId ? { href: '/partner/bus/boarding', label: 'Seferler' } : undefined} />
+      {!organizationId ? <LoadingRows /> : tripId
+        ? <TripBoarding orgId={organizationId} tripId={tripId} bookingId={bookingId} />
+        : <TripPicker orgId={organizationId} />}
+    </div>
+  );
+}
+
+export default function BoardingPage() {
+  return <Suspense fallback={<LoadingRows />}><BoardingContent /></Suspense>;
+}

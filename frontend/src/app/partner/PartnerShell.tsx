@@ -185,6 +185,7 @@ const busNav: NavItem[] = [
   { href: '/partner/bus/trips', label: 'Seferler', icon: 'route' },
   { href: '/partner/bus/documents', label: 'Belgeler', icon: 'description' },
   { href: '/partner/bus/bookings', label: 'Biletler', icon: 'confirmation_number' },
+  { href: '/partner/bus/boarding', label: 'Biniş', icon: 'how_to_reg' },
   { href: '/partner/bus/settings', label: 'Satış ayarları', icon: 'tune' },
   { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long', group: SATIS },
   { href: '/partner/packages', label: 'Paketlerim', icon: 'luggage', group: SATIS },

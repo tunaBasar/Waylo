@@ -9,6 +9,7 @@ import { guestLine } from '@/lib/guest';
 import { Button, Field, PageHeader, Section, inputClass } from '@/components/panel';
 import { CAMERA_TEXT, cameraErrorText, frameSize, scanIntervalMs, scanMode } from '@/lib/qr-scan';
 import { PickupValuesForm } from '@/components/partner/car/PickupValuesForm';
+import { BusScanResult, type BusScan } from '@/components/partner/BusScanResult';
 
 interface RedeemResult {
   voucherId: string;
@@ -25,6 +26,8 @@ interface RedeemResult {
   notice?: string | null;
   /** CAR pickup: the rental, for the optional "Teslim bilgileri". */
   rentalId?: string | null;
+  /** BUS-BOARDING-CONTRACT 2: the booking's passengers after a BUS scan. */
+  bus?: BusScan | null;
 }
 
 interface BarcodeDetectorLike {
@@ -197,6 +200,7 @@ export default function RedeemPage() {
           <p className="text-xs">{new Date(result.redeemedAt).toLocaleString('tr-TR')}</p>
         </div>
       )}
+      {result?.bus && <BusScanResult bus={result.bus} />}
       {result?.rentalId && organizationId && <PickupValuesForm key={result.voucherId} organizationId={organizationId} rentalId={result.rentalId} />}
     </div>
   );
