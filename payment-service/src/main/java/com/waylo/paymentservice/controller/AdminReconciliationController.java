@@ -46,8 +46,9 @@ public class AdminReconciliationController {
     }
 
     /** D136 4: a note of a finding; `closes` marks the finding as done. Never touches money. */
-    public record Note(UUID id, String authorName, String note, boolean closes, Instant createdAt) {
-        static Note from(ReconciliationNote n) { return new Note(n.getId(), n.getAuthorName(), n.getNote(), n.isCloses(), n.getCreatedAt()); }
+    /** authorId lets the page show the employee's name (the gateway passes only the e-mail, stored as authorName). */
+    public record Note(UUID id, UUID authorId, String authorName, String note, boolean closes, Instant createdAt) {
+        static Note from(ReconciliationNote n) { return new Note(n.getId(), n.getAuthorId(), n.getAuthorName(), n.getNote(), n.isCloses(), n.getCreatedAt()); }
     }
 
     public record NoteRequest(String note, Boolean close) {}

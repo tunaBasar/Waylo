@@ -5,13 +5,14 @@ import { ApiError } from '@/lib/api';
 import {
   QUEUE_REFUND_NOTE, adminProfileApi, queueTotal, type ReconciliationQueue,
 } from '@/lib/payout-profile';
-import { reconciliationLabel, shortId } from '@/lib/reconciliation';
+import { reconciliationLabel, shortId, reconciliationExplain } from '@/lib/reconciliation';
 import { formatMoney } from '@/lib/partner-car';
 import { formatDate } from '@/lib/utils';
 import { EmptyState, LoadingRows, Section } from '@/components/panel';
 
 /** iyzico queue of the admin "Ödemeler" page (IYZICO-CONTRACT 5): PROCESSING intents, MANUAL_REVIEW rows, REFUND_NEEDS_ADMIN items. */
-export function ReconciliationQueueSection() {
+/** reload: a new value fetches again (a finding closed with a note leaves the queue at once). */
+export function ReconciliationQueueSection({ reload = 0 }: { reload?: number } = {}) {
   const [queue, setQueue] = useState<ReconciliationQueue | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -23,7 +24,7 @@ export function ReconciliationQueueSection() {
       .catch(e => { if (!cancelled) setError(e instanceof ApiError ? e.message : 'Ödeme kuyruğu yüklenemedi'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [reload]);
 
   const money = (a?: number | null, c?: string | null) => (a == null ? '' : c ? formatMoney(a, c) : a.toFixed(2));
   const when = (d?: string | null) => (d ? formatDate(d) : '');
@@ -53,7 +54,10 @@ export function ReconciliationQueueSection() {
                   <span>{r.orderId ? `Sipariş ${shortId(r.orderId)}` : `Kayıt ${shortId(r.id)}`}{r.status ? ` · ${reconciliationLabel(r.status)}` : ''}</span>
                   <span className="text-on-surface-variant">{when(r.createdAt)}</span>
                 </div>
-                {r.detail && <p className="text-xs text-on-surface-variant">{r.detail}</p>}
+                {r.detail && <p className="text-xs text-on-surface-variant">{reconciliationExplain(r.status ?? 'MANUAL_REVIEW', r.detail).what}</p>}
+                {r.detail && (
+                  <details className="text-xs"><summary className="cursor-pointer text-on-surface-variant">Teknik ayrıntı</summary><span className="block opacity-70" lang="en">{r.detail}</span></details>
+                )}
               </li>
             ))}
           </QueueGroup>

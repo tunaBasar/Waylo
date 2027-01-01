@@ -5,12 +5,12 @@ import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section,
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { VERTICAL_TR, defaultRateRows, ratePercentText, verticalsWithoutDefault } from '@/lib/commission';
-import { intentStatusText, reconciliationExplain, reconciliationLabel, reconciliationPath, reconciliationTone, shortId, type ReconciliationNote } from '@/lib/reconciliation';
+import { intentStatusText, noteAuthorIds, reconciliationExplain, reconciliationLabel, reconciliationPath, reconciliationTone, shortId, type ReconciliationNote } from '@/lib/reconciliation';
 import { ReconciliationNoteBox } from '@/components/admin/ReconciliationNoteBox';
 import { orderStatusText } from '@/lib/order-status';
 import { ReconciliationQueueSection } from '@/components/admin/ReconciliationQueueSection';
 import { adminApi } from '@/lib/admin';
-import { orgLabel } from '@/lib/org-names';
+import { orgLabel, orgLabelLoaded } from '@/lib/org-names';
 import { formatMoney } from '@/lib/partner-car';
 import {
   ESCROW_LABEL, SETTLEMENT_LABEL, MONEY_FORMULA_TEXT, accountLabel, balanceText, heldReason, itemTaxLine, ledgerDescription, orderMoneyPath, orderParam, payerLabel, totalLines, type OrderMoney,
@@ -80,18 +80,25 @@ const RECON_FILTERS: { value: string; label: string }[] = [
   { value: 'MANUAL_REVIEW', label: 'Manuel inceleme' },
 ];
 
-function ReconciliationSection() {
+function ReconciliationSection({ onNoteSaved }: { onNoteSaved: () => void }) {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(0);
   const [data, setData] = useState<ReconciliationPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
+  const [authors, setAuthors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let cancelled = false;
     api.get<ReconciliationPage>(reconciliationPath(status, page, RECON_PAGE_SIZE))
-      .then(r => { if (!cancelled) setData(r.data); })
+      .then(r => {
+        if (cancelled) return;
+        setData(r.data);
+        // D136 5: the employee's name instead of the e-mail (best effort, the e-mail stays when the lookup fails)
+        const ids = noteAuthorIds((r.data?.items ?? []).flatMap(it => it.notes ?? []));
+        if (ids.length) void adminApi.usersByIds(ids).then(u => { if (!cancelled) setAuthors(Object.fromEntries((u.data ?? []).map(x => [x.id, x.fullName || x.email]))); }).catch(() => {});
+      })
       .catch(() => { if (!cancelled) { setData(null); setError('Mutabakat kayıtları yüklenemedi'); } })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -141,8 +148,14 @@ function ReconciliationSection() {
                   {/* D136 4: what happened and what to do, in Turkish; the job's own words stay small for support */}
                   <span className="block text-on-surface">{reconciliationExplain(it.status, it.detail).what}</span>
                   <span className={`mt-1 block ${it.status === 'MANUAL_REVIEW' && !it.closed ? 'font-semibold text-error' : ''}`}>Yapılacak: {reconciliationExplain(it.status, it.detail).todo}</span>
-                  {it.detail && <span className="mt-1 block opacity-70" lang="en">{it.detail}</span>}
-                  <ReconciliationNoteBox id={it.id} notes={it.notes ?? []} closed={!!it.closed} onSaved={() => setReload(n => n + 1)} />
+                  {/* D136 5 (Okan): the job's English text was the largest on the row; it is for support, folded away */}
+                  {it.detail && (
+                    <details className="mt-1 text-xs">
+                      <summary className="cursor-pointer text-on-surface-variant">Teknik ayrıntı</summary>
+                      <span className="block opacity-70" lang="en">{it.detail}</span>
+                    </details>
+                  )}
+                  <ReconciliationNoteBox id={it.id} notes={it.notes ?? []} closed={!!it.closed} names={authors} onSaved={() => { setReload(n => n + 1); onNoteSaved(); }} />
                 </span>
               ),
             },
@@ -162,6 +175,7 @@ function ReconciliationSection() {
 }
 
 export default function PaymentsPage() {
+  const [queueReload, setQueueReload] = useState(0);
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const [rates, setRates] = useState<CommissionRate[]>([]);
@@ -185,6 +199,7 @@ export default function PaymentsPage() {
   const [ledgerError, setLedgerError] = useState('');
   const [orgNames, setOrgNames] = useState<Record<string, string>>({});
   const [payerNames, setPayerNames] = useState<Record<string, string>>({});
+  const [orgNamesLoaded, setOrgNamesLoaded] = useState(false);
   const [itemTexts, setItemTexts] = useState<Record<string, string>>({});
 
   // PERSONA-FIXES-CONTRACT 10.4: company names instead of ids (best effort, the label falls back to the short id)
@@ -196,6 +211,7 @@ export default function PaymentsPage() {
       const map: Record<string, string> = {};
       for (const r of rs) if (r.status === 'fulfilled') for (const o of r.value.data ?? []) map[o.id] = o.name;
       setOrgNames(map);
+      setOrgNamesLoaded(rs.every(r => r.status === 'fulfilled'));
     });
     return () => { cancelled = true; };
   }, [isAdmin]);
@@ -345,7 +361,7 @@ export default function PaymentsPage() {
                         <span className="block">
                           <span className="block font-semibold">{VERTICAL_LABELS[r.vertical] || r.vertical}</span>
                           <span className="block text-xs font-normal text-on-surface-variant" title={r.supplierOrganizationId ?? undefined}>
-                            İşletme: {r.supplierOrganizationId ? orgLabel(orgNames, r.supplierOrganizationId) : ''}
+                            İşletme: {r.supplierOrganizationId ? orgLabelLoaded(orgNames, r.supplierOrganizationId, orgNamesLoaded) : ''}
                           </span>
                         </span>
                       ),
@@ -472,8 +488,8 @@ export default function PaymentsPage() {
           </div>
         )}
       </Section>
-      <ReconciliationSection />
-      <ReconciliationQueueSection />
+      <ReconciliationSection onNoteSaved={() => setQueueReload(n => n + 1)} />
+      <ReconciliationQueueSection reload={queueReload} />
     </div>
   );
 }

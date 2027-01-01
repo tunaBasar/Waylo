@@ -76,7 +76,7 @@ public class AdminPaymentQueueController {
         if (!"ADMIN".equals(role)) throw new AccessDeniedException("Administrator role required");
         List<ProcessingIntent> processing = intents.findByStatusOrderByUpdatedAtAsc(PaymentIntentStatus.PROCESSING).stream()
                 .map(ProcessingIntent::from).toList();
-        List<ManualReview> reviews = reconciliations.search(ReconciliationStatus.MANUAL_REVIEW, PageRequest.of(0, 100))
+        List<ManualReview> reviews = reconciliations.searchOpen(ReconciliationStatus.MANUAL_REVIEW, PageRequest.of(0, 100))
                 .getContent().stream().map(ManualReview::from).toList();
         List<RefundNeedsAdmin> refunds = escrowItems.findByRefundNeedsAdminTrueOrderByReleasedAtAsc().stream()
                 .map(RefundNeedsAdmin::from).toList();

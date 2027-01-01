@@ -101,8 +101,13 @@ export function reconciliationExplain(status: string, detail: string | null | un
   return { what: 'Otomatik karar verilemedi.', todo: 'Ödeme sağlayıcısını ve sipariş durumunu elle kontrol edin, sonra not yazıp kapatın.' };
 }
 
-export interface ReconciliationNote { id: string; authorName: string | null; note: string; closes: boolean; createdAt: string }
+export interface ReconciliationNote { id: string; authorId?: string | null; authorName: string | null; note: string; closes: boolean; createdAt: string }
 export const reconciliationNotePath = (id: string) => `/api/admin/payment-reconciliation/${encodeURIComponent(id)}/notes`;
-/** Who works on it: only the name (e-mail) of the last note's author, never an id. */
-export const lastNoteAuthor = (notes: readonly ReconciliationNote[] | null | undefined): string | null =>
-  notes && notes.length ? notes[notes.length - 1].authorName ?? 'Yönetici' : null;
+/** D136 5 (Okan): the employee's name (from the user list by authorId), else the stored e-mail, never an id. */
+export const noteAuthor = (n: Pick<ReconciliationNote, 'authorId' | 'authorName'>, names: Record<string, string> = {}): string =>
+  (n.authorId && names[n.authorId]) || n.authorName || 'Yönetici';
+/** Who works on it: the last note's author. */
+export const lastNoteAuthor = (notes: readonly ReconciliationNote[] | null | undefined, names: Record<string, string> = {}): string | null =>
+  notes && notes.length ? noteAuthor(notes[notes.length - 1], names) : null;
+/** Author ids of the notes, once each (for one usersByIds call). */
+export const noteAuthorIds = (notes: readonly ReconciliationNote[]): string[] => [...new Set(notes.map(n => n.authorId).filter((x): x is string => !!x))];

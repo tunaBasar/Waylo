@@ -16,6 +16,11 @@ public interface PaymentReconciliationRepository extends JpaRepository<PaymentRe
     @Query("select r from PaymentReconciliation r where (:status is null or r.status = :status) order by r.createdAt desc, r.id")
     Page<PaymentReconciliation> search(@Param("status") ReconciliationStatus status, Pageable pageable);
 
+    /** D136 5 (Okan): the work queue holds only findings nobody closed with a note. */
+    @Query("select r from PaymentReconciliation r where r.status = :status and not exists (select 1 from ReconciliationNote n"
+            + " where n.reconciliationId = r.id and n.closes = true) order by r.createdAt desc, r.id")
+    Page<PaymentReconciliation> searchOpen(@Param("status") ReconciliationStatus status, Pageable pageable);
+
     @Override
     default void delete(PaymentReconciliation entity) { throw new UnsupportedOperationException("reconciliation log is append-only"); }
 

@@ -2,16 +2,16 @@
 
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { lastNoteAuthor, reconciliationNotePath, type ReconciliationNote } from '@/lib/reconciliation';
+import { lastNoteAuthor, noteAuthor, reconciliationNotePath, type ReconciliationNote } from '@/lib/reconciliation';
 
 /** D136 4: notes of a finding and a way to close it with a note (who and when are stored). Never touches money. */
-export function ReconciliationNoteBox({ id, notes, closed, onSaved }: { id: string; notes: ReconciliationNote[]; closed: boolean; onSaved: () => void }) {
+export function ReconciliationNoteBox({ id, notes, closed, onSaved, names = {} }: { id: string; notes: ReconciliationNote[]; closed: boolean; onSaved: () => void; names?: Record<string, string> }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [close, setClose] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const author = lastNoteAuthor(notes);
+  const author = lastNoteAuthor(notes, names);
 
   async function save() {
     if (text.trim().length < 3) { setError('Not en az 3 karakter olmalı.'); return; }
@@ -35,7 +35,7 @@ export function ReconciliationNoteBox({ id, notes, closed, onSaved }: { id: stri
       {!closed && author && <p className="text-on-surface-variant">İlgilenen: {author}</p>}
       {notes.map(n => (
         <p key={n.id} className="text-on-surface-variant">
-          {new Date(n.createdAt).toLocaleString('tr-TR')} · {n.authorName ?? 'Yönetici'}: {n.note}{n.closes ? ' (kapattı)' : ''}
+          {new Date(n.createdAt).toLocaleString('tr-TR')} · {noteAuthor(n, names)}: {n.note}{n.closes ? ' (kapattı)' : ''}
         </p>
       ))}
       {!open ? (
