@@ -108,6 +108,12 @@ def main():
 
     print('\n=== 5.4 filter ===')
     city = a['city']
+    # the public projection caches the active organizations for 30 s (hotel.public-projection.org-cache-ttl-seconds):
+    # under traffic a just approved organization shows up within that time, so wait for the hotel page first
+    for _ in range(45):
+        if call('GET', f"/api/hotels/{a['id']}")[0] == 200:
+            break
+        time.sleep(1)
     s, r, _ = call('GET', f'/api/hotels/search?city={city}&amenities=free_wifi')
     check('free_wifi: both hotels', ids(r) == {a['id'], b_['id']}, ids(r))
     s, r, _ = call('GET', f'/api/hotels/search?city={city}&amenities=free_wifi,thermal_spa')
