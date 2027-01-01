@@ -30,7 +30,8 @@ describe('support helpers', () => {
     expect(caseOrigin({ orderId: null, topic: 'ACCESSIBILITY' })).toBe('Erişilebilirlik ve özel ihtiyaç');
     expect(caseOrigin({ orderId: null })).toBe('Genel talep');
     expect(caseOrigin({ orderId: 'abcdef1234', topic: null })).toBe('Sipariş #abcdef12');
-    expect(TOPIC_ORDER.map((t) => TOPIC_LABEL[t])).toEqual(['Genel soru', 'Satın almadan önce bir soru', 'Erişilebilirlik ve özel ihtiyaç', 'İşletme başvurusu ve panel']);
+    expect(TOPIC_ORDER.map((t) => TOPIC_LABEL[t])).toEqual(['Genel soru', 'Satın almadan önce bir soru', 'Erişilebilirlik ve özel ihtiyaç', 'Kişisel verilerim (KVKK)', 'İşletme başvurusu ve panel']);
+    expect(caseOrigin({ orderId: 'abcdef1234', topic: 'DATE_CHANGE' })).toBe('Sipariş #abcdef12 · Tarih değişikliği');
     expect(validateNewTopicCase(null, 'Konu', 'Mesaj').topic).toBe('Bir konu seçin.');
     expect(validateNewTopicCase('GENERAL', ' ', 'Mesaj').subject).toBe('Başlık boş olamaz.');
     expect(validateNewTopicCase('GENERAL', 'Konu', 'Mesaj')).toEqual({ topic: null, subject: null, message: null });
