@@ -76,8 +76,9 @@ test('decision line names the person and never an id', () => {
 });
 
 test('reason length and preview kinds', () => {
-  assert.equal(R.reasonValid('ab'), false);
-  assert.equal(R.reasonValid('  abc  '), true);
+  assert.equal(R.reasonValid('abcd'), false);
+  assert.equal(R.reasonValid('  abcde  '), true);
+  assert.equal(R.REJECT_REASON_MIN, 5);
   assert.equal(R.reasonValid('x', 1), true);
   assert.equal(R.reasonValid('x'.repeat(501)), false);
   assert.equal(R.previewKind('application/pdf'), 'pdf');

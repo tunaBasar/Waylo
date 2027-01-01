@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
+import { REJECT_REASON_MIN } from '@/lib/admin-review';
 import { orgLabel, orgNameMap } from '@/lib/org-names';
 import { useToast } from '@/components/Toast';
 import {
@@ -29,7 +30,7 @@ const FIELD_LABEL: Record<string, string> = {
   name: 'Otel adı', city: 'Şehir', country: 'Ülke', address: 'Adres', starRating: 'Yıldız (beyan edilen)',
   description: 'Açıklama', latitude: 'Enlem', longitude: 'Boylam',
 };
-const MIN_REASON = 5;
+const MIN_REASON = REJECT_REASON_MIN;
 const fmtDate = (s: string) => new Date(s).toLocaleString('tr-TR');
 const show = (v: unknown) => (v === null || v === undefined || v === '' ? '-' : String(v));
 

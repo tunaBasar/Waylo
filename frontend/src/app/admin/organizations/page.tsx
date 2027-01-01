@@ -255,7 +255,6 @@ export default function AdminOrganizationsPage() {
             : 'İşletmenin satışı durur. İşletme gerekçeyi görür.'}
           confirmLabel={reasonFor.kind === 'return' ? 'Geri çevir' : 'Askıya al'}
           busy={busy === reasonFor.org.id}
-          min={3}
           onClose={() => setReasonFor(null)}
           onConfirm={r => {
             const o = reasonFor.org;

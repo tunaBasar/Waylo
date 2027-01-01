@@ -6,7 +6,7 @@
  */
 import { useEffect, useId, useState } from 'react';
 import { Button, Field, focusRing, inputClass } from '@/components/panel';
-import { previewKind, reasonValid } from '@/lib/admin-review';
+import { REJECT_REASON_MIN, previewKind, reasonValid } from '@/lib/admin-review';
 
 function Modal({ title, children, onClose, wide }: { title: string; children: React.ReactNode; onClose: () => void; wide?: boolean }) {
   const id = useId();
@@ -32,7 +32,7 @@ function Modal({ title, children, onClose, wide }: { title: string; children: Re
 }
 
 /** Asks for the reason before anything is sent. The reason is shown to the applicant. */
-export function ReasonDialog({ title, text, confirmLabel, busy, min = 3, max = 500, onClose, onConfirm }: {
+export function ReasonDialog({ title, text, confirmLabel, busy, min = REJECT_REASON_MIN, max = 500, onClose, onConfirm }: {
   title: string; text?: string; confirmLabel: string; busy: boolean; min?: number; max?: number;
   onClose: () => void; onConfirm: (reason: string) => void;
 }) {

@@ -10,6 +10,7 @@ import {
 import { BANK_STATUS_LABEL } from '@/lib/partner';
 import { formatDate } from '@/lib/utils';
 import { withholdingStatusText } from '@/lib/withholding';
+import { reasonValid } from '@/lib/admin-review';
 import { Button, Card, EmptyState, Field, focusRing, inputClass, LoadingRows, Section, StatusChip } from '@/components/panel';
 
 /** Admin review of "Ödeme alma bilgileri" (IYZICO-CONTRACT 2.4): submitted profiles and the ones whose iyzico sync failed. */
@@ -104,12 +105,12 @@ export function PayoutProfilesReview({ orgName }: { orgName: (organizationId: st
                   )}
                 </div>
                 {rejecting?.id === p.id && (
-                  <form className="space-y-3 rounded-lg border border-outline-variant bg-surface-container-low p-3" onSubmit={e => { e.preventDefault(); if (reason.trim().length >= 3) void act(p, 'reject', reason.trim()); }}>
+                  <form className="space-y-3 rounded-lg border border-outline-variant bg-surface-container-low p-3" onSubmit={e => { e.preventDefault(); if (reasonValid(reason)) void act(p, 'reject', reason.trim()); }}>
                     <Field label="Red gerekçesi" hint="İşletme sahibi bu gerekçeyi görür. En az 3 karakter.">
                       <input className={inputClass} value={reason} onChange={e => setReason(e.target.value)} data-testid="profile-reject-reason" />
                     </Field>
                     <div className="flex justify-end gap-2">
-                      <Button type="submit" variant="danger" disabled={busy === p.id || reason.trim().length < 3} data-testid="profile-reject-confirm">Reddet</Button>
+                      <Button type="submit" variant="danger" disabled={busy === p.id || !reasonValid(reason)} data-testid="profile-reject-confirm">Reddet</Button>
                       <Button type="button" variant="ghost" onClick={() => setRejecting(null)}>Vazgeç</Button>
                     </div>
                   </form>

@@ -186,7 +186,6 @@ export default function DriverLicencesPage() {
             : undefined}
           confirmLabel={rejectFor.revoke ? 'Onayı geri al' : 'Reddi gönder'}
           busy={busy}
-          min={3}
           onClose={() => setRejectFor(null)}
           onConfirm={reason => void reject(rejectFor.licence.id, reason)}
         />

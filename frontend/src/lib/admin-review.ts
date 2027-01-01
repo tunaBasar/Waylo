@@ -3,8 +3,15 @@
  * file directly.
  */
 
-/** A decision reason: trimmed length within min..max (documents 1..500, applications and licences 3..500). */
-export function reasonValid(reason: string, min = 3, max = 500): boolean {
+/**
+ * One smallest length for every admin rejection, return, suspension and take-back reason (w1-operasyon 01.01.2027: it was
+ * 1 for car and bus documents, 3 for applications and licences, 5 for agency documents, tours and publications). 5 is
+ * the largest minimum any service checks (tours, agency documents, hotel media, payouts), so no server refuses it.
+ */
+export const REJECT_REASON_MIN = 5;
+
+/** A decision reason: trimmed length within min..max. */
+export function reasonValid(reason: string, min = REJECT_REASON_MIN, max = 500): boolean {
   const n = reason.trim().length;
   return n >= min && n <= max;
 }

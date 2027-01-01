@@ -40,7 +40,7 @@ function AdminPhoto({ photo, onDone }: { photo: TourPhoto; onDone: () => Promise
         {photo.review !== 'REJECTED' && <Button type="button" variant="ghost" disabled={busy} onClick={() => setRejecting(true)}>Reddet</Button>}
       </div>
       {rejecting && (
-        <ReasonDialog title="Fotoğrafı reddet" confirmLabel="Reddet" busy={busy} min={5}
+        <ReasonDialog title="Fotoğrafı reddet" confirmLabel="Reddet" busy={busy}
           onClose={() => setRejecting(false)} onConfirm={r => void run(() => adminTourApi.rejectPhoto(photo.id, r)).then(() => setRejecting(false))} />
       )}
     </li>
@@ -166,11 +166,11 @@ export default function AdminToursPage() {
       )}
       {rejectDoc && (
         <ReasonDialog title={rejectDoc.status === 'APPROVED' ? 'Belgenin onayını geri al' : 'Belgeyi reddet'}
-          text="Gerekçe acenteye gösterilir." confirmLabel={rejectDoc.status === 'APPROVED' ? 'Onayı geri al' : 'Reddet'} busy={busy} min={5}
+          text="Gerekçe acenteye gösterilir." confirmLabel={rejectDoc.status === 'APPROVED' ? 'Onayı geri al' : 'Reddet'} busy={busy}
           onClose={() => setRejectDoc(null)} onConfirm={r => void run(() => adminTourApi.rejectDocument(rejectDoc.id, r)).then(() => setRejectDoc(null))} />
       )}
       {rejectTour && open && (
-        <ReasonDialog title="Turu geri gönder" text="Gerekçe acenteye gösterilir." confirmLabel="Geri gönder" busy={busy} min={5}
+        <ReasonDialog title="Turu geri gönder" text="Gerekçe acenteye gösterilir." confirmLabel="Geri gönder" busy={busy}
           onClose={() => setRejectTour(false)}
           onConfirm={r => void run(async () => { await adminTourApi.reject(open.id, r); setOpen(null); }).then(() => setRejectTour(false))} />
       )}

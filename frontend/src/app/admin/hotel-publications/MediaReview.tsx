@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
+import { REJECT_REASON_MIN } from '@/lib/admin-review';
 import { useToast } from '@/components/Toast';
 import { adminMediaApi, type AdminHotelMedia } from '@/lib/admin';
 import { MEDIA_STATUS_LABEL, MEDIA_STATUS_TONE, type MediaReviewStatus } from '@/lib/partner';
@@ -9,7 +10,7 @@ import { Button, Card, EmptyState, Field, LoadingRows, StatusChip, Toolbar, inpu
 import { FilterChips } from '@/components/admin/FilterChips';
 
 const FILTERS: MediaReviewStatus[] = ['PENDING', 'APPROVED', 'REJECTED'];
-const MIN_REASON = 5;
+const MIN_REASON = REJECT_REASON_MIN;
 
 function Preview({ item }: { item: AdminHotelMedia }) {
   const [src, setSrc] = useState<string | null>(null);
