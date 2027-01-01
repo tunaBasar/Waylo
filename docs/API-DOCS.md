@@ -3132,9 +3132,9 @@ All partner calls need the user token (gateway sets `X-User-Id`). `available = a
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/api/hotels/{hotelId}/own-sales?from&to` | ROOM_MANAGE. Own sales overlapping the range (also taken back ones, `cancelledAt` set). |
-| POST | `/api/hotels/{hotelId}/own-sales` | `{roomTypeId, checkIn, checkOut, rooms, guestName?, note?}`, at most 60 nights. Atomic over all nights; 422 `OWN_SALE_NO_ROOM` "Not enough free rooms on YYYY-MM-DD (free: n)" names the first missing night. 201. |
-| POST | `/api/hotels/{hotelId}/own-sales/{saleId}/cancel` | Take back, frees every night. 409 `OWN_SALE_ALREADY_CANCELLED`. |
+| GET | `/api/hotels/{hotelId}/own-sales?from&to` | RESERVATION_READ. Own sales overlapping the range (also taken back ones, `cancelledAt` set). |
+| POST | `/api/hotels/{hotelId}/own-sales` | RESERVATION_REDEEM (every hotel role incl. staff, D133/y6: the reception takes the phone). `{roomTypeId, checkIn, checkOut, rooms, guestName?, note?, guestPhone?, persons?, source?}`, at most 60 nights. Atomic over all nights; 422 `OWN_SALE_NO_ROOM` "Not enough free rooms on YYYY-MM-DD (free: n)" names the first missing night. 201. |
+| POST | `/api/hotels/{hotelId}/own-sales/{saleId}/cancel` | ROOM_MANAGE. Take back, frees every night. 409 `OWN_SALE_ALREADY_CANCELLED`. |
 | POST | `/api/partner/organizations/{orgId}/hotel-bulk-prices/preview` | ROOM_MANAGE on every listed hotel of the org. Body `{hotelIds, roomTypeIds[], ratePlanIds[], from, to, weekdays[1..7], action SET/PERCENT_UP/PERCENT_DOWN/AMOUNT_UP/AMOUNT_DOWN, value, rounding 0/1/5/10/50}` (empty lists = all). Returns `{nights, rows, unchanged, oldMin, oldMax, newMin, newMax, currencies, warnings[{code,message}], applicable}`. Only existing prices change. |
 | POST | `/api/partner/organizations/{orgId}/hotel-bulk-prices` | Apply, same body. 422 `BULK_PRICE_NOT_APPLICABLE`. 201 with the stored operation (the single audit entry). Changed rows become MANUAL. |
 | GET | `/api/partner/organizations/{orgId}/hotel-bulk-prices` | Last 20 operations whose hotels the caller may manage. |

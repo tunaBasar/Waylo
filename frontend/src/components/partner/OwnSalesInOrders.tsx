@@ -2,8 +2,8 @@
 
 /**
  * Orders page of a hotel: the rooms the hotel sold itself (telephone, reception) next to the Waylo orders, so the
- * reception sees everybody who arrives. Marked "Telefon/resepsiyon", read only here; adding and taking back stay in
- * the calendar card (the button links there and opens the form).
+ * reception sees everybody who arrives. Marked "Telefon/resepsiyon", read only here; the button opens the form in
+ * "Gelenler" (every hotel role may add there, the reception answers the phone).
  */
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -35,7 +35,7 @@ export function OwnSalesInOrders({ hotelId, from, to, today }: { hotelId: string
   return (
     <Section title="Telefon ve resepsiyon rezervasyonları"
       description={from || to ? 'Seçili tarihlerde kaldığı geceler olanlar.' : 'Önümüzdeki 30 günde gelecek misafirler.'}
-      actions={<Link href={`/partner/calendar#${OWN_SALE_ANCHOR}`}
+      actions={<Link href={`/partner/arrivals#${OWN_SALE_ANCHOR}`}
         className="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline px-4 text-sm font-medium text-on-surface hover:bg-surface-container-high active:bg-surface-container-highest">
         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">call</span>{OWN_SALE_BUTTON}</Link>}>
       {!current ? <p className="text-sm text-on-surface-variant">Yükleniyor</p>

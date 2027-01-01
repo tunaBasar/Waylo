@@ -39,7 +39,7 @@ public class OwnSaleController {
             @PathVariable UUID hotelId,
             @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        // the reception (HOTEL_STAFF) reads them next to the Waylo orders; adding and taking back stay ROOM_MANAGE
+        // the reception (HOTEL_STAFF) reads them next to the Waylo orders and adds phone bookings; taking back stays ROOM_MANAGE
         accessGuard.requireReservationRead(userId, hotelId);
         return ResponseEntity.ok(ApiResponse.of(service.list(hotelId, from, to)));
     }
@@ -49,7 +49,9 @@ public class OwnSaleController {
             @RequestHeader(value = "X-User-Id", required = false) UUID userId,
             @PathVariable UUID hotelId,
             @Valid @RequestBody OwnSaleRequest request) {
-        accessGuard.requireRoomManage(userId, hotelId);
+        // D133 / y6: the reception answers the phone, so every hotel role of the hotel writes the booking
+        // (RESERVATION_REDEEM); the calendar, prices, closing days and taking a sale back stay ROOM_MANAGE
+        accessGuard.requireReservationRedeem(userId, hotelId);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.create(hotelId, userId, request)));
     }
 

@@ -8,6 +8,9 @@
 - `PUT /api/hotels/{hotelId}/own-sales/{id}` corrects the guest details (name, phone, persons, source, note), for
   RESERVATION_REDEEM (owner, hotel owner, manager, staff). Dates, room type and rooms do not change (take back and enter
   anew), so the allotment rule stays exactly as before.
+- `POST /api/hotels/{hotelId}/own-sales` (write a phone booking) is RESERVATION_REDEEM too (y6, 01.01.2027): the form sits in
+  "Gelenler" and opens from Siparişler (`/partner/arrivals#telefon-rezervasyonu`). Taking a sale back, the calendar, prices
+  and closing days stay ROOM_MANAGE.
 - Personal data: shown only to the hotel (list GET is RESERVATION_READ of the hotel's organisation). OwnSaleGuestDataPurgeJob
   clears guest name, phone and note 30 days after check-out, the same period as the group passenger lists. Named in the
   privacy text ("Ne kadar saklıyoruz").

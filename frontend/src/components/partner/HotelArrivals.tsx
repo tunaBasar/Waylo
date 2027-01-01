@@ -11,6 +11,9 @@ import { DateField } from '@/components/calendar/DateField';
 import { usePartner } from '@/lib/partner-context';
 import { partnerApi, partnerErrorMessage, type RoomType } from '@/lib/partner';
 import { ownSalesApi } from '@/lib/own-sales-api';
+import { OWN_SALE_ANCHOR, OWN_SALE_BUTTON, type OwnSale } from '@/lib/own-sales';
+import { OwnSaleQuickForm } from './OwnSaleQuickForm';
+import { OwnSaleGuestEdit } from './OwnSaleGuestEdit';
 import { api } from '@/lib/api';
 import {
   ARRIVAL_KIND_LABEL, NO_SHOW_TEXT, mergeArrivals, ownRow, ownSaleOnList, scannedText, wayloRow,
@@ -31,7 +34,7 @@ const PRESETS: { key: string; label: string; kind: ArrivalKind; offset: number }
   { key: 'in', label: 'İçeride', kind: 'IN_HOUSE', offset: 0 },
 ];
 
-type Loaded = { key: string; rows: ArrivalRow[]; total: number; error: string | null };
+type Loaded = { key: string; rows: ArrivalRow[]; total: number; error: string | null; own: OwnSale[]; types: RoomType[] };
 
 export function HotelArrivals({ compact = false }: { compact?: boolean }) {
   const { organizationId, hotelId, hotel } = usePartner();
@@ -41,7 +44,10 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
-  const key = `${organizationId}|${hotelId}|${kind}|${day}|${query}|${page}`;
+  const [reload, setReload] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const key = `${organizationId}|${hotelId}|${kind}|${day}|${query}|${page}|${reload}`;
   const [data, setData] = useState<Loaded | null>(null);
 
   useEffect(() => {
@@ -60,10 +66,18 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
       const rows = mergeArrivals(
         (w.data?.items ?? []).map(a => wayloRow(a, sp.find(s => s.orderItemId === a.orderItemId))),
         o.filter(s => ownSaleOnList(s, kind, day)).map(s => ownRow(s, name(s.roomTypeId))), query);
-      setData({ key, rows, total: w.data?.total ?? 0, error: null });
-    }, e => { if (alive) setData({ key, rows: [], total: 0, error: partnerErrorMessage(e, 'Liste yüklenemedi') }); });
+      setData({ key, rows, total: w.data?.total ?? 0, error: null, own: o, types: t });
+    }, e => { if (alive) setData({ key, rows: [], total: 0, error: partnerErrorMessage(e, 'Liste yüklenemedi'), own: [], types: [] }); });
     return () => { alive = false; };
   }, [organizationId, hotelId, kind, day, query, page, key]);
+
+  // Siparişler links to /partner/arrivals#telefon-rezervasyonu: the form opens at once
+  useEffect(() => {
+    const fromHash = () => { if (window.location.hash === `#${OWN_SALE_ANCHOR}`) setAdding(true); };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
+  }, []);
 
   const current = data?.key === key ? data : null;
   const pages = current ? Math.max(1, Math.ceil(current.total / PAGE)) : 1;
@@ -74,7 +88,19 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
   return (
     <section className="space-y-space-md" data-testid="hotel-arrivals">
       <PageHeader title={compact ? 'Bugünün misafirleri' : 'Gelenler'} subtitle={title}
-        actions={<Button variant="secondary" icon="print" className="min-h-11 print:hidden" onClick={() => window.print()}>Yazdır</Button>} />
+        actions={<div className="flex flex-wrap gap-2 print:hidden">
+          <Button variant="secondary" icon="call" className="min-h-11" aria-expanded={adding} onClick={() => setAdding(a => !a)}>{OWN_SALE_BUTTON}</Button>
+          <Button variant="secondary" icon="print" className="min-h-11" onClick={() => window.print()}>Yazdır</Button>
+        </div>} />
+      {adding && (
+        <div id={OWN_SALE_ANCHOR}><Card className="p-3 print:hidden">
+          {!current ? <LoadingRows /> : current.types.length === 0
+            ? <p className="text-sm text-on-surface-variant">Bu otelde satışta oda tipi yok, önce işletme sahibinin oda tipi eklemesi gerekir.</p>
+            : <OwnSaleQuickForm hotelId={hotelId} roomTypes={current.types} roomTypeId={null} today={today}
+                defaultCheckIn={day >= today ? day : today}
+                onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); setReload(n => n + 1); }} />}
+        </Card></div>
+      )}
       <div className="flex flex-wrap gap-2 print:hidden" role="group" aria-label="Liste">
         {PRESETS.map(p => {
           const on = kind === p.kind && day === plus(today, p.offset);
@@ -120,6 +146,10 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
                   {r.phone && <p className="text-on-surface-variant">Tel. {r.phone}</p>}
                   {r.request && <p className="text-on-surface">Özel istek: {r.request}</p>}
                   {r.note && <p className="text-on-surface-variant">Not: {r.note}</p>}
+                  {r.source === 'OWN' && editingId === r.key && (() => {
+                    const sale = current.own.find(s => `o:${s.id}` === r.key);
+                    return sale ? <OwnSaleGuestEdit hotelId={hotelId} sale={sale} onDone={saved => { setEditingId(null); if (saved) setReload(n => n + 1); }} /> : null;
+                  })()}
                 </div>
                 <div className="flex flex-col items-start gap-1">
                   <StatusChip tone={r.source === 'WAYLO' ? 'success' : 'info'}>{r.paidText}</StatusChip>
@@ -127,6 +157,9 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
                     ? <StatusChip tone="success" icon="how_to_reg">{scannedText(r.scannedAt)}</StatusChip>
                     : r.noShow ? <StatusChip tone="warning">Gelmedi</StatusChip>
                       : <Link href="/partner/redeem" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline print:hidden">Kodu okut</Link>)}
+                  {r.source === 'OWN' && editingId !== r.key && (
+                    <Button variant="ghost" icon="edit" className="min-h-11 print:hidden" onClick={() => setEditingId(r.key)}>Bilgileri düzelt</Button>
+                  )}
                 </div>
               </li>
             ))}
