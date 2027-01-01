@@ -516,6 +516,8 @@ export interface EarningsRow {
   withholdingTaxAmount?: Money | null;
   /** PERSONA-FIXES-CONTRACT 1.3: commission rate snapshot at capture (0.08 = %8). */
   commissionRate?: Money | null;
+  /** D137: the order of the row (payment-service since D137), absent on older servers. */
+  orderId?: string | null;
   heldAt: string | null;
   releasedAt: string | null;
 }

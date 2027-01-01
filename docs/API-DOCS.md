@@ -1690,8 +1690,8 @@ Response `data`: `{intent: IntentResponse, items: [{orderItemId, vertical, amoun
 #### `GET /api/partner/organizations/{organizationId}/earnings?from=&to=` - Partner earnings (partner + RESERVATION_READ)
 
 `from`, `to` optional ISO dates. Response `data`: `{currency, totals: {held, released, refunded}, items: [{orderItemId, vertical, gross, commission, partnerNet,
-escrowState, heldAt, releasedAt, providerSettledAmount, wayloPayableAmount, withholdingTaxAmount, commissionRate}]}`. `commissionRate` is the
-snapshot at capture. `wayloPayableAmount` is 0 for a `REFUNDED` or open-ticket item.
+escrowState, heldAt, releasedAt, providerSettledAmount, wayloPayableAmount, withholdingTaxAmount, commissionRate, orderId}]}`. `commissionRate` is the
+snapshot at capture. `orderId` (D137) names the booking of the row. `wayloPayableAmount` is 0 for a `REFUNDED` or open-ticket item.
 
 #### `GET /api/partner/organizations/{organizationId}/commission-rates?verticals=` - Commission rates in effect now (partner + FINANCE_READ)
 

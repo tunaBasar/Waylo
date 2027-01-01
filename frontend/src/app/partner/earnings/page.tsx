@@ -18,6 +18,8 @@ import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, Section, StatCard, StatusChip, Toolbar } from '@/components/partner/ui';
 import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection';
 import { HotelMoneyNote } from '@/components/partner/HotelMoneyNote';
+import Link from 'next/link';
+import { STOPAJ_VS_KONAKLAMA, earningOrderText, earningWhenText } from '@/lib/earnings-when';
 import { BUSINESS_VERTICAL, MONEY_ARRIVAL_NOTE, REFUNDED_COMMISSION_TEXT, REFUNDED_ROW_NOTE, REFUNDED_TOTAL_LABEL, REFUNDED_TOTAL_NOTE, commissionNote, commissionRateApi, percentText, settlementLines, type EffectiveCommissionRate } from '@/lib/payout-profile';
 import { WITHHOLDING_EXPLAIN, withholdingLine, withholdingTotalLine } from '@/lib/withholding';
 import { deductionsLine, earningsCsv, earningsCsvName, netFormula } from '@/lib/earnings-csv';
@@ -234,7 +236,7 @@ function PartnerEarningsPage() {
               {Number(t.refunded) > 0 && <p className="text-xs text-on-surface-variant" data-testid="refunded-total-note">{REFUNDED_TOTAL_NOTE}</p>}
               {withholdingTotalLine(t) && (
                 <p className="text-xs text-on-surface-variant" data-testid="withholding-total">
-                  {withholdingTotalLine(t)!.label}: {money(withholdingTotalLine(t)!.amount, t.currency)}. {WITHHOLDING_EXPLAIN}
+                  {withholdingTotalLine(t)!.label}: {money(withholdingTotalLine(t)!.amount, t.currency)}. {WITHHOLDING_EXPLAIN} {STOPAJ_VS_KONAKLAMA}
                 </p>
               )}
             </div>
@@ -256,6 +258,10 @@ function PartnerEarningsPage() {
                       <p className="num text-xs font-normal text-on-surface-variant">
                         {r.heldAt ? formatDate(r.heldAt) : ''}{r.releasedAt ? ` · Serbest: ${formatDate(r.releasedAt)}` : ''}
                       </p>
+                      {earningOrderText(r) && (
+                        <Link href="/partner/orders" className="num text-xs font-medium text-primary underline">{earningOrderText(r)}</Link>
+                      )}
+                      {earningWhenText(r) && <p className="text-xs font-normal text-on-surface-variant" data-testid="earning-when">{earningWhenText(r)}</p>}
                     </div>
                   ),
                 },
