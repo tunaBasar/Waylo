@@ -110,6 +110,10 @@ public final class CarDtos {
         }
     }
 
+    /**
+     * A rental as the API answers it. Built only through {@link Builder} ({@link #of}, {@link #toBuilder}), never by position:
+     * a new field is one component, one builder field and one line in build() and toBuilder(), so lanes stop colliding.
+     */
     public record RentalResponse(UUID id, UUID organizationId, UUID customerId, UUID vehicleId, UUID pickupBranchId,
                                  UUID returnBranchId, CarCategory category, Transmission transmission,
                                  LocalDateTime pickupAt, LocalDateTime returnAt, int chargeableDays,
@@ -119,35 +123,93 @@ public final class CarDtos {
                                  DriverLicenceSummary driverLicence, boolean licencePending, Instant licenceDeadlineAt,
                                  String cancelReason, RentalProvider provider, String orderCorrelationId, List<PriceLine> priceLines,
                                  /** Partner list only: the phone of the customer's profile, read from crm when shown (never stored). */
-                                 String customerPhone) {
+                                 String customerPhone,
+                                 /** Car return lane 2 C: picked up ("Araçta") and return recorded ("Tamamlandı"). */
+                                 Instant pickedUpAt, boolean returnRecorded) {
+
         public static RentalResponse of(Rental r) {
-            return new RentalResponse(r.id, r.organizationId, r.customerId, r.vehicleId, r.pickupBranchId,
-                    r.returnBranchId, r.category, r.transmission, local(r.pickupAt), local(r.returnAt),
-                    r.chargeableDays, r.dailyRate, r.oneWayFee, r.totalAmount, r.currency, r.depositAmount,
-                    r.kmLimitPerDay, r.driverAge, r.status, r.holdExpiresAt, r.createdAt, r.updatedAt, null,
-                    r.licencePending, r.licenceDeadlineAt, r.cancelReason, null, r.orderCorrelationId, CarDtos.priceLines(r), null);
+            Builder b = new Builder();
+            b.id = r.id; b.organizationId = r.organizationId; b.customerId = r.customerId; b.vehicleId = r.vehicleId;
+            b.pickupBranchId = r.pickupBranchId; b.returnBranchId = r.returnBranchId; b.category = r.category;
+            b.transmission = r.transmission; b.pickupAt = local(r.pickupAt); b.returnAt = local(r.returnAt);
+            b.chargeableDays = r.chargeableDays; b.dailyRate = r.dailyRate; b.oneWayFee = r.oneWayFee;
+            b.totalAmount = r.totalAmount; b.currency = r.currency; b.depositAmount = r.depositAmount;
+            b.kmLimitPerDay = r.kmLimitPerDay; b.driverAge = r.driverAge; b.status = r.status;
+            b.holdExpiresAt = r.holdExpiresAt; b.createdAt = r.createdAt; b.updatedAt = r.updatedAt;
+            b.licencePending = r.licencePending; b.licenceDeadlineAt = r.licenceDeadlineAt; b.cancelReason = r.cancelReason;
+            b.orderCorrelationId = r.orderCorrelationId; b.priceLines = CarDtos.priceLines(r); b.pickedUpAt = r.pickedUpAt;
+            return b.build();
+        }
+
+        public Builder toBuilder() {
+            Builder b = new Builder();
+            b.id = id; b.organizationId = organizationId; b.customerId = customerId; b.vehicleId = vehicleId;
+            b.pickupBranchId = pickupBranchId; b.returnBranchId = returnBranchId; b.category = category;
+            b.transmission = transmission; b.pickupAt = pickupAt; b.returnAt = returnAt; b.chargeableDays = chargeableDays;
+            b.dailyRate = dailyRate; b.oneWayFee = oneWayFee; b.totalAmount = totalAmount; b.currency = currency;
+            b.depositAmount = depositAmount; b.kmLimitPerDay = kmLimitPerDay; b.driverAge = driverAge; b.status = status;
+            b.holdExpiresAt = holdExpiresAt; b.createdAt = createdAt; b.updatedAt = updatedAt; b.driverLicence = driverLicence;
+            b.licencePending = licencePending; b.licenceDeadlineAt = licenceDeadlineAt; b.cancelReason = cancelReason;
+            b.provider = provider; b.orderCorrelationId = orderCorrelationId; b.priceLines = priceLines;
+            b.customerPhone = customerPhone;
+            b.pickedUpAt = pickedUpAt; b.returnRecorded = returnRecorded;
+            return b;
         }
 
         public RentalResponse withDriverLicence(DriverLicenceSummary summary) {
-            return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
-                    category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
-                    currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    summary, licencePending, licenceDeadlineAt, cancelReason, provider, orderCorrelationId, priceLines, customerPhone);
-        }
-
-        public RentalResponse withCustomerPhone(String phone) {
-            return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
-                    category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
-                    currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    driverLicence, licencePending, licenceDeadlineAt, cancelReason, provider, orderCorrelationId, priceLines, phone);
+            Builder b = toBuilder();
+            b.driverLicence = summary;
+            return b.build();
         }
 
         /** DECISIONS-3112 6.5: the rental detail names the company (seller box and order documents). */
         public RentalResponse withProvider(RentalProvider p) {
-            return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
-                    category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
-                    currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    driverLicence, licencePending, licenceDeadlineAt, cancelReason, p, orderCorrelationId, priceLines, customerPhone);
+            Builder b = toBuilder();
+            b.provider = p;
+            return b.build();
+        }
+
+        public RentalResponse withCustomerPhone(String phone) {
+            Builder b = toBuilder();
+            b.customerPhone = phone;
+            return b.build();
+        }
+
+        /** Lane 2 C: the company recorded the return ("Tamamlandı"); pickedUpAt without it is "Araçta". */
+        public RentalResponse withReturnRecorded(boolean recorded) {
+            Builder b = toBuilder();
+            b.returnRecorded = recorded;
+            return b.build();
+        }
+
+        /** Mutable copy of every component; the only place that calls the canonical constructor. */
+        public static final class Builder {
+            public UUID id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId;
+            public CarCategory category;
+            public Transmission transmission;
+            public LocalDateTime pickupAt, returnAt;
+            public int chargeableDays, driverAge;
+            public BigDecimal dailyRate, oneWayFee, totalAmount, depositAmount;
+            public String currency, cancelReason, orderCorrelationId;
+            public Integer kmLimitPerDay;
+            public RentalStatus status;
+            public Instant holdExpiresAt, createdAt, updatedAt, licenceDeadlineAt;
+            public DriverLicenceSummary driverLicence;
+            public boolean licencePending;
+            public RentalProvider provider;
+            public List<PriceLine> priceLines;
+            public String customerPhone;
+            public Instant pickedUpAt;
+            public boolean returnRecorded;
+
+            public RentalResponse build() {
+                return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId, category,
+                        transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount, currency,
+                        depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt, driverLicence,
+                        licencePending, licenceDeadlineAt, cancelReason, provider, orderCorrelationId, priceLines,
+                        customerPhone,
+                        pickedUpAt, returnRecorded);
+            }
         }
     }
 

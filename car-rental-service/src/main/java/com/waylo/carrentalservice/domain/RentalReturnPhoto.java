@@ -16,4 +16,9 @@ public class RentalReturnPhoto extends Audited {
     @Column(name = "size_bytes", nullable = false) public long sizeBytes;
     @Column(name = "storage_key", nullable = false) public String storageKey;
     @Column(name = "uploaded_by", nullable = false) public java.util.UUID uploadedBy;
+    /** V16: RETURN (part of a return version) or PICKUP (taken at the handover, shown as "Teslimde"). */
+    @Column(nullable = false) public String kind = KIND_RETURN;
+
+    public static final String KIND_RETURN = "RETURN";
+    public static final String KIND_PICKUP = "PICKUP";
 }

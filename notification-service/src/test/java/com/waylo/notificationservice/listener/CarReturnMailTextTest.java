@@ -11,6 +11,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CarReturnMailTextTest {
 
     @Test
+    void customerMailNamesTheExtraAmountsInTheCustomersLanguage() {
+        PartnerEvent e = new PartnerEvent();
+        e.setDecision("RECORDED");
+        e.setSubjectName("NO_DAMAGE");
+        e.setAmounts("LATE=1600.00;FUEL=300.50;BOGUS=1");
+        e.setCurrency("TRY");
+        String tr = CarReturnMailText.customer(e, "")[1];
+        assertThat(tr).contains("Firmanın kaydettiği ek tutarlar: Geç iade 1.600,00 TL, Yakıt farkı 300,50 TL");
+        String en = CarReturnMailText.customer(e, "", com.waylo.notificationservice.text.MailText.of("en"))[1];
+        assertThat(en).contains("Extra amounts the company recorded: Late return ₺1,600.00, Fuel difference ₺300.50");
+        e.setAmounts("");
+        assertThat(CarReturnMailText.customer(e, "")[1]).doesNotContain("ek tutarlar");
+    }
+
+    @Test
     void customerMailNamesDamageTheNoticeAndTheOrderLink() {
         PartnerEvent e = new PartnerEvent();
         e.setUserId(UUID.randomUUID());

@@ -51,6 +51,14 @@ public class PartnerRentalReturnController {
         return ApiResponse.of(returns.uploadPhoto(user, orgId, id, file));
     }
 
+    /** Lane 2 A: optional photos at the handover ("Teslimde"), up to 8; read through the return photo path below. */
+    @PostMapping(value = "/rentals/{id}/pickup/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<PhotoResponse> pickupPhoto(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId, @PathVariable UUID id,
+                                                  @RequestPart("file") MultipartFile file) {
+        return ApiResponse.of(returns.uploadPickupPhoto(user, orgId, id, file));
+    }
+
     @GetMapping("/rentals/{id}/return/photos/{photoId}")
     public ResponseEntity<byte[]> photoFile(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId, @PathVariable UUID id,
                                             @PathVariable UUID photoId) {

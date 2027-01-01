@@ -68,7 +68,12 @@ public class RentalReturnService {
     /** What the "Dönüşü kaydet" screen computes with: allowed km and the extra km fee of the rental. */
     public record RentalFacts(UUID rentalId, Instant pickupAt, Instant returnAt, Instant pickedUpAt, Integer pickupOdometer,
                               Integer pickupFuel, Integer allowedKm, BigDecimal extraKmFee, String currency, Phase phase,
-                              String moneyNotice) { }
+                              String moneyNotice, UUID orderId, List<UUID> pickupPhotoIds, BigDecimal lastDayRate,
+                              BigDecimal depositAmount, String depositNotice) { }
+
+    /** Lane 2 E: who holds the deposit, as the code does it (Waylo never touches the deposit or the extra amounts). */
+    public static final String DEPOSIT_NOTICE = "Depozitoyu kiralama firması teslimde alır. Waylo depozitoyu tutmaz ve ek tutarları tahsil etmez.";
+    public static final int MAX_PICKUP_PHOTOS = 8;
 
     /** A rental whose QR was never scanned (or scanned before the change) opens no money with its return record. */
     public static final String NOT_SCANNED_NOTICE = "Teslimde QR kodu okutulmamış. Bu kiralamanın parası dönüş kaydıyla açılmaz.";
@@ -135,6 +140,26 @@ public class RentalReturnService {
     public ReturnDetail record(UUID userId, UUID orgId, UUID rentalId, ReturnRequest req) {
         auth.requireFleetManager(userId, orgId);
         return save(ownRental(orgId, rentalId), userId, req, false);
+    }
+
+    /** Lane 2 A: optional photos at the handover, up to 8, while the return is not recorded yet. */
+    @Transactional
+    public PhotoResponse uploadPickupPhoto(UUID userId, UUID orgId, UUID rentalId, MultipartFile file) {
+        auth.requireFleetManager(userId, orgId);
+        Rental r = ownRental(orgId, rentalId);
+        if (r.pickedUpAt == null) throw new BusinessRuleException("RENTAL_NOT_PICKED_UP", "Araç henüz teslim edilmedi.");
+        if (returns.findFirstByRentalIdOrderByVersionDesc(rentalId).isPresent()) {
+            throw new BusinessRuleException("PICKUP_PHOTOS_CLOSED", "Dönüş kaydedildi, teslim fotoğrafı eklenemez.");
+        }
+        if (pickupPhotos(rentalId).size() >= MAX_PICKUP_PHOTOS) {
+            throw new BusinessRuleException("TOO_MANY_PHOTOS", "En fazla 8 fotoğraf ekleyebilirsiniz.");
+        }
+        return storePhoto(r, userId, file, RentalReturnPhoto.KIND_PICKUP);
+    }
+
+    private List<RentalReturnPhoto> pickupPhotos(UUID rentalId) {
+        return photos.findByRentalId(rentalId).stream().filter(p -> RentalReturnPhoto.KIND_PICKUP.equals(p.kind))
+                .sorted(Comparator.comparing(p -> p.createdAt == null ? Instant.EPOCH : p.createdAt)).toList();
     }
 
     public record PickupValues(Integer odometer, Integer fuel) { }
@@ -220,7 +245,8 @@ public class RentalReturnService {
         RentalReturnPhoto p = photos.findById(photoId).filter(x -> x.rentalId.equals(rentalId))
                 .orElseThrow(() -> new ResourceNotFoundException("Photo not found: " + photoId));
         if (!allowed) throw new ResourceNotFoundException("Photo not found: " + photoId);
-        if (customerId != null && !admin && orgId == null && !inCurrentVersion(rentalId, photoId)) {
+        if (customerId != null && !admin && orgId == null && !RentalReturnPhoto.KIND_PICKUP.equals(p.kind)
+                && !inCurrentVersion(rentalId, photoId)) {
             throw new ResourceNotFoundException("Photo not found: " + photoId);
         }
         try {
@@ -279,7 +305,7 @@ public class RentalReturnService {
         }
         List<UUID> photoIds = req.photoIds() == null ? List.of() : req.photoIds().stream().distinct().toList();
         for (UUID id : photoIds) {
-            photos.findById(id).filter(p -> p.rentalId.equals(r.id))
+            photos.findById(id).filter(p -> p.rentalId.equals(r.id) && !RentalReturnPhoto.KIND_PICKUP.equals(p.kind))
                     .orElseThrow(() -> new BusinessRuleException("INVALID_PHOTO", "Fotoğraf bulunamadı."));
         }
         RentalReturn v = new RentalReturn();
@@ -303,7 +329,8 @@ public class RentalReturnService {
         new RentalReturnedEvent(r.id, r.organizationId, r.customerId, r.orderCorrelationId, v.version, v.returnedAt,
                 v.condition.name(), byOps, r.pickedUpAt).writeTo(outbox);
         new com.waylo.carrentalservice.event.CarReturnNoticeEvent(r.customerId, r.organizationId, v.version > 1,
-                v.condition.name(), r.orderCorrelationId == null ? "/orders" : "/orders/" + r.orderCorrelationId).writeTo(outbox);
+                v.condition.name(), r.orderCorrelationId == null ? "/orders" : "/orders/" + r.orderCorrelationId,
+                readCharges(v.chargesJson), r.currency).writeTo(outbox);
         return detail(r);
     }
 
@@ -370,7 +397,8 @@ public class RentalReturnService {
         Integer allowed = r.kmLimitPerDay == null ? null : r.kmLimitPerDay * r.chargeableDays;
         RentalFacts facts = new RentalFacts(r.id, r.pickupAt, r.returnAt, r.pickedUpAt, r.pickupOdometer, r.pickupFuel, allowed,
                 rate == null ? null : rate.extraKmFee, r.currency, phase(r, !versions.isEmpty(), clock.instant()),
-                r.pickedUpAt == null ? NOT_SCANNED_NOTICE : null);
+                r.pickedUpAt == null ? NOT_SCANNED_NOTICE : null, orderId(r.orderCorrelationId),
+                pickupPhotos(r.id).stream().map(p -> p.id).toList(), lastDayRate(r), r.depositAmount, DEPOSIT_NOTICE);
         return new ReturnDetail(views.isEmpty() ? null : views.get(views.size() - 1), views, facts);
     }
 
@@ -384,12 +412,30 @@ public class RentalReturnService {
                 v.operationsReason, first, first == null ? null : first.plus(CORRECTION_WINDOW), CHARGES_NOTICE);
     }
 
+    /** Lane 2 D: the price of one more day of THIS rental, the last day of its price lines (season included). */
+    static BigDecimal lastDayRate(Rental r) {
+        List<com.waylo.carrentalservice.dto.CarDtos.PriceLine> lines = com.waylo.carrentalservice.dto.CarDtos.priceLines(r);
+        return lines.isEmpty() ? r.dailyRate : lines.get(lines.size() - 1).dailyRate();
+    }
+
+    private static UUID orderId(String correlation) {
+        try {
+            return correlation == null ? null : UUID.fromString(correlation);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     private boolean inCurrentVersion(UUID rentalId, UUID photoId) {
         return returns.findFirstByRentalIdOrderByVersionDesc(rentalId)
                 .map(v -> v.photoIds != null && v.photoIds.contains(photoId.toString())).orElse(false);
     }
 
     private PhotoResponse storePhoto(Rental r, UUID actor, MultipartFile file) {
+        return storePhoto(r, actor, file, RentalReturnPhoto.KIND_RETURN);
+    }
+
+    private PhotoResponse storePhoto(Rental r, UUID actor, MultipartFile file, String kind) {
         if (file == null || file.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "EMPTY_FILE", "Uploaded file is empty");
         if (file.getSize() > DocumentFiles.MAX_BYTES) {
             throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE", "File exceeds the 10 MB limit");
@@ -417,6 +463,7 @@ public class RentalReturnService {
         p.sizeBytes = content.length;
         p.storageKey = UUID.randomUUID().toString();
         p.uploadedBy = actor;
+        p.kind = kind;
         try {
             Files.createDirectories(baseDir);
             Files.write(baseDir.resolve(p.storageKey), content);

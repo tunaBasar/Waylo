@@ -24,12 +24,33 @@ final class CarReturnMailText {
                 ? t.t("Kiralama firması araç iade kaydını güncelledi.")
                 : t.t("Kiralama firması aracın iadesini kaydetti.")).append("\n");
         if (damage) body.append(t.t("Firma araçta hasar kaydetti. Fotoğrafları ve notu siparişinizde görebilirsiniz.")).append("\n");
+        String amounts = amountsLine(e.getAmounts(), e.getCurrency(), t);
+        if (amounts != null) body.append(t.t("Firmanın kaydettiği ek tutarlar: {amounts}", "amounts", amounts)).append("\n");
         body.append(t.t(NOTICE)).append("\n");
         body.append(t.t("Kayda katılmıyorsanız siparişinizden itiraz edebilirsiniz.")).append("\n");
         String base = appBaseUrl == null ? "" : appBaseUrl.trim().replaceAll("/+$", "");
         String link = e.getLink() != null && e.getLink().startsWith("/") ? e.getLink() : "/orders";
         body.append(t.t("Ayrıntıları görün: {link}", "link", base + link));
         return new String[] {subject, body.toString()};
+    }
+
+    private static final java.util.Map<String, String> CHARGE_TR = java.util.Map.of("LATE", "Geç iade", "KM", "Ek kilometre",
+            "FUEL", "Yakıt farkı", "DAMAGE", "Hasar", "CLEANING", "Temizlik", "OTHER", "Diğer");
+
+    /** "Geç iade 500,00 TL, Yakıt farkı 300,00 TL"; null without amounts or for an unreadable value. */
+    static String amountsLine(String amounts, String currency, com.waylo.notificationservice.text.MailText t) {
+        if (amounts == null || amounts.isBlank()) return null;
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        for (String a : amounts.split(";")) {
+            String[] kv = a.split("=", 2);
+            if (kv.length != 2 || !CHARGE_TR.containsKey(kv[0])) continue;
+            try {
+                parts.add(t.t(CHARGE_TR.get(kv[0])) + " " + t.money(new java.math.BigDecimal(kv[1]), currency));
+            } catch (NumberFormatException ex) {
+                // a broken value is left out, the order page shows the record
+            }
+        }
+        return parts.isEmpty() ? null : String.join(", ", parts);
     }
 
     /** Company: daily reminder while a picked up car's return is not recorded. Null for an unknown decision. */

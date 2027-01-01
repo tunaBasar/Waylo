@@ -5,7 +5,7 @@ import java.util.UUID;
 /**
  * DECISIONS-3112 1.5: the renter's mail and app notification that the company recorded (or corrected) the return of the
  * car, topic partner-events like LicenceDecidedEvent. decision RECORDED or CORRECTED, subjectName NO_DAMAGE or DAMAGE.
- * No photos, no amounts.
+ * No photos. Lane 2 C: the extra amounts of the record (type and amount, information only) and the currency.
  */
 public class CarReturnNoticeEvent extends BaseEvent {
 
@@ -14,8 +14,25 @@ public class CarReturnNoticeEvent extends BaseEvent {
     private String decision;
     private String subjectName;
     private String link;
+    /** "LATE=500.00;FUEL=300.00" (types of RentalReturnService.CHARGE_TYPES), empty without extra amounts. */
+    private String amounts;
+    private String currency;
 
     public CarReturnNoticeEvent() { super("CAR_RETURN_RECORDED", "car-rental-service"); }
+
+    public CarReturnNoticeEvent(UUID userId, UUID organizationId, boolean correction, String condition, String link,
+                                java.util.List<com.waylo.carrentalservice.service.RentalReturnService.Charge> charges,
+                                String currency) {
+        this(userId, organizationId, correction, condition, link);
+        this.amounts = charges == null ? "" : String.join(";", charges.stream()
+                .map(c -> c.type() + "=" + c.amount().setScale(2).toPlainString()).toList());
+        this.currency = currency;
+    }
+
+    public String getAmounts() { return amounts; }
+    public void setAmounts(String v) { this.amounts = v; }
+    public String getCurrency() { return currency; }
+    public void setCurrency(String v) { this.currency = v; }
 
     public CarReturnNoticeEvent(UUID userId, UUID organizationId, boolean correction, String condition, String link) {
         this();

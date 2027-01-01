@@ -44,6 +44,13 @@ public class PartnerEvent extends BaseEvent {
     public void setRevoked(Boolean v) { this.revoked = v; }
     /** LICENCE_DECIDED REJECTED (DECISIONS-3112 2.2): nearest deadline of a rental waiting for the licence, else null. */
     private java.time.Instant deadline;
+    /** CAR_RETURN_RECORDED (car return lane 2 C): "LATE=500.00;FUEL=300.00" and their currency, information only. */
+    private String amounts;
+    private String currency;
+    public String getAmounts() { return amounts; }
+    public void setAmounts(String v) { this.amounts = v; }
+    public String getCurrency() { return currency; }
+    public void setCurrency(String v) { this.currency = v; }
     public java.time.Instant getDeadline() { return deadline; }
     public void setDeadline(java.time.Instant v) { this.deadline = v; }
     public UUID getUserId() { return userId; }

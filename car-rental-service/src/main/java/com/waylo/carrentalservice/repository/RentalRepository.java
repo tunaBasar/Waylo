@@ -16,6 +16,10 @@ public interface RentalRepository extends JpaRepository<Rental, UUID> {
 
     Optional<Rental> findByIdempotencyKey(String idempotencyKey);
 
+    /** Lane 2 C: rentals among ids whose return is recorded (here so HoldService keeps its constructor). */
+    @Query("select distinct rr.rentalId from RentalReturn rr where rr.rentalId in :ids")
+    List<UUID> returnRecordedAmong(@Param("ids") Collection<UUID> ids);
+
     List<Rental> findByCustomerIdOrderByCreatedAtDesc(UUID customerId);
 
     List<Rental> findByOrganizationIdAndStatusInOrderByCreatedAtDesc(UUID organizationId, Collection<RentalStatus> statuses);

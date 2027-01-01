@@ -173,5 +173,12 @@
   "Arkadaşlar: {url}": "Friends: {url}",
   "Talebiniz: {url}": "Your request: {url}",
   "Destek taleplerim: {url}": "My support requests: {url}",
-  "Siparişleriniz: {url}": "Your orders: {url}"
+  "Siparişleriniz: {url}": "Your orders: {url}",
+  "Firmanın kaydettiği ek tutarlar: {amounts}": "Extra amounts the company recorded: {amounts}",
+  "Geç iade": "Late return",
+  "Ek kilometre": "Extra kilometres",
+  "Yakıt farkı": "Fuel difference",
+  "Hasar": "Damage",
+  "Temizlik": "Cleaning",
+  "Diğer": "Other"
 }

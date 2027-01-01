@@ -222,7 +222,9 @@ public class HoldService {
 
     @Transactional(readOnly = true)
     public List<RentalResponse> mine(UUID userId) {
-        return rentals.findByCustomerIdOrderByCreatedAtDesc(userId).stream().map(RentalResponse::of).toList();
+        List<Rental> list = rentals.findByCustomerIdOrderByCreatedAtDesc(userId);
+        Set<UUID> done = list.isEmpty() ? Set.of() : new HashSet<>(rentals.returnRecordedAmong(list.stream().map(r -> r.id).toList()));
+        return list.stream().map(r -> RentalResponse.of(r).withReturnRecorded(done.contains(r.id))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -231,7 +233,8 @@ public class HoldService {
         if (!admin && !r.customerId.equals(userId)) {
             throw new ResourceNotFoundException("Rental not found: " + id);
         }
-        return RentalResponse.of(r).withProvider(provider(r));
+        return RentalResponse.of(r).withProvider(provider(r))
+                .withReturnRecorded(!rentals.returnRecordedAmong(List.of(r.id)).isEmpty());
     }
 
     /** DECISIONS-3112 6.5: company name, authorization number and current extra km fee; unknown parts stay null. */
