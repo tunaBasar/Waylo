@@ -80,6 +80,9 @@ test('zoom 200: the flight card of the planner fits and its options open', async
     await expect(options).toBeVisible();
     await options.click(); // reachable: no timeout as in the persona's run
     await expect(page.getByTestId('flight-options').first()).toBeVisible();
+    // the blocked airline logo leaves its code, no broken picture (c)
+    await expect(page.getByTestId('airline-code').first()).toHaveText('LH');
+    await expect(page.getByTestId('airline-logo')).toHaveCount(0);
     const r = await overflow(page);
     expect(`${path}: ${r.scroll}/${r.width} ${r.out.join(', ')}`).toBe(`${path}: ${r.width}/${r.width} `);
   }

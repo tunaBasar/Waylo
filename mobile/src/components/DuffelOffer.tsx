@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { airlineCodeOf } from '@/features/flights/airlineCode';
 import type { FlightOffer } from '@/api';
 import { StatusPill } from '@/components/StatusPill';
 import { AIRLINE_CANCEL_TEXT } from '@/features/format';
@@ -22,10 +24,13 @@ export function DuffelOfferHead({ o }: { o: FlightOffer }) {
   const { t } = useT();
   const found = testBadgeText(o);
   const badge = found ? t(found) : null;
+  // persona i6: a logo that cannot load leaves no broken picture, the airline code stands there instead
+  const [logoFailed, setLogoFailed] = useState(false);
   if (!isDuffelOffer(o) || (!o.airlineLogoUrl && !badge)) return null;
   return (
     <View style={s.head}>
-      {o.airlineLogoUrl ? <Image source={{ uri: o.airlineLogoUrl }} style={s.logo} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no" /> : null}
+      {o.airlineLogoUrl && !logoFailed ? <Image source={{ uri: o.airlineLogoUrl }} style={s.logo} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no" onError={() => setLogoFailed(true)} /> : null}
+      {o.airlineLogoUrl && logoFailed && airlineCodeOf(o) ? <Text style={s.code}>{airlineCodeOf(o)}</Text> : null}
       {badge ? <StatusPill tone="warning" text={badge} /> : null}
     </View>
   );
@@ -50,6 +55,7 @@ export function DuffelOfferRules({ o }: { o: FlightOffer; rule?: string | null }
 const makeStyles = ({ color, type }: Theme) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   logo: { width: 24, height: 24 },
+  code: { ...type.labelSm, color: color.onSurfaceVariant, fontWeight: '700' },
   rules: { gap: 2 },
   muted: { ...type.bodyMd, color: color.onSurfaceVariant },
 });
