@@ -18,6 +18,7 @@ import { ToastProvider } from '@/components/Toast';
 import { NetworkProvider, OfflineBanner } from '@/features/network/NetworkContext';
 import { rememberOrderLink } from '@/features/deeplinks';
 import { LanguageProvider, useT } from '@/i18n/LanguageContext';
+import { useRouteFocus } from '@/a11y/focus';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -34,6 +35,7 @@ function Routes() {
   const { user, loading } = useAuth();
   const { t } = useT();
   usePendingOrderLink(!!user);
+  useRouteFocus(); // i5: focus the new screen's title after a change of screen (web build)
   // The stored session is restored first: deciding earlier would send a signed-in visitor to login.
   if (loading) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator accessibilityLabel={t('Yükleniyor')} /></View>;
   return (

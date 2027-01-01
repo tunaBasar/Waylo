@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { announce, focusScreenTitle } from '@/a11y/focus';
 import { BackHandler, Linking, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -301,7 +302,15 @@ export default function OrderDetail() {
     try {
       const o = await paySandbox(id, token);
       // Only the backend's order status decides success.
-      if (o.status !== 'CONFIRMED') setMsg(token === 'TEST_DECLINE' ? t('Test ödemesi reddedildi.') : t('Ödeme onaylanmadı (durum: {status}).', { status: orderStatusInfo(o.status, t).label }));
+      if (o.status !== 'CONFIRMED') {
+        const m = token === 'TEST_DECLINE' ? t('Test ödemesi reddedildi.') : t('Ödeme onaylanmadı (durum: {status}).', { status: orderStatusInfo(o.status, t).label });
+        setMsg(m);
+        announce(m);
+      } else {
+        // i5: the pay button disappears with the payment; say it and put the focus on the screen title (web build)
+        announce(t('Ödeme tamamlandı. Siparişiniz onaylandı.'));
+        setTimeout(() => focusScreenTitle(), 400);
+      }
       state.reload();
     } catch (e) {
       // the payment may have gone through: reload the order first (a paid order then shows as confirmed)

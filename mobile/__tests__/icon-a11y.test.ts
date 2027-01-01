@@ -6,7 +6,11 @@ describe('icon glyphs hidden on the web build too (a11y sweep 31.12)', () => {
     expect(hiddenIcon({ accessibilityElementsHidden: true })).toBe(true);
     expect(hiddenIcon({ importantForAccessibility: 'no' })).toBe(true);
     expect(hiddenIcon({ importantForAccessibility: 'no-hide-descendants' })).toBe(true);
-    expect(hiddenIcon({})).toBe(false);
+    // i5: an icon without a label is decorative too (the glyph would be read as "󰭦")
+    expect(hiddenIcon({})).toBe(true);
+    expect(hiddenIcon({ accessibilityLabel: 'Uyarı' })).toBe(false);
+    expect(hiddenIcon({ 'aria-label': 'Uyarı' })).toBe(false);
+    expect(hiddenIcon({ accessible: true })).toBe(false);
     expect(hiddenIcon({ accessibilityElementsHidden: true, 'aria-hidden': false })).toBe(false);
   });
 

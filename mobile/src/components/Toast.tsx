@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { announce } from '@/a11y/focus';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH, space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
@@ -22,7 +23,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((message: string, opts?: ToastOptions) => {
     seq.current += 1;
     setItem({ id: seq.current, message, ...opts });
-    AccessibilityInfo.announceForAccessibility(message);
+    announce(message); // i5: the one live region of the app (web build), AccessibilityInfo on phones
   }, []);
   const api = useMemo<ToastApi>(() => ({ show }), [show]);
   const hide = useCallback((id: number) => setItem((cur) => (cur?.id === id ? null : cur)), []);

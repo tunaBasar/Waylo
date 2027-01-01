@@ -8,6 +8,8 @@ import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { LANG_INIT_SCRIPT, LanguageRoot } from '@/lib/i18n-server';
 import { DocumentTitle } from '@/components/i18n/DocumentTitle';
 import { DetectedLanguageNote } from '@/components/i18n/DetectedLanguageNote';
+import { LiveRegion } from '@/components/LiveRegion';
+import { RouteFocus } from '@/components/RouteFocus';
 
 // WEB-D101 1.4: Fira Sans for body and display, like the app. The files are in src/fonts (no network at build time, see its
 // README): one woff2 per weight holding Google's latin and latin-ext ranges, so ₺, ğ, ş, İ and ı come from the same file.
@@ -39,9 +41,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: LANG_INIT_SCRIPT }} />
       </head>
       <body className={`${body.variable} ${mono.variable} bg-surface min-h-screen`}>
+        <LiveRegion />
         <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
           <LanguageRoot>
           <DocumentTitle />
+          <RouteFocus />
           <DetectedLanguageNote />
           <AuthProvider>
             <ToastProvider>

@@ -6,12 +6,18 @@ import { cloneElement, isValidElement, type ReactElement } from 'react';
 import { Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-type IconA11yProps = { accessibilityElementsHidden?: boolean; importantForAccessibility?: string; 'aria-hidden'?: boolean };
+type IconA11yProps = { accessibilityElementsHidden?: boolean; importantForAccessibility?: string; 'aria-hidden'?: boolean;
+  accessibilityLabel?: string; 'aria-label'?: string; accessible?: boolean };
 
-/** True when the icon is meant to be hidden from assistive tech on a phone, so the web build hides it too. */
+/**
+ * True when the icon is decorative on the web build. i5 (01.01.2027): an icon without its own label is never worth
+ * reading (the glyph is a private-use character, "󰭦"), so it is hidden unless it has a label or says accessible; the
+ * button around it carries the name. An explicit aria-hidden wins.
+ */
 export function hiddenIcon(p: IconA11yProps): boolean {
   if (p['aria-hidden'] !== undefined) return false; // explicit choice wins
-  return p.accessibilityElementsHidden === true || p.importantForAccessibility === 'no' || p.importantForAccessibility === 'no-hide-descendants';
+  if (p.accessibilityElementsHidden === true || p.importantForAccessibility === 'no' || p.importantForAccessibility === 'no-hide-descendants') return true;
+  return !p.accessibilityLabel && !p['aria-label'] && p.accessible !== true;
 }
 
 type Renderable = { prototype: { render: (this: { props: IconA11yProps }) => unknown; __ariaPatched?: boolean } };
