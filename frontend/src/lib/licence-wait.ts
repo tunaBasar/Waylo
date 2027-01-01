@@ -111,7 +111,11 @@ export function licenceOrderNote(licence: LicenceLike | null | undefined, pickup
   if (licence === null) return { text: t(LICENCE_REQUIRED_TEXT), blocked: true };
   if (licence.status === 'REJECTED') return { text: rejectedLine(licence.rejectReason, t), blocked: true };
   if (licence.status === 'PENDING') {
-    if (pendingTooLate(pickupLocal, nowMs)) return { text: t(LICENCE_PENDING_LATE_TEXT), blocked: true };
+    // names the pickup: with two cars in view (cart, search) the customer sees which one is too close (persona 01.01.2027)
+    if (pendingTooLate(pickupLocal, nowMs)) {
+      const when = formatIstanbul(istanbulLocalToMs(pickupLocal), t);
+      return { text: when ? t('Alışı {time} olan araca 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.', { time: when }) : t(LICENCE_PENDING_LATE_TEXT), blocked: true };
+    }
     return { text: pendingOrderText(licenceDeadlineText(pickupLocal, t), t), blocked: false };
   }
   return null;

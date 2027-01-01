@@ -1,4 +1,4 @@
-import { deleteLicenceWarning, licenceOrderNote, LICENCE_PENDING_LATE_TEXT, rentalLicenceText } from '@/features/licence/wait';
+import { deleteLicenceWarning, licenceOrderNote, rentalLicenceText } from '@/features/licence/wait';
 import { validateLicenceForm } from '@/features/licence/rules';
 
 // DECISIONS-3112 section 2 in the app (the web suite also checks that wait.ts is the same code as lib/licence-wait.ts).
@@ -12,7 +12,8 @@ describe('ordering on a pending licence', () => {
     });
   });
   it('refuses within 24 h', () => {
-    expect(licenceOrderNote({ status: 'PENDING' }, '2027-02-02T11:00', NOW)).toEqual({ text: LICENCE_PENDING_LATE_TEXT, blocked: true });
+    expect(licenceOrderNote({ status: 'PENDING' }, '2027-02-02T11:00', NOW)).toEqual({ text: 'Alışı 02.02.2027 11:00 olan araca 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.', blocked: true });
+    expect(licenceOrderNote({ status: 'PENDING' }, '2027-01-02T09:00', Date.UTC(2026, 11, 31, 23, 50))?.blocked).toBe(false);
   });
   it('warns before deleting while a rental waits, and shows the order line', () => {
     expect(deleteLicenceWarning({ status: 'PENDING', waitingRentals: 2, nearestDeadline: '2027-02-09T07:00:00Z' })).toMatch(/2 araç kiralamanız var/);

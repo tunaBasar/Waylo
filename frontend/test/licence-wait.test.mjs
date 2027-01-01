@@ -24,7 +24,9 @@ test('pending licence: allowed more than 24 h before pickup, with the deadline i
   assert.equal(n.blocked, false);
   assert.equal(n.text, 'Ehliyetiniz inceleniyor. Siparişi şimdi verebilirsiniz. 09.02.2027 10:00 tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.');
   // exactly 24 h and less: refused like the server
-  assert.deepEqual(W.licenceOrderNote({ status: 'PENDING' }, '2027-02-02T12:00', NOW), { text: W.LICENCE_PENDING_LATE_TEXT, blocked: true });
+  assert.deepEqual(W.licenceOrderNote({ status: 'PENDING' }, '2027-02-02T12:00', NOW), { text: 'Alışı 02.02.2027 12:00 olan araca 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.', blocked: true });
+  // 30 hours ahead (persona 01.01.2027, 02:50 for 02.01. 09:00): ordering is allowed, no "less than 24 hours"
+  assert.equal(W.licenceOrderNote({ status: 'PENDING' }, '2027-01-02T09:00', Date.UTC(2026, 11, 31, 23, 50)).blocked, false);
   assert.equal(W.licenceOrderNote({ status: 'PENDING' }, '2027-02-02T12:01', NOW).blocked, false);
 });
 
