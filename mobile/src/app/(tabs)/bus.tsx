@@ -486,7 +486,7 @@ export default function Bus() {
   }, []);
   const router = useRouter();
   const s = useStyles(makeStyles);
-  const { t: tx } = useT();
+  const { t: tx, lang } = useT();
   const insets = useSafeAreaInsets();
   const status = useAsync(() => busApi.salesStatus(), []);
   const params = useLocalSearchParams<{ from?: string; to?: string; date?: string; trip?: string; adults?: string; children?: string; infants?: string }>();
@@ -596,12 +596,20 @@ export default function Bus() {
   const list = trips.data ?? [];
   const open = selected !== null && q ? list.find((t) => `${t.tripId}-${t.fromSeq}-${t.toSeq}` === selected) : undefined;
   useBackToForm(selected !== null, () => setSelected(null));
+  // y5: the seat picker opens at its top, under the header that names company, day, hour and route
+  const openKey = open ? `${open.tripId}-${open.fromSeq}-${open.toSeq}` : '';
+  useEffect(() => {
+    if (!openKey) return;
+    (screenRef.current as unknown as { scrollTo?: (o: { y: number; animated: boolean }) => void } | null)?.scrollTo?.({ y: 0, animated: false });
+    if (open) AccessibilityInfo.announceForAccessibility(`${tx('Koltuk seç')}: ${open.companyName ?? ''} ${open.fromCity} - ${open.toCity}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opened trip
+  }, [openKey]);
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       {open && q ? (
         <AppHeader title={`${open.fromCity} → ${open.toCity}`}
-          subtitle={`${open.companyName ? `${open.companyName} · ` : ''}${tripSpan(open.departureAt, open.arrivalAt)} · ${money(open.price, open.currency)}`}
+          subtitle={`${open.companyName ? `${open.companyName} · ` : ''}${open.departureAt.slice(0, 10).split('-').reverse().join(lang === 'en' ? '/' : '.')} ${tripSpan(open.departureAt, open.arrivalAt)} · ${money(open.price, open.currency)}`}
           onBack={() => setSelected(null)} />
       ) : (
         <>

@@ -4191,5 +4191,16 @@
   "Türkiye saati": "Türkiye time",
   "sizin saatinizle {time}": "{time} for you",
   "ücretsiz iptal artık yok": "no free cancellation any more",
-  "Kişi başı {price}'den, en yakın kalkış {next}": "From {price} per person, next departure {next}"
+  "Kişi başı {price}'den, en yakın kalkış {next}": "From {price} per person, next departure {next}",
+  "Açık seyahatiniz ve bekleyen iadeniz yok.": "You have no upcoming trip and no refund on its way.",
+  "Bu kod artık geçerli değil, son gelen kodu yazın.": "This code is no longer valid. Enter the code you received last.",
+  "Diğer seferler ({n})": "Other trips ({n})",
+  "KVKK madde 11 kapsamında, hesabımdaki kişisel verilerin bir kopyasını ve bunların hangi amaçla, ne kadar süre saklandığını e-posta adresime göndermenizi rica ederim.": "Under article 11 of the KVKK, please send a copy of the personal data in my account to my e-mail address, with the purpose and the period for which each is kept.",
+  "Kapatmadan önce verilerinizin bir kopyasını isteyebilirsiniz.": "Before you close your account, you can ask for a copy of your data.",
+  "Kişisel verilerimin bir kopyasını istiyorum": "I would like a copy of my personal data",
+  "Koltuk seçimi: {company}, {day} {time}, {route}": "Seat selection: {company}, {day} {time}, {route}",
+  "İleride {count} ödenmiş seyahatiniz var.": {
+    "one": "You have {count} paid trip ahead.",
+    "other": "You have {count} paid trips ahead."
+  }
 }

@@ -73,9 +73,9 @@ public class ManifestService {
         // 3.3: seats the company sold itself are listed as "Firma satışı" (no identity, no price on Waylo's side)
         // s3-otobus-firmasi-3: a block with neither a passenger name nor a gender only closes the seat, it is no passenger
         List<com.waylo.busservice.domain.SeatBlock> active = tickets.findActiveBlocks(trip.id);
-        List<Integer> closedSeats = active.stream().filter(k -> !soldBlock(k)).map(k -> k.seatNo).distinct().sorted().toList();
+        List<Integer> closedSeats = active.stream().filter(k -> !k.hasPassenger()).map(k -> k.seatNo).distinct().sorted().toList();
         List<ManifestRow> companyRows = active.stream()
-                .filter(ManifestService::soldBlock)
+                .filter(com.waylo.busservice.domain.SeatBlock::hasPassenger)
                 .map(k -> new ManifestRow(k.id, null, k.seatNo, k.passengerName, k.gender, null, null, null, false, null, null,
                         stopName.get(k.fromSeq), stopName.get(k.toSeq), null, BookingStatus.CONFIRMED, k.createdAt,
                         null, null, null, true)).toList();
@@ -86,11 +86,6 @@ public class ManifestService {
             rows = all;
         }
         return new TripManifest(trip.id, trip.code, BusDtos.local(trip.departureAt), trip.status, rows, closedSeats);
-    }
-
-    /** A company sale carries a passenger name or a gender (DECISIONS-3112 3.2); a bare block is a closed seat. */
-    static boolean soldBlock(com.waylo.busservice.domain.SeatBlock k) {
-        return (k.passengerName != null && !k.passengerName.isBlank()) || k.gender != null;
     }
 
     /** "*******0146": the last 4 characters stay, null and short values are returned fully masked. */

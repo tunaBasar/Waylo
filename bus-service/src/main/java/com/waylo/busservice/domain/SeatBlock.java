@@ -29,8 +29,11 @@ public class SeatBlock extends Audited {
     @Column(name = "boarded_at", insertable = false, updatable = false) public Instant boardedAt;
     @Column(name = "no_show_at", insertable = false, updatable = false) public Instant noShowAt;
 
-    /** s3-otobus-firmasi-3 (3): a block with a passenger name is a seat the company sold; without one it is only closed. */
-    public boolean hasPassenger() { return passengerName != null && !passengerName.isBlank(); }
+    /**
+     * s3-otobus-firmasi-3: the one rule of Biniş and the passenger list. A company sale carries a passenger name or a gender
+     * (DECISIONS-3112 3.2); a block with neither only closes the seat and is no passenger.
+     */
+    public boolean hasPassenger() { return (passengerName != null && !passengerName.isBlank()) || gender != null; }
 
     /**
      * The block as an occupying ticket for the seat rules, seat maps and counts (never saved). Gender may be null:

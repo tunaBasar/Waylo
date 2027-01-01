@@ -140,6 +140,14 @@ function BusContent() {
   const [defaultGender, setDefaultGender] = useState<Gender | null>(null);
   // i5-3: a seat pressed before the gender: the alert only speaks, the focus goes to the gender choice itself
   const genderRef = useRef<HTMLInputElement | null>(null);
+  // y5: the seat map opens under the chosen trip; its head takes the focus and scrolls into view
+  const seatHeadRef = useRef<HTMLHeadingElement | null>(null);
+  const seatTripKey = seatMap && selected ? `${selected.tripId}-${selected.fromSeq}-${selected.toSeq}` : '';
+  useEffect(() => {
+    if (!seatTripKey) return;
+    seatHeadRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    seatHeadRef.current?.focus({ preventScroll: true });
+  }, [seatTripKey]);
   const [genderMsg, setGenderMsg] = useState<string | null>(null);
   useEffect(() => { if (focusResults.current && offers) { focusResults.current = false; resultsRef.current?.focus(); } }, [offers]);
   // i5-3: after "Sefer ara" the focus moves to the result heading ("3 sefer") instead of staying on the body
@@ -453,6 +461,30 @@ function BusContent() {
   // D108: route vs date from the loaded low-fare strip (unknown while it loads or after a failure).
   const busEmpty = !searched || faresLoading ? { kind: 'unknown' as const } : busEmptyDecision(fares, searched.date);
   const nearestDay = busEmpty.kind === 'date' ? busEmpty.nearest : null;
+  const shownOffers = offers ? applyFilters(offers, filters, busRow).filter(o => !wheelchairOnly || hasWheelchairSpace(o)) : [];
+  const chosen = selected && seatMap ? shownOffers.find(o => o.tripId === selected.tripId && o.fromSeq === selected.fromSeq && o.toSeq === selected.toSeq) ?? null : null;
+  const others = chosen ? shownOffers.filter(o => o !== chosen) : [];
+  const card = (o: TripOffer) => (
+          <div key={`${o.tripId}-${o.fromSeq}-${o.toSeq}`}
+            className={`bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-wrap items-center gap-4 ${selected?.tripId === o.tripId ? 'ring-2 ring-primary' : ''}`}>
+            <div className="flex-1 min-w-[180px]">
+              <p className="font-semibold text-on-surface">{o.companyName ?? t('Otobüs firması')}</p>
+              <p className="text-xs text-on-surface-variant">{o.busBrand} {o.busModel}, {LAYOUT_LABEL[o.layout]}</p>
+              {accessLine(o, t) && <p className="text-xs text-on-surface-variant" data-testid="bus-access">{accessLine(o, t)}</p>}
+              <CompanyPetRule kind="bus" organizationId={o.organizationId} className="text-xs text-on-surface-variant" />
+            </div>
+            <div>
+              <p className="num text-sm text-on-surface">{tripSpan(o.departureAt, o.arrivalAt)} · {durationText(travelMinutes(o.departureAt, o.arrivalAt), t)}</p>
+              {terminalsLine(o) && <p className="text-xs text-on-surface-variant" data-testid="bus-terminals">{terminalsLine(o, t)}</p>}
+            </div>
+            <p className="text-xs text-on-surface-variant">{t('{count} boş koltuk', { count: o.availableSeats })}</p>
+            {fromPlanner && arrivesAfterCheckIn(plan?.checkIn, o.departureAt, o.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="bus-next-day-night">{t(BUS_NEXT_DAY_TEXT)}</p>}
+            <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency, lang)} <ApproxForeign amount={o.currency === 'TRY' ? o.price : null} /></p>
+            <button type="button" onClick={() => choose(o)} className={PRIMARY_BUTTON}
+              aria-label={`${t('Koltuk seç')}: ${o.companyName ?? t('Otobüs firması')}, ${formatClock(o.departureAt)} - ${formatClock(o.arrivalAt)}, ${formatMoney(o.price, o.currency, lang)}`}>{t('Koltuk seç')}</button>
+            <BusRoute stops={o.stops} fromSeq={o.fromSeq} toSeq={o.toSeq} />
+          </div>);
+
   return (
     <div className="space-y-space-lg">
       <h1 id="bus-results" className="text-xl font-semibold text-on-surface tracking-tight outline-none">{t('Otobüs bileti')}</h1>
@@ -514,32 +546,18 @@ function BusContent() {
         {offers && wheelchairOnly && applyFilters(offers, filters, busRow).filter(hasWheelchairSpace).length === 0 && (
           <p role="status" className="text-sm text-on-surface-variant" data-testid="bus-wheelchair-none">{t('Bu seferlerde hiçbir firma tekerlekli sandalye yeri belirtmedi. Filtreyi kaldırıp firmaya özel istekle sorabilirsiniz.')}</p>
         )}
-        {(offers ? applyFilters(offers, filters, busRow).filter(o => !wheelchairOnly || hasWheelchairSpace(o)) : null)?.map(o => (
-          <div key={`${o.tripId}-${o.fromSeq}-${o.toSeq}`}
-            className={`bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-wrap items-center gap-4 ${selected?.tripId === o.tripId ? 'ring-2 ring-primary' : ''}`}>
-            <div className="flex-1 min-w-[180px]">
-              <p className="font-semibold text-on-surface">{o.companyName ?? t('Otobüs firması')}</p>
-              <p className="text-xs text-on-surface-variant">{o.busBrand} {o.busModel}, {LAYOUT_LABEL[o.layout]}</p>
-              {accessLine(o, t) && <p className="text-xs text-on-surface-variant" data-testid="bus-access">{accessLine(o, t)}</p>}
-              <CompanyPetRule kind="bus" organizationId={o.organizationId} className="text-xs text-on-surface-variant" />
-            </div>
-            <div>
-              <p className="num text-sm text-on-surface">{tripSpan(o.departureAt, o.arrivalAt)} · {durationText(travelMinutes(o.departureAt, o.arrivalAt), t)}</p>
-              {terminalsLine(o) && <p className="text-xs text-on-surface-variant" data-testid="bus-terminals">{terminalsLine(o, t)}</p>}
-            </div>
-            <p className="text-xs text-on-surface-variant">{t('{count} boş koltuk', { count: o.availableSeats })}</p>
-            {fromPlanner && arrivesAfterCheckIn(plan?.checkIn, o.departureAt, o.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="bus-next-day-night">{t(BUS_NEXT_DAY_TEXT)}</p>}
-            <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency, lang)} <ApproxForeign amount={o.currency === 'TRY' ? o.price : null} /></p>
-            <button type="button" onClick={() => choose(o)} className={PRIMARY_BUTTON}
-              aria-label={`${t('Koltuk seç')}: ${o.companyName ?? t('Otobüs firması')}, ${formatClock(o.departureAt)} - ${formatClock(o.arrivalAt)}, ${formatMoney(o.price, o.currency, lang)}`}>{t('Koltuk seç')}</button>
-            <BusRoute stops={o.stops} fromSeq={o.fromSeq} toSeq={o.toSeq} />
-          </div>
-        ))}
+        {(chosen ? [chosen] : shownOffers).map(o => card(o))}
       </div>
       {searched && offers && !searching && (
         <PriceAlertButton request={alertRequestFromBusSearch({ fromCity: searched.from, toCity: searched.to, date: searched.date })} context={`${searched.from} - ${searched.to}, ${dayMonthYearText(searched.date, pageLocale())}`} />
       )}
 
+      {/* y5: the seat map stands directly under the chosen trip and names it; the other trips fold below */}
+      {selected && seatMap && (
+        <h3 ref={seatHeadRef} tabIndex={-1} className="scroll-mt-24 text-base font-semibold text-on-surface focus:outline-none" data-testid="bus-seat-head">
+          {t('Koltuk seçimi: {company}, {day} {time}, {route}', { company: selected.companyName ?? t('Otobüs firması'), day: selected.departureAt.slice(0, 10).split('-').reverse().join(lang === 'en' ? '/' : '.'), time: formatClock(selected.departureAt), route: `${selected.fromCity} - ${selected.toCity}` })}
+        </h3>
+      )}
       {selected && seatMap && <LocalTimeNote />}
       {selected && seatMap && (
         <div className="grid gap-6 lg:grid-cols-2">
@@ -741,6 +759,12 @@ function BusContent() {
             </div>
           </div>
         </div>
+      )}
+      {chosen && others.length > 0 && (
+        <details className="rounded-xl bg-surface-container-lowest p-3 shadow-sm" data-testid="bus-other-trips">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-primary">{t('Diğer seferler ({n})', { n: others.length })}</summary>
+          <div className="mt-2 space-y-2">{others.map(o => card(o))}</div>
+        </details>
       )}
     </div>
   );
