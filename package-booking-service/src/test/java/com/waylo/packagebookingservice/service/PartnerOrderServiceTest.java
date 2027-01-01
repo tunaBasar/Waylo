@@ -79,6 +79,22 @@ class PartnerOrderServiceTest {
     }
 
     @Test
+    void amountsOnlyWithFinanceRead() {
+        when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
+        when(repo.findPartnerItems(any(), any(), any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(row()), PageRequest.of(0, 20), 1));
+
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
+        var staff = service.list(user, org, null, null, null, 0, 20).items().get(0);
+        assertThat(staff.amount()).isNull();
+        assertThat(staff.refundAmount()).isNull();
+        assertThat(staff.description()).isEqualTo("Deluxe room");
+
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
+        assertThat(service.list(user, org, null, null, null, 0, 20).items().get(0).amount()).isEqualByComparingTo("200.00");
+    }
+
+    @Test
     void otherOrgOrNonMember_isForbidden_andNothingQueried() {
         when(auth.check(user, otherOrg, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
         assertThatThrownBy(() -> service.list(user, otherOrg, null, null, null, 0, 20))

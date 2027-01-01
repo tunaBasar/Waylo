@@ -60,6 +60,19 @@ class ManifestServiceTest {
         booking.contactEmail = "yolcu@example.com";
         booking.createdAt = Instant.parse("2027-02-01T10:00:00Z");
         when(bookings.findByTripIdAndStatusIn(eq(trip.id), any())).thenReturn(List.of(booking));
+        when(auth.isBusManager(user, orgId)).thenReturn(true);
+    }
+
+    @Test
+    void staffGetNoPriceAndOnlyTheLastFourDigits() {
+        when(auth.isBusManager(user, orgId)).thenReturn(false);
+        when(tickets.findByBookingIdIn(any())).thenReturn(List.of(ticket(7, BookingStatus.CONFIRMED, "10000000146", false)));
+
+        ManifestRow r = service.manifest(user, orgId, trip.id).rows().get(0);
+
+        assertThat(r.identityNumber()).isEqualTo("*******0146");
+        assertThat(r.price()).isNull();
+        assertThat(r.contactPhone()).isEqualTo("+90 532 000 00 00");
     }
 
     @Test

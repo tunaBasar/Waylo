@@ -101,6 +101,20 @@ public class AuthGateway {
         return out;
     }
 
+    /**
+     * z1 01.01.2027: true only for BUS_MANAGE (the owner). Staff, a denial and an unreachable auth-service all give false,
+     * so the caller falls back to the narrower staff view (fail closed).
+     */
+    public boolean isBusManager(UUID userId, UUID organizationId) {
+        try {
+            AccessDecision d = client.check(userId, organizationId, "BUS_MANAGE");
+            return d != null && d.allowed();
+        } catch (RuntimeException ex) {
+            log.warn("BUS_MANAGE check failed for userId={}, staff view served", userId);
+            return false;
+        }
+    }
+
     /** 404 when missing, 503 when auth is unreachable. */
     public OrgInfo organization(UUID organizationId) {
         try {

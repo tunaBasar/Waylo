@@ -46,4 +46,12 @@ public record PartnerOrderItemResponse(
                 vertical, checkIn, checkOut, passengerFirstName, passengerLastName, voucherStatus, cancelOutcome, refundAmount,
                 checkedOutAt, stayVersion, adults, childrenCount, curatedPackageId, curatedPackageTitle, null);
     }
+
+    /** The same row without amount and refund, for staff without FINANCE_READ. */
+    public PartnerOrderItemResponse withoutAmounts() {
+        return new PartnerOrderItemResponse(orderItemId, orderId, orderStatus, orderCreatedAt, description, null, currency,
+                fulfillmentRef, pickupAt, returnAt, vertical, checkIn, checkOut, passengerFirstName, passengerLastName,
+                voucherStatus, cancelOutcome, null, checkedOutAt, stayVersion, adults, childrenCount, curatedPackageId,
+                curatedPackageTitle, roomGuests);
+    }
 }

@@ -52,7 +52,21 @@ public class PartnerOrderService {
         Page<PartnerOrderItemResponse> result =
                 orderItemRepository.findPartnerItems(organizationId,
                         status == null ? java.util.List.of(OrderStatus.values()) : java.util.List.of(status), fromTs, toTs, pageable);
-        return new PartnerOrderItemPage(result.getContent(), result.getNumber(), result.getSize(), result.getTotalElements());
+        // z3 01.01.2027 (BUSINESS-STAFF-CONTRACT: staff see no prices): amount and refund only with FINANCE_READ
+        java.util.List<PartnerOrderItemResponse> items = canSeeAmounts(userId, organizationId) ? result.getContent()
+                : result.getContent().stream().map(PartnerOrderItemResponse::withoutAmounts).toList();
+        return new PartnerOrderItemPage(items, result.getNumber(), result.getSize(), result.getTotalElements());
+    }
+
+    /** Fails closed: a denial or an unreachable auth-service hides the amounts instead of failing the list. */
+    private boolean canSeeAmounts(UUID userId, UUID organizationId) {
+        try {
+            AuthAccessClient.AccessDecision d = authAccessClient.check(userId, organizationId, "FINANCE_READ");
+            return d != null && d.allowed();
+        } catch (RuntimeException e) {
+            log.warn("FINANCE_READ check failed for userId={}, amounts hidden", userId);
+            return false;
+        }
     }
 
     private void requireReservationRead(UUID userId, UUID organizationId) {
