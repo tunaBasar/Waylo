@@ -52,7 +52,7 @@ public class BookingListService {
 
     @Transactional(readOnly = true)
     public BookingPage list(UUID userId, UUID orgId, Filter f) {
-        auth.requireBusManager(userId, orgId);
+        auth.requireBusDesk(userId, orgId); // D128: owner and staff (BUS_DESK), identities masked
         LocalDate today = LocalDate.now(clock.withZone(BusSettings.ZONE));
         LocalDate from = f.from() != null ? f.from() : (f.to() != null ? f.to().minusDays(DEFAULT_DAYS - 1) : today);
         LocalDate to = f.to() != null ? f.to() : from.plusDays(DEFAULT_DAYS - 1);
