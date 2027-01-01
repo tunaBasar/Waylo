@@ -89,8 +89,13 @@
   "{city} için en yakın havalimanları gösteriliyor.": "Showing the nearest airports for {city}.",
   "{city} içindeki diğer oteller": "Other hotels in {city}",
   "{city} kalkışlı yayında tur yok.": "No tour from {city} is on sale.",
+  "{city} kalkışlı, {count} gün": {
+    "one": "From {city}, {count} day",
+    "other": "From {city}, {count} days"
+  },
   "{city} kalkışlı, {duration}": "From {city}, {duration}",
   "{city} otelleri": "Hotels in {city}",
+  "{city} otellerinde müsaitlik ve fiyatlar, tek sepette ödeme.": "Availability and prices of hotels in {city}, paid in one cart.",
   "{city} tatili": "{city} holiday",
   "{cls} sınıfı": "Class {cls}",
   "{count} aktarma": {
@@ -188,6 +193,10 @@
   "{count} kişi zaten kayıtlıydı.": {
     "one": "{count} person was already saved.",
     "other": "{count} people were already saved."
+  },
+  "{count} kişi, 1 gece · önümüzdeki 30 günün en düşüğü": {
+    "one": "{count} guest, 1 night · lowest in the next 30 days",
+    "other": "{count} guests, 1 night · lowest in the next 30 days"
   },
   "{count} koltuk": {
     "one": "{count} seat",
@@ -308,6 +317,10 @@
   "{count} yıldız ({hotels})": {
     "one": "{count} star ({hotels})",
     "other": "{count} stars ({hotels})"
+  },
+  "{count} yıldızlı otel": {
+    "one": "{count}-star hotel",
+    "other": "{count}-star hotel"
   },
   "{count} yolcu": {
     "one": "{count} passenger",
@@ -474,6 +487,7 @@
   "{number}. yolcu: {note}": "Passenger {number}: {note}",
   "{number}. yolcu: doğum tarihi aramada yazdığınız yaşla ({age}) uyuşmuyor.": "Passenger {number}: the date of birth does not match the age you entered in the search ({age}).",
   "{number}. yolcunun seçimi": "chosen by passenger {number}",
+  "{numbers}, {stops} aktarmalı": "{numbers}, connecting in {stops}",
   "{ownerDisplayName} hesabı sizinle bölüşmek istiyor": "{ownerDisplayName} wants to split the bill with you",
   "{party} için": "for {party}",
   "{people} kişi: her arkadaş {currency}, sizin payınız {currency2}": "{people} people: each friend pays {currency}, your share is {currency2}",
@@ -657,6 +671,7 @@
   "Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.": "You need an approved driving licence to rent a car. Upload your licence.",
   "Araç kiralamak ister misiniz?": "Would you like to rent a car?",
   "Araç kiralamayı ne zaman iptal edebilirim?": "When can I cancel a car rental?",
+  "Araç sepetten çıkarılır, diğer ürünler satın alınır. Devam edilsin mi?": "The car leaves the cart and the other items are bought. Continue?",
   "araç sınıfı": "car class",
   "Araç sınıfını yeniden seçin.": "Choose the car class again.",
   "araç şubesi": "car branch",
@@ -869,6 +884,7 @@
   "Bu kişi sayısı için fiyat tanımlı değil ({date}).": "No price is set for this number of guests ({date}).",
   "Bu kişi sayısı için fiyat tanımlı değil.": "No price is set for this number of guests.",
   "Bu kişi sayısı için fiyat tanımlı değil{d}.": "No price is set for this number of guests{d}.",
+  "Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.": "This code is for all {count} passengers and is scanned once at boarding.",
   "Bu kod bu sipariş için uygulanamıyor.": "This code cannot be applied to this order.",
   "Bu konaklama için araç sepette": "Car in the cart for this stay",
   "Bu konaklama için çıkışınız (check-out) henüz kaydedilmedi.": "Your check-out for this stay has not been recorded yet.",
@@ -1072,6 +1088,7 @@
   "Destek taleplerim": "My support requests",
   "Destek taleplerim sayfasında Yeni talep ile, sipariş vermeden önce de talep açabilirsiniz. Bir siparişle ilgili sorunuzu Seyahatlerim sayfasında o siparişten de sorabilirsiniz. Yanıtlar Destek taleplerim sayfasında görünür, yanıt geldiğinde e-posta alırsınız. Canlı sohbet ve telefon hattı yoktur.": "On the My support requests page you can open a request with New request, even before placing an order. You can also ask about an order from that order on the My trips page. Replies appear on the My support requests page and you get an email when a reply arrives. There is no live chat or phone line.",
   "Devam ediyor": "In progress",
+  "Devam et": "Continue",
   "Devam etmek için yolcu bilgileri aydınlatma metnini onaylayın.": "To continue, confirm the passenger privacy notice.",
   "Diğer": "Other",
   "Diğer ek tutar için açıklama yazın.": "Describe the other extra charge.",
@@ -1202,6 +1219,7 @@
   "Ehliyetiniz onaylanmadı: {rejectReason}": "Your driving licence was not approved: {rejectReason}",
   "Ehliyetiniz onaylanmadı. Yeniden yükleyin.": "Your driving licence was not approved. Upload it again.",
   "Ehliyetiniz yüklendi ve incelemeye alındı.": "Your driving licence was uploaded and is under review.",
+  "Ehliyetinizi şimdi yükleyin": "Upload your licence now",
   "Ehliyetinizin geçerlilik tarihi dönüş tarihinden önce bitiyor.": "Your driving licence expires before the return date.",
   "Ek bagaj": "Extra baggage",
   "Ek bagaj {amount}": "Extra baggage {amount}",
@@ -1888,6 +1906,7 @@
   "Kurum türünü seçin.": "Choose the type of organisation.",
   "Kurumsal": "Company",
   "Kurumsal fatura için bilgileri ödemeden önce kaydedin.": "For a company invoice, save the details before payment.",
+  "Kurumsal fatura ve kalabalık gruplar için teklif isteyin.": "Company invoices, and offers for large groups.",
   "Kurumsal fatura: sepette ya da satın alırken Fatura bölümünden Kurumsal seçin.": "Company invoice: choose Company in the Invoice section when you pay for an order.",
   "Kurumsal ve grup": "Business and groups",
   "Kurumsal ve grup seyahatleri": "Business and group travel",
@@ -2033,6 +2052,7 @@
   "Otel şu bilgileri girmedi: {facts}.": "The hotel has not entered: {facts}.",
   "Otel yanıtı": "Hotel reply",
   "Otel yayından kaldırılmış veya henüz yayına alınmamış olabilir.": "The hotel may have been unpublished or not published yet.",
+  "Otel, uçak, otobüs ve araç kiralamayı tek sepette birleştiren seyahat platformu": "The travel platform that puts hotels, flights, buses and car rental in one cart",
   "Otel, uçuş ve araç kiralama tek yerde": "Hotels, flights and car rental in one place",
   "Otel, uçuş, araç veya otobüs ekleyin.": "Add a hotel, flight, car or bus.",
   "Otel, ulaşım ve araç tek sepette": "Hotel, transport and car in one cart",
@@ -2334,6 +2354,7 @@
     "one": "Cart, {items} item",
     "other": "Cart, {items} items"
   },
+  "Sepete dönün": "Back to the cart",
   "Sepete ekle": "Add to cart",
   "Sepete ekle ve dönüşü seç": "Add to cart and choose the return",
   "Sepete git": "Go to cart",
@@ -2395,6 +2416,7 @@
   "Sipariş tamamlanmadı, puan geri yüklendi": "The order was not completed, the points were restored",
   "Sipariş tarihi": "Order date",
   "Sipariş tutarı bu kod için gereken minimum tutarın altında.": "The order amount is below the minimum this code needs.",
+  "Sipariş, ödeme, iptal ve iade hakkında sık sorulan sorular.": "Frequently asked questions about orders, payment, cancellation and refunds.",
   "Siparişi aç": "Open the order",
   "Siparişi görüntüle": "View the order",
   "Siparişi iptal et": "Cancel the order",
@@ -2675,6 +2697,7 @@
   "Türk Hava Yolları": "Turkish Airlines",
   "Türkçe": "Türkçe",
   "Türkiye": "Türkiye",
+  "Türkiye genelinde otellerde müsaitlik ve fiyatlar, tek sepette ödeme.": "Availability and prices of hotels across Turkey, paid in one cart.",
   "Türkmenistan": "Turkmenistan",
   "TÜRSAB belge no": "TÜRSAB licence no",
   "TÜRSAB üyesi seyahat acentelerinin rehberli paket turları.": "Guided package tours by TÜRSAB member travel agencies.",
@@ -2778,6 +2801,7 @@
   "Waylo bu hizmetin satışına aracılık eder. Ödemeyi Waylo alır ve hizmeti sağlayan firmaya aktarır: hizmet kullanıldığında (QR kod okutulduğunda), araç kiralamada firma aracın dönüşünü onayladığında, gelinmeyen hizmette hizmet zamanı geçtiğinde.": "Waylo acts as an intermediary in the sale of this service. Waylo receives the payment and passes it on to the company providing the service: when the service is used (when the QR code is scanned), for car rental when the company confirms the return of the car, and for a no-show when the service time has passed.",
   "Waylo İşletme": "For businesses (in Turkish)",
   "Waylo üzerinden uçak bileti satın alırken girdiğiniz yolcu bilgileri, veri sorumlusu Waylo tarafından 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aşağıdaki amaçlarla işlenir.": "The passenger details you enter when buying a flight ticket on Waylo are processed by Waylo, the data controller, under the Personal Data Protection Law No. 6698 (KVKK) for the purposes below.",
+  "Waylo: otel, uçak, otobüs ve araç tek sepette": "Waylo: hotel, flight, bus and car in one cart",
   "Waylo'nun kendi uçuşlarında 2-17 yaş çocuklar %25 indirimli, kucaktaki bebek ücretsizdir. Diğer havayollarında fiyatı havayolu belirler.": "On Waylo's own flights children aged 2-17 get 25% off and a lap infant flies free. On other airlines the airline sets the price.",
   "Waylo'nun kendi uçuşlarında 2-17 yaş çocuklar yetişkin fiyatından %25 indirimli öder, kucakta seyahat eden 2 yaşından küçük bebek ücretsizdir. Hizmet bedeli koltukta oturan her yolcu için alınır, kucaktaki bebek için alınmaz. Havayolundan alınan biletlerde çocuk ve bebek fiyatını havayolu belirler, toplam fiyatı teklifte görürsünüz.": "On Waylo's own flights children aged 2-17 pay 25% less than the adult fare, and an infant under 2 travelling on a lap flies free. The service fee is charged for every passenger with a seat, not for a lap infant. On tickets bought from an airline the airline sets the child and infant price, and you see the total price in the offer.",
   "Waylo'nun kendi uçuşlarında check-in uçuştan 24 saat önce açılır ve 1 saat önce kapanır. Check-in yaptığınız uçuşu artık iptal edemezsiniz. Havayolundan alınan biletlerde check-in işlemini havayolunun sitesinden yaparsınız.": "For Waylo's own flights, check-in opens 24 hours before the flight and closes 1 hour before. You can no longer cancel a flight you have checked in for. For tickets bought from an airline you check in on the airline's website.",
@@ -2899,29 +2923,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Araç sepetten çıkarılır, diğer ürünler satın alınır. Devam edilsin mi?": "The car leaves the cart and the other items are bought. Continue?",
-  "Devam et": "Continue",
-  "Ehliyetinizi şimdi yükleyin": "Upload your licence now",
-  "Sepete dönün": "Back to the cart",
-  "{numbers}, {stops} aktarmalı": "{numbers}, connecting in {stops}",
-  "{count} kişi, 1 gece · önümüzdeki 30 günün en düşüğü": {
-    "one": "{count} guest, 1 night · lowest in the next 30 days",
-    "other": "{count} guests, 1 night · lowest in the next 30 days"
-  },
-  "Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.": "This code is for all {count} passengers and is scanned once at boarding.",
-  "Kurumsal fatura ve kalabalık gruplar için teklif isteyin.": "Company invoices, and offers for large groups.",
-  "Otel, uçak, otobüs ve araç kiralamayı tek sepette birleştiren seyahat platformu": "The travel platform that puts hotels, flights, buses and car rental in one cart",
-  "Sipariş, ödeme, iptal ve iade hakkında sık sorulan sorular.": "Frequently asked questions about orders, payment, cancellation and refunds.",
-  "Türkiye genelinde otellerde müsaitlik ve fiyatlar, tek sepette ödeme.": "Availability and prices of hotels across Turkey, paid in one cart.",
-  "Waylo: otel, uçak, otobüs ve araç tek sepette": "Waylo: hotel, flight, bus and car in one cart",
-  "{city} kalkışlı, {count} gün": {
-    "one": "From {city}, {count} day",
-    "other": "From {city}, {count} days"
-  },
-  "{city} otellerinde müsaitlik ve fiyatlar, tek sepette ödeme.": "Availability and prices of hotels in {city}, paid in one cart.",
-  "{count} yıldızlı otel": {
-    "one": "{count}-star hotel",
-    "other": "{count}-star hotel"
-  }
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
