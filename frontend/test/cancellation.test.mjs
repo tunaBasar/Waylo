@@ -22,6 +22,9 @@ test('refund text shows amount or no refund', async () => {
   const { refundText } = await load();
   assert.match(refundText(1000, 'TRY'), /iade edilecek$/);
   assert.match(refundText(1000, 'TRY'), /1\.000/);
+  // persona i7: the English page writes the symbol like every other amount, not "TRY 13,800.00"
+  const en = (s, v) => (s === 'Ocak' ? 'January' : s === '{amount} iade edilecek' ? `${v.amount} will be refunded` : s);
+  assert.equal(refundText(13800, 'TRY', en), '₺13,800.00 will be refunded');
   assert.equal(refundText(0, 'TRY'), 'İade yapılmayacak');
 });
 

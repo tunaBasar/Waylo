@@ -74,12 +74,12 @@ export function orderPolicyText(
   return t('Hizmet başlangıcına kadar ücretsiz iptal');
 }
 
-/** Amount format of the page language: the dictionary answers "Ocak" in Turkish only (₺2.500,00 / ₺2,500.00). */
+/** Amount format of the page language (the symbol as everywhere, never "TRY 13,800.00", persona i7): the dictionary answers "Ocak" in Turkish only (₺2.500,00 / ₺2,500.00). */
 const moneyLocale = (t: TFn): string => (t('Ocak') === 'Ocak' ? 'tr-TR' : 'en-GB');
 
 export function refundText(amount: number, currency: string, t: TFn = trT): string {
   if (!(amount > 0)) return t('İade yapılmayacak');
-  const formatted = new Intl.NumberFormat(moneyLocale(t), { style: 'currency', currency }).format(amount);
+  const formatted = new Intl.NumberFormat(moneyLocale(t), { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(amount);
   return t('{amount} iade edilecek', { amount: formatted });
 }
 
