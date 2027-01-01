@@ -5,7 +5,7 @@ import { useT } from '@/lib/i18n-context';
 import { ApiError } from '@/lib/api';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
 import {
-  FLIGHT_NEED_TEXT, canChangeGuestNames, draftProblem, guestNameProblem, roomNamesLine, roomSlots, specialRequestsApi,
+  FLIGHT_NEED_TEXT, flightNeedFacts, canChangeGuestNames, draftProblem, guestNameProblem, roomNamesLine, roomSlots, specialRequestsApi,
   specialStatusText, type SpecialDraft, type SpecialRequestView, type SpecialVertical,
 } from '@/lib/special-requests';
 
@@ -13,6 +13,7 @@ interface ItemLike {
   id: string; vertical: string; description: string; adults?: number | null; childrenCount?: number | null;
   checkIn?: string | null; cancelOutcome?: string | null; guestFirstName?: string | null; guestLastName?: string | null;
   roomGuests?: unknown;
+  flight?: { airline?: string | null; flightNumber?: string | null; pnr?: string | null } | null;
 }
 type Rooms = { adults: number; children?: number | null; childrenAges?: number[] | null }[];
 const isSpecial = (v: string): v is SpecialVertical => v === 'HOTEL' || v === 'CAR' || v === 'BUS';
@@ -118,7 +119,8 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
           </div>
         );
       })}
-      {hasFlight && <p className="rounded-lg bg-surface-container-low p-3 text-xs text-on-surface-variant" data-testid="flight-need-note">{t(FLIGHT_NEED_TEXT)}</p>}
+      {hasFlight && <p className="rounded-lg bg-surface-container-low p-3 text-xs text-on-surface-variant" data-testid="flight-need-note">{t(FLIGHT_NEED_TEXT)}
+        {flightNeedFacts(order.items ?? [], t).map(line => <span key={line} className="mt-1 block font-semibold text-on-surface" data-testid="flight-need-facts">{line}</span>)}</p>}
     </div>
   );
 }

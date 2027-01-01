@@ -220,3 +220,17 @@ export function specialRequestsDocHtml(rows: SpecialRequestView[], items: { id: 
   if (!parts.length && !flight) return '';
   return `<section class="doc-special"><h2>${esc(t('Özel istekler'))}</h2>${parts.join('')}${flight ? `<p>${esc(t(FLIGHT_NEED_TEXT))}</p>` : ''}</section>`;
 }
+
+/**
+ * i2-aile-3: what the traveller needs to call the airline about a special need: airline, flight and the booking code
+ * (PNR). We hold no airline phone numbers, so none is shown. One line per flight item; empty when there is none.
+ */
+export function flightNeedFacts(items: readonly { vertical: string; cancelOutcome?: string | null;
+  flight?: { airline?: string | null; flightNumber?: string | null; pnr?: string | null } | null }[], t: TFn = trT): string[] {
+  return items.filter(i => i.vertical === 'FLIGHT' && !i.cancelOutcome && i.flight).map(i => {
+    const f = i.flight as { airline?: string | null; flightNumber?: string | null; pnr?: string | null };
+    const who = [f.airline, f.flightNumber].filter(Boolean).join(', ');
+    return f.pnr ? t('{flight}: rezervasyon kodu (PNR) {pnr}', { flight: who, pnr: f.pnr })
+      : t('{flight}: rezervasyon kodu bilet kesilince burada görünür', { flight: who });
+  });
+}

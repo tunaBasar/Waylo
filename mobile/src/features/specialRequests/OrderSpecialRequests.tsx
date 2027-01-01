@@ -8,7 +8,7 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
 import {
-  FLIGHT_NEED_TEXT, canChangeGuestNames, draftProblem, guestNameProblem, roomNamesLine, roomSlots, specialStatusText,
+  FLIGHT_NEED_TEXT, flightNeedFacts, canChangeGuestNames, draftProblem, guestNameProblem, roomNamesLine, roomSlots, specialStatusText,
   type SpecialDraft, type SpecialRequestView, type SpecialVertical,
 } from './specialRequests';
 import { specialRequestsApi } from './api';
@@ -17,6 +17,7 @@ interface ItemLike {
   id: string; vertical: string; description: string; adults?: number | null; childrenCount?: number | null;
   checkIn?: string | null; cancelOutcome?: string | null; guestFirstName?: string | null; guestLastName?: string | null;
   roomGuests?: unknown;
+  flight?: { airline?: string | null; flightNumber?: string | null; pnr?: string | null } | null;
 }
 type Rooms = { adults: number; children?: number | null; childrenAges?: number[] | null }[];
 const isSpecial = (v: string): v is SpecialVertical => v === 'HOTEL' || v === 'CAR' || v === 'BUS';
@@ -113,6 +114,7 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
         );
       })}
       {hasFlight ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(FLIGHT_NEED_TEXT)}</Text> : null}
+      {flightNeedFacts(order.items ?? [], t).map((line) => <Text key={line} selectable style={[type.labelLg, { color: color.onSurface }]} testID="flight-need-facts">{line}</Text>)}
     </View>
   );
 }

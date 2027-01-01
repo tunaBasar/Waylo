@@ -78,3 +78,11 @@ test('document section escapes the customer text and adds the airline note for f
   assert.match(html, /48 saat/);
   assert.equal(m.specialRequestsDocHtml([], [{ id: 'h', vertical: 'HOTEL', description: 'Otel' }]), '');
 });
+
+test('i2: the facts for the airline call, one line per flight, no phone we do not have', async () => {
+  assert.deepEqual(m.flightNeedFacts([
+    { vertical: 'FLIGHT', flight: { airline: 'Pegasus', flightNumber: 'PC2013', pnr: 'ABC123' } },
+    { vertical: 'FLIGHT', flight: { airline: 'Pegasus', flightNumber: 'PC2007', pnr: null } },
+    { vertical: 'FLIGHT', cancelOutcome: 'REFUNDED', flight: { airline: 'X', flightNumber: 'X1', pnr: 'Z' } },
+    { vertical: 'HOTEL' }]), ['Pegasus, PC2013: rezervasyon kodu (PNR) ABC123', 'Pegasus, PC2007: rezervasyon kodu bilet kesilince burada görünür']);
+});
