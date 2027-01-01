@@ -50,12 +50,12 @@ public class BankAccountService {
         this.crypto = crypto;
     }
 
+    /** y8/D137: no (active) account is an empty answer (200, data null), not a 404 in the console of every panel opening. */
     @Transactional(readOnly = true)
     public PayoutDtos.BankAccountResponse get(UUID userId, UUID organizationId) {
         access.requireRead(userId, organizationId);
-        PartnerBankAccount a = accounts.findByOrganizationId(organizationId).filter(x -> x.getStatus() != BankAccountStatus.DISABLED)
-                .orElseThrow(() -> new ResourceNotFoundException("BankAccount", "organizationId", organizationId));
-        return toResponse(a);
+        return accounts.findByOrganizationId(organizationId).filter(x -> x.getStatus() != BankAccountStatus.DISABLED)
+                .map(this::toResponse).orElse(null);
     }
 
     /** Creates or replaces in place. A change always sends the account back to PENDING_VERIFICATION. */

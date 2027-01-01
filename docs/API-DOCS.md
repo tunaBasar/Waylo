@@ -2454,7 +2454,7 @@ Partner (balance and lists: `RESERVATION_READ`; writes: organization owner, else
 | GET | `/api/partner/organizations/{organizationId}/payouts/{payoutId}` | 404 if not this organization's |
 | POST | `/api/partner/organizations/{organizationId}/payouts` | header `Idempotency-Key`; `{currency, amount}`. 201 first use, 200 replay, 409 `IDEMPOTENCY_KEY_REUSED` (other body), `BELOW_MINIMUM`, `INSUFFICIENT_PAYABLE_BALANCE`, `NEGATIVE_BALANCE`, `OPEN_PAYOUT`, bank account missing/unverified |
 | POST | `/api/partner/organizations/{organizationId}/payouts/{payoutId}/cancel` | only REQUESTED |
-| GET / PUT / DELETE | `/api/partner/organizations/{organizationId}/bank-account` | PUT `{accountHolderName, iban}` (TR IBAN, mod-97 checked); a change resets verification; 409 `IBAN_ALREADY_IN_USE` |
+| GET / PUT / DELETE | `/api/partner/organizations/{organizationId}/bank-account` | GET without an active account: 200 with `data: null` (D137, was 404); same for `GET .../payout-profile` without a profile. PUT `{accountHolderName, iban}` (TR IBAN, mod-97 checked); a change resets verification; 409 `IBAN_ALREADY_IN_USE` |
 
 Admin (`ADMIN`):
 

@@ -114,14 +114,14 @@ class BankAccountServiceTest extends PayoutDbSupport {
 
         payouts.partnerCancel(o.owner, o.id, payout);
         assertThat(bankAccounts.delete(o.owner, o.id).status().name()).isEqualTo("DISABLED");
-        assertThatThrownBy(() -> bankAccounts.get(o.owner, o.id)).isInstanceOf(com.waylo.paymentservice.exception.ResourceNotFoundException.class);
+        assertThat(bankAccounts.get(o.owner, o.id)).isNull();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM partner_bank_account_changes WHERE organization_id = ? AND change_type = 'DISABLED'", Integer.class, o.id)).isEqualTo(1);
     }
 
     @Test
-    void getWithoutAccount_is404() {
+    void getWithoutAccount_isEmpty() {
         Org o = newOrg();
-        assertThatThrownBy(() -> bankAccounts.get(o.owner, o.id)).isInstanceOf(com.waylo.paymentservice.exception.ResourceNotFoundException.class);
+        assertThat(bankAccounts.get(o.owner, o.id)).isNull();
     }
 
     @Test

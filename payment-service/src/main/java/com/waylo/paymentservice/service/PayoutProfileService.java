@@ -81,10 +81,11 @@ public class PayoutProfileService {
 
     // ------------------------------------------------------------------ partner
 
+    /** y8/D137: no profile yet is an empty answer (200, data null), not a 404. */
     @Transactional(readOnly = true)
     public PayoutProfileDtos.PayoutProfileResponse get(UUID userId, UUID organizationId) {
         access.requireRead(userId, organizationId);
-        return toResponse(find(organizationId));
+        return profiles.findByOrganizationId(organizationId).map(this::toResponse).orElse(null);
     }
 
     /** Creates or edits; any edit goes back to DRAFT and needs a new submit and review (2.4). */
