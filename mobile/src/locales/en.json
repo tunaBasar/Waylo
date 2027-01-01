@@ -560,6 +560,7 @@
   "{name}, gecelik {price}": "{name}, {price} per night",
   "{name}, gecelik {price}'den": "{name}, from {price} per night",
   "{name}: {n} kişi": "{name}: {n} people",
+  "{name}: iade edilmez, iptal etseniz de bu tutar geri ödenmez.": "{name}: non-refundable, this amount is not paid back even if you cancel.",
   "{name}: takvimden seçin": "{name}: pick from the calendar",
   "{number}. bebeğin yaşı": "Age of infant {number}",
   "{number}. çocuğun yaşı": "Age of child {number}",
@@ -2726,6 +2727,7 @@
   "Ödeme ve vade": "Payment and term",
   "Ödeme yapıldığı için bu siparişin fatura bilgisi değiştirilemez.": "This order has been paid, so its billing details can no longer be changed.",
   "Ödeme yapılmadı, tutar çekilmeyecek.": "No payment was made, nothing will be charged.",
+  "Ödeme yapılmadı. Siparişi ücretsiz kapatabilirsiniz, yeriniz bırakılır.": "No payment was made. You can close the order free of charge, your place is released.",
   "Ödeme yolu": "Payment method",
   "Ödemediğiniz hesap bölüşme davetleri hesabınız kapanınca reddedilir.": "Split invitations you have not paid are declined when your account is closed.",
   "Ödemeler bekleniyor": "Waiting for payments",
@@ -3183,6 +3185,7 @@
   "Süre doldu, sipariş iptal edildi": "Time is up, the order was cancelled",
   "Süre doldu, sipariş kısa süre içinde iptal edilir.": "Time is up. The order will be cancelled shortly.",
   "Süre dolduğunda ödeme tamamlanmamışsa sipariş iptal edilir ve yapılan her ödeme iade edilir.": "If the payment is not complete when the time is up, the order is cancelled and every payment made is refunded.",
+  "Süre dolunca fiyat ve yer yeniden sorulur, para çekilmez.": "When the time runs out, price and availability are checked again. No money is taken.",
   "Süresi doldu": "Expired",
   "Sürücü en az {count} yaşında olmalı.": {
     "one": "The driver must be at least {count} year old.",
@@ -3768,8 +3771,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Süre dolunca fiyat ve yer yeniden sorulur, para çekilmez.": "When the time runs out, price and availability are checked again. No money is taken.",
-  "{name}: iade edilmez, iptal etseniz de bu tutar geri ödenmez.": "{name}: non-refundable, this amount is not paid back even if you cancel.",
-  "Ödeme yapılmadı. Siparişi ücretsiz kapatabilirsiniz, yeriniz bırakılır.": "No payment was made. You can close the order free of charge, your place is released."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
