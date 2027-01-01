@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { promoStateText, usePromoCheck } from '@/features/orders/promoCheck';
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useRouter, type Href } from 'expo-router';
@@ -12,7 +13,7 @@ import { missingReturns, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/fe
 import { IDENTITY_NOTE, identitiesReady, identityNeed, identityReason, itemIdentitiesOk } from '@/features/cart/identity';
 import { licenceErrorText } from '@/features/licence/rules';
 import { checkoutErrorMessage, ordersApi } from '@/features/orders/api';
-import { Button, Card, ErrorBanner, Field, Muted, Screen } from '@/components/ui';
+import { Button, Card, ErrorBanner, Field, FieldError, Muted, Screen } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
@@ -80,6 +81,9 @@ export default function CartScreen() {
   const pointsCurrency = tryFare > 0 ? 'TRY' : 'X';
   // The server caps points against the total AFTER the promo discount: ask pricing for the discount and crm for the cap.
   const promoCode = promo.trim().toUpperCase();
+  // i1: the code is checked when it is entered, not only when the order is created
+  const promoState = usePromoCheck(promoCode, [...new Set(cart.items.map((i) => pricingVertical(i.vertical)).filter((v): v is string => !!v))], tryFare, !!user);
+  const promoLine = promoStateText(promoState);
   const capState = useAsync(async () => {
     let discount = 0;
     if (promoCode) {
@@ -216,7 +220,8 @@ export default function CartScreen() {
           </Card>
         ))}
         <Field label={t('Promosyon kodu (isteğe bağlı)')} value={promo} onChangeText={setPromo} autoCapitalize="characters" />
-        <Muted>{t('Sipariş oluşturulurken uygulanır')}</Muted>
+        {promoState.status === 'error' ? <FieldError message={t(promoLine ?? '')} />
+          : <Muted>{t(promoLine ?? 'Sipariş oluşturulurken uygulanır')}</Muted>}
         {pointsBalance >= 100 && tryFare > 0 ? (
           <View style={s.info}>
             <Switch value={usePoints} onValueChange={setUsePoints} accessibilityLabel={t('Puanlarımı kullan')} />

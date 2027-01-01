@@ -104,7 +104,7 @@ spring:
             - id: pricing-service
               uri: lb://pricing-service
               predicates:
-                - Path=/api/pricing-rules/**,/api/pricing/preview,/api/admin/campaigns,/api/admin/campaigns/**,/api/admin/promo-codes,/api/admin/promo-codes/**,/api/admin/tax-rates,/api/admin/tax-rates/**,/api/open-tickets/me,/api/admin/service-fees/**,/api/service-fees/**
+                - Path=/api/pricing-rules/**,/api/pricing/preview,/api/pricing/promo-check,/api/admin/campaigns,/api/admin/campaigns/**,/api/admin/promo-codes,/api/admin/promo-codes/**,/api/admin/tax-rates,/api/admin/tax-rates/**,/api/open-tickets/me,/api/admin/service-fees/**,/api/service-fees/**
             - id: payment-service
               uri: lb://payment-service
               predicates:

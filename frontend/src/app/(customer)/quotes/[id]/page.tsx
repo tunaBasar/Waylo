@@ -1,5 +1,6 @@
 'use client';
 
+import { checkoutErrorSentence } from '@/lib/checkout-errors';
 import { roomSplitText } from '@/lib/rooms';
 import { PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { useToast } from '@/components/Toast';
@@ -211,9 +212,9 @@ function QuoteContent() {
         else if (error.status === 404) setBookingError(t('Teklif bulunamadı'));
         else if (error.status === 409) setBookingError(t('Seçilen oda için müsaitlik kalmadı veya teklif başka bir işlemde kullanılıyor'));
         else if (promoErrorMessage(error.code)) setBookingError(t(promoErrorMessage(error.code) as string));
-        else if (error.status === 422) setBookingError(t('Teklifin süresi dolmuş olabilir. Lütfen yeniden arayın'));
-        else if (error.status === 503) setBookingError(t('Otel servisi şu an yanıt vermiyor, lütfen biraz sonra tekrar deneyin'));
-        else setBookingError(t('Rezervasyon oluşturulamadı'));
+        // i1: a known code gets its own sentence, an unknown one a neutral sentence (no guess from the status)
+        else if (error.status === 503 && !error.code) setBookingError(t('Otel servisi şu an yanıt vermiyor, lütfen biraz sonra tekrar deneyin'));
+        else setBookingError(t(checkoutErrorSentence(error.code, error.status)));
       } else {
         setBookingError(errorText(error, t, lang, t('Rezervasyon oluşturulamadı')));
       }

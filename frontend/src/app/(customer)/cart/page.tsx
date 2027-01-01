@@ -1,5 +1,7 @@
 'use client';
 
+import { promoStateText, usePromoCheck } from '@/lib/promo-check';
+import { checkoutErrorSentence } from '@/lib/checkout-errors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -323,8 +325,7 @@ export default function CartPage() {
         if (openText) { setError(openText); return; }
         const promoText = promoErrorMessage(err.code);
         const base = err.code?.startsWith('LOYALTY_') ? loyaltyErrorMessage(err.code, err.message, t) : licenceErrorMessage(err.code, err.message, t) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? t(ADMIN_CANNOT_PURCHASE_MESSAGE)
-          : (promoText ? t(promoText) : null) ?? (err.code && TOUR_ERROR_TEXT[err.code] ? t(tourErrorText(err, '')) : null) ?? (err.code ? flightErrorMessage(err.code, '', t) || null : null) ?? t(err.status === 409 ? 'Müsaitlik kalmadı'
-            : err.status === 422 ? 'Sepetteki bir fiyat kilidinin süresi doldu. Ürünü kaldırıp yeniden seçin.' : err.status === 503 ? 'Bir servis şu an yanıt vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
+          : (promoText ? t(promoText) : null) ?? (err.code && TOUR_ERROR_TEXT[err.code] ? t(tourErrorText(err, '')) : null) ?? (err.code ? flightErrorMessage(err.code, '', t) || null : null) ?? t(checkoutErrorSentence(err.code, err.status)));
         if (isPackageUnavailable(err.status, err.code)) {
           // D118: the package is no longer sold; drop the tag, the next try goes through without it.
           dropPackage();
@@ -342,6 +343,9 @@ export default function CartPage() {
   if (!ready) return <p className="text-sm text-on-surface-variant">{t('Yükleniyor...')}</p>;
   const totals = Object.entries(totalsByCurrency(items));
   const mixed = hasMixedCurrency(items);
+  // i1: the code is checked when it is entered, not only when the order is created
+  const promoState = usePromoCheck(promoCode, [...new Set(items.map(i => pricingVertical(i.vertical)).filter((v): v is string => !!v))], tryFare, !!user);
+  const promoLine = promoStateText(promoState);
   const identitiesOk = items.every(itemIdentitiesOk);
   const feeLegs = cartFlightLegs(items);
   const fee = serviceFeeTotal(feePerPax, feeLegs);
@@ -406,8 +410,11 @@ export default function CartPage() {
             <div>
               <label className="text-xs text-on-surface-variant" htmlFor="cart-promo">{t('Promosyon kodu')}</label>
               <input id="cart-promo" value={promo} onChange={e => setPromo(e.target.value)} maxLength={50}
+                aria-invalid={promoState.status === 'error' ? true : undefined} aria-describedby="cart-promo-state"
                 className="mt-1 w-full rounded-lg bg-surface-container px-3 py-2 text-sm" placeholder={t('Kod (isteğe bağlı)')} />
-              <p className="mt-1 text-xs text-on-surface-variant">{t('Kod sepette bir kalemde uygulanır.')}</p>
+              <p id="cart-promo-state" role="status" className={`mt-1 text-xs ${promoState.status === 'error' ? 'text-error' : 'text-on-surface-variant'}`}>
+                {promoLine ? t(promoLine) : t('Kod sepette bir kalemde uygulanır.')}
+              </p>
             </div>
             {mixed && <p className="text-sm text-error">{t('Sepetteki kalemler farklı para birimlerinde, birlikte satın alınamaz.')}</p>}
             {fee > 0 && (

@@ -157,6 +157,45 @@ public class QuoteService {
                 quote.taxLines()).withOpenTicket(promoCode);
     }
 
+    /** Answer of {@link #checkCode}: the code applies to one of the verticals; scoped = only one company's items. */
+    public record CodeCheck(String code, String vertical, boolean scopedToCompany, boolean personal) { }
+
+    /**
+     * i1 (01.01.2027): the cart checks a code when it is entered, not only when the order is created. Same rules as a
+     * quote (exists, personal code of this customer, vertical, validity, campaign window, minimum, per-user and global
+     * limits), nothing reserved. The company scope cannot be checked without the items' companies: scopedToCompany says
+     * so and the order decides. Throws the same 422 codes as the order.
+     */
+    public CodeCheck checkCode(String code, java.util.Collection<String> verticals, BigDecimal grossAmount, String customerId) {
+        String c = code == null ? "" : code.trim().toUpperCase(java.util.Locale.ROOT);
+        PromoCode promoCode = promoCodeRepo.findByCode(c)
+                .orElseThrow(() -> new BusinessRuleException("PROMO_CODE_INVALID", "Promo code not found"));
+        Campaign campaign = promoCode.getCampaign();
+        if (promoCode.getCustomerId() != null && !promoCode.getCustomerId().equals(customerId)) {
+            throw new BusinessRuleException("PROMO_CODE_INVALID", "Promo code belongs to another customer");
+        }
+        if (verticals == null || !verticals.contains(campaign.getVertical())) {
+            throw new BusinessRuleException("PROMO_CODE_INVALID", "Promo code does not apply to these items");
+        }
+        LocalDateTime now = LocalDateTime.now(ISTANBUL);
+        if (now.isBefore(promoCode.getValidFrom()) || now.isAfter(promoCode.getValidUntil())
+                || now.isBefore(campaign.getStartAt()) || now.isAfter(campaign.getEndAt())) {
+            throw new BusinessRuleException("PROMO_CODE_EXPIRED", "Promo code is not valid");
+        }
+        if (grossAmount != null && campaign.getMinOrderAmount() != null && grossAmount.compareTo(campaign.getMinOrderAmount()) < 0) {
+            throw new BusinessRuleException("MIN_ORDER_NOT_MET", "Below the minimum of the campaign");
+        }
+        if (campaign.getMaxUsesPerUser() != null && customerId != null
+                && reservationRepo.countByCustomerIdAndPromoCodeId(customerId, promoCode.getId()) >= campaign.getMaxUsesPerUser()) {
+            throw new BusinessRuleException("PROMO_CODE_MAX_USES_REACHED", "Per-user limit reached");
+        }
+        if (campaign.getMaxUsesGlobal() != null
+                && reservationRepo.countActiveByCampaignId(campaign.getId()) >= campaign.getMaxUsesGlobal()) {
+            throw new BusinessRuleException("PROMO_CODE_MAX_USES_REACHED", "Global campaign limit reached");
+        }
+        return new CodeCheck(c, campaign.getVertical(), campaign.getScopeOrgId() != null, promoCode.getCustomerId() != null);
+    }
+
     /**
      * Release a promo reservation idempotently.
      */
