@@ -75,7 +75,8 @@ interface AuthData {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/verify', '/verify-email-sent'];
+// z6 (finding 183): /hesap-kapatildi is read right after the closing, signed out; behind the guard it fell to /login?next=
+const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/verify', '/verify-email-sent', '/hesap-kapatildi'];
 
 async function authFetch<T>(endpoint: string, options?: RequestInit): Promise<ApiResponse<T>> {
   try {
