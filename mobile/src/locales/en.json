@@ -588,6 +588,7 @@
   "{number}. yolcu: doğum tarihi aramada yazdığınız yaşla ({age}) uyuşmuyor.": "Passenger {number}: the date of birth does not match the age you entered in the search ({age}).",
   "{number}. yolcunun seçimi": "chosen by passenger {number}",
   "{numbers}, {stops} aktarmalı": "{numbers}, connecting in {stops}",
+  "{old} yerine {new}": "{new} instead of {old}",
   "{ownerDisplayName} hesabı sizinle bölüşmek istiyor": "{ownerDisplayName} wants to split the bill with you",
   "{party} için": "for {party}",
   "{pax} yolcu, {flights} uçuş": "{pax} passengers, {flights} flights",
@@ -630,6 +631,7 @@
   "{text} (hizmet bedeli dahil)": "{text} (service fee included)",
   "{text} için QR kod. Girişte görevliye bu ekranı gösterin.": "QR code for {text}. Show this screen to the staff at check-in.",
   "{time} geç": "{time} late",
+  "{time} saatine kadar ücretsiz iptal": "Free cancellation until {time}",
   "{time} saatine kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {time}.",
   "{title} yalnızca ödemesi tamamlanmış siparişler için hazırlanır.": "The {title} is only prepared for orders that have been paid.",
   "{title}, fotoğraf {n}": "{title}, photo {n}",
@@ -1223,6 +1225,7 @@
   "Bu tarihte otobüs yok. Uçak ya da araç kiralama seçeneklerine bakın.": "No buses on this date. Look at the flight or car rental options.",
   "Bu tarihte uçuş bulunamadı.": "No flights found for this date.",
   "Bu teklif farklı bir yolcu sayısı için. Lütfen yeniden arama yapın.": "This offer is for a different number of passengers. Please search again.",
+  "Bu teklifin tarihleri ({actual}) seçtiğiniz yeni tarihlerle ({wanted}) aynı değil. Ödeme yapmayın, yeni tarihleri yeniden arayın.": "The dates of this offer ({actual}) are not the new dates you chose ({wanted}). Do not pay, search the new dates again.",
   "Bu tur kalkışı şu an satışta değil.": "This tour departure is not on sale right now.",
   "Bu tur kalkışında yeterli yer kalmadı.": "Not enough places are left on this tour departure.",
   "Bu tur şu an düzenlenemez. Önce yayından veya incelemeden geri çekin.": "This tour cannot be edited now. Withdraw it from publication or review first.",
@@ -3807,8 +3810,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Bu teklifin tarihleri ({actual}) seçtiğiniz yeni tarihlerle ({wanted}) aynı değil. Ödeme yapmayın, yeni tarihleri yeniden arayın.": "The dates of this offer ({actual}) are not the new dates you chose ({wanted}). Do not pay, search the new dates again.",
-  "{old} yerine {new}": "{new} instead of {old}",
-  "{time} saatine kadar ücretsiz iptal": "Free cancellation until {time}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
