@@ -72,7 +72,19 @@ function cut(text: string): string {
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const join = (parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(' · ');
 
+/**
+ * Never throws: an item stored by an older version (no request, trip, stay or tour, odd values) falls back to its stored
+ * label instead of breaking the whole cart.
+ */
 export function cartItemDisplay(item: DisplayItem, t: DisplayT = fill): { title: string; subtitle: string } {
+  try {
+    return buildDisplay({ ...item, label: typeof item?.label === 'string' ? item.label : '' }, t);
+  } catch {
+    return { title: cut(turkishDates(typeof item?.label === 'string' ? item.label : '')), subtitle: typeof item?.place === 'string' ? item.place : '' };
+  }
+}
+
+function buildDisplay(item: DisplayItem, t: DisplayT): { title: string; subtitle: string } {
   const label = (item.label ?? '').trim();
   const place = (item.place ?? '').trim();
   switch (item.vertical) {

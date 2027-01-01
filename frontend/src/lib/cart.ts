@@ -119,7 +119,7 @@ export function parseCart(raw: string | null): CartItem[] {
     const v: unknown = JSON.parse(raw);
     if (!Array.isArray(v)) return [];
     return v.filter((i): i is CartItem => !!i && typeof i === 'object' && typeof (i as CartItem).id === 'string'
-      && typeof (i as CartItem).vertical === 'string' && typeof (i as CartItem).request === 'object');
+      && typeof (i as CartItem).vertical === 'string' && typeof (i as CartItem).request === 'object' && (i as CartItem).request !== null);
   } catch {
     return [];
   }

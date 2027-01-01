@@ -34,4 +34,21 @@ describe('cart display', () => {
   it('humanizes other old labels', () => {
     expect(cartItemView({ vertical: 'BUS', label: 'Ankara - İzmir koltuk 3', request: {} })).toEqual({ title: 'Ankara - İzmir koltuk 3', detail: null });
   });
+  it('never throws on old and half-filled items of every kind, falls back to label and detail', () => {
+    const en = (k: string, v?: Readonly<Record<string, string | number>>) => (k === 'Ocak' ? 'January' : k).replace(/\{(\w+)\}/g, (m, n: string) => (v && n in v ? String(v[n]) : m));
+    const odd = [
+      { vertical: 'HOTEL', label: 'Otel · Oda' }, { vertical: 'HOTEL', label: 'X', stay: {} },
+      { vertical: 'CAR', label: 'Fiat Egea' }, { vertical: 'CAR', label: 'Fiat', detail: 'a, b', request: { pickupAt: '2026-12-30T12:00', returnAt: 5 } },
+      { vertical: 'FLIGHT', label: 'TK1', when: {}, trip: { flightNumber: 'TK1' } }, { vertical: 'FLIGHT', label: 'TK1', trip: { party: {} } },
+      { vertical: 'BUS', label: 'A - B', when: {}, detail: 'x · koltuk 3' }, { vertical: 'TOUR', label: 'Tur', tour: {} }, { vertical: 'TOUR', label: 'Tur', tour: { departureAt: 7 } },
+      { vertical: 'PARKING', label: 'Bilinmeyen', detail: 'eski satır' }, { vertical: 'HOTEL' }, { vertical: 'CAR', label: 5 },
+    ] as unknown as Parameters<typeof cartItemView>[0][];
+    for (const item of odd) {
+      for (const t of [undefined, en]) {
+        const v = cartItemView(item, t);
+        expect(typeof v.title).toBe('string');
+      }
+    }
+    expect(cartItemView({ vertical: 'PARKING', label: 'Bilinmeyen', detail: 'eski satır' } as unknown as Parameters<typeof cartItemView>[0])).toEqual({ title: 'Bilinmeyen', detail: 'eski satır' });
+  });
 });

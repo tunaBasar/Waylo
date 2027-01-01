@@ -71,11 +71,26 @@ export const feeLineLabel = (perPassenger: number, legs: number, t: TFn = trT, l
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
 /** Title and second line of a cart item. New items carry `detail`; old ones are rebuilt from label and request. */
-export function cartItemView(i: Pick<CartItem, 'vertical' | 'label' | 'request'> & { detail?: string; stay?: { checkIn: string; checkOut: string };
+/**
+ * Never throws: an item stored by an older version (no request, trip, stay or tour, odd values) falls back to its stored
+ * label and detail instead of breaking the whole cart.
+ */
+export function cartItemView(i: CartViewItem, t: TFn = trT): { title: string; detail: string | null } {
+  try {
+    return buildView({ ...i, label: typeof i.label === 'string' ? i.label : '', request: i.request && typeof i.request === 'object' ? i.request : {} }, t);
+  } catch {
+    return { title: typeof i.label === 'string' ? humanizeIso(i.label) : '', detail: typeof i.detail === 'string' ? i.detail : null };
+  }
+}
+
+type CartViewItem = Pick<CartItem, 'vertical' | 'label'> & { request?: CartItem['request'] | null; detail?: string; stay?: { checkIn: string; checkOut: string };
+  when?: CartItem['when']; trip?: CartItem['trip']; place?: string; tour?: CartItem['tour'] };
+
+function buildView(i: Pick<CartItem, 'vertical' | 'label' | 'request'> & { detail?: string; stay?: { checkIn: string; checkOut: string };
   when?: CartItem['when']; trip?: CartItem['trip']; place?: string; tour?: CartItem['tour'] }, t: TFn = trT): { title: string; detail: string | null } {
   // Built when shown from the item's data, so a stored item follows the language; old items keep their stored text.
-  const p0 = str(i.request.pickupAt);
-  const r0 = str(i.request.returnAt);
+  const p0 = str(i.request?.pickupAt);
+  const r0 = str(i.request?.returnAt);
   if (i.vertical === 'HOTEL' && i.stay) return { title: i.label, detail: shownDates(stayDetail(i.stay.checkIn, i.stay.checkOut, t), t) };
   if (i.vertical === 'FLIGHT' && i.when && i.trip?.flightNumber) {
     const party = i.trip.party;
@@ -106,8 +121,8 @@ export function cartItemView(i: Pick<CartItem, 'vertical' | 'label' | 'request'>
     if (m) return { title: m[1].split(' · ')[0], detail: stayDetail(m[2], m[3], t) };
   }
   if (i.vertical === 'CAR') {
-    const p = str(i.request.pickupAt);
-    const r = str(i.request.returnAt);
+    const p = str(i.request?.pickupAt);
+    const r = str(i.request?.returnAt);
     if (p && r) {
       const parts = i.label.replace(/,\s*\d{4}-\d{2}-\d{2}T[\d:]+$/, '').split(', ');
       return { title: carModelText(parts[0], t), detail: shownDates(rentalDetail(p, r, parts[1] ?? null), t) };

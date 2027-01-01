@@ -65,3 +65,23 @@ test('flight and bus titles', async () => {
   assert.deepEqual(bus, { title: 'Pusula Turizm · Ankara → Antalya', subtitle: 'Koltuk 3, 4' });
   assert.deepEqual(cartItemDisplay({ vertical: 'BUS', label: 'Ankara - Antalya koltuk 3', request: {} }), { title: 'Ankara → Antalya', subtitle: 'Koltuk 3' });
 });
+
+test('old and half-filled items of every kind never throw and fall back to their label', async () => {
+  const { cartItemDisplay } = await load();
+  const en = (k, v) => (k === 'Ocak' ? 'January' : k).replace(/\{(\w+)\}/g, (m, n) => (v && n in v ? String(v[n]) : m));
+  const odd = [
+    { vertical: 'HOTEL', label: 'Otel A - Oda' }, { vertical: 'HOTEL', label: 'X', stay: {} },
+    { vertical: 'CAR', label: 'Fiat Egea' }, { vertical: 'CAR', label: 'Fiat, 2026-12-30T12:00', request: null },
+    { vertical: 'FLIGHT', label: 'TK1 IST -> AYT, 2 yolcu' }, { vertical: 'FLIGHT', label: 'TK1', trip: {} }, { vertical: 'FLIGHT', label: 'TK1', trip: { party: {} } },
+    { vertical: 'BUS', label: 'A - B koltuk 3' }, { vertical: 'TOUR', label: 'Tur', tour: {} },
+    { vertical: 'PARKING', label: 'Bilinmeyen' }, { vertical: 'HOTEL' }, { vertical: 'CAR', label: 5 },
+  ];
+  for (const item of odd) {
+    for (const t of [undefined, en]) {
+      const v = cartItemDisplay(item, t);
+      assert.equal(typeof v.title, 'string');
+      assert.equal(typeof v.subtitle, 'string');
+    }
+  }
+  assert.equal(cartItemDisplay({ vertical: 'PARKING', label: 'Bilinmeyen' }).title, 'Bilinmeyen');
+});
