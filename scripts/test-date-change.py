@@ -29,6 +29,7 @@ def req(method, path, body=None, token=None):
     """tp.req with the ApiResponse envelope taken off: (status, data or the error body)."""
     s, d = tp.req(method, path, body, token)
     return s, (d.get('data') if isinstance(d, dict) and 'data' in d and d.get('success') is not False else d)
+import hotel_helper  # noqa: E402
 import split_helper  # noqa: E402
 P = F = 0
 
@@ -68,7 +69,8 @@ def main():
         friend_email = e
         org_id = must('POST', '/api/organizations', {'name': f'dc-test-{uuid.uuid4().hex[:6]}', 'businessType': 'HOTEL', 'legalType': 'COMPANY'}, owner)['id']
         hotel_id = must('POST', '/api/hotels', {'name': 'Tarih değişikliği test oteli', 'city': f'DC{uuid.uuid4().hex[:6]}', 'country': 'TR',
-                                                'address': 'Test only', 'starRating': 3, 'organizationId': org_id}, owner)['id']
+                                                'address': 'Test only', 'starRating': 3, 'organizationId': org_id,
+                                                'description': 'Tarih değişikliği testi için otel, yalnız test.'}, owner)['id']
         must('POST', f'/api/admin/organizations/{org_id}/approve', token=admin)
         room = must('POST', f'/api/hotels/{hotel_id}/room-types', {'code': 'DC_DBL', 'name': 'DC double', 'maxAdults': 2,
                                                                   'maxChildren': 0, 'maxOccupancy': 2}, owner)
@@ -83,6 +85,8 @@ def main():
             {'roomTypeId': room['id'], 'ratePlanId': flex['id'], 'stayDate': n, 'occupancy': 2, 'currency': 'TRY', 'amount': 1000.00}
             for n in nights]}, owner)
         tp.hotel_documents.ensure_hotel_documents(tp.BASE, tp.hotel_documents.bearer(owner), tp.hotel_documents.bearer(admin), None, hotel_id)
+        # D137: a publication request needs a description (set above) and 3 photos
+        hotel_helper.add_publication_photos(tp.BASE, tp.hotel_documents.bearer(owner), hotel_id)
         sub = must('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner)
         must('POST', f'/api/admin/hotel-publications/{sub["id"]}/decisions',
              {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin)
