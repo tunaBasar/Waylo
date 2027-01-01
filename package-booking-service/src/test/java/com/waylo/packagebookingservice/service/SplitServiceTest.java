@@ -702,6 +702,7 @@ class SplitServiceTest {
         assertThat(service.get(friendA, orderId).myShareId()).isEqualTo(shareA.getId());
         assertThat(service.get(owner, orderId).shares()).hasSize(3);
         assertThatThrownBy(() -> service.get(stranger, orderId)).isInstanceOf(AccessDeniedException.class);
+        assertThat(service.get(owner, UUID.randomUUID())).isNull(); // D135: no split is an empty answer, not 404
     }
 
     @Test

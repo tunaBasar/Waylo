@@ -276,7 +276,10 @@ public class SplitService {
     @Transactional(readOnly = true)
     public SplitResponse get(UUID userId, UUID orderId) {
         requireIdentity(userId);
-        OrderSplit split = findSplit(orderId);
+        // D135: an order without a split answers 200 with no data instead of 404 (the pay pages ask for every order);
+        // the same empty answer for any id, so it tells nothing about other people's orders
+        OrderSplit split = splitRepository.findById(orderId).orElse(null);
+        if (split == null) return null;
         List<OrderSplitShare> shares = shareRepository.findByOrderIdOrderByCreatedAtAsc(orderId);
         requireMember(split, shares, userId);
         return view(split, findOrder(orderId), shares, userId, null);
