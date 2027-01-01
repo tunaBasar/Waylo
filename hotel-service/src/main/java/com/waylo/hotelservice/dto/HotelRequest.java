@@ -21,7 +21,7 @@ public record HotelRequest(
         String address,
 
         @NotNull(message = "Star rating is required")
-        @Min(value = 1, message = "Star rating must be at least 1")
+        @Min(value = 0, message = "Star rating must be between 0 (no stars) and 5")
         @Max(value = 5, message = "Star rating must be at most 5")
         Integer starRating,
 

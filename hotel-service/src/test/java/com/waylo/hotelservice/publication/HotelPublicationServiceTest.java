@@ -677,7 +677,7 @@ class HotelPublicationServiceTest {
                 Map.of("organizationId", UUID.randomUUID().toString()),
                 Map.of("active", false),
                 Map.of("starRating", 6),
-                Map.of("starRating", 0),
+                Map.of("starRating", -1),
                 Map.of("name", ""),
                 Map.of("latitude", 91),
                 Map.of("longitude", -181),

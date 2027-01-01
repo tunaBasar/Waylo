@@ -671,8 +671,8 @@ public class HotelPublicationService {
                 case "description" -> out.put(k, text(k, v, 0, 5000, true));
                 case "starRating" -> {
                     if (!(v instanceof Number n) || n.doubleValue() != Math.rint(n.doubleValue())
-                            || n.intValue() < 1 || n.intValue() > 5) {
-                        throw PublicationException.validation("starRating must be an integer between 1 and 5");
+                            || n.intValue() < 0 || n.intValue() > 5) {
+                        throw PublicationException.validation("starRating must be an integer between 0 (no stars) and 5");
                     }
                     out.put(k, n.intValue());
                 }
