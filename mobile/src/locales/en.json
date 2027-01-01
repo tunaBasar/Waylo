@@ -1947,6 +1947,7 @@
   "Katılımcı": "Participant",
   "Katılımcı bilgilerini kontrol edin.": "Check the traveller details.",
   "Katılımcı ekle": "Add a traveller",
+  "Katılımcı listesinde ad, soyad, doğum tarihi, cinsiyet, T.C. kimlik ya da pasaport numarası ve uyruk bulunur. Listeyi siz kısaltılmış olarak (soyadının baş harfi, doğum yılı, kimlik numarasının son haneleri), Waylo operasyon ekibi tam olarak görür. Otel ve otobüs firması listeyi sistemden görmez, rezervasyon için gereken bilgileri operasyon ekibi iletir. Liste son seyahat gününden 30 gün sonra silinir.": "The participant list holds first and last name, date of birth, gender, Turkish ID or passport number and nationality. You see it shortened (initial of the last name, year of birth, last digits of the ID), the Waylo operations team sees it in full. The hotel and the bus company do not see the list in the system, the operations team passes on what the booking needs. The list is deleted 30 days after the last travel day.",
   "Katılımcı seçimi geçersiz: 1 ile 9 arkadaş seçin.": "Invalid choice of participants: choose 1 to 9 friends.",
   "Katılımcılar": "Participants",
   "Katılımcılar: {names}": "Participants: {names}",
@@ -3324,6 +3325,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Katılımcı listesinde ad, soyad, doğum tarihi, cinsiyet, T.C. kimlik ya da pasaport numarası ve uyruk bulunur. Listeyi siz kısaltılmış olarak (soyadının baş harfi, doğum yılı, kimlik numarasının son haneleri), Waylo operasyon ekibi tam olarak görür. Otel ve otobüs firması listeyi sistemden görmez, rezervasyon için gereken bilgileri operasyon ekibi iletir. Liste son seyahat gününden 30 gün sonra silinir.": "The participant list holds first and last name, date of birth, gender, Turkish ID or passport number and nationality. You see it shortened (initial of the last name, year of birth, last digits of the ID), the Waylo operations team sees it in full. The hotel and the bus company do not see the list in the system, the operations team passes on what the booking needs. The list is deleted 30 days after the last travel day."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
