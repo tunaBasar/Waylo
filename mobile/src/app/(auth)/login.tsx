@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { announceLegalMissing } from '@/features/legal/payGate';
+import { loginGap } from '@/features/auth/formGate';
 import { DONE_KEY, NEXT_KEY } from '@/features/auth/keyboard';
 import { useT } from '@/i18n/LanguageContext';
 import { errorText } from '@/i18n/error-text';
@@ -59,8 +60,8 @@ export default function Login() {
   async function submit() {
     if (busy) return;
     // dead buttons: pressable; names the first empty field, focuses it and announces it
-    const gap = !email ? [t('E-posta adresinizi yazın.'), emailRef] as const : !password ? [t('Şifrenizi yazın.'), passwordRef] as const : null;
-    if (gap) { setError(gap[0]); announceLegalMissing(gap[0]); gap[1].current?.focus(); return; }
+    const gap = loginGap({ email, password });
+    if (gap) { const text = t(gap.text); setError(text); announceLegalMissing(text); (gap.field === 'email' ? emailRef : passwordRef).current?.focus(); return; }
     setBusy(true); setError(null); setUnverified(false);
     // Leave the auth screens while they are still allowed; the guard flip afterwards then evicts nothing.
     const leave = () => {

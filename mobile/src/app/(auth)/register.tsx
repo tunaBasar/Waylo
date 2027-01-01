@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { announceLegalMissing } from '@/features/legal/payGate';
+import { registerGap } from '@/features/auth/formGate';
 import { DONE_KEY, NEXT_KEY } from '@/features/auth/keyboard';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -27,9 +28,8 @@ export default function Register() {
   async function submit() {
     if (busy) return;
     // dead buttons: pressable; names the first empty field, focuses it and announces it
-    const gap = !f.firstName ? [t('Adınızı yazın.'), firstNameRef] as const : !f.lastName ? [t('Soyadınızı yazın.'), lastNameRef] as const
-      : !f.email ? [t('E-posta adresinizi yazın.'), emailRef] as const : !f.password ? [t('Şifrenizi yazın.'), passwordRef] as const : null;
-    if (gap) { setError(gap[0]); announceLegalMissing(gap[0]); gap[1].current?.focus(); return; }
+    const gap = registerGap(f);
+    if (gap) { const text = t(gap.text); setError(text); announceLegalMissing(text); ({ firstName: firstNameRef, lastName: lastNameRef, email: emailRef, password: passwordRef })[gap.field].current?.focus(); return; }
     setBusy(true); setError(null);
     // D72: the code screen follows sign-up; the right code signs the user in.
     try { const r = await register({ ...f, email: f.email.trim() }); router.replace(verifyHref(r.email) as never); }

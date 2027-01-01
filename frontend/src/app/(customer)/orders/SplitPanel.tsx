@@ -1,11 +1,12 @@
 'use client';
 
+import { splitCodeGap } from '@/lib/form-gates';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, connectionErrorText, RELOADED_AFTER_DROP_TEXT } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { friendsApi, type Friend } from '@/lib/friends';
 import {
-  MAX_SPLIT_PARTICIPANTS, SPLIT_DEADLINE_NOTE, splitBlockedText, splitErrorText, deadlineCountdown, equalShares, isValidConsentCode,
+  MAX_SPLIT_PARTICIPANTS, SPLIT_DEADLINE_NOTE, splitBlockedText, splitErrorText, deadlineCountdown, equalShares,
   shareStatusLabel, splitApi, splitStatusLabel, type SplitShare, type SplitView,
   splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD, paidShareWaitText,
 } from '@/lib/split';
@@ -206,7 +207,7 @@ export function SplitPanel({ orderId, verticals = [], split, isOwner, onChanged 
                       placeholder={t('6 haneli kod')} aria-label={t('Onay kodu')} data-testid="split-code" className={`w-32 ${input}`} />
                     <button type="button" disabled={busy} onClick={() => {
                       // dead buttons: pressable; an incomplete code is named and the field gets the focus
-                      if (!isValidConsentCode(code)) { setMsg(t('E-postanıza gelen 6 haneli onay kodunu yazın.')); document.getElementById(`split-code-${s.shareId}`)?.focus(); return; }
+                      if (splitCodeGap(code)) { setMsg(t(splitCodeGap(code) as string)); document.getElementById(`split-code-${s.shareId}`)?.focus(); return; }
                       void payShare(s, code.trim());
                     }} data-testid="split-code-pay" className={btn}>{`${t('Öde')}${testLabel}`}</button>
                   </div>

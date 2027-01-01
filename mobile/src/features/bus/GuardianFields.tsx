@@ -6,7 +6,8 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
-import { isoToTrDate, trDateToIso } from '@/features/travellers/helpers';
+import { isoToTrDate } from '@/features/travellers/helpers';
+import { birthTextToIso, birthTypedError, dotBirthText } from '@/features/birthTyping';
 import { guardianCandidates, guardianErrors, needsGuardian, GUARDIAN_NOTE, type GuardianFields as Fields } from '@/features/bus/guardian';
 
 /**
@@ -19,11 +20,12 @@ export function GuardianFields<T extends Fields & { firstName: string; lastName:
 }) {
   const s = useStyles(makeStyles);
   const [text, setText] = useState(isoToTrDate(p.birthDate));
+  const [left, setLeft] = useState(false);
   // a saved traveller chip fills the ISO date: show it unless the typed text already means the same day
   const [seen, setSeen] = useState(p.birthDate);
   if (seen !== p.birthDate) {
     setSeen(p.birthDate);
-    if (p.birthDate && p.birthDate !== 'invalid' && (trDateToIso(text) ?? '') !== p.birthDate) setText(isoToTrDate(p.birthDate));
+    if (p.birthDate && p.birthDate !== 'invalid' && (birthTextToIso(text) ?? '') !== p.birthDate) setText(isoToTrDate(p.birthDate));
   }
   const errs = guardianErrors(p, all, day);
   const minor = needsGuardian(p.birthDate, day);
@@ -34,8 +36,9 @@ export function GuardianFields<T extends Fields & { firstName: string; lastName:
     <View style={s.wrap}>
       <Field label={tx('Doğum tarihi (GG.AA.YYYY)')} accessibilityLabel={tx('Koltuk {seat} doğum tarihi', { seat: p.seatNo })} value={text} placeholder="01.05.1990"
         keyboardType="numbers-and-punctuation" maxLength={10}
-        onChangeText={(t) => { setText(t); onChange({ birthDate: t.trim() ? (trDateToIso(t) ?? 'invalid') : '' }); }} />
-      <FieldError message={text.trim().length >= 10 || p.birthDate ? tm(errs.birthDate) : null} />
+        onBlur={() => setLeft(true)}
+        onChangeText={(raw) => { const t = dotBirthText(raw); setText(t); onChange({ birthDate: t.trim() ? (birthTextToIso(t) ?? 'invalid') : '' }); }} />
+      <FieldError message={left && birthTypedError(text) ? tx(birthTypedError(text) as string) : text.trim().length >= 10 || p.birthDate || left ? tm(errs.birthDate) : null} />
       {minor ? (
         <View style={s.box} accessibilityLabel={tx('Koltuk {seat} veli bilgisi', { seat: p.seatNo })}>
           <Text style={s.title}>{tx('Veli bilgisi')}</Text>

@@ -17,7 +17,7 @@ import { routeRowLabel, routeRows, showRoute, terminalLine } from '@/features/bu
 import { IdentityFields } from '@/features/bus/IdentityFields';
 import { useT } from '@/i18n/LanguageContext';
 import { GuardianFields } from '@/features/bus/GuardianFields';
-import { departureDay, guardianMissing, GENDER_FIRST_TEXT } from '@/features/bus/guardian';
+import { departureDay, guardianErrors, guardianMissing, GENDER_FIRST_TEXT } from '@/features/bus/guardian';
 import { duplicateIdentityIndex, identityError } from '@/features/bus/identity';
 import { busBuyMissing } from '@/features/bus/buyGate';
 import { announceLegalMissing } from '@/features/legal/payGate';
@@ -200,9 +200,9 @@ function SeatPicker({ offer, search, onBar, register }: {
       // o3: the button stays pressable and names the first missing thing (like the pay gate)
       const dup = duplicateIdentityIndex(picked);
       const miss = busBuyMissing({
-        passengers: picked.map((p) => ({ seatNo: p.seatNo, nameOk: nameComplete(p), identityType: p.identityType, identityError: identityError(p), genderConflict: conflicts.has(p.seatNo) })),
+        passengers: picked.map((p) => ({ seatNo: p.seatNo, nameOk: nameComplete(p), identityType: p.identityType, identityError: identityError(p), genderConflict: conflicts.has(p.seatNo), birthError: guardianErrors(p, picked, tripDay).birthDate ?? null })),
         duplicateSeatNo: dup >= 0 ? picked[dup]?.seatNo ?? null : null, guardian: guardianMissing(picked, tripDay),
-        phoneError: contactErrors(contact.phone, contact.email).phone ?? null, emailError: contactErrors(contact.phone, contact.email).email ?? null, consent: contact.kvkkConsent,
+        phoneError: contactErrors(contact.phone, contact.email).phone ?? null, emailError: contactErrors(contact.phone, contact.email).email ?? null, consent: contact.kvkkConsent, ready,
       }, tx);
       if (miss) { setMsg(miss.text); announceLegalMissing(miss.text); }
       return;

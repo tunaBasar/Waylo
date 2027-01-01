@@ -3,22 +3,28 @@
  * web DateField kind="birth". onChange gets the ISO day, '' when empty, 'invalid' while not a real day.
  */
 import { useState } from 'react';
-import { Field } from '@/components/ui';
+import { Field, FieldError } from '@/components/ui';
 import { useT } from '@/i18n/LanguageContext';
-import { birthTextToIso, dotBirthText, isoToBirthText } from '@/features/birthTyping';
+import { birthTextToIso, birthTypedError, dotBirthText, isoToBirthText } from '@/features/birthTyping';
 
 export function BirthDateField({ label, value, onChange, accessibilityLabel }: { label: string; value: string | null | undefined; onChange: (iso: string) => void; accessibilityLabel?: string }) {
   const { t } = useT();
   const [text, setText] = useState(isoToBirthText(value));
+  const [left, setLeft] = useState(false);
   // a new value from outside replaces the text; what is being typed stays (adjusting state in render, no effect)
   const [seenValue, setSeenValue] = useState(value);
   if (seenValue !== value) {
     setSeenValue(value);
     if (value && value !== 'invalid' && (birthTextToIso(text) ?? '') !== value) setText(isoToBirthText(value));
   }
+  const err = left ? birthTypedError(text) : null;
   return (
+    <>
     <Field label={t('{label} (GG.AA.YYYY)', { label })} accessibilityLabel={accessibilityLabel ?? label} value={text} placeholder="01.05.1990"
       keyboardType="number-pad" maxLength={10}
+      onBlur={() => setLeft(true)}
       onChangeText={(raw) => { const next = dotBirthText(raw); setText(next); onChange(next.trim() ? (birthTextToIso(next) ?? 'invalid') : ''); }} />
+    <FieldError message={err ? t(err) : null} />
+    </>
   );
 }

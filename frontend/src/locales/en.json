@@ -3810,5 +3810,8 @@
   "Verilerimi iste": "Request my data",
   "Yönetici": "Administrator",
   "Kısa kod: {code}": "Short code: {code}",
-  "QR okunmazsa görevliye bu kodu söyleyin.": "If the QR cannot be read, tell the staff this code."
+  "QR okunmazsa görevliye bu kodu söyleyin.": "If the QR cannot be read, tell the staff this code.",
+  "Doğum tarihini gg.aa.yyyy olarak yazın, örneğin 12.03.1985.": "Enter the date of birth as dd.mm.yyyy, for example 12.03.1985.",
+  "Eksik ya da hatalı bilgi var, kırmızı alanlara bakın.": "Some information is missing or wrong, check the fields in red.",
+  "Koltuk {seat}: Doğum tarihini gg.aa.yyyy olarak yazın.": "Seat {seat}: enter the date of birth as dd.mm.yyyy."
 }

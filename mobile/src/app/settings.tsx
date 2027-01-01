@@ -4,6 +4,7 @@ import { CLOSING_PATH, PERSONAL_DATA_PATH_APP, PERSONAL_DATA_TEXT, PERSONAL_DATA
 import { loyaltyApi } from '@/features/loyalty/api';
 import { useRef, useState } from 'react';
 import { announceLegalMissing } from '@/features/legal/payGate';
+import { emailChangeGap } from '@/features/auth/formGate';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -64,8 +65,8 @@ export default function Settings() {
   async function requestEmailChange() {
     if (emailBusy) return;
     // dead buttons: pressable; names the first empty field, focuses it and announces it
-    const gap = !newEmail.trim() ? [t('Yeni e-posta adresini yazın.'), newEmailRef] as const : !emailPassword ? [t('Mevcut şifrenizi yazın.'), emailPasswordRef] as const : null;
-    if (gap) { setEmailError(gap[0]); announceLegalMissing(gap[0]); gap[1].current?.focus(); return; }
+    const gap = emailChangeGap({ newEmail, password: emailPassword });
+    if (gap) { const text = t(gap.text); setEmailError(text); announceLegalMissing(text); (gap.field === 'newEmail' ? newEmailRef : emailPasswordRef).current?.focus(); return; }
     setEmailBusy(true); setEmailError(null);
     try {
       await api.post('/api/me/email', { newEmail: newEmail.trim(), currentPassword: emailPassword });

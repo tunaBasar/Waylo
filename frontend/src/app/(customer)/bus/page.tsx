@@ -359,9 +359,10 @@ function BusContent() {
   const buyGate = (): boolean => {
     const miss = busBuyMissing({
       passengers: picked.map(p => ({ seatNo: p.seatNo, nameOk: nameComplete(p.firstName, p.lastName), identityType: p.identityType,
-        identityError: identityError(p), genderConflict: conflicts.has(p.seatNo) })),
+        identityError: identityError(p), genderConflict: conflicts.has(p.seatNo),
+        birthError: guardianErrors(p, picked, tripDay).birthDate ?? null })),
       duplicateSeatNo: duplicateAt >= 0 ? picked[duplicateAt]?.seatNo ?? null : null,
-      guardian: guardianMissing(picked, tripDay), phoneError: contactErr.phone ?? null, emailError: contactErr.email ?? null, consent: kvkkConsent,
+      guardian: guardianMissing(picked, tripDay), phoneError: contactErr.phone ?? null, emailError: contactErr.email ?? null, consent: kvkkConsent, ready,
     }, t);
     setBuyMissing(miss?.text ?? null);
     if (miss?.focus) (document.querySelector(miss.focus) as HTMLElement | null)?.focus();

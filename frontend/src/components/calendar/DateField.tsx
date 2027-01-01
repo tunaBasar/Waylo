@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { MonthGrid } from './MonthGrid';
 import { bottomBarInset, placePopover } from './popover-place';
 import { useT } from '@/lib/i18n-context';
-import { BIRTH_OPEN_YEARS_BACK, birthTextToIso, dotBirthText, isoToBirthText } from '@/lib/birth-typing';
+import { BIRTH_OPEN_YEARS_BACK, birthTextToIso, birthTypedError, dotBirthText, isoToBirthText } from '@/lib/birth-typing';
 import {
   addMonths, clampIso, compareYm, dateFieldName, formatDmy, kindBounds, MONTH_NAMES_TR, openMonth, yearWindow, ymOf, type DateKind, type YearMonth,
   shiftYears,
@@ -47,6 +47,8 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
   const birth = kind === 'birth';
   const anchor = birth && !value ? shiftYears(today, -BIRTH_OPEN_YEARS_BACK) : value;
   const [typed, setTyped] = useState(() => isoToBirthText(value));
+  // hog 01.01: a wrong typed date says so under the field as soon as the field is left
+  const [typedLeft, setTypedLeft] = useState(false);
   // a new value from outside (reset, saved traveller) replaces the text; what is being typed stays (adjusting state in render)
   const [seenValue, setSeenValue] = useState(value);
   if (seenValue !== value) {
@@ -161,7 +163,7 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
         <div className="flex gap-2">
           <input id={fieldId} type="text" inputMode="numeric" autoComplete="bday" placeholder={t(placeholder)} value={typed} disabled={disabled}
             aria-required={required || undefined} aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined} data-invalid={invalid ? 'true' : undefined}
-            maxLength={10} data-testid="birth-typed"
+            maxLength={10} data-testid="birth-typed" onBlur={() => setTypedLeft(true)}
             onChange={e => {
               const next = dotBirthText(e.target.value);
               setTyped(next);
@@ -176,7 +178,13 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
             <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">calendar_month</span>
           </button>
         </div>
-      ) : (
+      ) : null}
+      {birth && typedLeft && (() => {
+        const iso = birthTextToIso(typed);
+        const err = birthTypedError(typed) ?? (iso && ((min && iso < min) || (max && iso > max)) ? 'Doğum tarihi geçersiz.' : null);
+        return err ? <p id={`${fieldId}-typed-err`} role="alert" className="mt-1 text-xs text-error" data-testid="birth-typed-error">{t(err)}</p> : null;
+      })()}
+      {birth ? null : (
       <button ref={button} id={fieldId} type="button" disabled={disabled} onClick={toggle}
           aria-label={name ? dateFieldName(name, value, t, value ? formatDmy(value, t) : t(placeholder)) : undefined}
           aria-haspopup="dialog" aria-expanded={open}

@@ -1,5 +1,6 @@
 'use client';
 
+import { cartGap } from '@/lib/form-gates';
 import { cartItemPeople, perPersonText } from '@/lib/per-person';
 import { promoStateText, usePromoCheck } from '@/lib/promo-check';
 import { checkoutErrorSentence } from '@/lib/checkout-errors';
@@ -304,7 +305,8 @@ export default function CartPage() {
     if (!user) { router.push('/login'); return; }
     if (buyInFlight.current) return;
     // dead buttons: pressable; names the first missing thing and moves the focus to its first field
-    const gate = mixed ? t('Sepetteki kalemler farklı para birimlerinde, birlikte satın alınamaz.') : identityReason(items, t);
+    const gateRaw = cartGap({ mixed, identitiesOk: items.every(itemIdentitiesOk), identityReason: identityReason(items, t) });
+    const gate = gateRaw && gateRaw !== identityReason(items, t) ? t(gateRaw) : gateRaw;
     if (gate) {
       setGateMsg(gate);
       const k = items.findIndex(i => !itemIdentitiesOk(i));
