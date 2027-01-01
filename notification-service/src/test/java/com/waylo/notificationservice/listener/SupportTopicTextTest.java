@@ -44,7 +44,7 @@ class SupportTopicTextTest {
     void partnerMailWithOrderKeepsTheOrderNumber() {
         UUID order = UUID.randomUUID();
         assertThat(PartnerEventListener.supportBody(ev(order, "GENERAL"), true, "https://w.test"))
-                .contains("Sipariş no: " + order).doesNotContain("Talep türü")
+                .contains("Sipariş no: #" + order.toString().substring(0, 8)).doesNotContain("Talep türü")
                 .startsWith("Siparişinizle ilgili yeni bir destek talebi açıldı.");
     }
 
