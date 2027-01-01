@@ -1,5 +1,6 @@
 'use client';
 
+import { exactDatesText, nightsBetween, parseTo } from '@/lib/plan-dates';
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -35,6 +36,8 @@ function PlanResults() {
   const adults = clampAdults(params.get('adults'));
   const [today] = useState(todayIso);
   const from = parseFrom(params.get('from'), today);
+  // topic 2: an exact stay (to = check-out) searches only those nights and opens the hotel with the dates set
+  const to = parseTo(params.get('to'), from);
   const maxPrice = parseMaxPrice(params.get('maxPrice'));
   const [sort, setSort] = useState<PlanSort>(parseSort(params.get('sort')));
   const [party, setParty] = useState<{ key: string; ages: ReturnType<typeof agesOf> } | null>(null);
@@ -56,12 +59,12 @@ function PlanResults() {
     if (amenityParam(codes)) next.set('amenities', amenityParam(codes)); else next.delete('amenities');
     router.replace(`/plan?${next.toString()}`, { scroll: false });
   };
-  const key = `${city}|${adults}|${from}|${sort}|${maxPrice ?? ''}|${rooms}|${partyNow ? childrenAges.join(',') : 'wait'}|${amenityParam(amenities)}`;
+  const key = `${city}|${adults}|${from}|${to ?? ''}|${sort}|${maxPrice ?? ''}|${rooms}|${partyNow ? childrenAges.join(',') : 'wait'}|${amenityParam(amenities)}`;
 
   useEffect(() => {
     if (!city || !partyNow) return;
     let alive = true;
-    planApi.discover({ city, adults, rooms, from, page: 0, sort, maxPrice, childrenAges, amenities })
+    planApi.discover({ city, adults, rooms, from, page: 0, sort, maxPrice, childrenAges, amenities, ...(to ? { days: nightsBetween(from, to) } : {}) })
       .then(res => { if (alive) setResults({ key, items: res.body?.data ?? [], total: res.total, page: 0, error: null }); })
       .catch((err: unknown) => {
         if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof ApiError ? planErrorText(err.code, err.message, t) : err instanceof Error ? err.message : t('Oteller yüklenemedi.') });
@@ -75,7 +78,7 @@ function PlanResults() {
     if (!results) return;
     const next = results.page + 1;
     setLoadingMore(true);
-    planApi.discover({ city, adults, rooms, from, page: next, sort, maxPrice, childrenAges, amenities })
+    planApi.discover({ city, adults, rooms, from, page: next, sort, maxPrice, childrenAges, amenities, ...(to ? { days: nightsBetween(from, to) } : {}) })
       .then(res => setResults(r => (r && r.key === key ? { ...r, items: [...r.items, ...(res.body?.data ?? [])], total: res.total ?? r.total, page: next } : r)))
       .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof ApiError ? planErrorText(err.code, err.message, t) : err instanceof Error ? err.message : t('Oteller yüklenemedi.') } : r)))
       .finally(() => setLoadingMore(false));
@@ -86,7 +89,7 @@ function PlanResults() {
     const prev = loadPlan();
     const ages = prev && prev.city === city && prev.adults === adults ? agesOf(prev) : {};
     const own = customRooms(rooms, adults, partyChildren(ages));
-    savePlan({ city, ...(area ? { area } : {}), adults, ...(own ? { rooms: own } : {}), from, ...(maxPrice ? { maxPrice } : {}), ...ages, hotel: { id: h.id, name: h.name, city: h.city } });
+    savePlan({ city, ...(area ? { area } : {}), adults, ...(own ? { rooms: own } : {}), from, ...(maxPrice ? { maxPrice } : {}), ...ages, hotel: { id: h.id, name: h.name, city: h.city }, ...(to ? { checkIn: from, checkOut: to } : {}) });
   }
 
   if (!city) {
@@ -108,7 +111,7 @@ function PlanResults() {
       </Link>
       <div>
         <h2 className="text-xl font-semibold tracking-tight text-on-surface">{planListHeading(city, area, t)}</h2>
-        <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today, t)} · {planPartyText(adults, partyNow, t)}{roomsSubtitle(rooms, t)}{budgetText(maxPrice, t)}</p>
+        <p className="mt-0.5 num text-xs text-on-surface-variant">{to ? exactDatesText(from, to, t) : windowText(from, today, t)} · {planPartyText(adults, partyNow, t)}{roomsSubtitle(rooms, t)}{budgetText(maxPrice, t)}</p>
       </div>
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex flex-wrap gap-2" role="group" aria-label={t('Sıralama')}>
@@ -129,7 +132,7 @@ function PlanResults() {
           <span className="material-symbols-outlined mb-3 block text-5xl text-outline" aria-hidden="true">hotel</span>
           <p className="text-sm text-on-surface-variant">{emptyText(maxPrice, rooms, adults, partyChildren(partyNow), t)}</p>
           {moreRoomsOf(rooms, adults, partyChildren(partyNow)) !== null && (
-            <Link href={planUrl(city, adults, from, maxPrice, area, customRooms(rooms + 1, adults, partyChildren(partyNow)))} data-testid="plan-more-rooms"
+            <Link href={`${planUrl(city, adults, from, maxPrice, area, customRooms(rooms + 1, adults, partyChildren(partyNow)))}${to ? `&to=${to}` : ''}`} data-testid="plan-more-rooms"
               className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-outline-variant px-5 text-sm font-medium text-primary hover:bg-surface-container-high">
               {planRoomsEmptyButton(rooms + 1, t)}
             </Link>

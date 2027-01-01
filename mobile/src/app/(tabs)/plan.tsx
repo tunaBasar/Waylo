@@ -1,4 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
+import { DateField } from '@/components/DateField';
+import { exactDatesProblem, nightsBetween } from '@/features/plan/planDates';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
@@ -46,7 +48,7 @@ import { TripHint } from '@/features/trip/TripHint';
 import { TripIdeasPanel } from '@/components/home/TripIdeasPanel';
 import { WorkPageBanner } from '@/components/home/WorkPageBanner';
 import { trT } from '@/i18n/i18n';
-import { istanbulTodayIso } from '@/features/dates';
+import { addDays, isoDate, istanbulToday, istanbulTodayIso } from '@/features/dates';
 import { useT } from '@/i18n/LanguageContext';
 import { errorText } from '@/i18n/error-text';
 
@@ -56,7 +58,7 @@ const SORTS: { key: DiscoverSort; label: string }[] = [
   { key: 'stars', label: trT('Yıldız') },
 ];
 
-type Search = { city: string; area: string | null; adults: number; window: PlanWindow; maxPrice: number | null; kids: number[]; party: PlanAges; rooms: number };
+type Search = { city: string; area: string | null; adults: number; window: PlanWindow; /** topic 2: exact stay */ stay?: { checkIn: string; checkOut: string } | null; maxPrice: number | null; kids: number[]; party: PlanAges; rooms: number };
 type Results = { items: HotelDiscoveryItem[]; total: number | null; lastPageSize: number };
 
 /**
@@ -88,6 +90,11 @@ export default function Plan() {
   const { rooms, picked: roomsPicked, setRooms, reset: resetRooms } = usePlanRooms(adults, planPeople({ childAges, infantAges }));
   const [search, setSearch] = useState<Search | null>(null);
   const [windowChoice, setWindowChoice] = useState<PlanWindowChoice>('NOW');
+  // topic 2: "Tarihler belli" = an exact stay instead of a window
+  const [exact, setExact] = useState(false);
+  const [stayIn, setStayIn] = useState<Date>(() => addDays(istanbulToday(), 7));
+  const [stayOut, setStayOut] = useState<Date>(() => addDays(istanbulToday(), 10));
+  const [exactError, setExactError] = useState<string | null>(null);
   const [budgetChoice, setBudgetChoice] = useState<PlanBudgetChoice>('ANY');
   const [showResults, setShowResults] = useState(false);
   const [sort, setSort] = useState<DiscoverSort>('price');
@@ -137,12 +144,16 @@ export default function Plan() {
     if (!picked) { setCityError(t('Tatil şehri seçin')); scrollRef.current?.scrollTo({ y: 0, animated: true }); return; }
     setCitySel(picked); setCity(picked.title); setCityError(undefined);
     // PERSONA-FIXES 12.1: "Kaş (Antalya)" plans Antalya with the Kaş hotels first (rule of features/hotels/area.ts).
-    const q: Search = { city: picked.value, area: areaOf(picked), adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice), kids: planHotelChildAges({ childAges, infantAges }), party: { childAges, infantAges }, rooms: roomsOverride ?? rooms };
+    const stay = exact ? { checkIn: isoDate(stayIn), checkOut: isoDate(stayOut) } : null;
+    const problem = stay ? exactDatesProblem(stay.checkIn, stay.checkOut, istanbulTodayIso(), t) : null;
+    setExactError(problem);
+    if (problem) return;
+    const q: Search = { city: picked.value, area: areaOf(picked), adults, stay, window: stay ? { from: stay.checkIn, days: nightsBetween(stay.checkIn, stay.checkOut) } : planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice), kids: planHotelChildAges({ childAges, infantAges }), party: { childAges, infantAges }, rooms: roomsOverride ?? rooms };
     if (roomsOverride) setRooms(roomsOverride);
     startPlan(q.city, q.adults, q.window.from, q.maxPrice, { childAges, infantAges, ...(roomsOverride ?? roomsPicked ? { rooms: roomsOverride ?? roomsPicked ?? undefined } : {}) });
     writeTrip({ source: 'HOTEL', city: q.city, adults: q.adults, childAges, infantAges });
     setShowResults(true);
-    if (!search || search.city !== q.city || search.area !== q.area || search.adults !== q.adults || search.window.from !== q.window.from || search.maxPrice !== q.maxPrice || search.kids.join(',') !== q.kids.join(',') || search.rooms !== q.rooms || !results) {
+    if (!search || search.city !== q.city || search.area !== q.area || search.adults !== q.adults || search.window.from !== q.window.from || search.window.days !== q.window.days || search.maxPrice !== q.maxPrice || search.kids.join(',') !== q.kids.join(',') || search.rooms !== q.rooms || !results) {
       setSearch(q);
       void load(q, sort, 0);
     }
@@ -185,7 +196,14 @@ export default function Plan() {
               {/* No promo card: there is no campaign API yet (D103 1.4, no fake promotions). */}
               <View style={s.card} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
               <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Tatil planla')}</Text>
-              <FieldRow icon="calendar-blank-outline" label={t('Ne zaman')} value={t(PLAN_WINDOWS.find((o) => o.key === windowChoice)?.label ?? '')} onPress={() => setSheet('when')} />
+              <FieldRow icon="calendar-blank-outline" label={t('Ne zaman')} value={exact ? t('Tarihler belli') : t(PLAN_WINDOWS.find((o) => o.key === windowChoice)?.label ?? '')} onPress={() => setSheet('when')} />
+              {exact ? (
+                <View style={{ gap: 8 }}>
+                  <DateField label={t('Giriş')} value={stayIn} minimumDate={istanbulToday()} onChange={(d) => { edit(); setStayIn(d); if (stayOut <= d) setStayOut(addDays(d, 1)); }} />
+                  <DateField label={t('Çıkış')} value={stayOut} minimumDate={addDays(stayIn, 1)} onChange={(d) => { edit(); setStayOut(d); }} />
+                  {exactError ? <Text style={[type.bodyMd, { color: color.error }]}>{exactError}</Text> : null}
+                </View>
+              ) : null}
               <View style={s.fieldRow}>
                 <MaterialCommunityIcons name="account-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
                 <View style={{ flex: 1 }}><Stepper label={t('Yetişkin')} value={adults} min={Math.max(PLAN_MIN_ADULTS, infantAges.length)} max={PLAN_MAX_ADULTS} onChange={(n) => {
@@ -212,7 +230,8 @@ export default function Plan() {
               </View>
               <PopularCities cards={cities} onPick={pickCity} />
             </View>
-            {sheet === 'when' ? <OptionSheet title={t('Ne zaman')} options={PLAN_WINDOWS.map((o) => ({ ...o, label: t(o.label) }))} value={windowChoice} onPick={setWindowChoice} onClose={() => setSheet(null)} /> : null}
+            {sheet === 'when' ? <OptionSheet<PlanWindowChoice | 'EXACT'> title={t('Ne zaman')} options={[...PLAN_WINDOWS.map((o) => ({ key: o.key as PlanWindowChoice | 'EXACT', label: t(o.label) })), { key: 'EXACT', label: t('Tarihler belli') }]}
+              value={exact ? 'EXACT' : windowChoice} onPick={(k) => { if (k === 'EXACT') setExact(true); else { setExact(false); setWindowChoice(k); } }} onClose={() => setSheet(null)} /> : null}
             {sheet === 'budget' ? <OptionSheet title={t('Bütçe (bir gece, bütün odalar ve kişiler için)')} options={PLAN_BUDGETS.map((o) => ({ ...o, label: t(o.label) }))} value={budgetChoice} onPick={setBudgetChoice} onClose={() => setSheet(null)} /> : null}
           </>
         ) : (
@@ -230,7 +249,7 @@ export default function Plan() {
             </View>
             <AmenityFilterButton value={amenities} onChange={setAmenities} />
             {(() => {
-              const card = (h: HotelDiscoveryItem) => <DiscoverCard key={h.id} h={h} rooms={search.rooms} onPress={() => router.push(`/plan/hotel/${h.id}?${planHotelQuery(search.adults, search.party, {}, search.rooms)}${amenities.length ? `&amenities=${encodeURIComponent(amenityParam(amenities))}` : ''}` as Href)} />;
+              const card = (h: HotelDiscoveryItem) => <DiscoverCard key={h.id} h={h} rooms={search.rooms} onPress={() => router.push(`/plan/hotel/${h.id}?${planHotelQuery(search.adults, search.party, {}, search.rooms)}${search.stay ? `&checkIn=${search.stay.checkIn}&checkOut=${search.stay.checkOut}` : ''}${amenities.length ? `&amenities=${encodeURIComponent(amenityParam(amenities))}` : ''}` as Href)} />;
               const split = splitByArea(items, search.area);
               if (!split || items.length === 0) return items.map(card);
               return (

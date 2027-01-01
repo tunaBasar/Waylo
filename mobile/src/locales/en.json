@@ -3706,5 +3706,9 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "En fazla {n} gece seçebilirsiniz.": "You can choose at most {n} nights.",
+  "Tarihler belli": "I know my dates",
+  "{from} - {to}, {n} gece": "{from} - {to}, {n} nights",
+  "Çıkış, girişten sonra olmalı.": "Check-out must be after check-in."
 }

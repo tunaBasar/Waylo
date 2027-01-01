@@ -1,5 +1,6 @@
 'use client';
 
+import { EXACT_OFFSET, exactDatesProblem } from '@/lib/plan-dates';
 import { DateField } from '@/components/calendar/DateField';
 
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
@@ -91,6 +92,9 @@ export default function CustomerHome() {
   const planLimits = planPartyLimits(planAdults);
   const [planError, setPlanError] = useState<string | null>(null);
   const [planOffset, setPlanOffset] = useState<number>(0);
+  // topic 2: -1 = "Tarihler belli", then the two dates below are the stay
+  const [planIn, setPlanIn] = useState('');
+  const [planOut, setPlanOut] = useState('');
   const [planBudget, setPlanBudget] = useState<number | null>(null);
 
   const cities = usePopularCities();
@@ -142,13 +146,19 @@ export default function CustomerHome() {
   const hint = trip.filled ? <TripPrefillHint onClear={clearTrip} className="sm:col-span-full" /> : null;
 
   function goPlan(cityValue: string, area?: string | null) {
-    const start = addDays(todayIso(), planOffset);
+    const exact = planOffset === EXACT_OFFSET;
+    if (exact) {
+      const problem = exactDatesProblem(planIn, planOut, todayIso(), t);
+      if (problem) { setPlanError(problem); return; }
+    }
+    const start = exact ? planIn : addDays(todayIso(), planOffset);
     const rooms = customRooms(planRooms, planAdults, planKids);
     const ages = { ...(planChildAges.length ? { childAges: planChildAges } : {}), ...(planInfantAges.length ? { infantAges: planInfantAges } : {}) };
     savePlan({ city: cityValue, ...(area ? { area } : {}), adults: planAdults, ...(rooms ? { rooms } : {}), from: start, ...(planBudget ? { maxPrice: planBudget } : {}), ...ages });
     // FLIGHT-CHILDREN-CONTRACT 5: the party fills the flight forms too.
     saveTrip({ adults: planAdults, childAges: planChildAges, infantAges: planInfantAges }, 'HOTEL');
-    router.push(planUrl(cityValue, planAdults, start, planBudget, area, rooms));
+    const url = planUrl(cityValue, planAdults, start, planBudget, area, rooms);
+    router.push(exact ? `${url}&to=${planOut}` : url);
   }
 
   async function startPlan(event: FormEvent) {
@@ -328,7 +338,16 @@ export default function CustomerHome() {
                     {t(w.label)}
                   </button>
                 ))}
+                <button type="button" aria-pressed={planOffset === EXACT_OFFSET} onClick={() => setPlanOffset(EXACT_OFFSET)} className={chip(planOffset === EXACT_OFFSET)} data-testid="plan-exact-dates">
+                  {t('Tarihler belli')}
+                </button>
               </div>
+              {planOffset === EXACT_OFFSET && (
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <DateField kind="travel" label={t('Giriş')} value={planIn} onChange={v => { setPlanIn(v); if (planOut && v && planOut <= v) setPlanOut(''); }} />
+                  <DateField kind="travel" label={t('Çıkış')} value={planOut} onChange={setPlanOut} min={planIn || undefined} />
+                </div>
+              )}
             </div>
             <div className="sm:col-span-2">
               <span className={label} id="planner-budget">{t('Bütçe (bir gece, bütün odalar ve kişiler için)')}</span>
