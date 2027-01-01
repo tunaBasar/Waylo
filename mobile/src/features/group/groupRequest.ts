@@ -25,6 +25,8 @@ export interface GroupRequest {
   createdAt: string; updatedAt: string; offer: GroupOffer | null; passengerCount: number;
   institution?: Institution | null; ageGroups?: AgeGroups | null; people?: number; previousOffers?: GroupOffer[];
   messages?: GroupMessage[]; waitingForUs?: boolean;
+  /** D152 (3): steps after acceptance, empty before (web twin lib/group-request.ts). */
+  steps?: GroupStep[];
 }
 export interface PassengerView {
   position: number; firstName: string; lastInitial: string; birthYear: number | null; gender: 'MALE' | 'FEMALE';
@@ -323,4 +325,12 @@ export const groupPaths = {
   adminClose: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/close`,
   adminPassengers: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/passengers`,
   adminExport: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/passengers.csv`,
+};
+
+/** D152 (3): what comes after acceptance; operations tick them on the web. */
+export type GroupStepKey = 'ACCEPTED' | 'CONTRACT_SENT' | 'DEPOSIT_RECEIVED' | 'PASSENGERS_COMPLETE' | 'CONFIRMED';
+export interface GroupStep { key: GroupStepKey; done: boolean; at: string | null; manual: boolean }
+export const GROUP_STEP_LABEL: Record<GroupStepKey, string> = {
+  ACCEPTED: 'Kabul edildi', CONTRACT_SENT: 'Sözleşme ve ödeme bilgisi gönderildi', DEPOSIT_RECEIVED: 'Kapora alındı',
+  PASSENGERS_COMPLETE: 'Yolcu listesi tamam', CONFIRMED: 'Kesinleşti',
 };

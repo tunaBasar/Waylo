@@ -7,7 +7,7 @@ import { Section, SuccessNote } from '@/features/account/AccountUi';
 import { space } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeContext';
 import { COMPANY_LABELS, LEGAL_COMPANY } from '@/features/legal/legalCompany';
-import { formatDay, formatTry, type GroupOffer, type GroupRequest } from './groupRequest';
+import { GROUP_STEP_LABEL, formatDay, formatTry, type GroupOffer, type GroupRequest } from './groupRequest';
 import {
   ASK_HINT, MESSAGE_KIND_LABEL, OFFER_BINDING_NOTE, PASSENGER_LIST_WHEN, PAYMENT_METHOD_LABEL, TO_BE_DECIDED, ageGroupsText,
   groupOfferPaths, institutionLines, sellerLines, termDay, type MessageKind,
@@ -80,6 +80,17 @@ export function OfferPurchasingFile({ r, offer }: { r: GroupRequest; offer: Grou
         </>
       ) : null}
       {block('Koşullar', offer.conditions)}
+      {offer.status === 'ACCEPTED' && (r.steps ?? []).length > 0 ? (
+        <View style={{ gap: space.xs }} accessibilityLabel={t('Sonraki adımlar')}>
+          <Muted>{t('Sonraki adımlar')}</Muted>
+          {(r.steps ?? []).map((st) => {
+            const when = st.done
+              ? (st.at ? formatDay(st.at, lang) : st.key === 'PASSENGERS_COMPLETE' ? t('{count} kişi', { count: r.passengerCount }) : '')
+              : st.key === 'PASSENGERS_COMPLETE' ? t('{done} / {people} kişi', { done: r.passengerCount, people: r.people ?? 0 }) : t('Bekliyor');
+            return <Muted key={st.key}>{`${st.done ? '✓' : '○'} ${t(GROUP_STEP_LABEL[st.key])}${when ? `: ${when}` : ''}`}</Muted>;
+          })}
+        </View>
+      ) : null}
       {(offer.status === 'SENT' && !offer.expired) || offer.status === 'ACCEPTED' ? <Muted>{t(OFFER_BINDING_NOTE)}</Muted> : null}
     </View>
   );

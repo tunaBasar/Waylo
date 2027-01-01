@@ -3747,5 +3747,12 @@
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
   "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "{date} gün sonuna kadar": "until the end of {date}"
+  "{date} gün sonuna kadar": "until the end of {date}",
+  "Bekliyor": "Pending",
+  "Kapora alındı": "Deposit received",
+  "Kesinleşti": "Confirmed",
+  "Sonraki adımlar": "Next steps",
+  "Sözleşme ve ödeme bilgisi gönderildi": "Contract and payment details sent",
+  "Yolcu listesi tamam": "Passenger list complete",
+  "{done} / {people} kişi": "{done} of {people} people"
 }
