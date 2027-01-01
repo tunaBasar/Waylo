@@ -287,6 +287,20 @@ class SupportCaseServiceTest {
     }
 
     @Test
+    void dateChangeBelongsToTheOrderAndItsCompany() {
+        CaseResponse r = service.open(customerA, new OpenCaseRequest(orderId, itemId, "Tarih değişikliği", "12-15 Mart yerine 19-22 Mart", SupportCase.Topic.DATE_CHANGE));
+        assertThat(r.topic()).isEqualTo(SupportCase.Topic.DATE_CHANGE);
+        assertThat(r.supplierOrganizationId()).isEqualTo(orgA);
+    }
+
+    @Test
+    void dateChangeWithoutAnOrderIsBadRequest() {
+        assertThatThrownBy(() -> service.open(customerA, new OpenCaseRequest(null, null, "s", "m", SupportCase.Topic.DATE_CHANGE)))
+                .isInstanceOf(InvalidRequestException.class);
+        verify(cases, never()).save(any());
+    }
+
+    @Test
     void openWithNeitherOrderNorTopicIsBadRequest() {
         assertThatThrownBy(() -> service.open(customerA, new OpenCaseRequest(null, null, "s", "m", null)))
                 .isInstanceOf(InvalidRequestException.class);

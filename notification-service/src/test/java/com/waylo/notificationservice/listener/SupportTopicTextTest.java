@@ -24,6 +24,8 @@ class SupportTopicTextTest {
         assertThat(SupportEventListener.topicLabel("BEFORE_ORDER")).isEqualTo("Satın almadan önce bir soru");
         assertThat(SupportEventListener.topicLabel("ACCESSIBILITY")).isEqualTo("Erişilebilirlik ve özel ihtiyaç");
         assertThat(SupportEventListener.topicLabel("BUSINESS")).isEqualTo("İşletme başvurusu ve panel");
+        assertThat(SupportEventListener.topicLabel("PERSONAL_DATA")).isEqualTo("Kişisel verilerim (KVKK)");
+        assertThat(SupportEventListener.topicLabel("DATE_CHANGE")).isEqualTo("Tarih değişikliği");
         assertThat(SupportEventListener.topicLabel(null)).isNull();
         assertThat(SupportEventListener.topicLabel("SOMETHING_NEW")).isNull();
     }

@@ -16,13 +16,21 @@ public class SupportCase {
     /** D134: outcome of a dispute, information only (Waylo moves no money). */
     public enum Outcome { CUSTOMER_RIGHT, COMPANY_RIGHT, SETTLED }
 
-    public enum Topic { GENERAL, BEFORE_ORDER, ACCESSIBILITY, BUSINESS }
+    /**
+     * GENERAL..PERSONAL_DATA (D144, KVKK requests): cases without an order (contract 11.1). DATE_CHANGE (V15, D138): a request to move the dates
+     * of an order; it always carries the order and, like other order cases, its company.
+     */
+    public enum Topic {
+        GENERAL, BEFORE_ORDER, ACCESSIBILITY, BUSINESS, PERSONAL_DATA, DATE_CHANGE;
+
+        public boolean needsOrder() { return this == DATE_CHANGE; }
+    }
 
     @Id
     private UUID id;
     @Column(name = "customer_id", nullable = false, updatable = false)
     private UUID customerId;
-    /** Null for a case on a topic (contract 11.1): exactly one of orderId and topic is set. */
+    /** Null for a case on a Waylo topic (contract 11.1). Set together with topic DATE_CHANGE (V15). */
     @Column(name = "order_id", updatable = false)
     private UUID orderId;
     @Enumerated(EnumType.STRING)
@@ -63,6 +71,13 @@ public class SupportCase {
     protected SupportCase() {}
 
     public SupportCase(UUID customerId, UUID orderId, UUID orderItemId, UUID supplierOrganizationId, String subject, Instant now) {
+        this(customerId, orderId, orderItemId, supplierOrganizationId, null, subject, now);
+    }
+
+    /** An order case, optionally on an order topic (only DATE_CHANGE). */
+    public SupportCase(UUID customerId, UUID orderId, UUID orderItemId, UUID supplierOrganizationId, Topic topic, String subject, Instant now) {
+        if (topic != null && !topic.needsOrder()) throw new IllegalArgumentException("Topic " + topic + " has no order");
+        this.topic = topic;
         this.id = UUID.randomUUID();
         this.customerId = customerId;
         this.orderId = orderId;

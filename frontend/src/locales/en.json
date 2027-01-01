@@ -3697,5 +3697,18 @@
   "{date} {time} kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {date} {time}.",
   "{name} hâlâ geçerli.": "{name} is still valid.",
   "{name}, {dates} hâlâ geçerli.": "{name}, {dates} is still valid.",
-  "Şimdi ne yapabilirsiniz?": "What can you do now?"
+  "Şimdi ne yapabilirsiniz?": "What can you do now?",
+  "Ekibimiz şu an çalışıyor; yanıtı genellikle bugün {close} saatine kadar veririz.": "Our team is working now; we usually reply by {close} today.",
+  "Kişisel verilerim (KVKK)": "My personal data (KVKK)",
+  "Talebiniz alındı (#{caseNo}).": "Your request was received (#{caseNo}).",
+  "Tarih değişikliği": "Change of dates",
+  "bugün": "today",
+  "cuma": "Friday",
+  "cumartesi": "Saturday",
+  "pazar": "Sunday",
+  "perşembe": "Thursday",
+  "salı": "Tuesday",
+  "{hour}.00": "{hour}:00",
+  "çarşamba": "Wednesday",
+  "Şu an mesai dışındayız; ekibimiz {when} 09.00'da başlar ve yanıtı genellikle o gün {close} saatine kadar verir.": "We are outside working hours now; our team starts {when} at 09:00 and usually replies by {close} that day."
 }

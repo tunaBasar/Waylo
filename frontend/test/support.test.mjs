@@ -65,12 +65,14 @@ test('support: caseOrigin never prints "Sipariş #null" and names the topic', as
   assert.ok(!/null|undefined/.test(caseOrigin({ orderId: null, topic: null })));
 });
 
-test('support: the four topics carry the contract labels in order', async () => {
-  const { TOPIC_LABEL, TOPIC_ORDER } = await mod();
-  assert.deepEqual(TOPIC_ORDER, ['GENERAL', 'BEFORE_ORDER', 'ACCESSIBILITY', 'BUSINESS']);
+test('support: the topics without an order carry the contract labels in order; DATE_CHANGE is an order topic', async () => {
+  const { TOPIC_LABEL, TOPIC_ORDER, caseOrigin } = await mod();
+  assert.deepEqual(TOPIC_ORDER, ['GENERAL', 'BEFORE_ORDER', 'ACCESSIBILITY', 'PERSONAL_DATA', 'BUSINESS']);
   assert.deepEqual(TOPIC_ORDER.map(t => TOPIC_LABEL[t]), [
-    'Genel soru', 'Satın almadan önce bir soru', 'Erişilebilirlik ve özel ihtiyaç', 'İşletme başvurusu ve panel',
+    'Genel soru', 'Satın almadan önce bir soru', 'Erişilebilirlik ve özel ihtiyaç', 'Kişisel verilerim (KVKK)', 'İşletme başvurusu ve panel',
   ]);
+  assert.equal(TOPIC_LABEL.DATE_CHANGE, 'Tarih değişikliği');
+  assert.equal(caseOrigin({ orderId: 'ab12', topic: 'DATE_CHANGE' }), 'Sipariş #ab12 · Tarih değişikliği');
 });
 
 test('support: validateNewTopicCase asks for a topic, subject and message', async () => {

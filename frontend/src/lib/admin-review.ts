@@ -84,11 +84,13 @@ const SUPPORT_TOPIC: Record<string, string> = {
   BEFORE_ORDER: 'Satın almadan önce bir soru',
   ACCESSIBILITY: 'Erişilebilirlik ve özel ihtiyaç',
   BUSINESS: 'İşletme başvurusu ve panel',
+  PERSONAL_DATA: 'Kişisel verilerim (KVKK)',
+  DATE_CHANGE: 'Tarih değişikliği',
 };
 
 /** "Sipariş #3f2a9c01" or, for a case without an order, "Siparişsiz talep · {konu}". Never prints "null". */
 export function supportCaseOrigin(c: { orderId?: string | null; topic?: string | null }): string {
-  if (c.orderId) return `Sipariş #${c.orderId.slice(0, 8)}`;
+  if (c.orderId) return `Sipariş #${c.orderId.slice(0, 8)}${c.topic === 'DATE_CHANGE' ? ` · ${SUPPORT_TOPIC.DATE_CHANGE}` : ''}`;
   const topic = c.topic ? SUPPORT_TOPIC[c.topic] : undefined;
   return topic ? `Siparişsiz talep · ${topic}` : 'Siparişsiz talep';
 }

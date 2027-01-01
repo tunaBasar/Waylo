@@ -74,9 +74,11 @@ public class SupportCaseService {
 
     @Transactional
     public CaseResponse open(UUID customerId, OpenCaseRequest req) {
-        if ((req.orderId() == null) == (req.topic() == null)) {
-            throw new InvalidRequestException("SUPPORT_ORDER_OR_TOPIC",
-                    "Bir sipariş ya da bir konu seçin, ikisini birden değil.");
+        boolean orderTopic = req.topic() != null && req.topic().needsOrder();
+        if (orderTopic ? req.orderId() == null : (req.orderId() == null) == (req.topic() == null)) {
+            throw new InvalidRequestException("SUPPORT_ORDER_OR_TOPIC", orderTopic
+                    ? "Tarih değişikliği için siparişi seçin."
+                    : "Bir sipariş ya da bir konu seçin, ikisini birden değil.");
         }
         if (req.orderId() == null) return openOnTopic(customerId, req);
         OrderClient.OrderDto order = loadOrder(req.orderId());
@@ -92,7 +94,7 @@ public class SupportCaseService {
             supplier = suppliers.size() == 1 ? suppliers.iterator().next() : null;
         }
         Instant now = Instant.now();
-        SupportCase c = cases.save(new SupportCase(customerId, req.orderId(), req.orderItemId(), supplier, req.subject().trim(), now));
+        SupportCase c = cases.save(new SupportCase(customerId, req.orderId(), req.orderItemId(), supplier, req.topic(), req.subject().trim(), now));
         SupportMessage m = messages.save(new SupportMessage(c.getId(), SupportMessage.Role.CUSTOMER, customerId, req.message().trim(), now));
         emit(c, SupportCaseUpdatedEvent.Kind.CREATED, SupportCaseUpdatedEvent.AuthorRole.CUSTOMER);
         return CaseResponse.of(c, List.of(m));

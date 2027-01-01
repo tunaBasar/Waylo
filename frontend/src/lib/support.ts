@@ -7,22 +7,28 @@ export type SupportStatus = 'OPEN' | 'ANSWERED' | 'CLOSED';
 export type SupportRole = 'CUSTOMER' | 'PARTNER' | 'ADMIN';
 
 /** Topic of a case without an order (PERSONA-FIXES 11.1). */
-export type SupportTopic = 'GENERAL' | 'BEFORE_ORDER' | 'ACCESSIBILITY' | 'BUSINESS';
+export type SupportTopic = 'GENERAL' | 'BEFORE_ORDER' | 'ACCESSIBILITY' | 'BUSINESS' | 'PERSONAL_DATA' | 'DATE_CHANGE';
 
 const topicLabels = (t: TFn): Record<SupportTopic, string> => ({
   GENERAL: t('Genel soru'),
   BEFORE_ORDER: t('Satın almadan önce bir soru'),
   ACCESSIBILITY: t('Erişilebilirlik ve özel ihtiyaç'),
   BUSINESS: t('İşletme başvurusu ve panel'),
+  PERSONAL_DATA: t('Kişisel verilerim (KVKK)'),
+  // V15 (D138): an order topic, never offered in the form without an order (TOPIC_ORDER)
+  DATE_CHANGE: t('Tarih değişikliği'),
 });
 export const TOPIC_LABEL: Record<SupportTopic, string> = topicLabels(trT);
 export const topicLabel = (k: SupportTopic, t: TFn = trT) => topicLabels(t)[k];
 
-export const TOPIC_ORDER: SupportTopic[] = ['GENERAL', 'BEFORE_ORDER', 'ACCESSIBILITY', 'BUSINESS'];
+export const TOPIC_ORDER: SupportTopic[] = ['GENERAL', 'BEFORE_ORDER', 'ACCESSIBILITY', 'PERSONAL_DATA', 'BUSINESS'];
 
 /** The one line under a case title: the order, else the topic. A case without an order never prints "Sipariş #null". */
 export function caseOrigin(c: { orderId: string | null; topic?: SupportTopic | null }, t: TFn = trT): string {
-  if (c.orderId) return t('Sipariş #{orderNo}', { orderNo: c.orderId });
+  if (c.orderId) {
+    const no = t('Sipariş #{orderNo}', { orderNo: c.orderId });
+    return c.topic === 'DATE_CHANGE' ? `${no} · ${topicLabels(t).DATE_CHANGE}` : no;
+  }
   return c.topic ? topicLabels(t)[c.topic] : t('Genel talep');
 }
 

@@ -98,6 +98,8 @@ public class SupportEventListener {
             case "BEFORE_ORDER" -> t.t("Satın almadan önce bir soru");
             case "ACCESSIBILITY" -> t.t("Erişilebilirlik ve özel ihtiyaç");
             case "BUSINESS" -> t.t("İşletme başvurusu ve panel");
+            case "PERSONAL_DATA" -> t.t("Kişisel verilerim (KVKK)");
+            case "DATE_CHANGE" -> t.t("Tarih değişikliği");
             default -> null;
         };
     }

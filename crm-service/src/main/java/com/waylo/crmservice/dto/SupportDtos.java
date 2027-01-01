@@ -16,7 +16,7 @@ import java.util.UUID;
 public final class SupportDtos {
     private SupportDtos() {}
 
-    /** Either orderId (then orderItemId is optional) or topic. Both or neither is a 400 (checked in the service). */
+    /** Either orderId (then orderItemId is optional) or topic; topic DATE_CHANGE comes with orderId. Else 400 (service). */
     public record OpenCaseRequest(UUID orderId, UUID orderItemId,
                                   @NotBlank @Size(max = 150) String subject,
                                   @NotBlank @Size(max = 4000) String message,

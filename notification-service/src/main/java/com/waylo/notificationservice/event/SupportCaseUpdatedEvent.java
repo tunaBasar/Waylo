@@ -12,7 +12,7 @@ public class SupportCaseUpdatedEvent extends BaseEvent {
     private String kind;
     private String authorRole;
     private UUID supplierOrganizationId;
-    /** crm SupportCaseUpdatedEvent.topic (nullable): GENERAL, BEFORE_ORDER, ACCESSIBILITY, BUSINESS. */
+    /** crm SupportCaseUpdatedEvent.topic (nullable): GENERAL, BEFORE_ORDER, ACCESSIBILITY, BUSINESS, PERSONAL_DATA, DATE_CHANGE (V15, with an order). */
     private String topic;
 
     public String getTopic() { return topic; }
