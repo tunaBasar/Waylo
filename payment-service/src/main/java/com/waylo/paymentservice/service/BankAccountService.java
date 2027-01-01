@@ -55,7 +55,7 @@ public class BankAccountService {
     public PayoutDtos.BankAccountResponse get(UUID userId, UUID organizationId) {
         access.requireRead(userId, organizationId);
         return accounts.findByOrganizationId(organizationId).filter(x -> x.getStatus() != BankAccountStatus.DISABLED)
-                .map(this::toResponse).orElse(null);
+                .map(BankAccountService::toResponse).orElse(null);
     }
 
     /** Creates or replaces in place. A change always sends the account back to PENDING_VERIFICATION. */
