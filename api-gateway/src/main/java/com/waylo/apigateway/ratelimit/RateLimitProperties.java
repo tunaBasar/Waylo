@@ -18,6 +18,8 @@ public class RateLimitProperties {
     private int verifyEmailPerMinute = 10;
     private int resetPasswordPerMinute = 10;
     private int googlePerMinute = 10;
+    /** GET /api/trip-ideas (D141): each request asks hotel, bus and flight. */
+    private int tripIdeasPerMinute = 20;
 
     public boolean isTrustForwardedFor() { return trustForwardedFor; }
     public void setTrustForwardedFor(boolean v) { this.trustForwardedFor = v; }
@@ -41,4 +43,6 @@ public class RateLimitProperties {
     public void setResetPasswordPerMinute(int v) { this.resetPasswordPerMinute = v; }
     public int getGooglePerMinute() { return googlePerMinute; }
     public void setGooglePerMinute(int v) { this.googlePerMinute = v; }
+    public int getTripIdeasPerMinute() { return tripIdeasPerMinute; }
+    public void setTripIdeasPerMinute(int v) { this.tripIdeasPerMinute = v; }
 }

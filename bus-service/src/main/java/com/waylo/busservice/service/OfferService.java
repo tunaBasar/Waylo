@@ -94,6 +94,47 @@ public class OfferService {
         return result;
     }
 
+    /**
+     * TRIP-BUDGET-CONTRACT (D141): per destination city the cheapest own trip from {@code origin} on {@code outDate} and back
+     * on {@code backDate}, each with at least {@code seats} free seats for the whole party. Outbound: leaves on outDate and
+     * arrives the same day if such a trip exists (else the cheapest, flagged {@code arrivesLate}). Two window reads, no
+     * query per city. A city without one leg is still listed with that leg null.
+     */
+    @Transactional(readOnly = true)
+    public List<BusDtos.CityTrips> cheapestFrom(String origin, LocalDate outDate, LocalDate backDate, int seats) {
+        if (origin == null || origin.isBlank() || outDate == null || backDate == null || backDate.isBefore(outDate) || seats < 1) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SEARCH", "origin, outDate <= backDate and seats >= 1 are required");
+        }
+        if (!gate.open()) return List.of();
+        String home = PlaceSearch.fold(origin);
+        Map<String, BusDtos.Leg> out = new java.util.TreeMap<>();
+        Map<String, BusDtos.Leg> outLate = new java.util.TreeMap<>();
+        Map<String, String> names = new java.util.TreeMap<>();
+        for (TripOffer o : window(origin, null, outDate, outDate.plusDays(1))) {
+            String key = PlaceSearch.fold(o.toCity());
+            if (o.availableSeats() < seats || key == null || key.equals(home)) continue;
+            names.putIfAbsent(key, o.toCity());
+            boolean inTime = o.arrivalAt() != null && !o.arrivalAt().toLocalDate().isAfter(outDate);
+            Map<String, BusDtos.Leg> into = inTime ? out : outLate;
+            BusDtos.Leg cur = into.get(key);
+            if (cur == null || o.price().compareTo(cur.price()) < 0) into.put(key, BusDtos.Leg.of(o, !inTime));
+        }
+        Map<String, BusDtos.Leg> back = new java.util.TreeMap<>();
+        for (TripOffer o : window(null, origin, backDate, backDate.plusDays(1))) {
+            String key = PlaceSearch.fold(o.fromCity());
+            if (o.availableSeats() < seats || key == null || key.equals(home)) continue;
+            names.putIfAbsent(key, o.fromCity());
+            BusDtos.Leg cur = back.get(key);
+            if (cur == null || o.price().compareTo(cur.price()) < 0) back.put(key, BusDtos.Leg.of(o, false));
+        }
+        List<BusDtos.CityTrips> result = new ArrayList<>();
+        for (Map.Entry<String, String> e : names.entrySet()) {
+            BusDtos.Leg o = out.containsKey(e.getKey()) ? out.get(e.getKey()) : outLate.get(e.getKey());
+            result.add(new BusDtos.CityTrips(e.getValue(), o, back.get(e.getKey())));
+        }
+        return result;
+    }
+
     /** Offers whose boarding stop departs in [from, to) local days; one batch of queries for the whole window. */
     private List<TripOffer> window(String fromCity, String toCity, LocalDate fromDay, LocalDate toDay) {
         Instant now = clock.instant();
@@ -116,10 +157,18 @@ public class OfferService {
         List<TripOffer> result = new ArrayList<>();
         for (Trip trip : candidates) {
             List<TripStop> ss = stopMap.getOrDefault(trip.id, List.of());
-            int from = indexOfCity(ss, tm, fromCity, 0);
-            if (from < 0) continue;
-            int to = indexOfCity(ss, tm, toCity, from + 1);
-            if (to < 0) continue;
+            // D141: a null city means "any stop" (every origin or every destination of the trip)
+            List<int[]> pairs = new ArrayList<>();
+            for (int f = 0; f < ss.size(); f++) {
+                if (fromCity != null && f != indexOfCity(ss, tm, fromCity, 0)) continue;
+                for (int x = f + 1; x < ss.size(); x++) {
+                    if (toCity != null && x != indexOfCity(ss, tm, toCity, f + 1)) continue;
+                    pairs.add(new int[] {f, x});
+                }
+            }
+            for (int[] pair : pairs) {
+            final int from = pair[0];
+            final int to = pair[1];
             TripStop boarding = ss.get(from);
             if (boarding.departureAt.isBefore(dayStart) || !boarding.departureAt.isBefore(dayEnd)) continue;
             if (!boarding.departureAt.minusSeconds(settings.salesCloseMinutes() * 60L).isAfter(now)) continue;
@@ -144,6 +193,7 @@ public class OfferService {
                     BusDtos.local(ss.get(to).arrivalAt), fare.get().price, trip.currency,
                     bus.seatCount - taken, bus.brand, bus.model, bus.layout, ft.name, tt.name, stopViews(ss, tm),
                     bus.wheelchairSpace, bus.rampOrLift));
+            }
         }
         result.sort(Comparator.comparing(TripOffer::departureAt));
         return result;

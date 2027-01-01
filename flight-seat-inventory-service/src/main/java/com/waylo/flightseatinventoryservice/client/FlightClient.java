@@ -28,4 +28,10 @@ public interface FlightClient {
     ApiResponse<List<FlightSummary>> searchWindow(@RequestParam("from") String from, @RequestParam("to") String to,
                                                   @RequestParam("departureFrom") String departureFrom,
                                                   @RequestParam("departureTo") String departureTo);
+
+    /** D141: own flights leaving one city on outDate and coming back on backDate, two queries in flight-service. */
+    @GetMapping("/city-connections")
+    ApiResponse<com.waylo.flightseatinventoryservice.dto.CityConnections> cityConnections(@RequestParam("city") String city,
+                                                                                         @RequestParam("outDate") String outDate,
+                                                                                         @RequestParam("backDate") String backDate);
 }

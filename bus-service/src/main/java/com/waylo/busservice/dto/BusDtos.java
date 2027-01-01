@@ -195,6 +195,21 @@ public final class BusDtos {
     /** One day of the bus low-fare strip; minPrice/currency are null and trips 0 when nothing is sellable. */
     public record BusFareDay(LocalDate date, BigDecimal minPrice, String currency, int trips) { }
 
+    /**
+     * TRIP-BUDGET-CONTRACT (D141): one leg of a city's cheapest trip, price per seat (every passenger has a seat).
+     * arrivesLate: an outbound leg that arrives after the check-in day (no same-day arrival exists).
+     */
+    public record Leg(UUID tripId, int fromSeq, int toSeq, String companyName, LocalDateTime departureAt,
+                      LocalDateTime arrivalAt, BigDecimal price, String currency, int availableSeats, boolean arrivesLate) {
+        public static Leg of(TripOffer o, boolean late) {
+            return new Leg(o.tripId(), o.fromSeq(), o.toSeq(), o.companyName(), o.departureAt(), o.arrivalAt(), o.price(),
+                    o.currency(), o.availableSeats(), late);
+        }
+    }
+
+    /** D141: out = origin to city on the check-in day, back = city to origin on the check-out day; null = none. */
+    public record CityTrips(String city, Leg out, Leg back) { }
+
     public record SeatState(int seatNo, boolean available, Gender occupantGender) { }
 
     /**

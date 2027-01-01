@@ -82,6 +82,37 @@ final class OneNightPricer {
         return best;
     }
 
+    /**
+     * D141: cheapest total of the whole stay [checkIn, checkOut) with ONE room type and ONE rate plan for every night, the
+     * rule of AvailabilityServiceImpl.buildOffers (stock for every night, one currency), or null when none is bookable.
+     */
+    Money cheapestStay(LocalDate checkIn, LocalDate checkOut) {
+        Money best = null;
+        for (HotelRoomType rt : fitting) {
+            for (RatePlan rp : ratePlans) {
+                java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+                String currency = null;
+                boolean ok = true;
+                for (LocalDate night = checkIn; night.isBefore(checkOut); night = night.plusDays(1)) {
+                    DailyInventory di = inventory.get(rt.getId() + "|" + night);
+                    if (di == null || di.isStopSell() || di.getAvailable() < rooms) { ok = false; break; }
+                    RoomGroupSplit.NightPrice price = RoomGroupSplit.priceNight(splits.get(rt.getId()),
+                            rt.getMaxOccupancy(), rates.get(rt.getId() + "|" + rp.getId() + "|" + night), resolver);
+                    if (price == null || price.mixedCurrency() || (currency != null && !currency.equals(price.currency()))) {
+                        ok = false;
+                        break;
+                    }
+                    currency = price.currency();
+                    total = total.add(price.amount());
+                }
+                if (!ok || currency == null) continue;
+                Money m = new Money(total, currency);
+                if (best == null || CHEAPEST.compare(m, best) < 0) best = m;
+            }
+        }
+        return best;
+    }
+
     /** Groups a multi-hotel snapshot into one pricer per hotel id. */
     static Map<UUID, OneNightPricer> perHotel(HotelDiscoveryRepository.Snapshot s, OccupancyRateResolver resolver,
                                               int rooms, int adults, int children) {

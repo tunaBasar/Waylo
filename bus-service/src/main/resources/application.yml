@@ -57,6 +57,9 @@ waylo:
   # Derived from the Feign clients; any other /internal path fails closed. required: false = optional (user calls allowed too).
   service-auth:
     routes:
+      # TRIP-BUDGET-CONTRACT (D141): cheapest own trips from a city and back
+      - path: /internal/bus-trips/cheapest
+        callers: [package-booking-service]
       - path: /internal/bus-holds
         callers: [package-booking-service]
       # BUS-BOARDING-CONTRACT 2: the booking arrived at a voucher redeem

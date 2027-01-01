@@ -150,6 +150,30 @@ class OfferServiceCalendarTest {
     }
 
     @Test
+    void cheapestFromArrivesOnTheDayAndHasSeatsForTheParty() {
+        // out Feb 2: a cheap night bus arriving Feb 3 and a dearer day bus arriving the same day
+        trip(mainBus, "100.00", stop(ankara, "2027-02-02T20:00:00Z"), stop(izmir, "2027-02-03T04:00:00Z"));
+        trip(mainBus, "300.00", stop(ankara, "2027-02-02T05:00:00Z"), stop(izmir, "2027-02-02T13:00:00Z"));
+        // only a night bus to Eskişehir: kept, flagged late
+        Trip night = trip(mainBus, "400.00", stop(ankara, "2027-02-02T20:30:00Z"), stop(eskisehir, "2027-02-02T21:30:00Z"),
+                stop(izmir, "2027-02-03T05:00:00Z"));
+        fare(night, 0, 1, "90.00");
+        // back Feb 5: a one-seat bus is no price for two
+        trip(bus(1, true), "200.00", stop(izmir, "2027-02-05T06:00:00Z"), stop(ankara, "2027-02-05T14:00:00Z"));
+        trip(mainBus, "250.00", stop(izmir, "2027-02-05T07:00:00Z"), stop(ankara, "2027-02-05T15:00:00Z"));
+        List<BusDtos.CityTrips> out = service(true).cheapestFrom("Ankara", today.plusDays(1), today.plusDays(4), 2);
+        BusDtos.CityTrips izmirTrips = out.stream().filter(c -> c.city().equals("İzmir")).findFirst().orElseThrow();
+        assertThat(izmirTrips.out().price()).isEqualByComparingTo("300.00");
+        assertThat(izmirTrips.out().arrivesLate()).isFalse();
+        assertThat(izmirTrips.back().price()).isEqualByComparingTo("250.00");
+        BusDtos.CityTrips esk = out.stream().filter(c -> c.city().equals("Eskişehir")).findFirst().orElseThrow();
+        assertThat(esk.out().price()).isEqualByComparingTo("90.00");
+        assertThat(esk.out().arrivesLate()).isTrue();
+        assertThat(esk.back()).isNull();
+        assertCode(() -> service(true).cheapestFrom("Ankara", today.plusDays(4), today.plusDays(1), 2), "INVALID_SEARCH");
+    }
+
+    @Test
     void daysWithoutTripsAreEmpty() {
         List<BusFareDay> days = service(true).calendar("Ankara", "İzmir", today.plusDays(2), null);
         assertThat(days).hasSize(7);

@@ -180,6 +180,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                     && path.length() > "/api/curated-packages/".length())) {
             return true;
         }
+        // Trip ideas (D141): public prices for dates and a party, no customer data; rate limited in AuthRateLimitFilter.
+        if (path.equals("/api/trip-ideas")) {
+            return true;
+        }
         // Support channel capabilities (RM-36): static, public, no customer data. Support cases stay authenticated.
         if (path.equals("/api/support/capabilities")) {
             return true;

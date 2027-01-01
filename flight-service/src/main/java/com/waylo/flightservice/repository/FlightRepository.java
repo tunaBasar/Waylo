@@ -42,4 +42,18 @@ public interface FlightRepository extends JpaRepository<Flight, UUID>, JpaSpecif
 
     List<Flight> findTop5ByScheduleIdAndStatusNotAndDepartureTimeGreaterThanEqualOrderByDepartureTimeAsc(
             UUID scheduleId, FlightStatus status, Instant from);
+
+    /** D141: every not cancelled flight leaving any of {@code codes} in [start, end), one query. */
+    @Query("SELECT f FROM Flight f JOIN FETCH f.departureAirport d JOIN FETCH f.arrivalAirport a "
+            + "WHERE d.iataCode IN :codes AND f.departureTime >= :start AND f.departureTime < :end AND f.status <> :cancelled "
+            + "ORDER BY f.departureTime ASC")
+    List<Flight> departuresFrom(@Param("codes") java.util.Collection<String> codes, @Param("start") Instant start,
+                                @Param("end") Instant end, @Param("cancelled") FlightStatus cancelled);
+
+    /** D141: every not cancelled flight arriving at any of {@code codes} that departs in [start, end), one query. */
+    @Query("SELECT f FROM Flight f JOIN FETCH f.departureAirport d JOIN FETCH f.arrivalAirport a "
+            + "WHERE a.iataCode IN :codes AND f.departureTime >= :start AND f.departureTime < :end AND f.status <> :cancelled "
+            + "ORDER BY f.departureTime ASC")
+    List<Flight> arrivalsAt(@Param("codes") java.util.Collection<String> codes, @Param("start") Instant start,
+                            @Param("end") Instant end, @Param("cancelled") FlightStatus cancelled);
 }

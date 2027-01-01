@@ -718,4 +718,29 @@ class HotelDiscoveryServiceTest {
         verify(hotelService, never()).search(any(), any(), any());
     }
 
+
+    // ---- D141 cheapest stay per city ---------------------------------------------------------------------
+
+    @Test
+    void cheapestStayPerCityNeedsOneRoomTypeAndPlanForEveryNight() {
+        HotelResponse a = hotel("A", 3, orgId);
+        HotelResponse b = hotel("B", 4, orgId);
+        when(hotelService.search(null, null, null)).thenReturn(List.of(a, b));
+        LocalDate in = TODAY.plusDays(10);
+        HotelRoomType ra = roomType(a.id(), 2, 0, 2);
+        RatePlan pa = ratePlan(a.id(), CatalogStatus.ACTIVE);
+        for (int i = 0; i < 3; i++) { stock(ra, in.plusDays(i), 2, 0, false); rate(ra, pa, in.plusDays(i), 2, "1000.00", "TRY"); }
+        HotelRoomType rb = roomType(b.id(), 2, 0, 2);
+        RatePlan pb = ratePlan(b.id(), CatalogStatus.ACTIVE);
+        // B is cheaper per night but has no stock on the last night: not bookable for the stay
+        for (int i = 0; i < 2; i++) { stock(rb, in.plusDays(i), 2, 0, false); rate(rb, pb, in.plusDays(i), 2, "500.00", "TRY"); }
+        CityStayService cs = new CityStayService(hotelService, repository, resolver, CLOCK);
+        List<CityStayService.CityStay> out = cs.cheapestStays(in, in.plusDays(3), 2, null);
+        assertThat(out).hasSize(1);
+        assertThat(out.get(0).hotelId()).isEqualTo(a.id());
+        assertThat(out.get(0).nights()).isEqualTo(3);
+        assertThat(out.get(0).total().amount()).isEqualByComparingTo("3000.00");
+        assertThatThrownBy(() -> cs.cheapestStays(in, in.plusDays(31), 2, null)).extracting("code").isEqualTo("INVALID_DATES");
+        assertThatThrownBy(() -> cs.cheapestStays(TODAY.plusDays(331), TODAY.plusDays(332), 2, null)).extracting("code").isEqualTo("INVALID_DATES");
+    }
 }

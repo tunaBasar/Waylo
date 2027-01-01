@@ -129,6 +129,17 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
+    void tripIdeasGetIsLimitedPerAddress() {
+        AuthRateLimitFilter f = filter(new RateLimitProperties(), false);
+        for (int i = 0; i < 20; i++) {
+            assertThat(run(f, MockServerWebExchange.from(MockServerHttpRequest.get("/api/trip-ideas?origin=x")
+                    .remoteAddress(new InetSocketAddress(ipAddr("1.1.1.1"), 1234))))).isEqualTo(HttpStatus.OK);
+        }
+        assertThat(run(f, MockServerWebExchange.from(MockServerHttpRequest.get("/api/trip-ideas?origin=y")
+                .remoteAddress(new InetSocketAddress(ipAddr("1.1.1.1"), 1234))))).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    @Test
     void redisErrorFailsOpen() {
         AuthRateLimitFilter f = filter(new RateLimitProperties(), true);
         for (int i = 0; i < 20; i++) {

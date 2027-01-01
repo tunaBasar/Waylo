@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** Maps discovery validation errors to 400 with their own error code (same ErrorResponse shape). */
-@RestControllerAdvice(assignableTypes = HotelDiscoveryController.class)
+@RestControllerAdvice(assignableTypes = {HotelDiscoveryController.class, com.waylo.hotelservice.controller.InternalCityStayController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class DiscoveryExceptionHandler {
 

@@ -69,11 +69,13 @@ public class AuthRateLimitFilter implements GlobalFilter, Ordered {
         String ip = clientIp(original);
         ServerWebExchange exchange = original.mutate()
                 .request(original.getRequest().mutate().headers(h -> h.set(CLIENT_IP_HEADER, ip)).build()).build();
-        if (!HttpMethod.POST.equals(exchange.getRequest().getMethod())) {
+        String path = exchange.getRequest().getURI().getPath();
+        // TRIP-BUDGET-CONTRACT (D141): the public trip ideas fan out to three services, so the GET is limited too
+        boolean tripIdeas = HttpMethod.GET.equals(exchange.getRequest().getMethod()) && path.equals("/api/trip-ideas");
+        if (!tripIdeas && !HttpMethod.POST.equals(exchange.getRequest().getMethod())) {
             return chain.filter(exchange);
         }
-        String path = exchange.getRequest().getURI().getPath();
-        int limit = limitFor(path);
+        int limit = tripIdeas ? props.getTripIdeasPerMinute() : limitFor(path);
         if (limit <= 0) {
             return chain.filter(exchange);
         }

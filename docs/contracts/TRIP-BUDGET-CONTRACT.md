@@ -45,5 +45,15 @@ The merge is in memory by folded city name (goat's place alias table when it is 
   "Otobüs fiyatları şu an alınamadı, toplamlar otobüssüz gösteriliyor." Lines then drop to "yol hariç", never an "=".
 - Hotel-service down: no list, "Oteller şu an alınamadı, lütfen tekrar deneyin." (a list without stays says nothing).
 
-## 6. Out of scope
+## 6. Additions of 01.01.2027 (hog)
+- Arrival: an outbound leg counts only when it leaves on the check-in day and arrives that day. If the cheapest arrives
+  after midnight, the cheapest that arrives in time is taken; if none does, the cheapest is shown with
+  "varış 9 Şubat 06.10" (a paid night would be lost). The way back leaves on the check-out day.
+- Seats: bus and flight need free seats for the whole party on both legs. Children as the cart does it: own flights
+  child 75 % (seat service `childFare`), lap infant free and no seat, service fee per seated passenger; bus every
+  passenger has a seat at the trip fare. A test puts three list lines into the cart through the normal APIs and
+  compares to the kuruş.
+- Limits: gateway rate limit like the other public searches, nights 1..30, check-in today..330 days ahead.
+
+## 7. Out of scope
 Price calendars (cheaper on other days), Duffel prices, sharing links, tours in the same list.
