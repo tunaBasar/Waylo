@@ -1,5 +1,6 @@
 'use client';
 
+import { orderBalance, orderBalanceText } from '@/lib/order-balance';
 import { tourOrderLines } from '@/lib/tours';
 import { usePageShown } from '@/lib/use-page-shown';
 import { voucherWindow, type WindowItem } from '@/lib/voucher-window';
@@ -726,6 +727,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
         <span className="text-xs text-on-surface-variant">{t(orderStatusText(order.status))}</span>
       </div>
       <p className="mt-2 text-lg font-bold text-primary">{money(order.totalAmount, order.currency)}{order.currency === 'TRY' && <> <ApproxForeign amount={order.totalAmount} /></>}</p>
+      {orderBalance(order) && <p className="num text-xs text-on-surface-variant" data-testid="order-balance">{orderBalanceText(orderBalance(order)!, v => money(v, order.currency), t)}</p>}
       {(order.status === 'CONFIRMED' || order.status === 'CANCELLED' || order.items?.some(i => (i.loyaltyPoints ?? 0) > 0)) && order.currency === 'TRY' && (
         <OrderLoyaltyLines orderId={order.id} />
       )}

@@ -16,6 +16,7 @@ import { loadOrdersSnapshot, saveOrdersSnapshot } from '@/features/orders/cache'
 import { useAsync } from '@/features/useAsync';
 import { AsyncView, Button, Card, Muted, Screen } from '@/components/ui';
 import { money, orderStatusInfo } from '@/features/format';
+import { orderBalance, orderBalanceText } from '@/features/orders/balance';
 import { sortOrdersForDisplay } from '@/features/orders/sort';
 import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
 import { orderCardLabel, orderSummary } from '@/features/orders/summary';
@@ -79,6 +80,7 @@ function OrderList({ orders }: { orders: Order[] }) {
           {o.status === 'EXPIRED' ? <Muted>{t('Ödeme süresi doldu, ödeme yapılamaz.')}</Muted> : null}
           <Price amount={o.totalAmount} currency={o.currency} />
           {o.currency === 'TRY' ? <ApproxForeign amount={o.totalAmount} /> : null}
+          {orderBalance(o) ? <Muted>{orderBalanceText(orderBalance(o)!, (v) => money(v, o.currency, locale), t)}</Muted> : null}
         </Card>
       </Pressable>
     );

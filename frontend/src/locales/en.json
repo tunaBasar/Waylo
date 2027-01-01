@@ -3217,5 +3217,9 @@
   "Tüm turlar": "All tours",
   "Yaklaşan turlar": "Upcoming tours",
   "İptal ederseniz iade, ödemeyi yaptığınız karta yapılır.": "If you cancel, the refund goes to the card you paid with.",
-  "Satırlara dahil": "Included in the lines"
+  "Satırlara dahil": "Included in the lines",
+  "Kalan": "Remaining",
+  "Kalan: {amount}": "Remaining: {amount}",
+  "Ödenen: {amount}": "Paid: {amount}",
+  "İade edilen: {amount}": "Refunded: {amount}"
 }

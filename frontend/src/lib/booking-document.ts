@@ -335,7 +335,7 @@ function documentBody(order: DocOrder, vouchers: DocVoucher[], now: Date, qr?: Q
   const paid = `<tr class="paid"><th scope="row">${escapeHtml(T('Ödenen toplam'))}</th><td>${escapeHtml(docMoney(order.totalAmount, cur))}</td></tr>`;
   return `<article class="wd" lang="${LANG}"><header><p class="brand">Waylo</p><h1>${escapeHtml(T(BOOKING_DOC_TITLE))}</h1><table>${head}</table></header>`
     + items.map((i) => itemSection(i, vouchers, qr)).join('')
-    + `<section class="totals"><h2>${escapeHtml(T('Ödeme'))}</h2><table>${totals}${paid}${refunded > 0 ? row(T('İade edilen'), docMoney(refunded, cur)) : ''}${row(T('Ödeme tarihi'), docDateTime(order.paidAt))}</table></section>`
+    + `<section class="totals"><h2>${escapeHtml(T('Ödeme'))}</h2><table>${totals}${paid}${refunded > 0 ? row(T('İade edilen'), docMoney(refunded, cur)) + row(T('Kalan'), docMoney(Math.max(0, Math.round(order.totalAmount * 100) - Math.round(refunded * 100)) / 100, cur)) : ''}${row(T('Ödeme tarihi'), docDateTime(order.paidAt))}</table></section>`
     + `<footer><p>${escapeHtml(T(BOOKING_DOC_NOTE))}</p><p>${escapeHtml(T('Oluşturulma'))}: ${istanbulText(now.getTime())}</p></footer></article>`;
 }
 

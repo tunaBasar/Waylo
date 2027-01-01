@@ -23,6 +23,7 @@ import { hostedApi } from '@/features/orders/hosted';
 import { SplitPanel, StartSplit } from '@/features/split/SplitPanel';
 import { expiredSplitReason, payTimeLeft } from '@/features/split/rules';
 import { orderLinkOpened } from '@/features/deeplinks';
+import { orderBalance, orderBalanceText } from '@/features/orders/balance';
 import { AsyncView, Button, Card, ErrorBanner, Muted, Screen, TestBanner } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { CountdownBanner } from '@/components/CountdownBanner';
@@ -346,6 +347,7 @@ export default function OrderDetail() {
               {orderStatusInfo(o.status, t).note ? <Muted>{orderStatusInfo(o.status, t).note}</Muted> : null}
               <Price amount={o.totalAmount} currency={o.currency} />
               {o.currency === 'TRY' ? <ApproxForeign amount={o.totalAmount} /> : null}
+              {orderBalance(o) ? <Muted>{orderBalanceText(orderBalance(o)!, (v) => money(v, o.currency, locale), t)}</Muted> : null}
               {o.currency === 'TRY' && o.status !== 'PENDING' ? <OrderLoyaltyLines orderId={o.id} /> : null}
               {(o.items ?? []).map((i) => (
                 <View key={i.id} style={{ gap: 4 }}>

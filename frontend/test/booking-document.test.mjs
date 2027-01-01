@@ -171,6 +171,7 @@ test('D120 car rows: branches with address and times; a failed branch only drops
 test('12.15: a refunded item adds the row "İade edilen", nothing refunded adds none', () => {
   const refunded = { ...order, items: order.items.map((i) => (i.id === 'b1' ? { ...i, refundAmount: 900 } : i)) };
   assert.ok(m.bookingDocumentBody(refunded, vouchers, NOW, qr).includes('<tr><th scope="row">İade edilen</th><td>₺900,00</td></tr>'));
+  assert.match(m.bookingDocumentBody(refunded, vouchers, NOW, qr), /<th scope="row">Kalan<\/th><td>₺/);
   const kept = { ...order, items: order.items.map((i) => (i.id === 'b1' ? { ...i, cancelOutcome: 'NO_REFUND', refundAmount: 0 } : i)) };
   assert.ok(!m.bookingDocumentBody(kept, vouchers, NOW, qr).includes('İade edilen'));
   assert.ok(!m.bookingDocumentBody(order, vouchers, NOW, qr).includes('İade edilen'));

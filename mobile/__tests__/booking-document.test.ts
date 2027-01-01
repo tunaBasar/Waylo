@@ -156,6 +156,7 @@ describe('bookingDocumentHtml (D116)', () => {
   it('12.15: a refunded item adds the row "İade edilen", nothing refunded adds none', () => {
     const refunded = { ...order, items: order.items.map((i) => (i.id === 'b1' ? { ...i, refundAmount: 900 } : i)) };
     expect(bookingDocumentHtml(refunded, [], NOW, qr)).toContain('<tr><th scope="row">İade edilen</th><td>₺900,00</td></tr>');
+    expect(bookingDocumentHtml(refunded, [], NOW, qr)).toMatch(/<th scope="row">Kalan<\/th><td>₺/);
     expect(bookingDocumentHtml(order, [], NOW, qr)).not.toContain('İade edilen');
   });
 });
