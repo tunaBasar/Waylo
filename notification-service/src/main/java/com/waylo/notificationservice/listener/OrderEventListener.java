@@ -192,21 +192,6 @@ public class OrderEventListener {
         processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
     }
 
-    /**
-     * COMPANY-CUSTOMERS-CONTRACT 3.4 "Muhasebeye gönder": the paid order's document to the stored accounting address only
-     * (package-booking checks owner, payment and the 5 a day limit). Mail only, no push; the text is fixed, no free text.
-     */
-    private void handleAccounting(OrderEvent e) {
-        String to = e.getRecipientEmail();
-        if (to == null || to.isBlank() || processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) return;
-        MailText t = RecipientLanguage.of(languages, e.getCustomerId());
-        String body = t.t("Bu e-posta, Waylo müşterisinin isteğiyle kayıtlı muhasebe adresine gönderildi. Belge bilgilendirme amaçlıdır, fatura yerine geçmez. Faturayı hizmeti satan firma keser.")
-                + "\n\n" + confirmationBody(e, null, sellerNames(e), t) + invoiceText(e, t);
-        notificationService.send(new NotificationRequest(e.getCustomerId(), e.getOrderId(), NotificationType.EMAIL, to.trim(),
-                t.t("Waylo sipariş belgesi"), body, t.stored()));
-        processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
-    }
-
     /** One notification set (e-mail + push/in-app) per recipient; dedupe per event and recipient, each in his language. */
     private void handleSplit(OrderEvent e) {
         if (SplitTexts.build(e, appBaseUrl) == null) return;
