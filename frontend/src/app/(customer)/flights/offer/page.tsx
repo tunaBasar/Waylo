@@ -60,12 +60,13 @@ import { LegalNotice } from '@/components/legal/LegalNotice';
 import { FLIGHT_NEED_TEXT } from '@/lib/special-requests';
 import { useT } from '@/lib/i18n-context';
 import { fareBreakdownLines, partyCounts } from '@/lib/flight-child-fare';
+import { flightWallClock } from '@/lib/flight-time';
 
 // the local date and time of the airport as the offer writes it (the day is read from the text, UTC noon keeps it)
 const dateTime = (iso: string, locale = 'tr-TR') => {
-  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(iso);
-  if (!m) return iso;
-  return `${new Date(`${m[1]}T12:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC', dateStyle: 'medium' })} ${m[2]}`;
+  const at = flightWallClock(iso);
+  if (!at) return iso;
+  return `${new Date(`${at.day}T12:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC', dateStyle: 'medium' })} ${at.clock}`;
 };
 const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
 const NAME_ERROR = 'Ad ve soyad yalnızca harf içermeli, kimlikteki gibi yazın.';

@@ -32,6 +32,7 @@ import { stepAfterTransport, originAirportChoice } from '@/lib/package-plan';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 import { serviceFeeApi } from '@/lib/pricing';
 import { effectiveFee } from '@/lib/service-fee';
+import { flightClock } from '@/lib/flight-time';
 
 const OPTIONS: Array<{ key: PlanTransport; label: string; icon: string }> = [
   { key: 'FLIGHT', label: 'Uçak', icon: 'flight' },
@@ -40,7 +41,7 @@ const OPTIONS: Array<{ key: PlanTransport; label: string; icon: string }> = [
   { key: 'SELF', label: 'Kendim gideceğim', icon: 'hiking' },
 ];
 // the local time of the place as the offer writes it, never through the device zone
-const time = (iso: string, locale?: string) => { void locale; return /T(\d{2}:\d{2})/.exec(iso)?.[1] ?? ''; };
+const time = (iso: string, locale?: string) => { void locale; return flightClock(iso); };
 
 function DayShift({ date, today, onChange }: { date: string; today: string; onChange: (d: string) => void }) {
   const { t } = useT();

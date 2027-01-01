@@ -15,8 +15,10 @@ export function selectRoomName(roomName: string, ratePlanName: string, amount: n
   return t('Seç: {room}, {plan}, {price}', { room: roomName, plan: ratePlanName, price: lira(amount, currency, locale) });
 }
 
-// the local time of the place as the offer writes it (a flight from Köln at 08:10 is 08:10 on every device)
-const hhmm = (iso: string) => /T(\d{2}:\d{2})/.exec(iso)?.[1] ?? '';
+// same rule as lib/flight-time.ts (this file stays without imports): an instant in UTC is read in Turkish time, else the text is the wall clock
+const hhmm = (iso: string) => (/(Z|[+-]00:?00)$/.test(iso)
+  ? new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' })
+  : /T(\d{2}:\d{2})/.exec(iso)?.[1] ?? '');
 
 /** "Seç: PC1886, 08:10 - 09:25, ₺1.705". */
 export function selectFlightName(flightNumber: string, departureIso: string, arrivalIso: string, amount: number, currency: string, t: TFn = trT, locale = 'tr-TR'): string {

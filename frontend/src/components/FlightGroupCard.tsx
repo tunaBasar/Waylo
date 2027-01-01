@@ -17,9 +17,10 @@ import { useT } from '@/lib/i18n-context';
 import { trT, type TFn } from '@/lib/i18n';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { PRIMARY_BUTTON } from '@/components/AddToCartButton';
+import { flightClock } from '@/lib/flight-time';
 
 // the local time of the airport as the offer writes it, never through the device zone
-const time = (iso: string, locale?: string) => { void locale; return /T(\d{2}:\d{2})/.exec(iso)?.[1] ?? ''; };
+const time = (iso: string, locale?: string) => { void locale; return flightClock(iso); };
 const money = (v: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
 
 /** FLIGHT-CHILDREN-CONTRACT 5: a mixed party sees the group total with "2 yetişkin, 1 çocuk, 1 bebek için"; null for one-type parties. */
