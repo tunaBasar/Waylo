@@ -18,6 +18,12 @@ public interface CrmClient {
     @GetMapping("/internal/customers/display-names")
     Envelope<Map<String, String>> displayNames(@RequestParam("ids") String ids);
 
+    /** Orders that ever had a support case (disputes included), open = not CLOSED; ids comma separated, at most 500. */
+    @GetMapping("/internal/support-cases/by-orders")
+    List<OrderCases> supportCasesByOrders(@RequestParam("orderIds") String orderIds);
+
+    record OrderCases(UUID orderId, boolean open) {}
+
     record FriendCheck(boolean allFriends, List<UUID> notFriends) {}
 
     record Envelope<T>(boolean success, T data, String message) {}

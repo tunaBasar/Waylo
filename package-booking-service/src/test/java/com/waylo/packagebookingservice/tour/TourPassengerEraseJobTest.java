@@ -25,4 +25,18 @@ class TourPassengerEraseJobTest {
         assertThat(list.get(1)).containsEntry("child", true).containsEntry("age", 9);
         assertThat(out).contains("\"erased\":true"); // the marker the query skips on the next run
     }
+
+    @Test
+    void openCaseWaits_closedCaseKeeps90Days_noCase30() {
+        java.time.LocalDate today = java.time.LocalDate.of(2027, 6, 1);
+        java.util.UUID h1 = java.util.UUID.randomUUID(), h2 = java.util.UUID.randomUUID(), h3 = java.util.UUID.randomUUID(), h4 = java.util.UUID.randomUUID();
+        java.util.UUID o1 = java.util.UUID.randomUUID(), o2 = java.util.UUID.randomUUID(), o3 = java.util.UUID.randomUUID(), o4 = java.util.UUID.randomUUID();
+        List<Object[]> rows = List.of(
+                new Object[] { h1, o1, today.minusDays(40) },                         // no case: erased
+                new Object[] { h2, o2, today.minusDays(40) },                         // open case: waits
+                new Object[] { h3, o3, java.sql.Date.valueOf(today.minusDays(40)) },  // closed case, 40 days: kept
+                new Object[] { h4, o4, today.minusDays(95) });                        // closed case, 95 days: erased
+        Map<java.util.UUID, Boolean> cases = Map.of(o2, true, o3, false, o4, false);
+        assertThat(TourPassengerEraseJob.erasable(rows, cases, today)).containsExactly(h1, h4);
+    }
 }

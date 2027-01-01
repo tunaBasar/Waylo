@@ -72,6 +72,9 @@ waylo:
       - path: /internal/loyalty
         callers: [package-booking-service]
       # support block A2: the first sentence of the newest answer, for the answer mail
+      # tour list erase (package-booking TourPassengerEraseJob): which orders have a support case; before the general route
+      - path: /internal/support-cases/by-orders
+        callers: [package-booking-service]
       - path: /internal/support-cases
         callers: [notification-service]
   crm:
