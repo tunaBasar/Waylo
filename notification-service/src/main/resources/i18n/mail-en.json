@@ -247,5 +247,6 @@
   "Kaporanız operasyon ekibimize ulaştı.": "Our operations team has received your deposit.",
   "Grup yolculuğunuz kesinleşti.": "Your group trip is confirmed.",
   "Grup talebinizde bir adım tamamlandı.": "A step of your group request is done.",
-  "Sıradaki adımları talep sayfanızda tarihleriyle görürsünüz.": "You see the next steps with their dates on your request page."
+  "Sıradaki adımları talep sayfanızda tarihleriyle görürsünüz.": "You see the next steps with their dates on your request page.",
+  "{date} gün sonuna kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.": "You can cancel free of charge until the end of {date}. Refund: {amount}, to your card."
 }

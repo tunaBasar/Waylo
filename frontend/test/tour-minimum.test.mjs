@@ -28,7 +28,7 @@ test('D135: no "şu an 0 kişi", and one calm sentence when free cancellation en
   assert.deepEqual(departureMinimumLines({ state: 'OPEN', minPeople: 20, sold: 0, decisionDate: '2027-02-06', freeCancelUntil: '2027-01-27' }, t, day), [
     'En az 20 kişiyle kesinleşir.',
     'Kalkışın kesinleşip kesinleşmediği en geç 06.02.2027 tarihinde belli olur.',
-    '27.01.2027 tarihine kadar siz ücretsiz iptal edebilirsiniz. Tur yeterli katılım olmadığı için yapılmazsa, bu tarihten sonra da ödediğinizin tamamı geri gelir.',
+    '27.01.2027 gün sonuna kadar siz ücretsiz iptal edebilirsiniz. Tur yeterli katılım olmadığı için yapılmazsa, bu tarihten sonra da ödediğinizin tamamı geri gelir.',
   ]);
   assert.equal(departureMinimumLines({ state: 'OPEN', minPeople: 20, sold: 3, decisionDate: '2027-02-06', freeCancelUntil: '2027-02-10' }, t, day)[2],
     'Yeterli katılım olmazsa tur iptal edilir ve ödediğiniz tutarın tamamı iade edilir.');
@@ -48,4 +48,14 @@ test('the app twin is the same file apart from its header line', async () => {
   const web = await readFile(new URL('../src/lib/tour-minimum.ts', import.meta.url), 'utf8');
   const app = await readFile(new URL('../../mobile/src/features/tours/tourMinimum.ts', import.meta.url), 'utf8');
   assert.equal(body(app), body(web));
+});
+
+test('s4: an instant at 00:00 Istanbul is the day before (21.01, not 22.01)', async () => {
+  const src = (await import('node:fs/promises')).readFile;
+  const s = await src(new URL('../src/lib/tour-minimum.ts', import.meta.url), 'utf8');
+  const ts = (await import('typescript')).default;
+  const mm = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(s, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText).toString('base64')}`);
+  assert.equal(mm.lastFreeDay('2027-01-21T21:00:00Z'), '2027-01-21');
+  assert.equal(mm.lastFreeDay('2027-01-21T12:00:00Z'), '2027-01-21');
+  assert.equal(mm.lastFreeDay('2027-01-21'), '2027-01-21');
 });

@@ -932,7 +932,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
       {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (
         <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} items={order.items} onCreated={refreshAll} />
       )}
-      {isOwner && <OrderSpecialRequests order={order} />}
+      {isOwner && <OrderSpecialRequests order={order} onChanged={refreshAll} />}
       {(order.items ?? []).filter(i => i.vertical === 'HOTEL' && i.hotelId).map(i => <div key={`pet-${i.id}`} className="mt-3"><HotelPetRuleBlock compact hotelId={i.hotelId} /></div>)}
       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <OrderInvoiceBlock orderId={order.id} owner={isOwner} status={order.status} />}
       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <CostCodeField orderId={order.id} owner={isOwner} />}

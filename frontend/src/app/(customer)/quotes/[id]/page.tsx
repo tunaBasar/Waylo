@@ -4,8 +4,8 @@ import { HotelArrivalFacts } from '@/components/hotel/HotelArrivalFacts';
 import { perPersonText } from '@/lib/per-person';
 import { checkoutErrorSentence } from '@/lib/checkout-errors';
 import { quotePartyAges, quotePartyLine } from '@/lib/plan-party';
-import { HotelPetRuleBlock } from '@/components/PetRule';
-import { mentionsPet, takePetAsk, withPetSentence } from '@/lib/pet-rules';
+import { HotelPetRuleBlock, useHotelPetRule } from '@/components/PetRule';
+import { mentionsPet, petAtHotelLine, takePetAsk, withPetSentence } from '@/lib/pet-rules';
 import { roomSplitText } from '@/lib/rooms';
 import { PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { useToast } from '@/components/Toast';
@@ -163,6 +163,7 @@ function QuoteContent() {
   const [promoCode, setPromoCode] = useState('');
   const [guestFirstEdit, setGuestFirstEdit] = useState<string | null>(null);
   const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
+  const petRule = useHotelPetRule(quote?.hotelId ? String(quote.hotelId) : null);
   // z7: "Kuralı otele sorun" on the hotel page fills the request of this offer
   useEffect(() => {
     if (quote?.hotelId && takePetAsk(String(quote.hotelId))) setSpecial(s => ({ ...s, text: withPetSentence(s.text ?? '', t) })); // eslint-disable-line react-hooks/set-state-in-effect
@@ -421,6 +422,9 @@ function QuoteContent() {
             )}
             {taxLines && <p className="num text-right text-xs text-on-surface-variant" data-testid="quote-tax-lines">{t('Vergiler dahil')}: {taxLinesText(taxLines, quote.currency, t, locale)}</p>}
             {seller && <p className="text-right text-xs text-on-surface-variant" data-testid="quote-seller">{t('Satıcı')}: {seller}</p>}
+            {mentionsPet(special.text) && petAtHotelLine(petRule, quote.nights, t) && (
+              <p className="num text-right text-xs text-on-surface-variant" data-testid="pet-at-hotel">{petAtHotelLine(petRule, quote.nights, t)}</p>
+            )}
             <p className="text-right text-xs text-on-surface-variant" data-testid="quote-party-line">{quotePartyLine(quote.adults, quote.childrenAges, t)}</p>
             {perPersonText(quote.totalAmount, quote.adults + quote.childrenAges.length, quote.currency, t, locale) && (
               <p className="num text-right text-xs text-on-surface-variant" data-testid="quote-per-person">{perPersonText(quote.totalAmount, quote.adults + quote.childrenAges.length, quote.currency, t, locale)}</p>

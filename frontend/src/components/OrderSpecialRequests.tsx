@@ -35,7 +35,9 @@ function unnamedGuests(item: { adults?: number | null; childrenCount?: number | 
   return Math.max(0, (item.adults ?? 0) + (item.childrenCount ?? 0) - 1 - typed);
 }
 
-export function OrderSpecialRequests({ order }: { order: { id: string; status: string; items?: ItemLike[] | null } }) {
+export function OrderSpecialRequests({ order, onChanged }: { order: { id: string; status: string; items?: ItemLike[] | null }; /** z5: reload the order after a name change */ onChanged?: () => void }) {
+  // z5: the saved lead name shows at once, before the order is reloaded
+  const [savedLead, setSavedLead] = useState<Record<string, string>>({});
   const { t } = useT();
   const [rows, setRows] = useState<SpecialRequestView[] | null>(null);
   // i5-3: the edit block takes the focus on open (first field), Vazgeç gives it back to the button that opened it
@@ -66,7 +68,9 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
         ? { text: draft.text, guestNames: draft.guestNames, ...(lead.first.trim() ? { leadFirstName: lead.first } : {}), ...(lead.last.trim() ? { leadLastName: lead.last } : {}) }
         : draft);
       setEditing(null);
+      if (namesMode && (lead.first.trim() || lead.last.trim())) setSavedLead(m => ({ ...m, [item.id]: `${lead.first.trim()} ${lead.last.trim()}`.trim() }));
       load();
+      onChanged?.();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : null;
       setError(code === 'SPECIAL_REQUEST_INVALID' ? t('İsteğinizde bağlantı, < > işaretleri veya fazla uzun metin var.')
@@ -80,7 +84,7 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
     <div className="mt-3 space-y-2 text-sm" data-testid="order-special-requests">
       {items.map(item => {
         const row = rows?.find(r => r.orderItemId === item.id);
-        const leadName = [item.guestFirstName, item.guestLastName].filter(Boolean).join(' ');
+        const leadName = savedLead[item.id] ?? [item.guestFirstName, item.guestLastName].filter(Boolean).join(' ');
         const names = roomNamesLine(leadName, row?.guestNames, t);
         const status = specialStatusText(row?.status ?? null, t);
         const slots = item.vertical === 'HOTEL' ? roomSlots(item.roomGuests as Rooms | null, item.adults ?? 0, item.childrenCount ?? 0) : [];

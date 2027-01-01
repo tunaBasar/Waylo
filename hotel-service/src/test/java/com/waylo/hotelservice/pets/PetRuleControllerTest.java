@@ -21,6 +21,12 @@ class PetRuleControllerTest {
     }
 
     @Test
+    void yokMeansNoPets() {
+        assertThat(PetRuleController.refused(new PetRuleController.PetRule(null, "Yok", null, null, null))).isTrue();
+        assertThat(PetRuleController.refused(new PetRuleController.PetRule(5, "Köpek", null, null, null))).isFalse();
+    }
+
+    @Test
     void cleanRefusesOutOfRangeAndLinks() {
         assertThatThrownBy(() -> PetRuleController.clean(new PetRuleController.PetRule(0, null, null, null, null)))
                 .isInstanceOf(AmenityValidationException.class);

@@ -214,7 +214,7 @@ function esc(s: string): string {
  * Booking document section (contract 2): one line per item with further guests, the request and the company's answer,
  * plus the airline note when the order has flights. Empty string when there is nothing to show.
  */
-export function specialRequestsDocHtml(rows: SpecialRequestView[], items: { id: string; vertical: string; description: string }[],
+export function specialRequestsDocHtml(rows: SpecialRequestView[], items: { id: string; vertical: string; description: string; guestFirstName?: string | null; guestLastName?: string | null }[],
   t: TFn = trT): string {
   const parts: string[] = [];
   for (const it of items) {
@@ -222,7 +222,8 @@ export function specialRequestsDocHtml(rows: SpecialRequestView[], items: { id: 
     if (!r) continue;
     const lines: string[] = [];
     if (r.assistance) lines.push(esc(r.assistance));
-    const names = roomNamesLine(null, r.guestNames, t);
+    // z5: the lead guest first, then the further names (the block listed only "Nurten Aksoy")
+    const names = roomNamesLine([it.guestFirstName, it.guestLastName].filter(Boolean).join(' '), r.guestNames, t);
     if (names) lines.push(`${esc(t('Misafirler'))}: ${esc(names)}`);
     if (r.text) lines.push(`${esc(t('Özel istek'))}: ${esc(r.text)}`);
     const st = specialStatusText(r.status, t);

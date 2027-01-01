@@ -34,6 +34,14 @@ class DeclinedRequestNextStepsTest {
     }
 
     @Test
+    void midnightDeadline_isTheEndOfTheDayBefore() {
+        SpecialRequestEvent e = declined();
+        e.setFreeCancelUntil(Instant.parse("2027-01-26T21:00:00Z")); // 27.01.2027 00:00 Istanbul
+        assertThat(SpecialRequestListener.declinedNextSteps(e, Instant.parse("2027-01-20T00:00:00Z"), MailText.TR))
+                .contains("26.01.2027 gün sonuna kadar ücretsiz iptal edebilirsiniz.").doesNotContain("27.01.2027");
+    }
+
+    @Test
     void pastDeadline_noFreeLine_acceptedOrWithoutFacts_noBlock() {
         assertThat(SpecialRequestListener.declinedNextSteps(declined(), Instant.parse("2027-01-19T00:00:00Z"), MailText.TR))
                 .doesNotContain("ücretsiz iptal").contains("başka otel");

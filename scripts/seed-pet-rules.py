@@ -113,6 +113,23 @@ def seed_hotel(h, partner, report):
     elif not stated and want:
         cur = want
     report.append((h.get('city'), h['name'], says(cur)))
+    if (cur.get('kinds') or '').strip().lower().startswith('yok') and not DRY:
+        drop_pet_amenity(hid, partner)
+
+
+def drop_pet_amenity(hid, partner):
+    """o3: a hotel that says no pets must not carry the amenity 'pets_allowed' (filter, card and page tell one truth)."""
+    s, b = sd.call('GET', f'/api/hotels/{hid}/amenities?includeInactive=true', token=partner)
+    a = (b or {}).get('data') or {}
+    codes = a.get('hotelCodes') or []
+    if s != 200 or 'pets_allowed' not in codes:
+        return
+    acc = a.get('access') or {}
+    body = {'hotelCodes': [c for c in codes if c != 'pets_allowed'],
+            'roomTypes': [{'roomTypeId': r['roomTypeId'], 'codes': r.get('codes') or []} for r in (a.get('roomTypes') or [])],
+            'accessibleRooms': acc.get('accessibleRooms'), 'narrowestDoorCm': acc.get('narrowestDoorCm'), 'entranceSteps': acc.get('entranceSteps')}
+    s, _ = sd.call('PUT', f'/api/hotels/{hid}/amenities', body, partner)
+    print(f"  [{'OK' if s == 200 else s}] evcil hayvan olanağı kaldırıldı: {hid}")
 
 
 def seed_company(email, pw, kind, name, text):

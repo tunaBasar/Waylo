@@ -15,6 +15,10 @@ export interface GuestDocItem {
   /** the "not stated" sentence when arrivalLines is empty */
   arrivalMissing?: string | null;
   names: string[];
+  /** z5/o3: "26.01.2027 gün sonuna kadar ücretsiz iptal" or "İade edilmez", null when unknown */
+  freeCancel?: string | null;
+  /** z5: typed by the buyer before sharing, never stored and never sent by Waylo */
+  contact?: string | null;
   qrSvg?: string | null; qrCode?: string | null; shortCode?: string | null;
 }
 
@@ -36,13 +40,15 @@ export function guestFacts(i: GuestDocItem, t: TFn = trT): [string, string][] {
   const add = (label: string, value: string | null | undefined) => { if (value && value.trim()) out.push([t(label), value.trim()]); };
   add('Otel', i.hotelName);
   add('Adres', [i.address, i.city].filter((x) => x && x.trim()).join(', '));
-  add('Telefon', i.phone);
+  add('Telefon', i.phone || t('Otel telefonu belirtilmemiş.'));
   add('Giriş', guestDate(i.checkIn));
   add('Çıkış', guestDate(i.checkOut));
   const arrival = (i.arrivalLines ?? []).filter(Boolean);
   if (arrival.length) add('Saatler', arrival.join(' · '));
   else add('Saatler', i.arrivalMissing ?? null);
   add('Misafirler', i.names.filter(Boolean).join(', '));
+  add('İptal koşulu', i.freeCancel ?? null);
+  add('Bir değişiklik olursa arayın', i.contact ?? null);
   return out;
 }
 

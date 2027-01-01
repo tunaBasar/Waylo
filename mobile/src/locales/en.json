@@ -3771,5 +3771,16 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Bir değişiklik olursa arayın": "If anything changes, call",
+  "Bir değişiklik olursa arayın: ad, telefon (isteğe bağlı, kaydedilmez)": "If anything changes, call: name, phone (optional, not saved)",
+  "Bu ücret {total} toplamına dahil değildir.": "This fee is not included in the total of {total}.",
+  "Evcil hayvan ücretini otel belirtmedi. Ücret varsa otelde ödenir, otelin fiyatına dahil değildir.": "The hotel has not stated a pet fee. Any fee is paid at the hotel and is not included in the hotel's price.",
+  "Gecelik ₺{amount}, otelde ödenir, otelin fiyatına dahil değildir.": "₺{amount} per night, paid at the hotel, not included in the hotel's price.",
+  "Otel telefonu belirtilmemiş.": "The hotel has not given a phone number.",
+  "Otelde ödenecek: evcil hayvan ₺{fee} x {nights} gece": "To pay at the hotel: pet ₺{fee} x {nights} nights",
+  "{date} gün sonuna kadar siz ücretsiz iptal edebilirsiniz. Tur yeterli katılım olmadığı için yapılmazsa, bu tarihten sonra da ödediğinizin tamamı geri gelir.": "You can cancel for free until the end of {date}. If the tour does not run because too few people booked, you get everything you paid back, also after that date.",
+  "{date} gün sonuna kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until the end of {date}.",
+  "{time} saatine kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {time}.",
+  "ücretsiz iptal": "free cancellation"
 }

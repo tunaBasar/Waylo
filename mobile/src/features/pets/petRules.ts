@@ -22,7 +22,7 @@ export function hotelPetLines(r: HotelPetRule | null | undefined, t: TFn = trT):
   if (r.kinds) out.push(t('Kabul edilen: {kinds}', { kinds: r.kinds }));
   if (r.maxKg != null) out.push(t('En fazla {kg} kg', { kg: r.maxKg }));
   if (r.feePerNight != null) out.push(r.feePerNight === 0 ? t('Evcil hayvan için ücret alınmaz.')
-    : t('Gecelik ₺{amount}, otelde ödenir, fiyatımıza dahil değildir.', { amount: money(r.feePerNight) }));
+    : t('Gecelik ₺{amount}, otelde ödenir, otelin fiyatına dahil değildir.', { amount: money(r.feePerNight) }));
   if (r.rooms) out.push(t('Odalar: {rooms}', { rooms: r.rooms }));
   return out;
 }
@@ -59,15 +59,21 @@ export const PET_FEE_NOTE = 'Evcil hayvan ücreti varsa otelde ödenir, ödediğ
  * not stated: says so. `total` is the formatted amount ("₺5.400"), null leaves the total out.
  */
 export function petFeeNote(r: HotelPetRule | null | undefined, total: string | null, t: TFn = trT): string | null {
+  // o3: the nightly fee is said once (in the rule lines); this note only adds the total, or says the fee is unknown
   if (r && petsRefused(r)) return null;
   const fee = r?.feePerNight;
   if (fee === 0) return null;
-  if (fee != null) return total
-    ? t('Evcil hayvan ücreti (gecelik ₺{fee}) otelde ödenir, {total} toplamına dahil değildir.', { fee: money(fee), total })
-    : t('Evcil hayvan ücreti (gecelik ₺{fee}) otelde ödenir, fiyatımıza dahil değildir.', { fee: money(fee) });
+  if (fee != null) return total ? t('Bu ücret {total} toplamına dahil değildir.', { total }) : null;
   return total
     ? t('Evcil hayvan ücretini otel belirtmedi. Ücret varsa otelde ödenir, {total} toplamına dahil değildir.', { total })
-    : t('Evcil hayvan ücretini otel belirtmedi. Ücret varsa otelde ödenir, fiyatımıza dahil değildir.');
+    : t('Evcil hayvan ücretini otel belirtmedi. Ücret varsa otelde ödenir, otelin fiyatına dahil değildir.');
+}
+
+/** o3: second line under the offer total when the guest comes with a pet and the fee is stated; never charged by us. */
+export function petAtHotelLine(r: HotelPetRule | null | undefined, nights: number, t: TFn = trT): string | null {
+  const fee = r?.feePerNight;
+  if (!r || petsRefused(r) || fee == null || fee <= 0 || nights < 1) return null;
+  return t('Otelde ödenecek: evcil hayvan ₺{fee} x {nights} gece', { fee: money(fee), nights });
 }
 
 /**
@@ -87,11 +93,20 @@ export function takePetAsk(hotelId: string | null | undefined): boolean {
  * z7: a request waiting for the company. No invented answer time: what happens without an answer, the free
  * cancellation date only when it is still ahead, and where to write.
  */
+/** z5: the deadline is an instant; 00:00 Istanbul means the day before is the last day (as orderPolicyText). */
+function freeUntilSentence(until: Date, t: TFn): string {
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  const at = (ms: number) => { const d = new Date(ms + 3 * 3_600_000); return { day: `${p2(d.getUTCDate())}.${p2(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`, hm: `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}` }; };
+  const x = at(until.getTime());
+  return x.hm === '00:00'
+    ? t('{date} gün sonuna kadar ücretsiz iptal edebilirsiniz.', { date: at(until.getTime() - 60000).day })
+    : t('{time} saatine kadar ücretsiz iptal edebilirsiniz.', { time: `${x.day} ${x.hm}` });
+}
+
 export function noAnswerText(freeCancellationUntil: string | null | undefined, t: TFn = trT, now: Date = new Date()): string {
   const base = t('Firma cevap vermezse isteğiniz garanti değildir.');
   const until = freeCancellationUntil ? new Date(freeCancellationUntil) : null;
-  const free = until && !Number.isNaN(until.getTime()) && until.getTime() > now.getTime()
-    ? ` ${t('{date} tarihine kadar ücretsiz iptal edebilirsiniz.', { date: until.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric' }) })}` : '';
+  const free = until && !Number.isNaN(until.getTime()) && until.getTime() > now.getTime() ? ` ${freeUntilSentence(until, t)}` : '';
   return `${base}${free} ${t('Sorunuz için siparişte "Destek talebi aç" ile bize yazın.')}`;
 }
 

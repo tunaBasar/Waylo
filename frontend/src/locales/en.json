@@ -4171,5 +4171,17 @@
   "İstediğiniz fiyat {amount}": "Your wished price {amount}",
   "Süre dolunca fiyat ve yer yeniden sorulur, para çekilmez.": "When the time runs out, price and availability are checked again. No money is taken.",
   "{name}: iade edilmez, iptal etseniz de bu tutar geri ödenmez.": "{name}: non-refundable, this amount is not paid back even if you cancel.",
-  "Ödeme yapılmadı. Siparişi ücretsiz kapatabilirsiniz, yeriniz bırakılır.": "No payment was made. You can close the order free of charge, your place is released."
+  "Ödeme yapılmadı. Siparişi ücretsiz kapatabilirsiniz, yeriniz bırakılır.": "No payment was made. You can close the order free of charge, your place is released.",
+  "Bir değişiklik olursa arayın": "If anything changes, call",
+  "Bir değişiklik olursa arayın: ad, telefon (isteğe bağlı, kaydedilmez)": "If anything changes, call: name, phone (optional, not saved)",
+  "Bu ücret {total} toplamına dahil değildir.": "This fee is not included in the total of {total}.",
+  "Evcil hayvan ücretini otel belirtmedi. Ücret varsa otelde ödenir, otelin fiyatına dahil değildir.": "The hotel has not stated a pet fee. Any fee is paid at the hotel and is not included in the hotel's price.",
+  "Gecelik ₺{amount}, otelde ödenir, otelin fiyatına dahil değildir.": "₺{amount} per night, paid at the hotel, not included in the hotel's price.",
+  "Otel telefonu belirtilmemiş.": "The hotel has not given a phone number.",
+  "Otelde ödenecek: evcil hayvan ₺{fee} x {nights} gece": "To pay at the hotel: pet ₺{fee} x {nights} nights",
+  "{date} gün sonuna kadar siz ücretsiz iptal edebilirsiniz. Tur yeterli katılım olmadığı için yapılmazsa, bu tarihten sonra da ödediğinizin tamamı geri gelir.": "You can cancel for free until the end of {date}. If the tour does not run because too few people booked, you get everything you paid back, also after that date.",
+  "{date} gün sonuna kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until the end of {date}.",
+  "{time} saatine kadar": "until {time}",
+  "{time} saatine kadar ücretsiz iptal edebilirsiniz.": "You can cancel free of charge until {time}.",
+  "ücretsiz iptal": "free cancellation"
 }

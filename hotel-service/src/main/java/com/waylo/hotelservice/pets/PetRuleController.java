@@ -64,7 +64,17 @@ public class PetRuleController {
                 .setParameter("fee", clean.feePerNight()).setParameter("rooms", clean.rooms())
                 .setParameter("id", hotelId).executeUpdate();
         if (n == 0) throw new ResourceNotFoundException("Hotel", "id", hotelId);
+        if (refused(clean)) {
+            // o3: "no pets" switches the amenity off, so filter, card and page tell one truth
+            em.createNativeQuery("UPDATE hotels SET amenity_codes = array_remove(amenity_codes, 'pets_allowed') WHERE id = :id")
+                    .setParameter("id", hotelId).executeUpdate();
+        }
         return ResponseEntity.ok(ApiResponse.of(read(hotelId), "Pet rule saved"));
+    }
+
+    /** Animals "Yok": the hotel says no pets (the client reads "Evcil hayvan kabul edilmez."). */
+    static boolean refused(PetRule r) {
+        return r != null && r.kinds() != null && r.kinds().strip().toLowerCase(java.util.Locale.ROOT).matches("^yok\\b.*");
     }
 
     static PetRule clean(PetRule b) {

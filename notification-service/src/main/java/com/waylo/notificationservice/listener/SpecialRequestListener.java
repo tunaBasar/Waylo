@@ -144,9 +144,12 @@ public class SpecialRequestListener {
         if (e.getVertical() == null) return "";
         StringBuilder sb = new StringBuilder("\n").append(t.t("Şimdi ne yapabilirsiniz?")).append("\n");
         if (e.getFreeCancelUntil() != null && e.getFreeCancelUntil().isAfter(now) && e.getPaidAmount() != null) {
-            String until = t.dateTime().format(e.getFreeCancelUntil().atZone(java.time.ZoneId.of("Europe/Istanbul")));
-            sb.append("- ").append(t.t("{until} tarihine kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.",
-                    "until", until, "amount", t.lira(e.getPaidAmount(), e.getCurrency()))).append("\n");
+            java.time.ZonedDateTime z = e.getFreeCancelUntil().atZone(java.time.ZoneId.of("Europe/Istanbul"));
+            String amount = t.lira(e.getPaidAmount(), e.getCurrency());
+            // z5: a deadline at 00:00 is the end of the day before, as everywhere ("26.01.2027 gün sonuna kadar")
+            sb.append("- ").append(z.getHour() == 0 && z.getMinute() == 0
+                    ? t.t("{date} gün sonuna kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.", "date", t.date().format(z.minusDays(1)), "amount", amount)
+                    : t.t("{until} tarihine kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.", "until", t.dateTime().format(z), "amount", amount)).append("\n");
         }
         String next = switch (e.getVertical()) {
             case "HOTEL" -> t.t("Aynı şehirde, aynı tarihlerde başka otel bulabilirsiniz.");

@@ -29,7 +29,9 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/I
  * D129 on the order screen, twin of the web's OrderSpecialRequests: request, guests per room, the company's answer, edit
  * while unpaid, "Misafir adını değiştir" for a paid hotel until the check-in day (names only, the hotel is told).
  */
-export function OrderSpecialRequests({ order }: { order: { id: string; status: string; items?: ItemLike[] | null } }) {
+export function OrderSpecialRequests({ order, onChanged }: { order: { id: string; status: string; items?: ItemLike[] | null }; onChanged?: () => void }) {
+  // z5: the saved lead name shows at once
+  const [savedLead, setSavedLead] = useState<Record<string, string>>({});
   const { t } = useT();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
@@ -59,7 +61,9 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
         ? { text: draft.text, guestNames: draft.guestNames, ...(lead.first.trim() ? { leadFirstName: lead.first } : {}), ...(lead.last.trim() ? { leadLastName: lead.last } : {}) }
         : draft);
       setEditing(null);
+      if (namesMode && (lead.first.trim() || lead.last.trim())) setSavedLead((m) => ({ ...m, [item.id]: `${lead.first.trim()} ${lead.last.trim()}`.trim() }));
       load();
+      onChanged?.();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : null;
       setError(code === 'SPECIAL_REQUEST_INVALID' ? t('İsteğinizde bağlantı, < > işaretleri veya fazla uzun metin var.')
@@ -76,7 +80,7 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
         const slots = item.vertical === 'HOTEL' ? roomSlots(item.roomGuests as Rooms | null, item.adults ?? 0, item.childrenCount ?? 0) : [];
         const namesMode = canChangeGuestNames(order, item, today());
         if (!row && !pending && !namesMode) return null;
-        const leadName = [item.guestFirstName, item.guestLastName].filter(Boolean).join(' ');
+        const leadName = savedLead[item.id] ?? [item.guestFirstName, item.guestLastName].filter(Boolean).join(' ');
         const names = roomNamesLine(leadName, row?.guestNames, t);
         const status = specialStatusText(row?.status ?? null, t);
         return (

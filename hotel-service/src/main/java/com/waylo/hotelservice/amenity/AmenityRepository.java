@@ -56,7 +56,9 @@ public class AmenityRepository {
     @Transactional(readOnly = true)
     public Set<UUID> hotelsWithAll(Collection<String> codes) {
         List<?> rows = em.createNativeQuery(
-                        "SELECT id FROM hotels WHERE amenity_codes @> string_to_array(CAST(:csv AS text), ',')")
+                        "SELECT id FROM hotels WHERE amenity_codes @> string_to_array(CAST(:csv AS text), ',')"
+                                // o3: a stated "no pets" rule wins over the amenity flag
+                                + (codes.contains("pets_allowed") ? " AND (pet_kinds IS NULL OR pet_kinds !~* '^\\s*yok')" : ""))
                 .setParameter("csv", String.join(",", codes)).getResultList();
         Set<UUID> out = new HashSet<>();
         for (Object o : rows) {

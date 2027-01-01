@@ -2,7 +2,7 @@
 // letters. PDF through the share sheet, or the same facts as text (system share: WhatsApp, mail, copy). No mail from
 // Waylo, no public link. Twin of the web's orders/[id]/misafir page.
 import { useState } from 'react';
-import { Platform, Share, View } from 'react-native';
+import { Platform, Share, TextInput, View } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import QRCode from 'qrcode';
@@ -10,7 +10,7 @@ import type { Order, OrderItem } from '@/api';
 import { Button, Muted } from '@/components/ui';
 import { space } from '@/theme/theme';
 import { ordersApi } from '@/features/orders/api';
-import { canShowBookingDocument, qrSvgFromModules } from '@/features/orders/bookingDocument';
+import { canShowBookingDocument, freeCancelUntilText, qrSvgFromModules } from '@/features/orders/bookingDocument';
 import { GUEST_DOC_CSS, GUEST_DOC_TITLE, GUEST_SEND_LABEL, guestDocumentBody, guestShareText, type GuestDocItem } from '@/features/orders/guestDocument';
 import { hotelArrivalFacts } from '@/features/orders/guestArrival';
 import { specialRequestsApi } from '@/features/specialRequests/api';
@@ -22,6 +22,8 @@ export function GuestDocumentButton({ order, item }: { order: Order; item: Order
   const { t } = useT();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // z5: typed here only, into the PDF and the text, never saved or sent by us
+  const [contact, setContact] = useState('');
   if (!canShowBookingDocument(order) || item.vertical !== 'HOTEL' || item.cancelOutcome) return null;
 
   async function build(): Promise<GuestDocItem> {
@@ -35,7 +37,9 @@ export function GuestDocumentButton({ order, item }: { order: Order; item: Order
     return {
       hotelName: hotel?.name ?? null, address: hotel?.address ?? null, city: hotel?.city ?? null, phone: hotel?.phone ?? null,
       checkIn: item.checkIn ?? null, checkOut: item.checkOut ?? null, arrivalLines: hotel?.lines ?? [], arrivalMissing: hotel?.missing ?? null,
-      names, qrSvg: v?.payload ? qr(v.payload) : null, shortCode: v?.shortCode ?? null,
+      names, contact: contact.trim() || null,
+      freeCancel: item.cancellationPolicy === 'NON_REFUNDABLE' ? t('İade edilmez') : (freeCancelUntilText(item.freeCancellationUntil) ? `${freeCancelUntilText(item.freeCancellationUntil)} ${t('ücretsiz iptal')}` : null),
+      qrSvg: v?.payload ? qr(v.payload) : null, shortCode: v?.shortCode ?? null,
     };
   }
 
@@ -64,6 +68,7 @@ export function GuestDocumentButton({ order, item }: { order: Order; item: Order
 
   return (
     <View style={{ gap: space.xs }} testID="guest-doc">
+      <TextInput value={contact} onChangeText={setContact} maxLength={80} placeholder={t('Bir değişiklik olursa arayın: ad, telefon (isteğe bağlı, kaydedilmez)')} accessibilityLabel={t('Bir değişiklik olursa arayın: ad, telefon (isteğe bağlı, kaydedilmez)')} style={{ minHeight: 44, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12 }} testID="guest-contact" />
       <Button kind="secondary" title={busy ? t('Hazırlanıyor...') : t(GUEST_SEND_LABEL)} disabled={busy} onPress={() => { void pdf(); }} />
       <Button kind="secondary" title={t('Metni paylaş')} onPress={() => { void text(); }} />
       <Muted>{t('Fiyat ve ödeyen bilgisi bu belgede yoktur. Waylo misafire e-posta göndermez.')}</Muted>

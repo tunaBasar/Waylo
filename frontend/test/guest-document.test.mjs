@@ -25,7 +25,14 @@ test('share text has the same facts; missing hours say so once; links are encode
   assert.ok(text.includes('Kısa kod: ABCD-2345'));
   const bare = m.guestFacts({ ...item, arrivalLines: [], arrivalMissing: a.ARRIVAL_MISSING, phone: null });
   assert.deepEqual(bare.find(([k]) => k === 'Saatler'), ['Saatler', a.ARRIVAL_MISSING]);
-  assert.ok(!bare.some(([k]) => k === 'Telefon'));
+  assert.deepEqual(bare.find(([k]) => k === 'Telefon'), ['Telefon', 'Otel telefonu belirtilmemiş.']);
   assert.equal(share.whatsappHref('a b'), 'https://wa.me/?text=a%20b');
   assert.equal(share.mailtoHref('S', 'x&y'), 'mailto:?subject=S&body=x%26y');
+});
+
+test('z5/o3: missing phone says so, the cancel rule and the typed contact are shown', () => {
+  const f = m.guestFacts({ ...item, phone: null, freeCancel: 'İade edilmez', contact: 'Deniz, 0555 000 00 00' });
+  assert.deepEqual(f.find(([k]) => k === 'Telefon'), ['Telefon', 'Otel telefonu belirtilmemiş.']);
+  assert.deepEqual(f.find(([k]) => k === 'İptal koşulu'), ['İptal koşulu', 'İade edilmez']);
+  assert.ok(f.some(([k, v]) => k === 'Bir değişiklik olursa arayın' && v.includes('0555')));
 });

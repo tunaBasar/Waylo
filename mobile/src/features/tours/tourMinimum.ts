@@ -21,9 +21,18 @@ export const MINIMUM_REFUND_TEXT = 'Yeterli katılım olmazsa tur iptal edilir v
  * TOUR-TRUST-CONTRACT 4: when the free cancellation ends before the decision day, one calm sentence says both. True in the
  * code: an agency cancellation (also for too few people) refunds every paid place in full (TourDepartureCancelService).
  */
-export const CALM_DATES_TEXT = '{date} tarihine kadar siz ücretsiz iptal edebilirsiniz. Tur yeterli katılım olmadığı için yapılmazsa, bu tarihten sonra da ödediğinizin tamamı geri gelir.';
+export const CALM_DATES_TEXT = '{date} gün sonuna kadar siz ücretsiz iptal edebilirsiniz. Tur yeterli katılım olmadığı için yapılmazsa, bu tarihten sonra da ödediğinizin tamamı geri gelir.';
 
 const ISO = /^\d{4}-\d{2}-\d{2}/;
+
+/** z5/s4: the last free day in Istanbul; an instant at 00:00 belongs to the day before ("21.01" not "22.01"). */
+export function lastFreeDay(iso: string): string {
+  if (!/T/.test(iso)) return iso.slice(0, 10);
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return iso.slice(0, 10);
+  const d = new Date(ms + 3 * 3_600_000 - 60000);
+  return d.toISOString().slice(0, 10);
+}
 
 export function departureMinimumLines(d: MinimumDeparture, t: T, fmtDay: (iso: string) => string): string[] {
   if (d.state === 'GUARANTEED') return [t('Kesin hareket')];
@@ -35,8 +44,8 @@ export function departureMinimumLines(d: MinimumDeparture, t: T, fmtDay: (iso: s
   if (d.decisionDate && ISO.test(d.decisionDate)) {
     out.push(t('Kalkışın kesinleşip kesinleşmediği en geç {date} tarihinde belli olur.', { date: fmtDay(d.decisionDate) }));
   }
-  const calm = !!d.freeCancelUntil && ISO.test(d.freeCancelUntil) && !!d.decisionDate && d.freeCancelUntil.slice(0, 10) < d.decisionDate.slice(0, 10);
-  out.push(calm ? t(CALM_DATES_TEXT, { date: fmtDay(d.freeCancelUntil!) }) : t(MINIMUM_REFUND_TEXT));
+  const calm = !!d.freeCancelUntil && ISO.test(d.freeCancelUntil) && !!d.decisionDate && lastFreeDay(d.freeCancelUntil) < d.decisionDate.slice(0, 10);
+  out.push(calm ? t(CALM_DATES_TEXT, { date: fmtDay(lastFreeDay(d.freeCancelUntil!)) }) : t(MINIMUM_REFUND_TEXT));
   return out;
 }
 

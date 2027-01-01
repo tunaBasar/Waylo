@@ -221,3 +221,9 @@ test('groups: rooms with names print as a list, one room per line, no price in i
   assert.doesNotMatch(h, /₺|TRY/);
   assert.equal(m.docRoomListHtml([{ adults: 2 }, { adults: 1 }]), null);
 });
+
+test('z5: the document says the last free day at a 00:00 deadline, the time otherwise', () => {
+  assert.equal(m.freeCancelUntilText('2027-01-26T21:00:00Z'), '26.01.2027 gün sonuna kadar');
+  assert.equal(m.freeCancelUntilText('2027-01-26T15:30:00Z'), '26.01.2027 18:30 saatine kadar');
+  assert.equal(m.freeCancelUntilText(null), null);
+});

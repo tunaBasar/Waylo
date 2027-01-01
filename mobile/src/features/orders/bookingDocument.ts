@@ -52,6 +52,8 @@ export interface DocItem {
   hotel?: { name?: string | null; address?: string | null; city?: string | null; /** D142: stated by the hotel */ phone?: string | null; arrivalLines?: string[] | null } | null;
   /** D142: end of free cancellation (order API) */
   freeCancellationUntil?: string | null;
+  /** o3: NON_REFUNDABLE, FREE_CANCELLATION, ... (order API) */
+  cancellationPolicy?: string | null;
   /** D120: resolved by the caller from GET /api/car-branches/{id}. */
   pickupBranch?: { name?: string | null; address?: string | null } | null;
   returnBranch?: { name?: string | null; address?: string | null } | null;
@@ -131,6 +133,19 @@ export function docDateTime(iso: string | null | undefined): string {
   if (!m[6]) return `${m[3]}${dsep()}${m[2]}${dsep()}${m[1]} ${m[4]}:${m[5]}`;
   const t = Date.parse(iso);
   return Number.isNaN(t) ? iso : istanbulText(t);
+}
+
+/**
+ * z5: the free-cancellation deadline is an instant; at 00:00 Istanbul the last day is the day before, so it reads
+ * "26.01.2027 gün sonuna kadar" (same rule as lib/cancellation.ts orderPolicyText), else "dd.MM.yyyy HH:mm saatine kadar".
+ */
+export function freeCancelUntilText(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return null;
+  const stamp = istanbulText(ms);
+  if (stamp.endsWith(' 00:00')) return T('{date} gün sonuna kadar', { date: istanbulText(ms - 60000).slice(0, 10) });
+  return T('{time} saatine kadar', { time: stamp });
 }
 
 /** "2026-06-01-2026-06-04 ..." in a description becomes "01.06.2026-04.06.2026 ..." as on the order detail. */
@@ -316,7 +331,7 @@ function itemRows(i: DocItem): string {
     // D142: only what the hotel stated and the order knows
     out.push(row(T('Giriş ve çıkış saati'), (i.hotel?.arrivalLines ?? []).join(' · ') || null));
     out.push(row(T('Otel telefonu'), i.hotel?.phone));
-    if (i.freeCancellationUntil && !i.cancelOutcome) out.push(row(T('Ücretsiz iptal'), T('{date} tarihine kadar', { date: docDateTime(i.freeCancellationUntil) })));
+    if (i.freeCancellationUntil && !i.cancelOutcome) out.push(row(T('Ücretsiz iptal'), freeCancelUntilText(i.freeCancellationUntil)));
     out.push(row(T('Yanınızda'), T('Yanınızda kimlik olsun: otel her misafirin kimliğini veya pasaportunu ister.')));
   } else {
     out.push(row(T('Hizmet'), text));

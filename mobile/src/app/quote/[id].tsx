@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { quotePartyLine } from '@/features/plan/planParty';
-import { HotelPetRuleBlock } from '@/features/pets/PetRule';
-import { mentionsPet, takePetAsk, withPetSentence } from '@/features/pets/petRules';
+import { HotelPetRuleBlock, useHotelPetRule } from '@/features/pets/PetRule';
+import { mentionsPet, petAtHotelLine, takePetAsk, withPetSentence } from '@/features/pets/petRules';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
@@ -54,6 +54,7 @@ export default function QuoteScreen() {
   const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
   // z7: "Kuralı otele sorun" on the hotel screen fills the request of this offer
   const askHotel = state.data?.hotelId;
+  const petRule = useHotelPetRule(askHotel);
   useEffect(() => {
     if (askHotel && takePetAsk(askHotel)) setSpecial((s) => ({ ...s, text: withPetSentence(s.text ?? '', t) })); // eslint-disable-line react-hooks/set-state-in-effect
   }, [askHotel, t]);
@@ -142,6 +143,7 @@ export default function QuoteScreen() {
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{offerPolicyText(qq.cancellationPolicy, qq.freeCancellationDaysBefore, qq.checkIn, undefined, t)}</Text>
                 <Price amount={qq.totalAmount} currency={qq.currency} />
                 <QuoteFacts hotelId={qq.hotelId ? String(qq.hotelId) : null} total={qq.totalAmount} currency={qq.currency} checkIn={qq.checkIn} />
+                {mentionsPet(special.text) && petAtHotelLine(petRule, qq.nights, t) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="pet-at-hotel">{petAtHotelLine(petRule, qq.nights, t)}</Text> : null}
               </View>
               {qq.expired ? null : (
                 <>

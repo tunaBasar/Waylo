@@ -180,7 +180,9 @@ export function dependentText(item: HelpItem, now: Date, locale = 'tr', t: TFn =
   const head = start && end ? t('{name}, {dates} hâlâ geçerli.', { name, dates: stayRange(start, end, locale) }) : t('{name} hâlâ geçerli.', { name });
   const until = item.freeCancellationUntil ? new Date(item.freeCancellationUntil) : null;
   if (!until || until.getTime() <= now.getTime()) return head;
-  const date = new Intl.DateTimeFormat(locale, { timeZone: ISTANBUL, day: 'numeric', month: 'long' }).format(until);
-  const clock = new Intl.DateTimeFormat('tr', { timeZone: ISTANBUL, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(until).replace(':', '.');
+  // z5: a deadline at 00:00 is the end of the day before ("26 Ocak 23.59'a kadar", not "27 Ocak 00.00")
+  const shown = new Intl.DateTimeFormat('tr', { timeZone: ISTANBUL, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(until) === '00:00' ? new Date(until.getTime() - 60000) : until;
+  const date = new Intl.DateTimeFormat(locale, { timeZone: ISTANBUL, day: 'numeric', month: 'long' }).format(shown);
+  const clock = new Intl.DateTimeFormat('tr', { timeZone: ISTANBUL, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(shown).replace(':', '.');
   return `${head} ${t('{date} {time} kadar ücretsiz iptal edebilirsiniz.', { date, time: locale.startsWith('tr') ? clock + clockDative(clock) : clock })}`;
 }
