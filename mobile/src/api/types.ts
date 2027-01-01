@@ -349,6 +349,8 @@ export interface Voucher {
   status: 'ACTIVE' | 'REDEEMED' | 'VOID' | 'NO_SHOW';
   validFrom: string;
   validUntil: string;
+  /** D140: 8 signs for typing by hand (only while ACTIVE), kept with the offline ticket */
+  shortCode?: string | null;
 }
 
 export interface CancellationPreview {

@@ -10,6 +10,7 @@ import { orderSummary } from '@/features/orders/summary';
 import { Pressable } from '@/components/Tap';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
+import { formatShortCode } from '@/features/orders/shortCode';
 import { busSeatCount, partyQrNote } from '@/features/orders/partyQr';
 import { ApiError, lostAnswer, RELOADED_AFTER_DROP_TEXT, type CancellationPreview, type Order, type OrderItem, type Voucher } from '@/api';
 import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/api';
@@ -261,7 +262,14 @@ function Vouchers({ orderId, items, checkedInItemIds, freeCancel }: { orderId: s
             </View>
             {v.payload || (v.orderItemId && freeCancel[v.orderItemId]) ? (
               <View style={s.inset}>
-                {v.payload ? <CarQrGate rentalId={item?.vertical === 'CAR' ? item.fulfillmentRef : null}><View style={s.qrBox} accessible accessibilityRole="image" accessibilityLabel={t('{text} için QR kod. Girişte görevliye bu ekranı gösterin.', { text })}><QRCode value={v.payload} size={180} color="black" backgroundColor="white" /></View></CarQrGate> : null}
+                {v.payload ? <CarQrGate rentalId={item?.vertical === 'CAR' ? item.fulfillmentRef : null}><View style={s.qrBox} accessible accessibilityRole="image" accessibilityLabel={t('{text} için QR kod. Girişte görevliye bu ekranı gösterin.', { text })}><QRCode value={v.payload} size={180} color="black" backgroundColor="white" /></View>
+                  {formatShortCode(v.shortCode) ? (
+                    <View accessible testID="short-code">
+                      <Text style={[type.titleMd, { color: color.onSurface }]} selectable>{t('Kısa kod: {code}', { code: formatShortCode(v.shortCode) ?? '' })}</Text>
+                      <Muted>{t('QR okunmazsa görevliye bu kodu söyleyin.')}</Muted>
+                    </View>
+                  ) : null}
+                </CarQrGate> : null}
                 {v.payload && partyQrNote(busSeatCount(v.description), t) ? <Text style={[type.labelLg, { color: color.onSurface }]}>{partyQrNote(busSeatCount(v.description), t)}</Text> : null}
                 {v.orderItemId && freeCancel[v.orderItemId] ? <Muted>{freeCancel[v.orderItemId]}</Muted> : null}
               </View>
