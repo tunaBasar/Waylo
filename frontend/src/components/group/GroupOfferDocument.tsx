@@ -4,7 +4,7 @@ import { useT } from '@/lib/i18n-context';
 import { Fragment } from 'react';
 import { GROUP_PAYMENT_NOTE, formatDay, formatTry, type GroupOffer, type GroupRequest } from '@/lib/group-request';
 import {
-  OFFER_BINDING_NOTE, PASSENGER_LIST_WHEN, PAYMENT_METHOD_LABEL, TO_BE_DECIDED, institutionLines, sellerLines,
+  OFFER_BINDING_NOTE, PASSENGER_LIST_WHEN, PAYMENT_METHOD_LABEL, TO_BE_DECIDED, institutionLines, offerHotelPath, sellerLines, termDay,
 } from '@/lib/group-offer';
 import { COMPANY_LABELS, LEGAL_COMPANY } from '@/lib/legal-company';
 
@@ -20,10 +20,17 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
   const seller = sellerLines(LEGAL_COMPANY, COMPANY_LABELS);
   const buyer = institutionLines(request.institution);
   const pct = (n: number) => t('%{rate}', { rate: Number(n).toLocaleString(lang === 'en' ? 'en-GB' : 'tr-TR') });
-  const text = (title: string, value: string | null | undefined) => value ? (
+  const hotelPath = offerHotelPath(d);
+  /** D152 (2): the real calendar day of a "30 gün öncesine kadar" sentence, counted from the departure day. */
+  const dayNote = (value: string | null | undefined) => {
+    const day = termDay(value, request.startDate);
+    return day ? <p className="font-semibold" data-testid="offer-term-day">{t('{date} gün sonuna kadar', { date: formatDay(day, lang) })}</p> : null;
+  };
+  const text = (title: string, value: string | null | undefined, withDay = false) => value ? (
     <section className="break-inside-avoid">
       <h4 className="font-semibold">{t(title)}</h4>
-      <p className="whitespace-pre-line">{value}</p>
+      <p className="whitespace-pre-line break-words">{value}</p>
+      {withDay && dayNote(value)}
     </section>
   ) : null;
   return (
@@ -65,7 +72,7 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
             {offer.lines.map(l => (
               <Fragment key={l.position}>
                 <tr className="break-inside-avoid border-b border-neutral-200">
-                  <td className="py-2 pr-2">{l.description}{l.accommodationTaxRate ? <span className="block text-xs text-neutral-600">{t('Konaklama vergisi {rate} dahil', { rate: pct(l.accommodationTaxRate) })}</span> : null}</td>
+                  <td className="whitespace-normal break-words py-2 pr-2">{l.description}{l.accommodationTaxRate ? <span className="block text-xs text-neutral-600">{t('Konaklama vergisi {rate} dahil', { rate: pct(l.accommodationTaxRate) })}</span> : null}</td>
                   <td className="num py-2 pr-2 text-right">{l.quantity}</td>
                   <td className="num py-2 pr-2 text-right">{formatTry(l.unitPrice, lang)}</td>
                   <td className="num py-2 pr-2 text-right">{pct(l.vatRate)}</td>
@@ -106,7 +113,12 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
       {d && (
         <dl className="grid grid-cols-1 gap-x-4 gap-y-1 break-inside-avoid sm:grid-cols-[auto_1fr]">
           <dt className="text-neutral-600">{t('Otel')}</dt>
-          <dd>{d.hotelName ? `${d.hotelName}${d.hotelStars ? `, ${t('{count} yıldız', { count: d.hotelStars })}` : ''}` : t(TO_BE_DECIDED)}</dd>
+          <dd>
+            {d.hotelName ? `${d.hotelName}${d.hotelStars ? `, ${t('{count} yıldız', { count: d.hotelStars })}` : ''}` : t(TO_BE_DECIDED)}
+            {d.hotelName && hotelPath && (
+              <> <a href={hotelPath} className="text-primary underline" data-testid="offer-hotel-link">{t('Oteli görün')}</a></>
+            )}
+          </dd>
           <dt className="text-neutral-600">{t('Ulaşım firması')}</dt><dd>{d.transportCompany || t(TO_BE_DECIDED)}</dd>
           {d.paymentMethods.length > 0 && <><dt className="text-neutral-600">{t('Ödeme yolu')}</dt><dd>{d.paymentMethods.map(m => t(PAYMENT_METHOD_LABEL[m])).join(', ')}</dd></>}
           {d.contactPerson && <><dt className="text-neutral-600">{t('Waylo iletişim kişisi')}</dt><dd>{d.contactPerson}</dd></>}
@@ -115,9 +127,9 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
       {text('Program', d?.programme)}
       {text('Fiyata dahil olanlar', d?.included)}
       {text('Fiyata dahil olmayanlar', d?.excluded)}
-      {text('İptal koşulları', d?.cancellationTerms)}
+      {text('İptal koşulları', d?.cancellationTerms, true)}
       {text('Değişiklik koşulları', d?.changeTerms)}
-      {text('Ödeme ve vade', d?.paymentTerms)}
+      {text('Ödeme ve vade', d?.paymentTerms, true)}
       {text('Sözleşme ve imza', d?.signing)}
       {text('Koşullar', offer.conditions)}
       {(offer.status === 'SENT' && !offer.expired) || offer.status === 'ACCEPTED' ? (

@@ -94,3 +94,18 @@ the question box of 1.4 prefilled. No price is calculated.
 
 5.5 Request number "#" and the first 8 characters of the id (like orders) on the request page and in "Grup taleplerim"; the request
 summary wraps long words instead of cutting.
+
+## 6. Offer from the catalogue and dated terms (D152, w1-operasyon-5, 01.01.2027)
+
+6.1 "Waylo'daki otelden seç" (operations form): city and optional name over the public hotel search (`GET /api/hotels/search`,
+published hotels only), dated with the request's stay, rooms and people. Choosing fills hotel name and stars and keeps the
+hotel id with the offer (crm V19 `group_offers.hotel_id`, no foreign key, only kept with a hotel name). Typing the name by hand
+clears the id. The form shows today's cheapest public price of that stay as a hint ("Sitedeki fiyat: ..., grup fiyatını otelle
+konuşun"), it is never copied into a line. Offer page and print: a chosen hotel gets "Oteli görün" (`/hotels/{id}`), a typed one
+no link.
+
+6.2 Dated terms: a sentence with "N gün öncesine kadar" counts back from the request's start day, a written dd.mm.yyyy counts as
+itself (`termDay`, web and app twins). The form warns next to the field when free cancellation is already over or ends before
+the offer's validity day, and when the deposit day (payment terms) is over or after the free cancellation day. With a warning
+the offer goes only after "Tarih uyarılarını gördüm" is ticked; any change of the texts or the validity unticks it. The
+customer reads the day beside the sentence ("16.01.2027 gün sonuna kadar"). No server rule: the texts stay the employee's.

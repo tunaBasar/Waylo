@@ -51,11 +51,18 @@ public final class GroupDtos {
     /** COMPANY-CUSTOMERS-CONTRACT 1.2: the purchasing-file content, all optional. paymentMethods: HAVALE, KART, VADE, KAPORA. */
     public record OfferDetails(String hotelName, Integer hotelStars, String transportCompany, String programme, String included,
                                String excluded, String cancellationTerms, String changeTerms, List<String> paymentMethods,
-                               String paymentTerms, String contactPerson, String signing) {
-        static OfferDetails of(GroupOfferDetails d) {
+                               String paymentTerms, String contactPerson, String signing, UUID hotelId) {
+        public OfferDetails(String hotelName, Integer hotelStars, String transportCompany, String programme, String included,
+                            String excluded, String cancellationTerms, String changeTerms, List<String> paymentMethods,
+                            String paymentTerms, String contactPerson, String signing) {
+            this(hotelName, hotelStars, transportCompany, programme, included, excluded, cancellationTerms, changeTerms,
+                    paymentMethods, paymentTerms, contactPerson, signing, null);
+        }
+
+        public static OfferDetails of(GroupOfferDetails d) {
             return new OfferDetails(d.getHotelName(), d.getHotelStars(), d.getTransportCompany(), d.getProgramme(), d.getIncluded(),
                     d.getExcluded(), d.getCancellationTerms(), d.getChangeTerms(), split(d.getPaymentMethods()), d.getPaymentTerms(),
-                    d.getContactPerson(), d.getSigning());
+                    d.getContactPerson(), d.getSigning(), d.getHotelId());
         }
     }
 

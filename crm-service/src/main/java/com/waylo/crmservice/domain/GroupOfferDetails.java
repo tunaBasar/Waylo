@@ -13,6 +13,9 @@ public class GroupOfferDetails {
 
     @Column(name = "hotel_name", length = 150)
     private String hotelName;
+    /** D152: the hotel chosen from the public catalogue, null when typed by hand. */
+    @Column(name = "hotel_id")
+    private java.util.UUID hotelId;
     @Column(name = "hotel_stars")
     private Integer hotelStars;
     @Column(name = "transport_company", length = 150)
@@ -56,6 +59,13 @@ public class GroupOfferDetails {
     }
 
     public String getHotelName() { return hotelName; }
+    public java.util.UUID getHotelId() { return hotelId; }
+
+    /** D152: set once before the first save; only kept together with a hotel name. */
+    public GroupOfferDetails withHotelId(java.util.UUID id) {
+        this.hotelId = hotelName == null ? null : id;
+        return this;
+    }
     public Integer getHotelStars() { return hotelStars; }
     public String getTransportCompany() { return transportCompany; }
     public String getProgramme() { return programme; }

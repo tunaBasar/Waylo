@@ -59,3 +59,32 @@ test('offer details: ready sentences are a start, wrong stars are refused', () =
   assert.equal(body.transportCompany, null);
   assert.deepEqual(body.paymentMethods, ['HAVALE']);
 });
+
+test('D152 catalogue hotel: pick fills name, stars and id, typed names send no id', () => {
+  const d = web.pickHotel({ ...web.EMPTY_OFFER_DETAILS }, { id: '11111111-2222-3333-4444-555555555555', name: 'Kordon Otel', city: 'Çanakkale', starRating: 4 });
+  assert.equal(d.hotelName, 'Kordon Otel');
+  assert.equal(d.hotelStars, '4');
+  assert.equal(web.validateOfferDetails(d).body.hotelId, d.hotelId);
+  assert.equal(web.validateOfferDetails({ ...d, hotelId: '' }).body.hotelId, null);
+  assert.equal(web.validateOfferDetails({ ...d, hotelName: '' }).body.hotelId, null);
+  assert.equal(web.offerHotelPath({ hotelId: d.hotelId }), `/hotels/${d.hotelId}`);
+  assert.equal(web.offerHotelPath({ hotelId: null }), null);
+  assert.match(web.catalogueSearchPath('Çanakkale', '2027-02-10', '2027-02-12', 22, 44), /checkIn=2027-02-10&checkOut=2027-02-12&rooms=22&adults=44/);
+  assert.doesNotMatch(web.catalogueSearchPath('Çanakkale', '', '', 0, 0), /checkIn/);
+  assert.equal(web.filterCatalogue([{ id: 'a', name: 'İZMİR Palas', city: 'İzmir', starRating: 3 }], 'izmir').length, 1);
+});
+
+test('D152 term days: counted back from departure, warnings against today, validity and deposit', () => {
+  assert.equal(web.termDay('Gidişten 30 gün öncesine kadar ücretsiz iptal.', '2027-02-10'), '2027-01-11');
+  assert.equal(web.termDay('Kapora son gün 15.01.2027.', '2027-02-10'), '2027-01-15');
+  assert.equal(web.termDay(web.OFFER_DEFAULT_TEXTS.cancellationTerms, '2027-02-10'), null);
+  const late = web.termDateWarnings({ cancellationTerms: '30 gün öncesine kadar ücretsiz', paymentTerms: '' }, '2027-01-20', '2027-01-05', '2027-01-01');
+  assert.match(late.cancellationTerms, /geçti/);
+  const beforeValidity = web.termDateWarnings({ cancellationTerms: '30 gün öncesine kadar', paymentTerms: '' }, '2027-02-10', '2027-01-15', '2027-01-01');
+  assert.match(beforeValidity.cancellationTerms, /11\.01\.2027/);
+  const deposit = web.termDateWarnings({ cancellationTerms: '30 gün öncesine kadar', paymentTerms: 'Kapora son gün 15.01.2027' }, '2027-02-10', '2027-01-05', '2027-01-01');
+  assert.equal(deposit.cancellationTerms, undefined);
+  assert.match(deposit.paymentTerms, /sonra/);
+  assert.deepEqual(web.termDateWarnings({ cancellationTerms: '20 gün öncesine kadar', paymentTerms: 'Kapora 10.01.2027' }, '2027-02-10', '2027-01-05', '2027-01-01'), {});
+  assert.deepEqual(app.termDateWarnings({ cancellationTerms: '30 gün öncesine kadar', paymentTerms: '' }, '2027-02-10', '2027-01-15', '2027-01-01'), beforeValidity);
+});

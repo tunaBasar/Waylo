@@ -10,7 +10,7 @@ import { COMPANY_LABELS, LEGAL_COMPANY } from '@/features/legal/legalCompany';
 import { formatDay, formatTry, type GroupOffer, type GroupRequest } from './groupRequest';
 import {
   ASK_HINT, MESSAGE_KIND_LABEL, OFFER_BINDING_NOTE, PASSENGER_LIST_WHEN, PAYMENT_METHOD_LABEL, TO_BE_DECIDED, ageGroupsText,
-  groupOfferPaths, institutionLines, sellerLines, type MessageKind,
+  groupOfferPaths, institutionLines, sellerLines, termDay, type MessageKind,
 } from './group-offer';
 
 /**
@@ -39,7 +39,12 @@ export function OfferPurchasingFile({ r, offer }: { r: GroupRequest; offer: Grou
   const d = offer.details;
   const s = offer.sums;
   const seller = sellerLines(LEGAL_COMPANY, COMPANY_LABELS);
-  const block = (title: string, v: string | null | undefined) => (v ? <Muted key={title}>{`${t(title)}: ${v}`}</Muted> : null);
+  const block = (title: string, v: string | null | undefined, withDay = false) => {
+    if (!v) return null;
+    // D152 (2): the real calendar day of a "30 gün öncesine kadar" sentence, counted from the departure day.
+    const day = withDay ? termDay(v, r.startDate) : null;
+    return <Muted key={title}>{`${t(title)}: ${v}${day ? ` (${t('{date} gün sonuna kadar', { date: formatDay(day, lang) })})` : ''}`}</Muted>;
+  };
   return (
     <View style={{ gap: space.xs }}>
       {offer.versionNo ? <Muted>{t('Grup teklifi, sürüm {n}', { n: offer.versionNo })}</Muted> : null}
@@ -68,9 +73,9 @@ export function OfferPurchasingFile({ r, offer }: { r: GroupRequest; offer: Grou
           {block('Program', d.programme)}
           {block('Fiyata dahil olanlar', d.included)}
           {block('Fiyata dahil olmayanlar', d.excluded)}
-          {block('İptal koşulları', d.cancellationTerms)}
+          {block('İptal koşulları', d.cancellationTerms, true)}
           {block('Değişiklik koşulları', d.changeTerms)}
-          {block('Ödeme ve vade', d.paymentTerms)}
+          {block('Ödeme ve vade', d.paymentTerms, true)}
           {block('Sözleşme ve imza', d.signing)}
         </>
       ) : null}

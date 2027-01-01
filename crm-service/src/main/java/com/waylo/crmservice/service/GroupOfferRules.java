@@ -83,7 +83,8 @@ public final class GroupOfferRules {
                 methods,
                 block(d.paymentTerms(), 1000, "details.paymentTerms", "Ödeme vadesi en fazla 1000 karakter olabilir."),
                 text(d.contactPerson(), 2, 200, "details.contactPerson", "İletişim kişisi 2 ile 200 karakter olmalı."),
-                block(d.signing(), 1000, "details.signing", "Sözleşme ve imza en fazla 1000 karakter olabilir."));
+                block(d.signing(), 1000, "details.signing", "Sözleşme ve imza en fazla 1000 karakter olabilir."))
+                .withHotelId(d.hotelId());
     }
 
     static GroupRequestMessage.Kind kind(String raw, boolean customer) {

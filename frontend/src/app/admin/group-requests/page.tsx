@@ -8,7 +8,7 @@ import { GroupOfferDocument } from '@/components/group/GroupOfferDocument';
 import { PassengerListPanel } from '@/components/group/PassengerListPanel';
 import { AdminRequestExtras, OfferDetailsEditor, SellerWarning, SumsPreview } from '@/components/admin/GroupOfferAdmin';
 import { GroupMessages } from '@/components/group/GroupMessages';
-import { EMPTY_OFFER_DETAILS, groupOfferPaths, validateOfferDetails, type OfferDetailsDraft } from '@/lib/group-offer';
+import { EMPTY_OFFER_DETAILS, groupOfferPaths, termDateWarnings, validateOfferDetails, type OfferDetailsDraft } from '@/lib/group-offer';
 import { cn } from '@/lib/utils';
 import { adminPage } from '@/lib/admin-paging';
 import { MoreRows } from '@/components/admin/MoreRows';
@@ -97,6 +97,7 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
   const [validUntil, setValidUntil] = useState('');
   const [conditions, setConditions] = useState('');
   const [details, setDetails] = useState<OfferDetailsDraft>({ ...EMPTY_OFFER_DETAILS });
+  const [datesConfirmed, setDatesConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -138,6 +139,10 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
     const { body, error } = validateOffer(lines, validUntil, conditions, today);
     const more = validateOfferDetails(details);
     if (!body || !more.body) { setMsg(error ?? more.error); return; }
+    if (r && Object.keys(termDateWarnings(details, r.startDate, validUntil, today)).length && !datesConfirmed) {
+      setMsg('İptal ya da kapora tarihinde uyarı var: cümleyi değiştirin ya da uyarıları gördüğünüzü onaylayın.');
+      return;
+    }
     void act(() => api.post<GroupRequest>(groupPaths.adminOffer(id), { ...body, details: more.body }), 'Teklif gönderildi, müşteriye teklifin kendisiyle e-posta gidecek.');
   };
 
@@ -208,10 +213,12 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
           <SumsPreview lines={lines} people={r.people ?? 0} />
           <div className="grid gap-2 sm:grid-cols-2">
             <Field label="Son geçerlilik günü">
-              <DateField kind="travel" value={validUntil} onChange={setValidUntil} min={today} ariaLabel="Son geçerlilik günü" />
+              <DateField kind="travel" value={validUntil} onChange={v => { setValidUntil(v); setDatesConfirmed(false); }} min={today} ariaLabel="Son geçerlilik günü" />
             </Field>
           </div>
-          <OfferDetailsEditor d={details} onChange={setDetails} />
+          <OfferDetailsEditor d={details} onChange={x => { setDetails(x); setDatesConfirmed(false); }}
+            stay={{ city: r.destination, checkIn: r.startDate, checkOut: r.endDate, rooms: r.rooms ?? 1, adults: r.people ?? r.adults }}
+            warnings={termDateWarnings(details, r.startDate, validUntil, today)} confirmed={datesConfirmed} onConfirm={setDatesConfirmed} />
           <Field label="Diğer koşullar">
             <textarea value={conditions} onChange={e => setConditions(e.target.value)} rows={3} maxLength={4000} className={inputClass} />
           </Field>

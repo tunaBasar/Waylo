@@ -16,6 +16,8 @@ export interface OfferDetails {
   hotelName: string | null; hotelStars: number | null; transportCompany: string | null; programme: string | null;
   included: string | null; excluded: string | null; cancellationTerms: string | null; changeTerms: string | null;
   paymentMethods: PaymentMethod[]; paymentTerms: string | null; contactPerson: string | null; signing: string | null;
+  /** D152: the hotel chosen from the Waylo catalogue; null when typed by hand (then no link). */
+  hotelId?: string | null;
 }
 export interface Institution { title: string | null; taxOffice: string | null; taxNumber: string | null; phone: string | null }
 export interface AgeGroups {
@@ -130,12 +132,14 @@ export function offerSumsPreview(lines: SumsLineDraft[], people: number): OfferS
 export interface OfferDetailsDraft {
   hotelName: string; hotelStars: string; transportCompany: string; programme: string; included: string; excluded: string;
   cancellationTerms: string; changeTerms: string; paymentMethods: PaymentMethod[]; paymentTerms: string; contactPerson: string; signing: string;
+  /** D152: id of the catalogue hotel; cleared as soon as the name is typed by hand. */
+  hotelId: string;
 }
 
 export const EMPTY_OFFER_DETAILS: OfferDetailsDraft = {
   hotelName: '', hotelStars: '', transportCompany: '', programme: '', included: '', excluded: '',
   cancellationTerms: OFFER_DEFAULT_TEXTS.cancellationTerms, changeTerms: OFFER_DEFAULT_TEXTS.changeTerms, paymentMethods: [],
-  paymentTerms: OFFER_DEFAULT_TEXTS.paymentTerms, contactPerson: '', signing: OFFER_DEFAULT_TEXTS.signing,
+  paymentTerms: OFFER_DEFAULT_TEXTS.paymentTerms, contactPerson: '', signing: OFFER_DEFAULT_TEXTS.signing, hotelId: '',
 };
 
 /** The details body of the offer or the first error (the server's texts). */
@@ -156,7 +160,10 @@ export function validateOfferDetails(d: OfferDetailsDraft): { body: Record<strin
     ['changeTerms', 2000, 'Değişiklik koşulları en fazla 2000 karakter olabilir.'], ['paymentTerms', 1000, 'Ödeme vadesi en fazla 1000 karakter olabilir.'],
     ['signing', 1000, 'Sözleşme ve imza en fazla 1000 karakter olabilir.'],
   ];
-  const out: Record<string, unknown> = { hotelName, hotelStars: stars, transportCompany, contactPerson, paymentMethods: d.paymentMethods };
+  const out: Record<string, unknown> = {
+    hotelName, hotelStars: stars, transportCompany, contactPerson, paymentMethods: d.paymentMethods,
+    hotelId: hotelName && /^[0-9a-f-]{36}$/i.test(d.hotelId ?? '') ? d.hotelId : null,
+  };
   for (const [k, max, msg] of blocks) {
     const v = block(d[k] as string, max);
     if (v === undefined) return { body: null, error: msg };
@@ -212,3 +219,71 @@ export const groupOfferPaths = {
   message: (id: string) => `/api/me/group-requests/${encodeURIComponent(id)}/messages`,
   adminMessage: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/messages`,
 };
+
+/** D152 (1): the customer page of a catalogue hotel; null for a typed one. */
+export function offerHotelPath(d: Pick<OfferDetails, 'hotelId'> | null | undefined): string | null {
+  return d?.hotelId ? `/hotels/${encodeURIComponent(d.hotelId)}` : null;
+}
+
+/** D152 (1): a published hotel of the public search, with today's cheapest public price of the stay when dated. */
+export interface CatalogueHotel {
+  id: string; name: string; city: string; starRating: number;
+  cheapestOffer?: { totalAmount: number; currency: string; nights: number; roomTypeName?: string | null } | null;
+}
+
+/** GET /api/hotels/search, dated with the request's stay and rooms so the cheapest offer comes along. */
+export function catalogueSearchPath(city: string, checkIn: string, checkOut: string, rooms: number, adults: number): string {
+  const p = new URLSearchParams({ city: city.trim().slice(0, 80) });
+  if (/^\d{4}-\d{2}-\d{2}$/.test(checkIn) && /^\d{4}-\d{2}-\d{2}$/.test(checkOut) && checkOut > checkIn) {
+    p.set('checkIn', checkIn); p.set('checkOut', checkOut);
+    p.set('rooms', String(Math.max(1, rooms))); p.set('adults', String(Math.max(Math.max(1, rooms), adults)));
+  }
+  return `/api/hotels/search?${p.toString()}`;
+}
+
+/** Name filter of the operations picker (Turkish case folding). */
+export function filterCatalogue(hotels: CatalogueHotel[], name: string): CatalogueHotel[] {
+  const q = name.trim().toLocaleLowerCase('tr-TR');
+  return q ? hotels.filter(h => h.name.toLocaleLowerCase('tr-TR').includes(q)) : hotels;
+}
+
+/** The picked hotel fills name and stars and keeps its id. */
+export function pickHotel(d: OfferDetailsDraft, h: CatalogueHotel): OfferDetailsDraft {
+  return { ...d, hotelName: h.name.slice(0, 150), hotelStars: h.starRating >= 1 && h.starRating <= 5 ? String(h.starRating) : '', hotelId: h.id };
+}
+
+/**
+ * D152 (2): "30 gün öncesine kadar" style days in a ready or typed sentence, counted back from the departure day. A
+ * written date (dd.mm.yyyy) counts as itself. null when the sentence names no day.
+ */
+export function termDay(text: string | null | undefined, startDate: string): string | null {
+  if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return null;
+  const date = /\b(\d{2})\.(\d{2})\.(\d{4})\b/.exec(text);
+  if (date) return `${date[3]}-${date[2]}-${date[1]}`;
+  const days = /(\d{1,3})\s*gün\s+önce(?:sine|ye)?\s+kadar/i.exec(text);
+  if (!days) return null;
+  const [y, m, dd] = startDate.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1, dd - Number(days[1])));
+  return d.toISOString().slice(0, 10);
+}
+
+const dmy = (iso: string) => iso.split('-').reverse().join('.');
+
+/**
+ * D152 (2): operations warnings next to the fields. Free cancellation already over or ending before the offer's validity
+ * day; the deposit day already over or after the free cancellation day. Keys: cancellationTerms, paymentTerms.
+ */
+export function termDateWarnings(d: Pick<OfferDetailsDraft, 'cancellationTerms' | 'paymentTerms'>, startDate: string, validUntil: string, today: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const cancel = termDay(d.cancellationTerms, startDate);
+  const deposit = termDay(d.paymentTerms, startDate);
+  if (cancel && cancel < today) out.cancellationTerms = `Ücretsiz iptal günü ${dmy(cancel)} geçti. Cümleyi değiştirin ya da bilerek böyle bıraktığınızı onaylayın.`;
+  else if (cancel && /^\d{4}-\d{2}-\d{2}$/.test(validUntil) && cancel < validUntil) {
+    out.cancellationTerms = `Ücretsiz iptal ${dmy(cancel)} günü bitiyor, teklif ise ${dmy(validUntil)} gününe kadar geçerli. Müşteri geç kabul ederse ücretsiz iptal kalmaz. Cümleyi değiştirin ya da onaylayın.`;
+  }
+  if (deposit && deposit < today) out.paymentTerms = `Kapora günü ${dmy(deposit)} geçti. Cümleyi değiştirin ya da onaylayın.`;
+  else if (deposit && cancel && deposit > cancel) {
+    out.paymentTerms = `Kapora günü ${dmy(deposit)}, ücretsiz iptal gününden (${dmy(cancel)}) sonra. Müşteri kaporayı ödediğinde ücretsiz iptal bitmiş olur. Cümleyi değiştirin ya da onaylayın.`;
+  }
+  return out;
+}
