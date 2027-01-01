@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { BirthDateField } from '@/components/BirthDateField';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -118,7 +119,7 @@ function DuffelPassengerCard({ index, count, first, last, dp, fields, onNames, o
           );
         })}
       </View>
-      <Field label={t('Doğum tarihi (YYYY-AA-GG)')} accessibilityLabel={a11y(t('Doğum tarihi'))} value={dp.birthDate} onChangeText={(v) => onChange({ birthDate: v.trim() })} keyboardType="numbers-and-punctuation" placeholder="1990-05-21" maxLength={10} />
+      <BirthDateField label={t('Doğum tarihi')} accessibilityLabel={a11y(t('Doğum tarihi'))} value={dp.birthDate} onChange={(iso) => onChange({ birthDate: iso })} />
       {lap}
       {lead ? (
         <>
@@ -413,8 +414,7 @@ export default function FlightOfferScreen() {
                   onChange={(patch) => update(idx, { identity: { ...drafts[idx].identity, ...patch } })} />
                 {types[idx] !== 'ADULT' ? (
                   <>
-                    <Field label={t('Doğum tarihi (YYYY-AA-GG)')} accessibilityLabel={t('{number}. yolcu doğum tarihi', { number: idx + 1 })} value={births[idx] ?? ''} onChangeText={(v) => setBirth(idx, v.trim())}
-                      keyboardType="numbers-and-punctuation" placeholder="2018-05-21" maxLength={10} />
+                    <BirthDateField label={t('Doğum tarihi')} accessibilityLabel={t('{number}. yolcu doğum tarihi', { number: idx + 1 })} value={births[idx] ?? ''} onChange={(iso) => setBirth(idx, iso)} />
                     {(births[idx] ?? '') !== '' ? <FieldError message={typedBirthDateError(types[idx], births[idx] ?? '', day, { index: idx, age: ages[idx] }, t)} /> : null}
                   </>
                 ) : null}

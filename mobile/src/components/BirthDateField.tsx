@@ -1,0 +1,19 @@
+/**
+ * i3 (01.01.2027): a birth date typed as GG.AA.YYYY (dots come by themselves), no year list to scroll. Twin of the
+ * web DateField kind="birth". onChange gets the ISO day, '' when empty, 'invalid' while not a real day.
+ */
+import { useEffect, useState } from 'react';
+import { Field } from '@/components/ui';
+import { useT } from '@/i18n/LanguageContext';
+import { birthTextToIso, dotBirthText, isoToBirthText } from '@/features/birthTyping';
+
+export function BirthDateField({ label, value, onChange, accessibilityLabel }: { label: string; value: string | null | undefined; onChange: (iso: string) => void; accessibilityLabel?: string }) {
+  const { t } = useT();
+  const [text, setText] = useState(isoToBirthText(value));
+  useEffect(() => { if (value && value !== 'invalid' && (birthTextToIso(text) ?? '') !== value) setText(isoToBirthText(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Field label={t('{label} (GG.AA.YYYY)', { label })} accessibilityLabel={accessibilityLabel ?? label} value={text} placeholder="01.05.1990"
+      keyboardType="number-pad" maxLength={10}
+      onChangeText={(raw) => { const next = dotBirthText(raw); setText(next); onChange(next.trim() ? (birthTextToIso(next) ?? 'invalid') : ''); }} />
+  );
+}

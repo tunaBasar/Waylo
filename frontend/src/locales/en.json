@@ -3501,5 +3501,8 @@
     "one": "{label} ({count} hotel)",
     "other": "{label} ({count} hotels)"
   },
-  "Şunlardan birini deneyin:": "Try one of these:"
+  "Şunlardan birini deneyin:": "Try one of these:",
+  "Takvimden seçin": "Pick from the calendar",
+  "{label} (GG.AA.YYYY)": "{label} (DD.MM.YYYY)",
+  "{name}: takvimden seçin": "{name}: pick from the calendar"
 }

@@ -18,7 +18,7 @@ test('licence: customer uploads on the profile, admin approves in the UI, custom
   await expect(section.getByText(REQUIRED_TEXT)).toBeVisible(); // no licence yet
   await section.getByLabel('Ad soyad (ehliyetteki gibi)').fill(fullName);
   await section.getByLabel('Sınıf', { exact: true }).selectOption('B');
-  await pickDate(page, section.getByLabel('Doğum tarihi'), '1985-03-15');
+  await section.getByRole('textbox', { name: 'Doğum tarihi' }).fill('15.03.1985'); // i3: a birth date is typed
   await pickDate(page, section.getByLabel('Veriliş tarihi'), '2010-06-01');
   await pickDate(page, section.getByLabel('Geçerlilik tarihi'), isoDate(3650));
   const licenceFiles = section.locator('input[type=file]');

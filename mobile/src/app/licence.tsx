@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BirthDateField } from '@/components/BirthDateField';
 import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import * as ImagePicker from 'expo-image-picker';
@@ -155,7 +156,7 @@ export default function LicenceScreen() {
               </Pressable>
             ))}
           </View>
-          <OptionalDateField label={t('Doğum tarihi')} value={birth} start={addDays(today, -365 * 30)} onChange={setBirth} />
+          <BirthDateField label={t('Doğum tarihi')} value={birth ? isoDate(birth) : ''} onChange={(iso) => setBirth(/^\d{4}-/.test(iso) ? new Date(`${iso}T12:00:00`) : null)} />
           <OptionalDateField label={t('Veriliş tarihi')} value={issue} start={today} onChange={setIssue} />
           <OptionalDateField label={t('Geçerlilik tarihi')} value={expiry} start={addDays(today, 365 * 5)} onChange={setExpiry} />
           <PhotoPick label={t('Ön yüz')} photo={front} onPick={(src) => pick('front', src)} />

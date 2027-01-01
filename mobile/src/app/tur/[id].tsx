@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
+import { BirthDateField } from '@/components/BirthDateField';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ApiError } from '@/api';
 import { AppHeader } from '@/components/AppHeader';
-import { OptionalDateField } from '@/components/OptionalDateField';
 import { useToast } from '@/components/Toast';
 import { setReturnTo } from '@/features/auth/gate';
 import { useCart } from '@/features/cart/CartContext';
@@ -44,8 +44,6 @@ const card = (x: Traveller) => ({ ...x, nationality: x.nationality ?? '' });
 interface TourFormDraft {
   departureId: string | null; travellers: Traveller[]; saveState: SaveState[]; singleRooms: number; phone: string; email: string;
 }
-const dayOf = (iso: string) => (iso ? new Date(`${iso}T12:00:00`) : null);
-const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** A tour error text, also "N. katılımcı: ..." from tourErrorText, through the translation keys (same as the web page). */
 function tText(t: Translate, text: string): string {
@@ -145,7 +143,7 @@ function TravellerFields({ i, tr, all, departureDate, errors, onChange, saved, s
           <FieldError message={err(errors.nationality)} />
         </>
       ) : null}
-      <OptionalDateField label={t('Doğum tarihi')} value={dayOf(tr.birthDate)} start={new Date(2000, 0, 1)} onChange={(d) => onChange({ ...tr, birthDate: isoOf(d) })} />
+      <BirthDateField label={t('Doğum tarihi')} value={tr.birthDate} onChange={(iso) => onChange({ ...tr, birthDate: iso })} />
       <FieldError message={err(errors.birthDate)} />
       {minor ? (
         <View style={s.guardian}>

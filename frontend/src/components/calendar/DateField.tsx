@@ -4,8 +4,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { MonthGrid } from './MonthGrid';
 import { bottomBarInset, placePopover } from './popover-place';
 import { useT } from '@/lib/i18n-context';
+import { BIRTH_OPEN_YEARS_BACK, birthTextToIso, dotBirthText, isoToBirthText } from '@/lib/birth-typing';
 import {
   addMonths, clampIso, compareYm, dateFieldName, formatDmy, kindBounds, MONTH_NAMES_TR, openMonth, yearWindow, ymOf, type DateKind, type YearMonth,
+  shiftYears,
 } from './calendar-utils';
 
 const localToday = () => {
@@ -41,8 +43,13 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
   const today = localToday();
   const { min, max } = kindBounds(kind, today, minProp, maxProp);
   const fieldId = id ?? auto;
+  // i3: a birth date is typed ("gg.aa.yyyy"); the calendar stays as a second way and opens about 40 years back
+  const birth = kind === 'birth';
+  const anchor = birth && !value ? shiftYears(today, -BIRTH_OPEN_YEARS_BACK) : value;
+  const [typed, setTyped] = useState(() => isoToBirthText(value));
+  useEffect(() => { if (birth && (birthTextToIso(typed) ?? '') !== (value ?? '')) setTyped(isoToBirthText(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState(false);
-  const [month, setMonth] = useState<YearMonth>(() => openMonth(value, today, min, max) ?? { year: 2026, month: 1 });
+  const [month, setMonth] = useState<YearMonth>(() => openMonth(anchor, today, min, max) ?? { year: 2026, month: 1 });
   const wrap = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -118,7 +125,7 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
   function toggle() {
     if (disabled) return;
     if (!open) {
-      const ym = openMonth(value, today, min, max);
+      const ym = openMonth(anchor, today, min, max);
       if (ym) setMonth(ym);
     }
     setOpen(o => !o);
@@ -145,14 +152,35 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
     <div ref={wrap} className={`relative ${className ?? ''}`}
       onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(); } else trapTab(e); }}>
       {label && <label htmlFor={fieldId} className="mb-1 block text-xs font-bold text-on-surface-variant">{label}{required && <span aria-hidden="true"> *</span>}</label>}
+      {birth ? (
+        <div className="flex gap-2">
+          <input id={fieldId} type="text" inputMode="numeric" autoComplete="bday" placeholder={t(placeholder)} value={typed} disabled={disabled}
+            aria-required={required || undefined} aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined} data-invalid={invalid ? 'true' : undefined}
+            maxLength={10} data-testid="birth-typed"
+            onChange={e => {
+              const next = dotBirthText(e.target.value);
+              setTyped(next);
+              const iso = birthTextToIso(next);
+              if (iso && (!min || iso >= min) && (!max || iso <= max)) onChange(iso);
+              else if (!next) onChange('');
+            }}
+            className="num min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface" />
+          <button ref={button} type="button" disabled={disabled} onClick={toggle} aria-label={name ? t('{name}: takvimden seçin', { name }) : t('Takvimden seçin')}
+            aria-haspopup="dialog" aria-expanded={open}
+            className={`flex min-h-11 min-w-11 items-center justify-center rounded-lg border bg-surface-container-lowest disabled:opacity-50 ${open ? 'border-primary' : 'border-outline-variant'}`}>
+            <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">calendar_month</span>
+          </button>
+        </div>
+      ) : (
       <button ref={button} id={fieldId} type="button" disabled={disabled} onClick={toggle}
-        aria-label={name ? dateFieldName(name, value, t, value ? formatDmy(value, t) : t(placeholder)) : undefined}
-        aria-haspopup="dialog" aria-expanded={open}
-        data-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? errorId : undefined}
-        className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border bg-surface-container-lowest px-3 py-2 text-left text-sm disabled:opacity-50 ${open ? 'border-primary' : 'border-outline-variant'}`}>
-        <span className={value ? 'num text-on-surface' : 'text-on-surface-variant'}>{value ? formatDmy(value, t) : t(placeholder)}</span>
-        <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">calendar_month</span>
-      </button>
+          aria-label={name ? dateFieldName(name, value, t, value ? formatDmy(value, t) : t(placeholder)) : undefined}
+          aria-haspopup="dialog" aria-expanded={open}
+          data-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? errorId : undefined}
+          className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border bg-surface-container-lowest px-3 py-2 text-left text-sm disabled:opacity-50 ${open ? 'border-primary' : 'border-outline-variant'}`}>
+          <span className={value ? 'num text-on-surface' : 'text-on-surface-variant'}>{value ? formatDmy(value, t) : t(placeholder)}</span>
+          <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">calendar_month</span>
+        </button>
+      )}
       {open && (
         <div ref={panel} role="dialog" aria-label={label ?? ariaLabel ?? t('Tarih seç')}
           className="absolute z-50 w-[19rem] max-w-[calc(100vw-1rem)] rounded-2xl border border-outline-variant bg-surface-container-lowest p-3 shadow-lg"
