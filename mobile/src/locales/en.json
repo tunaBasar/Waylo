@@ -11,7 +11,6 @@
   ", başka bir yolcuda kullanıldı": ", used for another passenger",
   ", MERSİS {agentMersisNumber}": ", MERSIS {agentMersisNumber}",
   ", varsayılan": ", default",
-  "Fatura e-postasına faturanız gelir. Muhasebe e-postasına siparişin belgesini siz \"Muhasebeye gönder\" ile yollarsınız, günde en fazla 5 kez. Aynı adres de olabilir.": "Your invoice comes to the invoice email. To the accounting email you send the order document yourself with \"Send to accounting\", at most 5 times a day. It can be the same address.",
   "· {count} oda": {
     "one": "· {count} room",
     "other": "· {count} rooms"
@@ -1683,6 +1682,7 @@
   "Fatura bilgisini kaydet ve öde": "Save billing details and pay",
   "Fatura bilgisini siparişi oluşturan kişi girer, fatura tüm sipariş için düzenlenir.": "The person who placed the order enters the billing details. The invoice covers the whole order.",
   "Fatura e-postası": "Billing email",
+  "Fatura e-postasına faturanız gelir. Muhasebe e-postasına siparişin belgesini siz \"Muhasebeye gönder\" ile yollarsınız, günde en fazla 5 kez. Aynı adres de olabilir.": "Your invoice comes to the invoice email. To the accounting email you send the order document yourself with \"Send to accounting\", at most 5 times a day. It can be the same address.",
   "Fatura unvanı": "Invoice name",
   "Fatura ve teklif kurum adına olacaksa aşağıdaki bilgileri yazın, teklifte görünür (isteğe bağlı).": "If the invoice and the offer are for your institution, fill in the details below. They appear on the offer (optional).",
   "Fatura: {title}": "Invoice: {title}",
