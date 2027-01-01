@@ -7,13 +7,20 @@ import fs from 'node:fs';
 const AXE = fs.readFileSync(new URL('../../frontend/node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 const WEB = process.env.WEB || 'http://localhost:3000', API = process.env.API || 'http://localhost:8080';
 const pass = JSON.parse(fs.readFileSync(process.env.PERSONA_STATE || '/tmp/waylo-persona/hazir/_state.json', 'utf8')).passwords;
+// more accounts: EXTRA_PASS=a.json,b.json (each {"passwords": {email: password}}) or SEED_PASS='{"email":"password"}'
+for (const f of (process.env.EXTRA_PASS || '').split(',').filter(Boolean)) Object.assign(pass, JSON.parse(fs.readFileSync(f, 'utf8')).passwords);
+if (process.env.SEED_PASS) Object.assign(pass, JSON.parse(process.env.SEED_PASS));
 const pages = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-const sessions = {};
+// SESSION_FILE keeps one login per account across runs, so the login limiter is not hit (hog 01.01)
+const SESSION_FILE = process.env.SESSION_FILE;
+const sessions = SESSION_FILE && fs.existsSync(SESSION_FILE) ? JSON.parse(fs.readFileSync(SESSION_FILE, 'utf8')) : {};
 async function login(email) {
   if (sessions[email]) return sessions[email];
   const r = await fetch(`${API}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: pass[email], rememberMe: true }) });
-  const d = (await r.json()).data; if (!d) throw new Error('login ' + email);
-  return (sessions[email] = d);
+  const d = (await r.json().catch(() => ({}))).data; if (!d) throw new Error(`login ${email} ${r.status}`);
+  sessions[email] = d;
+  if (SESSION_FILE) fs.writeFileSync(SESSION_FILE, JSON.stringify(sessions), { mode: 0o600 });
+  return d;
 }
 const browser = await chromium.launch();
 const out = [];

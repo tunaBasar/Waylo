@@ -63,9 +63,9 @@ function GroupRequestView() {
         {t('Grup taleplerime dön')}
       </Link>
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="break-words text-2xl font-semibold tracking-tight text-on-surface">
+        <h1 className="break-words text-2xl font-semibold tracking-tight text-on-surface">
           {r.organizationName} <span className="font-mono text-base font-normal text-on-surface-variant" data-testid="request-code">{requestCode(r.id)}</span>
-        </h2>
+        </h1>
         <StatusChip tone={STATUS_TONE[shownStatus(r)]}>{t(STATUS_LABEL[shownStatus(r)])}</StatusChip>
       </header>
       {sent && r.status === 'NEW' && <p role="status" className="rounded-xl bg-surface-container p-3 text-sm text-on-surface" data-testid="group-sent">{t(GROUP_SENT_TEXT)}</p>}

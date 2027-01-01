@@ -22,7 +22,7 @@ export default function MyGroupRequestsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-space-md">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight text-on-surface">{t('Grup taleplerim')}</h2>
+        <h1 className="text-2xl font-semibold tracking-tight text-on-surface">{t('Grup taleplerim')}</h1>
         <Link href="/kurumsal" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary active:opacity-90">
           {t('Yeni grup talebi')}
         </Link>

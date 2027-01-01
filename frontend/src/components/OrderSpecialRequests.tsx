@@ -105,7 +105,7 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
             )}
             {row?.status === 'OPEN' && <p className="text-xs text-on-surface-variant" data-testid="special-no-answer">{noAnswerText(item.freeCancellationUntil, t)}</p>}
             {(pending || (namesMode && slots.length > 0)) && editing !== item.id && (
-              <button type="button" className={`${BTN} mt-2`} data-testid={namesMode ? 'guest-names-change' : undefined} onClick={() => {
+              <button type="button" className={`${BTN} mt-2`} data-testid={namesMode ? 'guest-names-change' : undefined} data-special-open={item.id} onClick={() => {
                 setDraft({ text: row?.text ?? '', guestNames: row?.guestNames ?? undefined });
                 setLead({ first: item.guestFirstName ?? '', last: item.guestLastName ?? '' });
                 opener.current = document.activeElement as HTMLElement | null;
@@ -132,7 +132,7 @@ export function OrderSpecialRequests({ order }: { order: { id: string; status: s
                 {error && <p className="text-xs text-error" role="alert">{error}</p>}
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={BTN} disabled={saving} aria-busy={saving} onClick={() => void save(item, namesMode)}>{t('Kaydet')}</button>
-                  <button type="button" className={BTN} onClick={() => { setEditing(null); setTimeout(() => opener.current?.focus(), 0); }}>{t('Vazgeç')}</button>
+                  <button type="button" className={BTN} onClick={() => { setEditing(null); setTimeout(() => (opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>(`[data-special-open="${item.id}"]`))?.focus(), 0); }}>{t('Vazgeç')}</button>
                 </div>
               </div>
             )}

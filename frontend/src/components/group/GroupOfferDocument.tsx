@@ -62,7 +62,7 @@ export function GroupOfferDocument({ request, offer, onTick, busy }: {
         </section>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('Teklif satırları')}>
         <table className="w-full min-w-[480px] border-collapse text-left">
           <caption className="sr-only">{t('Teklif satırları')}</caption>
           <thead>

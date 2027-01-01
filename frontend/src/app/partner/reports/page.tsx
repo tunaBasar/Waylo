@@ -185,7 +185,9 @@ function HotelByHotel({ organizationId, month, roles }: { organizationId: string
         : current.error ? <EmptyState icon="error" title="Otel otel tablo yüklenemedi" description={sectionErrorMessage(current.error, roles, 'Otel otel tablo yüklenemedi')} />
         : lines.length === 0 ? <EmptyState icon="payments" title="Bu ayda satış yok" description="Seçtiğiniz ayda ödemesi alınan bir satış bulunmuyor." />
         : (
-          <Card className="overflow-x-auto">
+          <Card>
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="otel-otel-title">
+
             <table className="w-full text-sm">
               <caption className="sr-only">Otel otel ay sonu</caption>
               <thead>
@@ -213,6 +215,7 @@ function HotelByHotel({ organizationId, month, roles }: { organizationId: string
                 ))}
               </tbody>
             </table>
+            </div>
           </Card>
         )}
       {data && lines.length > 0 && <p className="text-xs text-on-surface-variant" data-testid="otel-otel-note">{hotelEarningsNote(data)}</p>}

@@ -36,7 +36,7 @@ export function GroupPrintList({ path, kind }: { path: string; kind: 'ROOMS' | '
     <div className="mx-auto max-w-3xl space-y-space-md text-on-surface" data-print-list>
       <style>{PRINT_CSS}</style>
       <header className="space-y-1">
-        <h2 className="break-words text-2xl font-semibold">{kind === 'ROOMS' ? t('Oda listesi') : t('Yolcu listesi')}</h2>
+        <h1 className="break-words text-2xl font-semibold">{kind === 'ROOMS' ? t('Oda listesi') : t('Yolcu listesi')}</h1>
         <p className="break-words text-sm">
           {data.organizationName}, {data.destination}, {formatDay(data.startDate, lang)} - {formatDay(data.endDate, lang)}, {requestCode(data.requestId)}
         </p>

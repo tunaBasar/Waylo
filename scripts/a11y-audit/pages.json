@@ -39,17 +39,17 @@
  },
  {
   "name": "hotel owner calendar (range fill)",
-  "as": "s1-butik-otel-2@persona.walkthrough.dev",
+  "as": "seed-otel@waylo.test",
   "url": "/partner/calendar"
  },
  {
   "name": "hotel owner room types (quick room)",
-  "as": "s1-butik-otel-2@persona.walkthrough.dev",
+  "as": "seed-otel@waylo.test",
   "url": "/partner/room-types"
  },
  {
   "name": "hotel owner amenities (accessible rooms, tick list)",
-  "as": "s1-butik-otel-2@persona.walkthrough.dev",
+  "as": "seed-otel@waylo.test",
   "url": "/partner/amenities"
  },
  {
@@ -118,18 +118,40 @@
  },
  {
   "name": "pet rule on amenities",
-  "as": "s1-butik-otel-2@persona.walkthrough.dev",
+  "as": "seed-otel@waylo.test",
   "url": "/partner/amenities"
  },
  {
   "name": "partner reports (Otel otel)",
-  "as": "s1-butik-otel-2@persona.walkthrough.dev",
+  "as": "seed-otel@waylo.test",
   "url": "/partner/reports",
   "wait": 6000
  },
  {
   "name": "group requests list",
-  "as": "hz-musteri-1@persona.walkthrough.dev",
+  "as": "o1-okul-gezisi-3@persona.walkthrough.dev",
   "url": "/kurumsal/talepler"
+ },
+ {
+  "name": "group request page (offer, passengers, room list)",
+  "as": "o1-okul-gezisi-3@persona.walkthrough.dev",
+  "url": "/kurumsal/talepler/2864840b-3406-4759-891f-1a8bb4f99305",
+  "wait": 6000
+ },
+ {
+  "name": "group print passengers",
+  "as": "o1-okul-gezisi-3@persona.walkthrough.dev",
+  "url": "/kurumsal/talepler/2864840b-3406-4759-891f-1a8bb4f99305/yazdir"
+ },
+ {
+  "name": "group print rooms",
+  "as": "o1-okul-gezisi-3@persona.walkthrough.dev",
+  "url": "/kurumsal/talepler/2864840b-3406-4759-891f-1a8bb4f99305/yazdir?tur=oda"
+ },
+ {
+  "name": "chain partner reports (Otel otel, several hotels)",
+  "as": "seed-otel-altinmarti@waylo.test",
+  "url": "/partner/reports",
+  "wait": 6000
  }
 ]
