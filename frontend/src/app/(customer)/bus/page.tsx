@@ -13,7 +13,7 @@ import { useCartItems, usePlan } from '../plan/usePlan';
 import { arrivesAfterCheckIn, busDateLabel, busPlanHint, BUS_NEXT_DAY_TEXT, outboundBusPhone, parseBusParty, planBusParams } from '@/lib/plan';
 import { cartWhen } from '@/lib/trip-timeline';
 import { useAuth } from '@/lib/auth';
-import { passengerPrefill } from '@/lib/passenger-prefill';
+import { passengerPrefill, planGuestNames } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
 import { todayIso } from '@/lib/hotel-stay';
 import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
@@ -328,7 +328,8 @@ function BusContent() {
       }
       if (p.length >= 5) { setError('Tek seferde en fazla 5 koltuk seçilebilir.'); return p; }
       if (!defaultGender) { setError(GENDER_FIRST_TEXT); return p; }
-      const pre = p.length === 0 ? passengerPrefill(user, authLoading) : null;
+      // i2: seat 2.. take the further guests typed on the hotel page of the same plan (names only)
+      const pre = p.length === 0 ? passengerPrefill(user, authLoading) : planGuestNames(cart, user)[p.length - 1] ?? null;
       return [...p, { seatNo, firstName: pre?.firstName ?? '', lastName: pre?.lastName ?? '', gender: defaultGender, disabled: false, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '',
         birthDate: '', guardianSeatNo: null, guardianName: '', guardianPhone: '' }];
     });

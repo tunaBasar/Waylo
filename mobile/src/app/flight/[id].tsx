@@ -7,7 +7,7 @@ import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
-import { passengerPrefill } from '@/features/auth/prefill';
+import { passengerPrefill, planGuestNames } from '@/features/auth/prefill';
 import { setReturnTo } from '@/features/auth/gate';
 import { dropFormDraft, formDraftKey, saveFormDraft } from '@/features/formDraft';
 import { useFormDraftRestore } from '@/features/useFormDraftRestore';
@@ -29,7 +29,7 @@ import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/featur
 import { afterOrderAction, cardChanged, fillCard, travellersForCard, usedElsewhere, type CardFields, type Traveller } from '@/features/travellers/helpers';
 import { flightPassengerKey, setPending } from '@/features/travellers/pending';
 import {
-  DUPLICATE_IDENTITY_TEXT, draftsFor, duplicatePassengerIndex, flightCartLabel, flightPassengersRequest, clampAdults, offerGroupTotal,
+  DUPLICATE_IDENTITY_TEXT, draftsFor, emptyDraft, duplicatePassengerIndex, flightCartLabel, flightPassengersRequest, clampAdults, offerGroupTotal,
   passengerForms, priceNoteText, totalsText, withServiceFee, type PassengerDraft,
 } from '@/features/flights/passengers';
 import { allowedSeats, seatsFor } from '@/features/flights/seats';
@@ -202,7 +202,8 @@ export default function FlightOfferScreen() {
   // Planner return leg: the outbound travellers fill the form (seats excluded); the customer can still change them.
   const [typed, setTyped] = useState<PassengerDraft[]>(() => (planCtx.plan?.leg === 'RETURN' && planCtx.plan.transport === 'FLIGHT'
     ? outboundTravellers(cart.items, 'FLIGHT').map((t) => ({ first: t.firstName, last: t.lastName, identity: { identityType: t.identityType, identityNumber: t.identityNumber, nationality: t.nationality } }))
-    : []));
+    // i2: otherwise passengers 2.. take the further guests typed on the hotel page of the same plan (names only)
+    : [emptyDraft(), ...planGuestNames(cart.items, user).map((g) => ({ ...emptyDraft(), first: g.firstName, last: g.lastName }))]));
   const drafts = draftsFor(total, typed);
   const forms = passengerForms(drafts, pre);
   const update = (idx: number, patch: Partial<PassengerDraft>) => setTyped((cur) => draftsFor(total, cur).map((d, i) => (i === idx ? { ...d, ...patch } : d)));

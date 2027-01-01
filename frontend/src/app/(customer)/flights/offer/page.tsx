@@ -9,7 +9,7 @@ import { FormEvent, Suspense, useId, useEffect, useMemo, useState, type ReactNod
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { passengerPrefill, shownValue } from '@/lib/passenger-prefill';
+import { passengerPrefill, planGuestNames, shownValue } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
 import {
   DUPLICATE_IDENTITY_MESSAGE, flightCartLabel, flightErrorMessage, formatCountdown, getAllSeats, getFlightOffer, getOfferExtras, getOfferSeatMap,
@@ -338,8 +338,10 @@ function OfferContent() {
   const [pax, setPax] = useState<Pax[]>([]);
   const prefill = passengerPrefill(user, authLoading);
   const list = Array.from({ length: total }, (_, i) => pax[i] ?? EMPTY_PAX);
-  const firstOf = (i: number) => shownValue(list[i].first, i === 0 ? prefill?.firstName ?? '' : '');
-  const lastOf = (i: number) => shownValue(list[i].last, i === 0 ? prefill?.lastName ?? '' : '');
+  // i2: passengers 2.. take the further guests typed on the hotel page of the same plan (names only)
+  const planNames = planGuestNames(cartNow, user);
+  const firstOf = (i: number) => shownValue(list[i].first, i === 0 ? prefill?.firstName ?? '' : planNames[i - 1]?.firstName ?? '');
+  const lastOf = (i: number) => shownValue(list[i].last, i === 0 ? prefill?.lastName ?? '' : planNames[i - 1]?.lastName ?? '');
   function patchPax(i: number, patch: Partial<Pax>) {
     setPax(prev => Array.from({ length: total }, (_, k) => (k === i ? { ...(prev[k] ?? EMPTY_PAX), ...patch } : (prev[k] ?? EMPTY_PAX))));
   }

@@ -24,7 +24,7 @@ import { announceLegalMissing } from '@/features/legal/payGate';
 import { dropBusDraft, saveBusDraft, takeBusDraft } from '@/features/bus/draft';
 import { buildBusReturn, busReturnSignature, busTripKey, parseBusReturn } from '@/features/returnState';
 import { useAuth } from '@/features/auth/AuthContext';
-import { passengerPrefill } from '@/features/auth/prefill';
+import { passengerPrefill, planGuestNames } from '@/features/auth/prefill';
 import { setReturnTo } from '@/features/auth/gate';
 import { activeStay, usePlan } from '@/features/plan/PlanContext';
 import { addedToast, ADD_FAILED_TEXT, afterTransportAdd } from '@/features/plan/flow';
@@ -189,6 +189,8 @@ function SeatPicker({ offer, search, onBar, register }: {
     const fresh = newPassenger(seatNo, defaultGender);
     // Passenger 1 only, and only when its name is still empty: prefill from the account (name only, never identity).
     if (picked.length === 0) { const pre = passengerPrefill(user); fresh.firstName = pre.first; fresh.lastName = pre.last; }
+    // i2: seat 2.. take the further guests typed on the hotel page of the same plan (names only)
+    else { const g = planGuestNames(cart.items, user)[picked.length - 1]; if (g) { fresh.firstName = g.firstName; fresh.lastName = g.lastName; } }
     // Planner return leg: passenger N takes the outbound passenger N (name, identity, gender; never the seat).
     const back = inPlan && plan?.leg === 'RETURN' ? outboundTravellers(cart.items, 'BUS')[picked.length] : undefined;
     if (back) Object.assign(fresh, { firstName: back.firstName, lastName: back.lastName, identityType: back.identityType, identityNumber: back.identityNumber, nationality: back.nationality }, back.gender === 'MALE' || back.gender === 'FEMALE' ? { gender: back.gender } : {});
