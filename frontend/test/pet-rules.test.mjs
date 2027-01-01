@@ -15,6 +15,8 @@ test('stated facts become lines, the fee is paid at the hotel', () => {
   assert.equal(m.petRuleIncomplete({ maxKg: 5, kinds: 'Köpek', feePerNight: 0, rooms: null }), false);
   assert.equal(m.petRuleIncomplete({ maxKg: null, kinds: 'Köpek', feePerNight: 0, rooms: null }), true);
   assert.equal(m.hotelPetLines({ maxKg: null, kinds: null, feePerNight: 0, rooms: null })[0], 'Evcil hayvan için ücret alınmaz.');
+  assert.deepEqual(m.hotelPetLines({ maxKg: null, kinds: 'Yok', feePerNight: null, rooms: null }), ['Evcil hayvan kabul edilmez.']);
+  assert.equal(m.petRuleIncomplete({ maxKg: null, kinds: 'Yok', feePerNight: null, rooms: null }), false);
 });
 
 test('the special request gets the pet sentence once; companies show only what they stated', () => {

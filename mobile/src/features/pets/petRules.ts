@@ -17,6 +17,7 @@ const money = (n: number) => new Intl.NumberFormat('tr-TR', { maximumFractionDig
 /** Lines of the rule that the hotel stated, in a fixed order. Empty when it stated nothing. */
 export function hotelPetLines(r: HotelPetRule | null | undefined, t: TFn = trT): string[] {
   if (!r) return [];
+  if (petsRefused(r)) return [t('Evcil hayvan kabul edilmez.')];
   const out: string[] = [];
   if (r.kinds) out.push(t('Kabul edilen: {kinds}', { kinds: r.kinds }));
   if (r.maxKg != null) out.push(t('En fazla {kg} kg', { kg: r.maxKg }));
@@ -26,9 +27,14 @@ export function hotelPetLines(r: HotelPetRule | null | undefined, t: TFn = trT):
   return out;
 }
 
+/** The hotel said no: animals "Yok" (the partner form hint says so). A guide dog is still always accepted. */
+export function petsRefused(r: HotelPetRule | null | undefined): boolean {
+  return !!r?.kinds && /^yok\b/i.test(r.kinds.trim());
+}
+
 /** True when a field the guest needs (kilos, animals, fee) is missing: then "Kuralı otele sorun" is shown. */
 export function petRuleIncomplete(r: HotelPetRule | null | undefined): boolean {
-  return !r || r.maxKg == null || !r.kinds || r.feePerNight == null;
+  return !r || (!petsRefused(r) && (r.maxKg == null || !r.kinds || r.feePerNight == null));
 }
 
 /** Appends the pet sentence once to a special request text. */

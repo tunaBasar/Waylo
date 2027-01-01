@@ -49,7 +49,7 @@ export function HotelPetRuleForm({ hotelId }: { hotelId: string }) {
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1 text-sm"><span className="block text-xs font-medium text-on-surface-variant">Hangi hayvanlar</span>
-          <input className={inputClass} maxLength={120} placeholder="Köpek, kedi" value={kinds} onChange={e => setKinds(e.target.value)} data-testid="pet-kinds" /></label>
+          <input className={inputClass} maxLength={120} placeholder="Köpek, kedi (kabul etmiyorsanız: Yok)" value={kinds} onChange={e => setKinds(e.target.value)} data-testid="pet-kinds" /></label>
         <label className="block space-y-1 text-sm"><span className="block text-xs font-medium text-on-surface-variant">En fazla kilo</span>
           <input className={inputClass} inputMode="numeric" value={kg} onChange={e => setKg(e.target.value)} data-testid="pet-kg" /></label>
         <label className="block space-y-1 text-sm"><span className="block text-xs font-medium text-on-surface-variant">Gecelik ücret (₺, otelde ödenir, 0 = ücretsiz)</span>
