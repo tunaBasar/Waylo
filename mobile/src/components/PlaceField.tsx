@@ -29,6 +29,8 @@ type Props = {
   inFrame?: boolean;
   /** Remembers picked places of this kind and lists them ("Son aramalar") while the query is empty. */
   recentKind?: PlaceKind;
+  /** z5: the empty field lists fetchSuggestions('') after the recent places (hotel cities: every place on sale) */
+  browse?: boolean;
   /** D103 home: a large rounded search pill (magnifier + placeholder, no label line) floating over the hero photo. */
   variant?: 'field' | 'hero';
 };
@@ -38,7 +40,7 @@ type Props = {
  * it, so the keyboard never covers them). The first tap on a result selects it even with the keyboard open, and the
  * box has no autocorrect (Gboard turned "IST" into "IT'S"). Typing after a selection clears it (parent owns `selected`).
  */
-export function PlaceField({ label, placeholder, value, onChangeText, fetchSuggestions, onSelect, selected, error, required, inFrame, recentKind, variant = 'field' }: Props) {
+export function PlaceField({ label, placeholder, value, onChangeText, fetchSuggestions, onSelect, selected, error, required, inFrame, recentKind, browse, variant = 'field' }: Props) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   const { t } = useT();
@@ -59,16 +61,16 @@ export function PlaceField({ label, placeholder, value, onChangeText, fetchSugge
       {inFrame && error ? <View style={s.frameError}><FieldError message={error} /></View> : <FieldError message={error} />}
       {open ? (
         <PlaceSearchModal label={label} placeholder={placeholder} value={value} onChangeText={onChangeText} selected={selected}
-          fetchSuggestions={fetchSuggestions} onClose={() => setOpen(false)} recentKind={recentKind}
+          fetchSuggestions={fetchSuggestions} onClose={() => setOpen(false)} recentKind={recentKind} browse={browse}
           onPick={(row) => { setOpen(false); onSelect(row); if (recentKind) void saveRecentPlace(recentKind, row); }} />
       ) : null}
     </View>
   );
 }
 
-function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, fetchSuggestions, onClose, onPick, recentKind }: {
+function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, fetchSuggestions, onClose, onPick, recentKind, browse }: {
   label: string; placeholder?: string; value: string; onChangeText: (t: string) => void; selected?: Suggestion | null;
-  fetchSuggestions: (q: string) => Promise<Suggestion[]>; onClose: () => void; onPick: (s: Suggestion) => void; recentKind?: PlaceKind;
+  fetchSuggestions: (q: string) => Promise<Suggestion[]>; onClose: () => void; onPick: (s: Suggestion) => void; recentKind?: PlaceKind; browse?: boolean;
 }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
@@ -89,6 +91,12 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
     if (recentKind) void loadRecentPlaces(recentKind).then((l) => { if (live) setRecent(l); });
     return () => { live = false; };
   }, [recentKind]);
+  const [all, setAll] = useState<Suggestion[]>([]);
+  useEffect(() => {
+    let live = true;
+    if (browse) void fetchRef.current('').then((l) => { if (live) setAll(l); }).catch(() => {});
+    return () => { live = false; };
+  }, [browse]);
 
   const q = value.trim();
   const active = q.length >= 1 && !(selected && selected.title === value);
@@ -110,8 +118,9 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
   }, [q, active]);
 
   const pick = (row: Suggestion) => { seq.current++; onPick(row); };
-  const showRecent = !q && recent.length > 0;
-  const shown = active ? rows : showRecent ? recent : [];
+  const browseRows = [...recent, ...all.filter((a) => !recent.some((r) => r.key === a.key || r.title === a.title))];
+  const showRecent = !q && browseRows.length > 0;
+  const shown = active ? rows : showRecent ? browseRows : [];
 
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent>
@@ -140,12 +149,12 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
         {active && failed ? <Text accessibilityRole="alert" style={s.muted}>{t('Öneriler alınamadı. Bağlantınızı kontrol edip yeniden yazın.')}</Text> : null}
         {active && !loading && !failed && done && rows.length === 0 ? <Text style={s.muted}>{t('Sonuç yok. Farklı bir yazım deneyin.')}</Text> : null}
         {!active && !q && !showRecent ? <Text style={s.muted}>{t('Aramak için en az bir harf yazın.')}</Text> : null}
-        {showRecent ? <Text accessibilityRole="header" style={s.recentHead}>{t('Son aramalar')}</Text> : null}
+        {showRecent ? <Text accessibilityRole="header" style={s.recentHead}>{recent.length ? t('Son aramalar') : t('Otel bulunan yerler')}</Text> : null}
         <FlatList data={shown} keyExtractor={(r) => r.key} keyboardShouldPersistTaps="handled" keyboardDismissMode="none"
           renderItem={({ item: r }) => (
             <Pressable accessibilityRole="button" accessibilityLabel={r.subtitle ? `${r.title}, ${r.subtitle}` : r.title}
               onPress={() => pick(r)} style={s.row}>
-              <MaterialCommunityIcons name={showRecent ? 'history' : 'map-marker-outline'} size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
+              <MaterialCommunityIcons name={showRecent && recent.includes(r) ? 'history' : 'map-marker-outline'} size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={s.title}>{r.title}</Text>
                 {r.subtitle ? <Text numberOfLines={1} style={s.sub}>{r.subtitle}</Text> : null}

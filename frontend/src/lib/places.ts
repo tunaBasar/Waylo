@@ -50,10 +50,13 @@ export function hotelCityOption(c: { city: string; label?: string | null }): Pla
 
 const enc = encodeURIComponent;
 
+/** z5: an empty hotel city box lists every place with a hotel on sale (server max), most hotels first. */
+export const HOTEL_PLACES_ALL = 50;
+
 export type PlaceFetcher = (q: string) => Promise<PlaceOption[]>;
 
 export const fetchCityOptions: PlaceFetcher = async q => {
-  const res = await api.get<Array<{ city: string; label?: string | null }>>(`/api/hotels/cities?q=${enc(q.trim())}&limit=10`);
+  const res = await api.get<Array<{ city: string; label?: string | null }>>(`/api/hotels/cities?q=${enc(q.trim())}&limit=${q.trim() ? 10 : HOTEL_PLACES_ALL}`);
   return distinctPlaces((res.data ?? []).map(hotelCityOption));
 };
 

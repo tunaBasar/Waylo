@@ -4,6 +4,8 @@ import { distinctCities, type Suggestion } from './fold';
 import { trT, type TFn } from '@/i18n/i18n';
 
 export const MAX_SUGGESTIONS = 8;
+/** z5: an empty hotel city box lists every place with a hotel on sale (server max), most hotels first. */
+export const HOTEL_PLACES_ALL = 50;
 
 export const airportTitle = (a: AirportSuggestion) => `${a.name} (${a.iataCode})`;
 
@@ -50,7 +52,7 @@ export const flightPlaceSuggestions = async (q: string, t: TFn = trT): Promise<S
 };
 
 export const hotelCitySuggestions = async (q: string, t: TFn = trT): Promise<Suggestion[]> =>
-  (await api.get<CitySuggestion[]>(`/api/hotels/cities?${qs(q, MAX_SUGGESTIONS)}`)).map((c) => hotelCityToSuggestion(c, t));
+  (await api.get<CitySuggestion[]>(`/api/hotels/cities?${qs(q, q.trim() ? MAX_SUGGESTIONS : HOTEL_PLACES_ALL)}`)).map((c) => hotelCityToSuggestion(c, t));
 
 export const busCitySuggestions = async (q: string, t: TFn = trT): Promise<Suggestion[]> =>
   busCitiesToSuggestions(await api.get<Terminal[]>(`/api/bus-terminals?${qs(q, 50)}`), t).slice(0, MAX_SUGGESTIONS);

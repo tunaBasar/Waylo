@@ -187,7 +187,7 @@ export default function Plan() {
             <View style={s.homeBody} onLayout={(e) => { bodyY.current = e.nativeEvent.layout.y; }}>
               {/* Overlaps the photo band; picking a city starts the Tatil flow with the form's when/who/budget. */}
               <PlaceField variant="hero" recentKind="hotelCity" label={t('Nereye')} placeholder={t('Tatil şehri arayın, örn. Antalya')} required value={city} selected={citySel} error={cityError}
-                fetchSuggestions={(q) => hotelCitySuggestions(q, t)}
+                fetchSuggestions={(q) => hotelCitySuggestions(q, t)} browse
                 onChangeText={(text) => { edit(); setCity(text); setCitySel(null); setCityError(undefined); }}
                 onSelect={(sg) => { edit(); setCity(sg.title); setCitySel(sg); setCityError(undefined); void show(sg); }} />
               <ProductButtons onPick={pickProduct} />

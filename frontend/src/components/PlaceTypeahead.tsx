@@ -101,7 +101,7 @@ export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptio
     }
     if (!suggestions?.length) return;
     seq.current++;
-    setOptions(suggestions.slice(0, MAX_PLACE_ROWS));
+    setOptions(suggestions); // z5: the whole list (it scrolls), e.g. every place with a hotel on sale
     setActive(-1);
     setStatus('done');
     setOpen(true);

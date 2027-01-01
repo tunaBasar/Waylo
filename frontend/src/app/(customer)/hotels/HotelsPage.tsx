@@ -34,6 +34,7 @@ import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { HotelRecent } from '@/lib/recent-searches';
 import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import { cityOption, fetchCityOptions, resolvePlace } from '@/lib/places';
+import { useHotelPlaces } from '@/lib/use-hotel-places';
 import { citySuggestions } from '@/lib/city-suggestions';
 import type { PlaceOption } from '@/lib/places';
 
@@ -80,6 +81,7 @@ function HotelsContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { t, locale } = useT();
+  const hotelPlaces = useHotelPlaces();
   const fmtIso = (iso: string) => (locale === 'tr-TR' ? isoDateTr(iso) : new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { timeZone: 'Europe/Istanbul' }));
   const initialCity = params.get('city') ?? '';
   const ranKey = useRef('');
@@ -384,7 +386,7 @@ function HotelsContent() {
           onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }}>
           <div className="sm:col-span-2">
           <PlaceTypeahead label={t('Şehir')} text={formCity} onTextChange={v => { touch(); setFormCity(v); setCityError(null); }} onSelect={setCitySel} fetchOptions={fetchCityOptions}
-            suggestions={citySuggestions(recent.items.map(r => r.city))}
+            suggestions={citySuggestions(recent.items.map(r => r.city), hotelPlaces)}
             placeholder={t('Şehir girin')} error={cityError}
             labelClassName={SEARCH_LABEL}
             inputClassName={SEARCH_FIELD} />

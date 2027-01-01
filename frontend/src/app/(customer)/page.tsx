@@ -10,6 +10,8 @@ import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
 import { cn, formatCurrency } from '@/lib/utils';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
+import { citySuggestions } from '@/lib/city-suggestions';
+import { useHotelPlaces } from '@/lib/use-hotel-places';
 import { fetchBusCityOptions, fetchCityOptions, flightPlaceFetcher, resolvePlace } from '@/lib/places';
 import { withAliases } from '@/lib/place-aliases';
 import type { PlaceOption } from '@/lib/places';
@@ -55,6 +57,7 @@ const stepper = cn('flex h-11 w-11 items-center justify-center rounded-xl border
 export default function CustomerHome() {
   const { user } = useAuth();
   const { t, locale, lang } = useT();
+  const hotelPlaces = citySuggestions([], useHotelPlaces());
   const busFetch = useMemo(() => withAliases(fetchBusCityOptions, lang), [lang]);
   const airFetch = useMemo(() => flightPlaceFetcher(t, lang), [t, lang]);
   const router = useRouter();
@@ -331,7 +334,7 @@ export default function CustomerHome() {
             <p className="text-sm text-on-surface-variant sm:col-span-2">{t('Boş odası olan oteller, sonra ulaşım ve araç: hepsi tek sepette.')}</p>
             {/* both columns: alone in the 1fr column the field ended one gap (16 px) before the card's right edge */}
             <div className="sm:col-span-2">
-              <PlaceTypeahead label={t('Tatil şehri')} text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
+              <PlaceTypeahead label={t('Tatil şehri')} text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions} suggestions={hotelPlaces}
                 placeholder={t('Şehir yazın ve listeden seçin')} labelClassName={label} inputClassName={field} error={planError} />
             </div>
             {partyFields}
@@ -382,7 +385,7 @@ export default function CustomerHome() {
             className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {tab === 'hotels' && (
               <div className="sm:col-span-2 lg:col-span-3">
-                <PlaceTypeahead label={t('Şehir')} text={city} onTextChange={setCity} onSelect={setCitySel} fetchOptions={fetchCityOptions}
+                <PlaceTypeahead label={t('Şehir')} text={city} onTextChange={setCity} onSelect={setCitySel} fetchOptions={fetchCityOptions} suggestions={hotelPlaces}
                   placeholder={t('Şehir girin')} labelClassName={label} inputClassName={field} />
               </div>
             )}
