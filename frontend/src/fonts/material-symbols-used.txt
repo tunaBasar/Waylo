@@ -265,6 +265,7 @@ receipt
 receipt_long
 redeem
 refresh
+reminder
 remove
 reorder
 repeat
