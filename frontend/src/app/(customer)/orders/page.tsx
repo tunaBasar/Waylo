@@ -1,7 +1,7 @@
 'use client';
 
-import { HOTEL_DESK_TITLE, hotelDeskLines } from '@/lib/hotel-desk';
 import { orderPeople, perPersonText, itemPeople } from '@/lib/per-person';
+import { HotelDeskBlock } from '@/components/hotel/HotelArrivalFacts';
 import { tourSaleLines } from '@/lib/tour-trust';
 import { orderBalance, orderBalanceText } from '@/lib/order-balance';
 import { announce, focusHeading } from '@/lib/a11y';
@@ -241,7 +241,7 @@ function QrImage({ payload }: { payload: string }) {
   return src ? <img src={src} alt={t('Karekod: {payload}', { payload })} width={220} height={220} className="rounded-lg p-2" style={{ background: 'white' }} /> : null;
 }
 
-function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; order: { status: string; items?: ({ id: string; cancelOutcome?: string | null; fulfillmentRef?: string | null } & WindowItem)[] }; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
+function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; order: { status: string; items?: ({ id: string; cancelOutcome?: string | null; fulfillmentRef?: string | null; hotelId?: string | null } & WindowItem)[] }; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
   const { t, locale } = useT();
   const [now] = useState(() => Date.now()); // when the list was opened: before, inside or after the scan window
   const [vouchers, setVouchers] = useState<Voucher[] | null>(null);
@@ -295,12 +295,7 @@ function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; 
             </CarQrGate>
           ); })()}
           {voucherShowsCode(v, order) && order.items?.find(i => i.id === v.orderItemId)?.vertical === 'HOTEL' && (
-            <div className="rounded-lg bg-surface-container-lowest p-3" data-testid="hotel-desk">
-              <p className="text-sm font-semibold text-on-surface">{t(HOTEL_DESK_TITLE)}</p>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-on-surface-variant">
-                {hotelDeskLines(!!formatShortCode(v.shortCode), t).map(l => <li key={l}>{l}</li>)}
-              </ul>
-            </div>
+            <HotelDeskBlock hotelId={order.items?.find(i => i.id === v.orderItemId)?.hotelId} hasShortCode={!!formatShortCode(v.shortCode)} />
           )}
           {voucherShowsCode(v, order) && partyQrNote(busSeatCount(v.description), t) && <p className="text-sm font-semibold text-on-surface" data-testid="party-qr-note">{partyQrNote(busSeatCount(v.description), t)}</p>}
         </div>

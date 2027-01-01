@@ -1828,7 +1828,8 @@ public class OrderServiceImpl implements OrderService {
                     duffel ? Boolean.valueOf(i.isTestMode()) : null, // FALSE = live DUFFEL (some airlines issue no e-ticket numbers)
                     duffel && !pending ? seatCustomerRefund(i) : null,
                     mailPassengers(i), cancelRuleText(i, java.time.Instant.now()),
-                    i.getVertical() == OrderItemVertical.TOUR ? i.getTourMeetingPoint() : null);
+                    i.getVertical() == OrderItemVertical.TOUR ? i.getTourMeetingPoint() : null)
+                    .withHotel(i.getVertical() == OrderItemVertical.HOTEL ? i.getHotelId() : null);
         }
     }
 

@@ -45,12 +45,33 @@ public class OrderEventListener {
     private final com.waylo.notificationservice.client.AuthOrganizationClient organizationClient;
     private final RecipientLanguage languages;
 
+    /** D149: arrival facts of the hotels in a paid order; null in tests. */
+    private final com.waylo.notificationservice.client.HotelArrivalClient hotelArrivals;
+
+    /** Fails soft per hotel: a hotel that cannot be read prints no arrival lines (never a guess). */
+    java.util.Map<UUID, com.waylo.notificationservice.client.HotelArrivalClient.Facts> arrivalFacts(OrderEvent e) {
+        java.util.Map<UUID, com.waylo.notificationservice.client.HotelArrivalClient.Facts> out = new java.util.HashMap<>();
+        if (hotelArrivals == null || e.getItems() == null) return out;
+        for (OrderEvent.Item i : e.getItems()) {
+            if (!"HOTEL".equals(i.vertical()) || i.hotelId() == null || out.containsKey(i.hotelId())) continue;
+            try {
+                var r = hotelArrivals.arrivalFacts(i.hotelId());
+                if (r != null && r.data() != null) out.put(i.hotelId(), r.data());
+            } catch (RuntimeException ex) {
+                log.warn("Arrival facts unavailable for hotel {}: {}", i.hotelId(), ex.getMessage());
+            }
+        }
+        return out;
+    }
+
     public OrderEventListener(ProcessedEventRepository processedEventRepository,
                               CrmServiceClient crmServiceClient,
                               NotificationService notificationService,
                               com.waylo.notificationservice.client.AuthOrganizationClient organizationClient,
                               @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
-                              RecipientLanguage languages) {
+                              RecipientLanguage languages,
+                              com.waylo.notificationservice.client.HotelArrivalClient hotelArrivals) {
+        this.hotelArrivals = hotelArrivals;
         this.organizationClient = organizationClient;
         this.appBaseUrl = appBaseUrl;
         this.processedEventRepository = processedEventRepository;
@@ -115,7 +136,7 @@ public class OrderEventListener {
         try {
             if (record.value() instanceof OrderEvent e) {
                 if ("ORDER_PAID".equals(e.getEventType())) {
-                    handle(e, t -> new String[]{t.t("Siparişiniz onaylandı"), confirmationBody(e, appBaseUrl, sellerNames(e), t) + invoiceText(e, t)});
+                    handle(e, t -> new String[]{t.t("Siparişiniz onaylandı"), confirmationBody(e, appBaseUrl, sellerNames(e), arrivalFacts(e), t) + invoiceText(e, t)});
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
                     handle(e, t -> new String[]{cancelSubject(e, t), refundBody(e, t) + nextStepsMail(e, t, appBaseUrl), withNextStep(refundPush(e, t), e, t)});
                 } else if ("FLIGHT_TICKETED".equals(e.getEventType())) {
@@ -187,7 +208,7 @@ public class OrderEventListener {
         MailText t = RecipientLanguage.of(languages, e.getCustomerId());
         String body = t.t("Bu e-posta, Waylo müşterisinin isteğiyle kayıtlı muhasebe adresine gönderildi. Belge bilgilendirme amaçlıdır, fatura yerine geçmez. Faturayı hizmeti satan firma keser.")
                 + AccountingMailLines.costCode(e, t)
-                + "\n\n" + confirmationBody(e, null, sellerNames(e), t) + invoiceText(e, t);
+                + "\n\n" + confirmationBody(e, null, sellerNames(e), arrivalFacts(e), t) + invoiceText(e, t);
         notificationService.send(new NotificationRequest(e.getCustomerId(), e.getOrderId(), NotificationType.EMAIL, to.trim(),
                 t.t("Waylo sipariş belgesi"), body, t.stored()));
         processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
@@ -382,6 +403,12 @@ public class OrderEventListener {
      * Item descriptions and cancellation rules come from the order as written there (Turkish free text).
      */
     static String confirmationBody(OrderEvent e, String appBaseUrl, java.util.Map<UUID, String> sellers, MailText t) {
+        return confirmationBody(e, appBaseUrl, sellers, java.util.Map.of(), t);
+    }
+
+    /** arrivals: hotel id to the hotel's arrival facts (D149, looked up by the listener, may miss ids). */
+    static String confirmationBody(OrderEvent e, String appBaseUrl, java.util.Map<UUID, String> sellers,
+                                   java.util.Map<UUID, com.waylo.notificationservice.client.HotelArrivalClient.Facts> arrivals, MailText t) {
         StringBuilder sb = new StringBuilder(t.t("Siparişiniz onaylandı. Sipariş no: {orderId}", "orderId", com.waylo.notificationservice.text.OrderCode.of(e.getOrderId()))).append("\n");
         if (e.getItems() != null) {
             for (OrderEvent.Item i : e.getItems()) {
@@ -404,6 +431,10 @@ public class OrderEventListener {
                     if (i.meetingPoint() != null && !i.meetingPoint().isBlank()) {
                         sb.append("  ").append(t.t("Buluşma noktası: {place}", "place", i.meetingPoint().trim())).append("\n");
                     }
+                }
+                if ("HOTEL".equals(i.vertical()) && i.hotelId() != null && arrivals.containsKey(i.hotelId())) {
+                    // D149: the hotel's own arrival facts, or the one "not stated" sentence; only when the hotel could be read
+                    for (String line : com.waylo.notificationservice.text.ArrivalLines.of(arrivals.get(i.hotelId()), t)) sb.append("  ").append(line).append("\n");
                 }
                 if ("BUS".equals(i.vertical()) && i.pnr() != null && !i.pnr().isBlank()) {
                     sb.append("  ").append(t.t("Bilet kodu (PNR): {pnr}", "pnr", i.pnr().trim())).append("\n");

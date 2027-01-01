@@ -38,7 +38,17 @@ public class OrderEvent extends BaseEvent {
                        UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
                        Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
                        BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText, String meetingPoint,
-                       String specialRequest, String otherGuests) {
+                       String specialRequest, String otherGuests, UUID hotelId) {
+        /** D149: hotelId of a HOTEL item (for the hotel's arrival facts in the mail), null otherwise or from older events. */
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                    Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
+                    BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText, String meetingPoint,
+                    String specialRequest, String otherGuests) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee,
+                    ticketingPending, pnr, ticketNumbers, testMode, seatRefundAmount, passengers, cancelRuleText, meetingPoint,
+                    specialRequest, otherGuests, null);
+        }
         /** SPECIAL-REQUESTS-CONTRACT.md 3: the customer's special request and further guest names, null when none. */
         public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                     UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,

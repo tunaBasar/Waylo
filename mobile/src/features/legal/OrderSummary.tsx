@@ -1,3 +1,4 @@
+import { ArrivalSummaryLines } from '@/features/orders/HotelArrivalFacts';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Order } from '@/api';
@@ -50,6 +51,7 @@ export function OrderSummary({ order }: { order: Order }) {
             <Text key={k} style={s.muted} testID="order-summary-line">{line}</Text>
           ))}
           {sellers[i.id]?.provider ? <Text style={s.muted}>{t(i.vertical === 'BUS' ? ORDER_SUMMARY_TEXTS.busCarrier : ORDER_SUMMARY_TEXTS.seller, { name: sellers[i.id].provider as string })}</Text> : null}
+          {i.vertical === 'HOTEL' ? <ArrivalSummaryLines hotelId={i.hotelId} style={s.muted} /> : null}
           <Text style={s.muted}>{orderItemPolicyText(i, new Date(), t)}</Text>
         </View>
       ))}

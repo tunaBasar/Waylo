@@ -43,7 +43,7 @@ class CustomerLanguageMailTest {
         when(crm.getById(any())).thenReturn(new CrmServiceClient.CustomerLookupResponse(true,
                 new CrmServiceClient.CustomerDto(e.getCustomerId(), "A", "B", "a@waylo.dev", null)));
         NotificationService notifications = mock(NotificationService.class);
-        new OrderEventListener(processed, crm, notifications, null, "https://waylo.test/", languages)
+        new OrderEventListener(processed, crm, notifications, null, "https://waylo.test/", languages, null)
                 .handleOrderEvent(new ConsumerRecord<>("order-events", 0, 0, null, e), mock(Acknowledgment.class));
         ArgumentCaptor<NotificationRequest> c = ArgumentCaptor.forClass(NotificationRequest.class);
         verify(notifications, times(2)).send(c.capture());

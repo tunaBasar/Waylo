@@ -25,6 +25,8 @@ import {
   type ArrivalKind, type ArrivalRow, type WayloArrival,
 } from '@/lib/hotel-arrivals';
 import { cn } from '@/lib/utils';
+import { useArrivalFacts } from '@/components/hotel/HotelArrivalFacts';
+import { arrivalRowText } from '@/lib/hotel-arrival';
 
 const PAGE = 50;
 const enc = encodeURIComponent;
@@ -46,6 +48,9 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
   const today = todayIstanbul();
   const [kind, setKind] = useState<ArrivalKind>('ARRIVING');
   const [day, setDay] = useState(today);
+  // D149: "geliş 15.00 sonrası" on each arriving guest, from the hotel's own check-in start (Turkish panel)
+  const arrivalFacts = useArrivalFacts(hotelId);
+  const arrivalRow = arrivalRowText(arrivalFacts);
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -151,6 +156,7 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
                   </p>
                   {sameOrderText(current.rows, r) && <p className="text-on-surface-variant" data-testid="arrival-same-order">{sameOrderText(current.rows, r)}</p>}
                   {r.phone && <p className="text-on-surface-variant">Tel. {r.phone}</p>}
+                  {kind === 'ARRIVING' && arrivalRow && <p className="text-on-surface-variant" data-testid="row-arrival">{arrivalRow}</p>}
                   {r.source === 'WAYLO' && organizationId && current.special.some(s => `w:${s.orderItemId}` === r.key)
                     ? <PartnerSpecialRequest organizationId={organizationId} row={current.special.find(s => `w:${s.orderItemId}` === r.key)} onAnswered={() => setReload(n => n + 1)} />
                     : r.request && <p className="text-on-surface">Özel istek: {r.request}</p>}

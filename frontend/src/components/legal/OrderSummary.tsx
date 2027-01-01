@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrivalSummaryLines } from '@/components/hotel/HotelArrivalFacts';
 import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n-context';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
@@ -75,6 +76,7 @@ export function OrderSummary({ order }: { order: SummaryOrder }) {
                 <p key={k} className="text-on-surface-variant" data-testid="order-summary-line">{line}</p>
               ))}
               {provider && <p className="text-on-surface-variant">{t(i.vertical === 'BUS' ? ORDER_SUMMARY_TEXTS.busCarrier : ORDER_SUMMARY_TEXTS.seller, { name: provider })}</p>}
+              {i.vertical === 'HOTEL' && <ArrivalSummaryLines hotelId={i.hotelId} />}
               <p className="text-on-surface-variant">{orderItemPolicyText(i, new Date(), t)}</p>
             </li>
           );

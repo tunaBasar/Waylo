@@ -39,6 +39,7 @@ import { organizationStatusText } from '@/lib/waiting-on-you';
 import { isOrgStaff } from '@/lib/business-staff';
 import { StaffHome } from '@/components/partner/StaffHome';
 import { HotelArrivals } from '@/components/partner/HotelArrivals';
+import { HotelArrivalFields } from '@/components/partner/HotelArrivalFields';
 import { OpenRequestsLine } from '@/components/partner/OpenGuestRequests';
 import { STAR_OPTIONS } from '@/lib/org-application';
 import { HotelOutlookPanel } from '@/components/partner/HotelOutlookPanel';
@@ -633,6 +634,7 @@ export default function PartnerOrganizationsPage() {
             <PublicationPanel key={hotel.id} hotel={hotel} organizationStatus={membership?.organizationStatus} photosVersion={photosVersion}
               canManage />
           )}
+          {hotel && membership && canManageHotel(membership.roles, hotel.id) && <HotelArrivalFields key={`arrival-${hotel.id}`} hotelId={hotel.id} />}
           {hotel && membership && canManageHotel(membership.roles, hotel.id) && (
             <HotelPhotosPanel key={`photos-${hotel.id}`} hotel={hotel} onChanged={() => setPhotosVersion(v => v + 1)}
               canManage />

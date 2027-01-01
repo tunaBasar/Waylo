@@ -39,6 +39,7 @@ import { HotelLocation } from '@/components/map/HotelLocation';
 import { pinPoint } from '@/features/hotel/map';
 import { HotelPackages } from '@/components/hotel/HotelPackages';
 import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
+import { HotelArrivalFacts } from '@/features/orders/HotelArrivalFacts';
 import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
 import { offersForAmenities, parseAmenityParam } from '@/features/hotels/amenities';
 import { useT } from '@/i18n/LanguageContext';
@@ -221,6 +222,7 @@ export default function HotelDetail() {
           </AsyncView>
           <HotelAmenities data={amenityData} />
           <HotelPetRuleBlock hotelId={p.id} petsAllowed={!!amenityData?.hotelCodes.includes('pets_allowed')} />
+          <HotelArrivalFacts hotelId={p.id} />
           {point ? (
             <View onLayout={(e) => { konumY.current = e.nativeEvent.layout.y; }}>
               <HotelLocation point={point} name={h.name} address={h.address ?? ''} city={h.city ?? ''} />

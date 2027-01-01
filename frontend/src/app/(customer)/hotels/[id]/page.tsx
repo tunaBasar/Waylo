@@ -11,6 +11,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { cityCountryLine } from '@/lib/country';
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
+import { HotelArrivalFacts } from '@/components/hotel/HotelArrivalFacts';
 import { useT } from '@/lib/i18n-context';
 import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
 import { amenityParam, offersForAmenities, parseAmenityParam } from '@/lib/hotel-amenities';
@@ -637,6 +638,7 @@ function HotelsDetailContent() {
 
           <HotelAmenities data={amenityData} />
           <div className="pt-4"><HotelPetRuleBlock hotelId={hotel.id} petsAllowed={!!amenityData?.hotelCodes.includes('pets_allowed')} /></div>
+          <HotelArrivalFacts hotelId={hotel.id} />
           {point && <div className="pt-4"><HotelLocation point={point} address={hotel.address} city={hotel.city} /></div>}
           <div className="pt-4"><HotelReviews hotelId={hotel.id} /></div>
           {hotel.city && <HotelPackages hotelId={hotel.id} city={hotel.city} />}

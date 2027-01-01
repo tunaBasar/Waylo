@@ -70,7 +70,7 @@ class OneCancelOneMessageTest {
         OrderEvent e = busCancelled();
         ConsumerRecord<String, Object> rec = new ConsumerRecord<>("order-events", 0, 0L, "k", e);
 
-        new OrderEventListener(processed, crm, notifications, null, "https://w.test", null).handleOrderEvent(rec, mock(Acknowledgment.class));
+        new OrderEventListener(processed, crm, notifications, null, "https://w.test", null, null).handleOrderEvent(rec, mock(Acknowledgment.class));
         new SplitRefundListener(processed, crm, notifications, null).handle(rec, mock(Acknowledgment.class));
 
         ArgumentCaptor<NotificationRequest> sent = ArgumentCaptor.forClass(NotificationRequest.class);

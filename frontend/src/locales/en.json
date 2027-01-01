@@ -4031,5 +4031,15 @@
   "Takvime git": "Go to the calendar",
   "Ücretsiz iptal süresi içinde iptal edilirse müşteriye tam iade yapılır, size ödeme yapılmaz ve oda yeniden satışa açılır. Süre geçtikten sonra veya iade edilmez seçenekte iade yapılmaz; iptal edilen satırı Siparişler sayfasında görürsünüz.": "If the booking is cancelled within the free cancellation period, the customer gets a full refund, you are not paid and the room goes back on sale. After that period, or with a non-refundable option, there is no refund. You see the cancelled line on the Orders page.",
   "İşletme türünü seçin, firma ve yetkili bilgilerini yazın, otel için ilk tesisinizi ekleyin ve vergi levhası ile turizm işletmesi belgesini yükleyin. Vergi numaranızı (şahıs firmasında T.C. kimlik numaranızı) yalnız bir kez, belge adımında yazarsınız. Turizm belgesi numarasını yıl, numara ve sınıfıyla yazın, örneğin 2019/48-1234, Sınıf: Pansiyon.": "Choose your business type, enter the company and contact person details, add your first property if you run a hotel, and upload your tax certificate and tourism business certificate. You enter your tax number (for a sole proprietorship, your T.C. identity number) only once, in the documents step. Enter the tourism certificate number with its year, number and class, for example 2019/48-1234, class Pansiyon.",
-  "İşletmeler için": "For businesses"
+  "İşletmeler için": "For businesses",
+  "Giriş: en geç {until}": "Check-in: until {until} at the latest",
+  "Giriş: {from} ile {until} arası": "Check-in: between {from} and {until}",
+  "Giriş: {from} ve sonrası": "Check-in: from {from}",
+  "Otel ekstralar için depozito almaz.": "The hotel takes no deposit for extras.",
+  "Otel ekstralar için depozito alır.": "The hotel takes a deposit for extras.",
+  "Otel ekstralar için depozito alır: {text}": "The hotel takes a deposit for extras: {text}",
+  "Otel giriş saatini belirtmedi, özel istekle sorun.": "The hotel has not stated a check-in time. Ask in a special request.",
+  "geliş {from} sonrası": "arrival after {from}",
+  "{hh}.{mm}||saat": "{hh}:{mm}",
+  "Çıkış: en geç {until}": "Check-out: by {until} at the latest"
 }

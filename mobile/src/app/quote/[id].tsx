@@ -19,6 +19,7 @@ import { CountdownBanner } from '@/components/CountdownBanner';
 import { PlanSteps } from '@/components/PlanSteps';
 import { Price } from '@/components/Price';
 import { useToast } from '@/components/Toast';
+import { HotelArrivalFacts } from '@/features/orders/HotelArrivalFacts';
 import { fmtDate, parseIsoDate } from '@/features/dates';
 import { roomSplitText } from '@/features/hotels/roomsParty';
 import { offerPolicyText , money } from '@/features/format';
@@ -130,6 +131,7 @@ export default function QuoteScreen() {
                 <Text style={[type.monoMd, { color: color.onSurface }]}>{`${day(qq.checkIn)} - ${day(qq.checkOut)} · ${t('{count} gece', { count: qq.nights })}`}</Text>
                 {qq.rooms >= 2 ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{t('{count} oda', { count: qq.rooms })}</Text> : null}
                 {roomSplitText(qq.roomGuests) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{roomSplitText(qq.roomGuests)}</Text> : null}
+                <HotelArrivalFacts hotelId={qq.hotelId ? String(qq.hotelId) : null} />
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{offerPolicyText(qq.cancellationPolicy, qq.freeCancellationDaysBefore, qq.checkIn, undefined, t)}</Text>
                 <Price amount={qq.totalAmount} currency={qq.currency} />
               </View>

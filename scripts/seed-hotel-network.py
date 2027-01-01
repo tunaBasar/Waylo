@@ -1012,6 +1012,8 @@ def seed_company(company, pw, admin, today, photo_plan, takedowns=None, shared=f
         apply_rules(hid, partner, today, reset=bool(w))
         if ensure_document(org, partner, admin, 'TOURISM_CERTIFICATE', tourism_number(hotel), valid_until(today), hid):
             wrote.append('turizm belgesi')
+        if sd.ensure_arrival_facts(hid, partner):
+            wrote.append('giriş/çıkış saati')
         status = h.get('publicationStatus')
         if status != 'PUBLISHED':
             if status == 'SUSPENDED':

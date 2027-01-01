@@ -1,4 +1,5 @@
 'use client';
+import { HotelArrivalFacts } from '@/components/hotel/HotelArrivalFacts';
 
 import { perPersonText } from '@/lib/per-person';
 import { checkoutErrorSentence } from '@/lib/checkout-errors';
@@ -338,6 +339,7 @@ function QuoteContent() {
             {/* PERSONA-FIXES 9.8: the partner's rate plan name may carry its own cancellation words; the card shows only the computed rule below */}
             <p className="mt-1 text-sm text-on-surface-variant">{t(quote.roomTypeName)}</p>
           </div>
+          <HotelArrivalFacts hotelId={quote.hotelId ? String(quote.hotelId) : null} />
 
           <dl className="space-y-2 border-t border-outline-variant pt-3 text-sm">
             <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Giriş')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkIn, locale)}</dd></div>

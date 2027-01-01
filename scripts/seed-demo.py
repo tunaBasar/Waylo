@@ -210,6 +210,19 @@ def ensure_org(name, partner, admin):
     return org
 
 
+def ensure_arrival_facts(hotel_id, partner):
+    """D149: plausible arrival facts for a DEMO hotel (14.00 / 12.00, deposit not stated). Only written while the hotel
+    has none, so an owner's own values are never overwritten; real organizations are never seeded."""
+    s, b = call('GET', f'/api/hotels/{hotel_id}/arrival-facts', token=partner)
+    cur = ((b or {}).get('data') or {}) if s == 200 else None
+    if cur is None or cur.get('checkInFrom') or cur.get('checkOutUntil'):
+        return False
+    body = {'phone': cur.get('phone'), 'checkInFrom': '14:00', 'checkInUntil': None, 'checkOutUntil': '12:00',
+            'extrasDeposit': None, 'extrasDepositText': None}
+    s, _ = call('PUT', f'/api/hotels/{hotel_id}/arrival-facts', body, partner)
+    return s == 200
+
+
 def approve_documents(hotel_id, partner, admin):
     """A publication request needs the hotel documents APPROVED (DOCUMENTS_MISSING otherwise); demo data only."""
     try:
@@ -420,6 +433,8 @@ def seed_hotels(admin):
                 summ = must('POST', f'/api/hotels/{hid}/automation/{step}', body, partner) or {}
                 for k in total:
                     total[k] += int(summ.get(k) or 0)
+        if not DRY:
+            ensure_arrival_facts(hid, partner)
         status = h.get('publicationStatus')
         if status != 'PUBLISHED':
             if DRY:
