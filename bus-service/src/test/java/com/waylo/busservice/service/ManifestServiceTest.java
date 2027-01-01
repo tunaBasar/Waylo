@@ -120,6 +120,21 @@ class ManifestServiceTest {
     }
 
     @Test
+    void bareBlocksAreClosedSeatsNotPassengers() {
+        when(bookings.findByTripIdAndStatusIn(eq(trip.id), any())).thenReturn(List.of());
+        SeatBlock b = new SeatBlock();
+        b.id = UUID.randomUUID();
+        b.tripId = trip.id;
+        b.seatNo = 7;
+        b.fromSeq = 0;
+        b.toSeq = 1;
+        when(tickets.findActiveBlocks(trip.id)).thenReturn(List.of(b));
+        var m = service.manifest(user, orgId, trip.id);
+        assertThat(m.rows()).isEmpty();
+        assertThat(m.closedSeats()).containsExactly(7);
+    }
+
+    @Test
     void seatsSoldByTheCompanyAreListedAsCompanySale() {
         when(bookings.findByTripIdAndStatusIn(eq(trip.id), any())).thenReturn(List.of());
         SeatBlock b = new SeatBlock();

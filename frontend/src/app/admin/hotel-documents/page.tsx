@@ -5,6 +5,8 @@ import { useToast } from '@/components/Toast';
 import { Button, DataTable, EmptyState, LoadingRows, PageHeader, Section, StatusChip, Toolbar } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
 import { DocumentPreviewDialog, ReasonDialog, type PreviewFact } from '@/components/admin/ReviewDialogs';
+import { useAdminOrganizations } from '@/components/admin/DocumentCheck';
+import { DOCUMENT_REJECT_PRESETS, documentCheckRows, type DocumentCheckRow } from '@/lib/document-check';
 import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
 import { useUsers, userLabel } from '@/components/admin/useUsers';
 import { decisionLine, orgNameText } from '@/lib/admin-review';
@@ -42,7 +44,8 @@ export default function AdminHotelDocumentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [rejectFor, setRejectFor] = useState<{ doc: AdminDoc; revoke: boolean } | null>(null);
-  const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob>; facts: PreviewFact[]; id: string } | null>(null);
+  const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob>; facts: PreviewFact[]; id: string; checks?: DocumentCheckRow[] } | null>(null);
+  const orgs = useAdminOrganizations();
   const inFlight = useRef(false);
   const reviewers = useUsers(docs.map(d => d.reviewedBy));
   const [noCert, setNoCert] = useState<HotelWithoutCertificate[]>([]);
@@ -101,6 +104,13 @@ export default function AdminHotelDocumentsPage() {
   function openFile(d: AdminDoc) {
     setPreview({
       id: d.id, title: HOTEL_DOC_LABEL[d.type], fileName: d.fileName, load: () => adminHotelDocumentsApi.download(d.id),
+      // w1-operasyon-5 (6): the application beside the file, ticked before the approval
+      checks: d.status === 'PENDING' ? documentCheckRows({
+        organizationName: d.organizationName, legalType: d.organizationId ? orgs.get(d.organizationId)?.legalType : null,
+        ownerName: d.organizationId ? orgs.get(d.organizationId)?.ownerName : null, documentType: HOTEL_DOC_LABEL[d.type],
+        documentNumber: d.documentNumber, taxNumberOnDoc: d.type === 'TAX_CERTIFICATE',
+        ...(d.type === 'TOURISM_CERTIFICATE' ? { place: `${d.hotelName ?? ''}${d.hotelCity ? `, ${d.hotelCity}` : ''}` } : {}),
+      }) : undefined,
       facts: [
         { label: 'İşletme', value: d.organizationName ?? '-' },
         ...(d.type === 'TOURISM_CERTIFICATE' ? [{ label: 'Tesis', value: `${d.hotelName ?? '-'}${d.hotelCity ? `, ${d.hotelCity}` : ''}` }] : []),
@@ -113,14 +123,16 @@ export default function AdminHotelDocumentsPage() {
   }
 
   /** The decision buttons of a row; inDialog closes the preview first (hog 01.01.2027). */
-  function decide(d: AdminDoc, inDialog = false) {
+  function decide(d: AdminDoc, inDialog = false, ready?: () => boolean, open?: () => void) {
     const then = (f: () => void) => () => { if (inDialog) setPreview(null); f(); };
     return (
       <>
         {d.status === 'PENDING' && (
           <>
-            <Button icon="check" disabled={busy === d.id}
-              onClick={then(() => void act(d.id, () => adminHotelDocumentsApi.approve(d.id), 'Belge onaylandı.'))}>Onayla</Button>
+            {inDialog
+              ? <Button icon="check" disabled={busy === d.id}
+                onClick={() => { if (ready && !ready()) return; setPreview(null); void act(d.id, () => adminHotelDocumentsApi.approve(d.id), 'Belge onaylandı.'); }}>Onayla</Button>
+              : <Button icon="fact_check" disabled={busy === d.id} onClick={open}>İncele ve onayla</Button>}
             <Button variant="danger" icon="close" disabled={busy === d.id} onClick={then(() => setRejectFor({ doc: d, revoke: false }))}>Reddet</Button>
           </>
         )}
@@ -193,7 +205,7 @@ export default function AdminHotelDocumentsPage() {
             actions={d => (
               <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
                 <Button variant="secondary" icon="visibility" onClick={() => openFile(d)}>Belgeyi aç</Button>
-                {decide(d)}
+                {decide(d, false, undefined, () => openFile(d))}
               </div>
             )}
           />
@@ -216,6 +228,7 @@ export default function AdminHotelDocumentsPage() {
               : 'Belge reddedilmiş sayılır. Başka onaylı belgesi yoksa otel satıştan kalkar, mevcut rezervasyonlar sürer.')
             : undefined}
           confirmLabel={rejectFor.revoke ? 'Onayı geri al' : 'Reddi gönder'}
+          presets={rejectFor.revoke ? undefined : DOCUMENT_REJECT_PRESETS}
           busy={busy === rejectFor.doc.id}
           onClose={() => setRejectFor(null)}
           onConfirm={reason => void act(rejectFor.doc.id, () => adminHotelDocumentsApi.reject(rejectFor.doc.id, reason),
@@ -223,8 +236,7 @@ export default function AdminHotelDocumentsPage() {
         />
       )}
       {preview && <DocumentPreviewDialog title={preview.title} fileName={preview.fileName} load={preview.load} onClose={() => setPreview(null)}
-        // eslint-disable-next-line react-hooks/refs -- act() reads its in-flight ref only in the click handlers
-        facts={preview.facts} actions={previewDoc ? decide(previewDoc, true) : undefined} />}
+        facts={preview.facts} checks={preview.checks} actions={previewDoc ? (ready => decide(previewDoc, true, ready)) : undefined} />}
 
       <div data-testid="hotels-without-certificate">
         <Section id="no-certificate" bodyClassName="space-y-3"

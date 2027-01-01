@@ -6,6 +6,8 @@ import { MoreRows } from '@/components/admin/MoreRows';
 import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatCard, StatusChip, Toolbar, type Tone } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
 import { DocumentPreviewDialog, ReasonDialog, type PreviewFact } from '@/components/admin/ReviewDialogs';
+import { useAdminOrganizations } from '@/components/admin/DocumentCheck';
+import { DOCUMENT_REJECT_PRESETS, documentCheckRows, type DocumentCheckRow } from '@/lib/document-check';
 import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
 import { useUsers, userLabel } from '@/components/admin/useUsers';
 import { useAuth } from '@/lib/auth';
@@ -90,7 +92,8 @@ export default function CarDocumentsPage() {
   const [filter, setFilter] = useState<DocFilter>('PENDING');
   const [busy, setBusy] = useState<string | null>(null);
   const [rejectFor, setRejectFor] = useState<RejectTarget | null>(null);
-  const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob>; facts: PreviewFact[]; id: string } | null>(null);
+  const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob>; facts: PreviewFact[]; id: string; checks?: DocumentCheckRow[] } | null>(null);
+  const orgs = useAdminOrganizations();
   const [error, setError] = useState('');
   const reviewers = useUsers(documents.map(d => d.reviewedBy));
 
@@ -166,6 +169,12 @@ export default function CarDocumentsPage() {
       title: DOC_TYPE_LABEL[doc.type] || doc.type,
       fileName: doc.fileName,
       load: () => getAdminCarDocumentFile(doc.id),
+      // w1-operasyon-5 (6): the application beside the file, ticked before the approval
+      checks: doc.status === 'PENDING' ? documentCheckRows({
+        organizationName: doc.organizationName, legalType: orgs.get(doc.organizationId)?.legalType ?? doc.legalType,
+        ownerName: orgs.get(doc.organizationId)?.ownerName, documentType: DOC_TYPE_LABEL[doc.type] || doc.type,
+        documentNumber: shownNumber(doc), taxNumberOnDoc: doc.type === 'TAX_CERTIFICATE',
+      }) : undefined,
       facts: [
         { label: 'İşletme', value: `${doc.organizationName || '-'}${doc.legalType ? ` · ${doc.legalType}` : ''}` },
         ...(doc.vehicleLabel ? [{ label: 'Araç', value: doc.vehicleLabel }] : []),
@@ -175,20 +184,22 @@ export default function CarDocumentsPage() {
           ? [{ label: 'Aynı numara', value: <NumberUsageNote number={doc.documentNumber} organizationId={doc.organizationId} /> }] : []),
       ],
     });
-  }, []);
+  }, [orgs]);
 
   if (!isAdmin) return <AdminOnly />;
 
   /** The decision buttons of a row; inDialog closes the preview first (hog 01.01.2027). */
-  function decide(doc: AdminCarDocument, inDialog = false) {
+  function decide(doc: AdminCarDocument, inDialog = false, ready?: () => boolean) {
     const then = (f: () => void) => () => { if (inDialog) setPreview(null); f(); };
     return (
       <>
         {doc.status === 'PENDING' && (
           <>
-            <Button icon="check" disabled={busy === doc.id} onClick={then(() => void handleApprove(doc.id))}>
-              {busy === doc.id ? 'Kaydediliyor...' : 'Onayla'}
-            </Button>
+            {inDialog ? (
+              <Button icon="check" disabled={busy === doc.id} onClick={() => { if (ready && !ready()) return; setPreview(null); void handleApprove(doc.id); }}>
+                {busy === doc.id ? 'Kaydediliyor...' : 'Onayla'}
+              </Button>
+            ) : <Button icon="fact_check" disabled={busy === doc.id} onClick={() => openPreview(doc)}>İncele ve onayla</Button>}
             <Button variant="danger" icon="close" disabled={busy === doc.id} onClick={then(() => setRejectFor({ doc, revoke: false }))}>Reddet</Button>
           </>
         )}
@@ -286,13 +297,14 @@ export default function CarDocumentsPage() {
             ? 'Belge reddedilmiş sayılır. Bu belgeye bağlı araçların ya da işletmenin satışı durur, mevcut kiralamalar sürer.'
             : undefined}
           confirmLabel={rejectFor.revoke ? 'Onayı geri al' : 'Reddi gönder'}
+          presets={rejectFor.revoke ? undefined : DOCUMENT_REJECT_PRESETS}
           busy={busy === rejectFor.doc.id}
           onClose={() => setRejectFor(null)}
           onConfirm={reason => void handleReject(rejectFor, reason)}
         />
       )}
       {preview && <DocumentPreviewDialog title={preview.title} fileName={preview.fileName} load={preview.load} onClose={() => setPreview(null)}
-        facts={preview.facts} actions={previewDoc ? decide(previewDoc, true) : undefined} />}
+        facts={preview.facts} checks={preview.checks} actions={previewDoc ? (ready => decide(previewDoc, true, ready)) : undefined} />}
     </div>
   );
 }

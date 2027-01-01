@@ -7,6 +7,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, DataTable, EmptyState, PageHeader, Section, StatusChip, type Column } from '@/components/panel';
 import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
+import { useAdminOrganizations } from '@/components/admin/DocumentCheck';
+import { DOCUMENT_REJECT_PRESETS, documentCheckRows } from '@/lib/document-check';
 import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
 import { ErrorNotice } from '@/components/packages/panel/Dialogs';
 import { TourReviewFacts } from '@/components/admin/TourReviewFacts';
@@ -60,6 +62,7 @@ export default function AdminToursPage() {
   const [approved, setApproved] = useState<AgencyDocument[] | null>(null);
   const [rejectTour, setRejectTour] = useState(false);
   const [preview, setPreview] = useState<AgencyDocument | null>(null);
+  const orgs = useAdminOrganizations();
   const [openDocs, setOpenDocs] = useState<AgencyDocument[] | null>(null);
   const [published, setPublished] = useState<ManagedTour[] | null>(null);
   const [orgNames, setOrgNames] = useState<Record<string, string>>({});
@@ -134,7 +137,7 @@ export default function AdminToursPage() {
           actions={d => (
             <>
               <Button type="button" variant="secondary" onClick={() => setPreview(d)}>Görüntüle</Button>
-              <Button type="button" disabled={busy} onClick={() => void run(() => adminTourApi.approveDocument(d.id))}>Onayla</Button>
+              <Button type="button" disabled={busy} onClick={() => setPreview(d)}>İncele ve onayla</Button>
               <Button type="button" variant="ghost" disabled={busy} onClick={() => setRejectDoc(d)}>Reddet</Button>
             </>
           )} />
@@ -185,6 +188,7 @@ export default function AdminToursPage() {
       {rejectDoc && (
         <ReasonDialog title={rejectDoc.status === 'APPROVED' ? 'Belgenin onayını geri al' : 'Belgeyi reddet'}
           text="Gerekçe acenteye gösterilir." confirmLabel={rejectDoc.status === 'APPROVED' ? 'Onayı geri al' : 'Reddet'} busy={busy}
+          presets={rejectDoc.status === 'APPROVED' ? undefined : DOCUMENT_REJECT_PRESETS}
           onClose={() => setRejectDoc(null)} onConfirm={r => void run(() => adminTourApi.rejectDocument(rejectDoc.id, r)).then(() => setRejectDoc(null))} />
       )}
       {rejectTour && open && (
@@ -204,11 +208,17 @@ export default function AdminToursPage() {
             { label: 'Yüklendi', value: istanbulDateTime(preview.createdAt) },
             ...(preview.type === 'TAX_CERTIFICATE' ? [{ label: 'Aynı numara', value: <NumberUsageNote number={preview.documentNumber} organizationId={preview.organizationId} /> }] : []),
           ]}
-          actions={preview.status === 'APPROVED' ? (
+          // w1-operasyon-5 (6): the application beside the file, ticked before the approval
+          checks={preview.status === 'APPROVED' ? undefined : documentCheckRows({
+            organizationName: orgs.get(preview.organizationId)?.name ?? orgLabel(orgNames, preview.organizationId),
+            legalType: orgs.get(preview.organizationId)?.legalType, ownerName: orgs.get(preview.organizationId)?.ownerName,
+            documentType: AGENCY_DOC_LABEL[preview.type], documentNumber: preview.documentNumber, taxNumberOnDoc: preview.type === 'TAX_CERTIFICATE',
+          })}
+          actions={ready => preview.status === 'APPROVED' ? (
             <Button type="button" variant="ghost" disabled={busy} onClick={() => { setRejectDoc(preview); setPreview(null); }}>Onayı geri al</Button>
           ) : (
             <>
-              <Button type="button" disabled={busy} onClick={() => { const id = preview.id; setPreview(null); void run(() => adminTourApi.approveDocument(id)); }}>Onayla</Button>
+              <Button type="button" disabled={busy} onClick={() => { if (!ready()) return; const id = preview.id; setPreview(null); void run(() => adminTourApi.approveDocument(id)); }}>Onayla</Button>
               <Button type="button" variant="ghost" disabled={busy} onClick={() => { setRejectDoc(preview); setPreview(null); }}>Reddet</Button>
             </>
           )} />

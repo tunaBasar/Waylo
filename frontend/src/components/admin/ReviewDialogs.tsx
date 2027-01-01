@@ -8,6 +8,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Button, Field, focusRing, inputClass } from '@/components/panel';
 import { REJECT_REASON_MIN, previewKind, reasonValid } from '@/lib/admin-review';
 import { peekPdf, type PdfPeek } from '@/lib/pdf-peek';
+import { DocumentCheckList } from '@/components/admin/DocumentCheck';
+import { DOCUMENT_CHECK_MISSING_TEXT, firstUntickedRow, type DocumentCheckRow } from '@/lib/document-check';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
 
@@ -54,8 +56,10 @@ function Modal({ title, children, onClose, wide }: { title: string; children: Re
 }
 
 /** Asks for the reason before anything is sent. The reason is shown to the applicant. */
-export function ReasonDialog({ title, text, confirmLabel, busy, min = REJECT_REASON_MIN, max = 500, onClose, onConfirm }: {
+export function ReasonDialog({ title, text, confirmLabel, busy, min = REJECT_REASON_MIN, max = 500, onClose, onConfirm, presets }: {
   title: string; text?: string; confirmLabel: string; busy: boolean; min?: number; max?: number;
+  /** w1-operasyon-5 (6): ready reasons as buttons, they fill the text, which stays editable. */
+  presets?: string[];
   onClose: () => void; onConfirm: (reason: string) => void;
 }) {
   const [reason, setReason] = useState('');
@@ -64,6 +68,14 @@ export function ReasonDialog({ title, text, confirmLabel, busy, min = REJECT_REA
     <Modal title={title} onClose={onClose}>
       {text && <p className="text-sm text-on-surface-variant">{text}</p>}
       <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (ok && !busy) onConfirm(reason.trim()); }}>
+        {presets && presets.length > 0 && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Hazır gerekçeler" data-testid="reject-presets">
+            {presets.map(p => (
+              <button key={p} type="button" onClick={() => setReason(p)}
+                className={`min-h-11 rounded-full border border-outline-variant px-3 text-left text-sm text-on-surface hover:bg-surface-container-low ${focusRing}`}>{p}</button>
+            ))}
+          </div>
+        )}
         <Field label="Gerekçe" hint={`${min} ile ${max} karakter. Gerekçe başvuru sahibine gösterilir.`}>
           <textarea className={inputClass} rows={4} maxLength={max} value={reason} autoFocus onChange={e => setReason(e.target.value)} />
         </Field>
@@ -118,10 +130,25 @@ function ZoomImage({ src, alt }: { src: string; alt: string }) {
  * The PDF frame is not sandboxed: Chrome and Firefox do not run their PDF viewer in a sandboxed frame. The URL is a
  * blob of our own origin with the PDF type, so nothing from the file runs in the page.
  */
-export function DocumentPreviewDialog({ title, fileName, load, onClose, facts, actions }: {
+export function DocumentPreviewDialog({ title, fileName, load, onClose, facts, actions, checks }: {
   title: string; fileName?: string | null; load: () => Promise<Blob>; onClose: () => void;
-  facts?: PreviewFact[]; actions?: React.ReactNode;
+  facts?: PreviewFact[];
+  /** A function gets `ready()`: true when every check row is ticked, else it names and focuses the first one. */
+  actions?: React.ReactNode | ((ready: () => boolean) => React.ReactNode);
+  /** w1-operasyon-5 (6): what the application says, ticked by the employee before the approval. */
+  checks?: DocumentCheckRow[];
 }) {
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [checkMsg, setCheckMsg] = useState<string | null>(null);
+  const checkId = useId().replace(/:/g, '');
+  const ready = () => {
+    const miss = checks ? firstUntickedRow(checks, ticked) : null;
+    if (!miss) { setCheckMsg(null); return true; }
+    setCheckMsg(DOCUMENT_CHECK_MISSING_TEXT.replace('{label}', miss.label));
+    document.getElementById(`${checkId}-${miss.key}`)?.focus();
+    return false;
+  };
+  const shownActions = typeof actions === 'function' ? actions(ready) : actions;
   const [url, setUrl] = useState<string | null>(null);
   const [type, setType] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
@@ -163,7 +190,7 @@ export function DocumentPreviewDialog({ title, fileName, load, onClose, facts, a
   // a browser without a PDF viewer (headless test browsers, some phones) leaves the frame empty: show what we can read
   const noPdfViewer = typeof navigator !== 'undefined' && (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled === false;
   const emptyPdf = kind === 'pdf' && peek?.pages === 0;
-  const side = (facts && facts.length > 0) || actions;
+  const side = (facts && facts.length > 0) || shownActions || (checks && checks.length > 0);
   const file = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
@@ -220,7 +247,11 @@ export function DocumentPreviewDialog({ title, fileName, load, onClose, facts, a
                 ))}
               </dl>
             )}
-            {actions && <div className="flex flex-col gap-2">{actions}</div>}
+            {checks && checks.length > 0 && (
+              <DocumentCheckList rows={checks} ticked={ticked} idPrefix={checkId} message={checkMsg}
+                onTick={(k, on) => setTicked(o => { const n = new Set(o); if (on) n.add(k); else n.delete(k); return n; })} />
+            )}
+            {shownActions && <div className="flex flex-col gap-2">{shownActions}</div>}
           </aside>
         </div>
       ) : file}

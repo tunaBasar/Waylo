@@ -216,7 +216,11 @@ export interface ManifestPassenger {
   /** 3.1: age on the boarding day and the guardian; null on adults and old tickets without a birth date */
   age?: number | null; guardianName?: string | null; guardianPhone?: string | null;
 }
-export interface TripManifest { tripId: string; code: string; departureAt: string; tripStatus: 'PUBLISHED' | 'CANCELLED'; rows: ManifestPassenger[] }
+export interface TripManifest {
+  tripId: string; code: string; departureAt: string; tripStatus: 'PUBLISHED' | 'CANCELLED'; rows: ManifestPassenger[];
+  /** s3-otobus-firmasi-3: seats the company closed without a passenger; no passengers, listed apart. */
+  closedSeats?: number[];
+}
 
 const enc = encodeURIComponent;
 const P = (orgId: string) => `/api/bus-partner/organizations/${enc(orgId)}`;

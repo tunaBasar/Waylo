@@ -247,8 +247,9 @@ public final class BusDtos {
                               BigDecimal price, BookingStatus status, Instant bookedAt,
                               Integer age, String guardianName, String guardianPhone, boolean companySale) { }
 
+    /** closedSeats: s3-otobus-firmasi-3, seats the company closed without a passenger name; no passengers, listed apart. */
     public record TripManifest(UUID tripId, String code, LocalDateTime departureAt, TripStatus tripStatus,
-                               List<ManifestRow> rows) { }
+                               List<ManifestRow> rows, List<Integer> closedSeats) { }
 
     /**
      * E-ticket (BUS-COMPLIANCE-CONTRACT.md section 6.2): the booking with masked identities, a ticket number per seat

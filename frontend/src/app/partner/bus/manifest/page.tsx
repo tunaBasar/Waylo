@@ -53,17 +53,23 @@ function ManifestContent() {
   if (error || !manifest) return <EmptyState icon="error" title="Yüklenemedi" description={error ?? ''} />;
   const sold = manifest.rows.filter(r => r.status === 'CONFIRMED' && !r.companySale).length;
   const companySold = manifest.rows.filter(r => r.companySale).length;
+  const closed = manifest.closedSeats ?? [];
 
   return (
     <div className="space-y-space-lg">
       <PageHeader title={`Yolcu listesi: ${manifest.code}`} back={isOrgStaff(membership) ? { href: '/partner/bus/boarding', label: 'Binişe dön' } : { href: '/partner/bus/trips', label: 'Seferlere dön' }}
-        subtitle={`${formatTripTime(manifest.departureAt)} · ${sold} Waylo bileti${companySold > 0 ? `, ${companySold} firma satışı` : ''}. U-ETDS bildirimi için kullanın.`}
+        subtitle={`${formatTripTime(manifest.departureAt)} · ${sold} Waylo bileti${companySold > 0 ? `, ${companySold} firma satışı` : ''}${closed.length > 0 ? `, ${closed.length} kapatılmış koltuk (yolcu değil)` : ''}. U-ETDS bildirimi için kullanın.`}
         actions={manifest.rows.length > 0 && (
           <span className="flex flex-wrap gap-2 print:hidden">
             <Button icon="print" variant="secondary" onClick={() => window.print()}>Yazdır</Button>
             <Button icon="download" onClick={() => download(manifest)}>CSV indir</Button>
           </span>
         )} />
+      {closed.length > 0 && (
+        <p className="text-sm text-on-surface" data-testid="manifest-closed-seats">
+          Kapatılmış {closed.length === 1 ? 'koltuk' : 'koltuklar'} (yolcu değil, listede yok): <span className="num">{closed.join(', ')}</span>
+        </p>
+      )}
       {manifest.rows.length === 0 ? (
         <EmptyState icon="group" title="Henüz yolcu yok" description="Ödemesi tamamlanan biletler burada görünür." />
       ) : (
