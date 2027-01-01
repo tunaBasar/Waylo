@@ -70,6 +70,7 @@ chips
 class
 clear
 close
+cloud_off
 code
 coffee
 colors
@@ -298,6 +299,7 @@ shadow
 share
 shield
 shift
+shop
 shopping_cart
 signpost
 sms
