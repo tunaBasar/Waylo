@@ -28,7 +28,7 @@ export const OUTLINE_BUTTON =
  * While the add runs it shows a spinner and ignores further presses. Success opens the cart with a toast,
  * a refusal (duplicate, full cart) shows the reason in a toast and stays on the page.
  */
-export function AddToCartButton({ build, disabled, onAdded, onGuest, className, next = '/cart', label }: {
+export function AddToCartButton({ build, disabled, onAdded, onGuest, className, next = '/cart', label, ariaLabel }: {
   build: () => Omit<CartItem, 'id'> | null;
   /** Called right before a guest is sent to sign in, so the page can keep its typed form (lib/form-draft). */
   onGuest?: () => void;
@@ -39,6 +39,8 @@ export function AddToCartButton({ build, disabled, onAdded, onGuest, className, 
   next?: string;
   /** Button text, already translated (default t("Sepete ekle"); round trip outbound: "Sepete ekle ve dönüşü seç"). */
   label?: string;
+  /** Screen reader name when the text alone does not say what is added (a car card: "Sepete ekle: Renault Clio, Lacivert Rent"). */
+  ariaLabel?: string;
 }) {
   const [running, setRunning] = useState(false);
   const inFlight = useRef(false);
@@ -72,7 +74,7 @@ export function AddToCartButton({ build, disabled, onAdded, onGuest, className, 
   }
 
   return (
-    <button type="button" onClick={add} disabled={disabled || running} aria-busy={running}
+    <button type="button" onClick={add} disabled={disabled || running} aria-busy={running} aria-label={ariaLabel}
       className={className ?? PRIMARY_BUTTON}>
       {running && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-on-primary/30 border-t-on-primary" />}
       {running ? t('Ekleniyor...') : (label ?? t('Sepete ekle'))}

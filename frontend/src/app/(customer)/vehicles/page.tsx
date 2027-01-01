@@ -23,6 +23,7 @@ import Link from 'next/link';
 import { extraDayNote } from '@/lib/rental-days';
 import { driverLicenceApi, isLicenceCode, licenceErrorMessage, licenceGateText, needsLicence, LICENCE_NEEDED_LINE, LICENCE_PATH, type DriverLicence } from '@/lib/licence';
 import { licenceOrderNote } from '@/lib/licence-wait';
+import { addCarToCartLabel, carActionName, companyOf, rentButtonLabel, rentConfirmText } from '@/lib/car-action';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { CarRecent } from '@/lib/recent-searches';
 import { PromoCodeField } from '@/components/PromoCodeField';
@@ -354,6 +355,9 @@ function VehiclesContent() {
     const pickupAt = toLocalDateTime(pickupDate, pickupTime);
     const returnAt = toLocalDateTime(returnDate, returnTime);
     const age = Number(driverAge);
+    // persona i6: one question with the car, the company, the dates and the amount before the order
+    const name = carActionName(carModelText(offer.exampleModel, t), companyOf(offer));
+    if (!window.confirm(rentConfirmText(name, formatLocalDateTime(pickupAt), formatLocalDateTime(returnAt), money(offer.totalAmount, offer.currency), t))) return;
 
     setRenting(offerKey(offer));
     const draft = special?.key === offerKey(offer) ? special.d : null;
@@ -588,8 +592,8 @@ function VehiclesContent() {
 
               <CarPriceLines lines={offer.priceLines} currency={offer.currency} withAverage={false} className="mt-1 text-xs text-on-surface-variant" />
 
-              <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                <AddToCartButton disabled={renting !== null} build={() => ({
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant pt-3">
+                <AddToCartButton disabled={renting !== null} ariaLabel={addCarToCartLabel(carActionName(carModelText(offer.exampleModel, t), companyOf(offer)), t)} build={() => ({
                   vertical: 'CAR', label: `${carModelText(offer.exampleModel)}, ${formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))} - ${formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}`, amount: offer.totalAmount,
                   ...(offerPlaceName(offer, branches) ? { place: offerPlaceName(offer, branches) as string } : {}),
                   ...(hasSeasonLines(offer.priceLines) ? { carPrice: { dailyRate: offer.dailyRate, priceLines: [...offer.priceLines] } } : {}),
@@ -600,7 +604,8 @@ function VehiclesContent() {
                     returnAt: toLocalDateTime(returnDate, returnTime), driverAge: Number(driverAge),
                   },
                 })} />
-                <button disabled={renting !== null} onClick={() => bookOffer(offer)} className={OUTLINE_BUTTON}>
+                <button disabled={renting !== null} onClick={() => bookOffer(offer)} className={OUTLINE_BUTTON} data-testid="car-rent"
+                  aria-label={rentButtonLabel(carActionName(carModelText(offer.exampleModel, t), companyOf(offer)), t)}>
                   {renting === offerKey(offer) ? t('Kiralanıyor...') : t('Kirala')}
                 </button>
               </div>
