@@ -8,25 +8,27 @@ export type PromoState = { status: 'idle' | 'checking' } | { status: 'ok'; check
 
 /** Checks the entered code 600 ms after the last key (signed in only, nothing reserved); an unreachable check stays silent. */
 export function usePromoCheck(code: string, verticals: string[], grossAmount: number, signedIn: boolean): PromoState {
-  const [state, setState] = useState<PromoState>({ status: 'idle' });
+  // the answer is kept with the key it belongs to; anything else is derived, so no state is set inside the effect body
+  const [answer, setAnswer] = useState<{ key: string; state: PromoState } | null>(null);
   const key = `${code}|${verticals.join(',')}|${grossAmount}|${signedIn}`;
+  const active = !!code && signedIn && verticals.length > 0;
   useEffect(() => {
-    if (!code || !signedIn || verticals.length === 0) { setState({ status: 'idle' }); return; }
+    if (!active) return;
     let alive = true;
-    setState({ status: 'checking' });
     const timer = setTimeout(() => {
       api.post<PromoCheck>('/api/pricing/promo-check', { promoCode: code, verticals, grossAmount })
-        .then((r) => { if (alive && r) setState({ status: 'ok', check: r }); })
+        .then((r) => { if (alive && r) setAnswer({ key, state: { status: 'ok', check: r } }); })
         .catch((e: unknown) => {
           if (!alive) return;
-          if (e instanceof ApiError && e.status === 422) setState({ status: 'error', text: checkoutErrorSentence(e.code, e.status) });
-          else setState({ status: 'idle' });
+          setAnswer({ key, state: e instanceof ApiError && e.status === 422
+            ? { status: 'error', text: checkoutErrorSentence(e.code, e.status) } : { status: 'idle' } });
         });
     }, 600);
     return () => { alive = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return state;
+  if (!active) return { status: 'idle' };
+  return answer?.key === key ? answer.state : { status: 'checking' };
 }
 
 export function promoStateText(s: PromoState): string | null {
