@@ -667,6 +667,7 @@
   "Açık bilet verildi: {code} (6 ay geçerli)": "Open ticket issued: {code} (valid for 6 months)",
   "Açık bilet verildi: {openTicketCode} (6 ay geçerli)": "Open ticket issued: {openTicketCode} (valid for 6 months)",
   "Açık havuz": "Outdoor pool",
+  "Açık itirazınız var, kapatırsanız yanıtı göremezsiniz.": "You have an open dispute. If you close your account, you will not see the answer.",
   "Açık siparişiniz yok.": "You have no open orders.",
   "Açık siparişleriniz şu an kontrol edilemiyor, hesabınız kapatılmadı. Lütfen biraz sonra tekrar deneyin.": "Your open orders cannot be checked right now; your account was not closed. Please try again shortly.",
   "Açık siparişleriniz şu an kontrol edilemiyor. Lütfen biraz sonra tekrar deneyin.": "Your open orders cannot be checked right now. Please try again shortly.",
@@ -1183,6 +1184,7 @@
   "Bu uçuşu {name} gerçekleştirir, Waylo satışa aracılık eder.": "This flight is operated by {name}. Waylo acts as the intermediary for the sale.",
   "Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.": "This flight is operated by {name}. The airline issues the ticket, Waylo acts as the intermediary for the sale.",
   "Bu uçuşun check-in işlemi havayolunda yapılır": "Check-in for this flight is done with the airline",
+  "Bu uyarıları okudum, yine de kapatmak istiyorum.": "I have read these warnings and still want to close my account.",
   "Bu ürün için satış henüz açık değil.": "This item is not on sale yet.",
   "Bu ürün şu anda satışa kapalı. Lütfen daha sonra tekrar deneyin veya destek ile iletişime geçin.": "This product is closed for sale right now. Please try again later or contact support.",
   "Bu ürün zaten sepetinizde veya sepetiniz dolu.": "This product is already in your cart, or your cart is full.",
@@ -3518,6 +3520,7 @@
   "Yolcunun doğum tarihi geçersiz.": "The passenger's date of birth is not valid.",
   "Yolcunun yaşı seçtiğiniz yolcu türüne uymuyor.": "The passenger's age does not match the passenger type you chose.",
   "Yolcuyu düzenle": "Edit the passenger",
+  "Yolda olan bir iadeniz var ({amount}, #{code}). Para kartınıza yine gelir, ama hesabınız kapanınca durumunu buradan izleyemezsiniz.": "You have a refund on its way ({amount}, #{code}). The money still reaches your card, but once your account is closed you cannot follow it here.",
   "Yorum en fazla {count} karakter olabilir.": {
     "one": "The review can be at most {count} character.",
     "other": "The review can be at most {count} characters."
@@ -3537,8 +3540,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Açık itirazınız var, kapatırsanız yanıtı göremezsiniz.": "You have an open dispute. If you close your account, you will not see the answer.",
-  "Bu uyarıları okudum, yine de kapatmak istiyorum.": "I have read these warnings and still want to close my account.",
-  "Yolda olan bir iadeniz var ({amount}, #{code}). Para kartınıza yine gelir, ama hesabınız kapanınca durumunu buradan izleyemezsiniz.": "You have a refund on its way ({amount}, #{code}). The money still reaches your card, but once your account is closed you cannot follow it here."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
