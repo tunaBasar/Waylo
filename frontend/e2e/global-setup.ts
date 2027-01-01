@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import globalTeardown from './global-teardown';
-import { randomVkn, waitForPublicVisible, adminAccount, createUser, ensureHotelDocuments, isoDate, login, must, api, saveState, stateExists, uploadApprovedLicence, type State } from './helpers';
+import { randomVkn, waitForPublicVisible, adminAccount, createUser, ensureHotelDocuments, isoDate, login, must, api, pngBuffer, saveState, stateExists, uploadApprovedLicence, type State } from './helpers';
 
 const PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
 
@@ -36,7 +36,7 @@ async function createFixture() {
   const hotelName = `E2E Hotel ${suffix}`;
   const hotelOrg = (await must('POST', '/api/organizations', { name: `e2e-hotel-org-${suffix}`, businessType: 'HOTEL', legalType: 'COMPANY' }, hp)).id;
   partial.hotelOrgId = hotelOrg; partial.orgIds = [hotelOrg]; persist();
-  const hotelId = (await must('POST', '/api/hotels', { name: hotelName, city: hotelCity, country: 'TR', address: 'E2E only', starRating: 4, organizationId: hotelOrg }, hp)).id;
+  const hotelId = (await must('POST', '/api/hotels', { name: hotelName, city: hotelCity, country: 'TR', address: 'E2E only', starRating: 4, organizationId: hotelOrg, description: 'E2E otel açıklaması, yalnız test.' }, hp)).id;
   partial.hotelId = hotelId; persist();
   await must('POST', `/api/admin/organizations/${hotelOrg}/approve`, undefined, admin.token);
   const roomName = `E2E Double ${suffix}`;
@@ -50,6 +50,14 @@ async function createFixture() {
   await must('PUT', `/api/hotels/${hotelId}/rates`, { items: nights.map((n, i) => ({ roomTypeId: room.id, ratePlanId: plan.id, stayDate: n, occupancy: 2, currency: 'TRY', amount: amounts[i] })) }, hp);
   // Hotels start as DRAFT: submit and publish (needs the org ACTIVE and room type, plan, inventory and rates in place).
   await ensureHotelDocuments(hotelOrg, hotelId, hp, admin.token);
+  // D137 (0ee84246): a publication request needs a description (set at creation) and at least 3 photos; the teardown
+  // removes the fixture hotel's media rows and files
+  for (const [w, h] of [[800, 600], [810, 605], [820, 610]]) {
+    const form = new FormData();
+    form.set('file', new Blob([new Uint8Array(pngBuffer(w, h))], { type: 'image/png' }), `e2e-fixture-${w}.png`);
+    const up = await api('POST', `/api/hotels/${hotelId}/media`, undefined, hp, form);
+    if (up.status !== 201) throw new Error(`fixture photo upload ${up.status}`);
+  }
   const pubReq = await must('POST', `/api/hotels/${hotelId}/publication-requests`, {}, hp);
   await must('POST', `/api/admin/hotel-publications/${pubReq.id}/decisions`, { decision: 'APPROVE_AND_PUBLISH', expectedVersion: pubReq.version }, admin.token);
   await must('POST', '/api/admin/commission-rates', { vertical: 'HOTEL', supplierOrganizationId: hotelOrg, rate: 0.125 }, admin.token);
