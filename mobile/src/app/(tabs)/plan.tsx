@@ -251,7 +251,7 @@ export default function Plan() {
                 <Button title={t('Tekrar dene')} kind="secondary" onPress={() => load(search, sort, results ? Math.ceil(items.length / PLAN_PAGE_SIZE) : 0)} />
               </View>
             ) : null}
-            {!loading && !error && results && items.length === 0 && amenities.length > 0 ? <AmenityEmpty onClear={() => setAmenities([])} /> : null}
+            {!loading && !error && results && items.length === 0 && amenities.length > 0 ? <AmenityEmpty codes={amenities} onClear={() => setAmenities([])} /> : null}
             {!loading && !error && results && items.length === 0 && amenities.length === 0 ? (() => {
               const more = nextRooms(search.rooms, search.adults, planPeople(search.party));
               return (

@@ -535,7 +535,7 @@ function HotelsContent() {
           <button onClick={loadHotels} className="px-4 py-2 min-h-11 rounded-full bg-primary text-on-primary text-sm font-medium">{t('Tekrar dene')}</button>
         </div>
       ) : list.length === 0 && amenities.length > 0 ? (
-        <div><AmenityEmpty onClear={() => setAmenities([])} /><AmenityLoosen codes={amenities} countWithout={countWithout} onDrop={c => setAmenities(amenities.filter(x => x !== c))} /></div>
+        <div><AmenityEmpty codes={amenities} onClear={() => setAmenities([])} /><AmenityLoosen codes={amenities} countWithout={countWithout} onDrop={c => setAmenities(amenities.filter(x => x !== c))} /></div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12">
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>

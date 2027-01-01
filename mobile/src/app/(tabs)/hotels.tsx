@@ -278,7 +278,7 @@ export default function Hotels() {
               <AmenityFilterButton value={amenities} onChange={setAmenities} />
             ) : null}
             {!landing.loading && !landing.error && landingItems.length === 0 && amenities.length > 0 ? (
-              <><AmenityEmpty onClear={() => setAmenities([])} /><AmenityLoosen codes={amenities} countWithout={countWithout} onDrop={dropAmenity} /></>
+              <><AmenityEmpty codes={amenities} onClear={() => setAmenities([])} /><AmenityLoosen codes={amenities} countWithout={countWithout} onDrop={dropAmenity} /></>
             ) : null}
             {landing.loading ? (
               <View accessible accessibilityLabel={t('Satıştaki oteller yükleniyor')} style={s.landing}>
@@ -354,7 +354,7 @@ export default function Hotels() {
           </AsyncView>
         )}
         {query && !showForm && amenities.length > 0 && !state.loading && !state.error && state.data && state.data.length === 0 ? (
-          <><AmenityEmpty onClear={() => setAmenities([])} /><AmenityLoosen codes={amenities} countWithout={countWithout} onDrop={dropAmenity} /></>
+          <><AmenityEmpty codes={amenities} onClear={() => setAmenities([])} /><AmenityLoosen codes={amenities} countWithout={countWithout} onDrop={dropAmenity} /></>
         ) : null}
         {query && !showForm && amenities.length === 0 && moreRooms && !state.loading && !state.error && state.data && state.data.length === 0 ? (
           <Button title={searchWithRoomsText(moreRooms, t)} kind="secondary" onPress={() => { setRooms(moreRooms); setAdults((a) => Math.max(a, moreRooms)); runSearch(searchCity, checkIn, checkOut, moreRooms, Math.max(adults, moreRooms), ages); }} />

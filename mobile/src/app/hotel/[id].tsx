@@ -231,7 +231,7 @@ export default function HotelDetail() {
             ) : null}
           </View>
           <Muted>{t('Değerlendirmeleri yalnız bu otelde Waylo üzerinden konaklayıp çıkış yapan misafirler yazabilir.')}</Muted>
-          <AsyncView<HotelReviewPage> state={reviews} isEmpty={(r) => r.items.length === 0} emptyText={t('Henüz yorum yok.')}>
+          <AsyncView<HotelReviewPage> state={reviews} isEmpty={(r) => r.items.length === 0} emptyText={t('Bu otel için henüz değerlendirme yok. Değerlendirmeyi yalnız bu otelde konaklamış misafirler, konaklamadan sonra yazabilir.')}>
             {(r) => r.items.map((v) => (
               <View key={v.id} style={s.card}>
                 <View style={s.offerFoot}>

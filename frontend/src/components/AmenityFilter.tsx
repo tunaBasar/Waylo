@@ -4,7 +4,7 @@
 // the chosen codes in the address and asks the server again; the server returns only hotels with all of them.
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  AMENITY_GROUPS, amenitiesOfGroup, amenityButtonText, toggleAmenity,
+  AMENITY_GROUPS, amenitiesOfGroup, amenityButtonText, amenityLabel, toggleAmenity,
 } from '@/lib/hotel-amenities';
 import { useT } from '@/lib/i18n-context';
 
@@ -80,12 +80,15 @@ export function AmenityFilterButton({ value, onChange }: { value: string[]; onCh
 }
 
 /** Empty state when the amenity filter hides every hotel, with the button that removes it. */
-export function AmenityEmpty({ onClear }: { onClear: () => void }) {
+export function AmenityEmpty({ onClear, codes = [] }: { onClear: () => void; codes?: string[] }) {
   const { t } = useT();
+  // y2: name the filter that removes everything; the facts are the hotels' own, nothing is guessed
+  const names = codes.map(c => amenityLabel(c, t)).join(', ');
   return (
     <div className="py-12 text-center" data-testid="amenity-empty">
       <span aria-hidden="true" className="material-symbols-outlined mb-3 block text-5xl text-outline">hotel</span>
-      <p className="text-sm text-on-surface-variant">{t('Seçtiğiniz olanakların hepsine sahip otel bulunamadı.')}</p>
+      <p className="text-sm text-on-surface-variant">{codes.length === 1 ? t('Bu aramada hiçbir otel şu olanağı belirtmedi: {names}.', { names }) : codes.length > 1 ? t('Bu aramada hiçbir otel şu olanakların hepsini belirtmedi: {names}.', { names }) : t('Seçtiğiniz olanakların hepsine sahip otel bulunamadı.')}</p>
+      <p className="mt-1 text-sm text-on-surface-variant">{t('Bilgiler otellerin beyanıdır. Filtreyi kaldırıp bir otelin sayfasından özel istekle sorabilirsiniz.')}</p>
       <button type="button" onClick={onClear} data-testid="amenity-clear"
         className={`mt-3 min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary active:scale-[0.98] ${focus}`}>
         {t('Olanak filtresini kaldır')}

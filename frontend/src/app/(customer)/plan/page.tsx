@@ -123,7 +123,7 @@ function PlanResults() {
 
       {!current && <p className="py-12 text-center text-sm text-on-surface-variant">{t('Oteller yükleniyor...')}</p>}
       {current?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{current.error}</p>}
-      {current && !current.error && current.items.length === 0 && amenities.length > 0 && <AmenityEmpty onClear={() => setAmenities([])} />}
+      {current && !current.error && current.items.length === 0 && amenities.length > 0 && <AmenityEmpty codes={amenities} onClear={() => setAmenities([])} />}
       {current && !current.error && current.items.length === 0 && amenities.length === 0 && (
         <div className="py-12 text-center">
           <span className="material-symbols-outlined mb-3 block text-5xl text-outline" aria-hidden="true">hotel</span>

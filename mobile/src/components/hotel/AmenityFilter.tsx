@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/Tap';
 import { Button } from '@/components/ui';
 import {
-  AMENITY_GROUPS, amenitiesOfGroup, amenityButtonText, toggleAmenity,
+  AMENITY_GROUPS, amenitiesOfGroup, amenityButtonText, amenityLabel, toggleAmenity,
 } from '@/features/hotels/amenities';
 import { useT } from '@/i18n/LanguageContext';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -67,12 +67,15 @@ export function AmenityFilterButton({ value, onChange }: { value: string[]; onCh
 }
 
 /** Empty state when the amenity filter hides every hotel, with the button that removes it. */
-export function AmenityEmpty({ onClear }: { onClear: () => void }) {
+export function AmenityEmpty({ onClear, codes = [] }: { onClear: () => void; codes?: string[] }) {
   const { t } = useT();
   const { color, type } = useTheme();
+  // y2: name the filter that removes everything; the facts are the hotels' own, nothing is guessed
+  const names = codes.map((c) => amenityLabel(c, t)).join(', ');
   return (
     <View style={{ gap: space.md }} testID="amenity-empty">
-      <Text accessibilityLiveRegion="polite" style={[type.bodyLg, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{t('Seçtiğiniz olanakların hepsine sahip otel bulunamadı.')}</Text>
+      <Text accessibilityLiveRegion="polite" style={[type.bodyLg, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{codes.length === 1 ? t('Bu aramada hiçbir otel şu olanağı belirtmedi: {names}.', { names }) : codes.length > 1 ? t('Bu aramada hiçbir otel şu olanakların hepsini belirtmedi: {names}.', { names }) : t('Seçtiğiniz olanakların hepsine sahip otel bulunamadı.')}</Text>
+      <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{t('Bilgiler otellerin beyanıdır. Filtreyi kaldırıp bir otelin sayfasından özel istekle sorabilirsiniz.')}</Text>
       <Button title={t('Olanak filtresini kaldır')} onPress={onClear} />
     </View>
   );
