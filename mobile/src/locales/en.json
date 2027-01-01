@@ -2920,6 +2920,7 @@
   "Saati {time} olarak değiştir": "Change the time to {time}",
   "Saatler": "Times",
   "Saatler varsayılan değerlerdir, uçuş veya otobüs saatinize göre değiştirebilirsiniz.": "The times are defaults. You can change them to match your flight or bus time.",
+  "Saatler yolculuğun olduğu yerin saatidir.": "Times are the local time of the place of travel.",
   "Sabah": "Morning",
   "Sadece oda": "Room only",
   "Sağlayıcı": "Provider",
@@ -3238,6 +3239,7 @@
   "Takvimde \"Tarih aralığına oda sayısı ve fiyat\"a basın, başlangıç ve bitiş gününü seçin, \"Hepsine oda sayısı\" ve \"Hepsine fiyat\" yazıp Kaydet'e basın: hemen kaydedilir. Takvim kutularına tek tek yazdıklarınız Kaydet'e basana kadar kaydedilmez, ekranın üstünde \"Kaydedilmemiş N gün\" yazar ve sayfadan çıkarken sorulur.": "In the calendar, press the button for room count and price over a date range, choose the first and last day, enter the room count and the price for all of those days and press Kaydet: it is saved at once. What you type into single calendar boxes is not saved until you press Kaydet. Until then the top of the screen shows how many days are unsaved, and you are asked before you leave the page.",
   "Takvimde \"Tarih aralığını kapat / aç\"a basın, günleri seçip Kapat deyin. Mevcut rezervasyonlar etkilenmez. Telefonla sattığınız odayı \"Telefonla gelen rezervasyonu ekle\" ile yazın, o gün Waylo o odayı satmaz.": "In the calendar, press the button that closes or opens a date range, choose the days and press Kapat. Existing bookings are not affected. Enter a room you sold by phone with the button for adding a booking that came by phone, and Waylo will not sell that room on that day.",
   "Takvimden seçin": "Pick from the calendar",
+  "Takvime ekle": "Add to calendar",
   "Takvime git": "Go to the calendar",
   "Talebi gönder": "Send the request",
   "Talebi görüntüle": "View the request",
@@ -3325,6 +3327,8 @@
   "Teklif": "Offer",
   "Teklif {clock} daha geçerli.": "The offer is valid for {clock} more.",
   "Teklif {left} daha geçerli.": "The offer is valid for {left} more.",
+  "Teklif {offered} kişi içindi, listemizde şimdi {listed} kişi var. Yeni teklif gönderebilir misiniz?": "The offer was for {offered} people, our list now has {listed}. Could you send a new offer?",
+  "Teklif {offered} kişi içindi, listenizde {listed} kişi var. Tutar kendiliğinden değişmez, Waylo'ya yazın, yeni teklif gönderilir.": "The offer was for {offered} people, your list has {listed}. The amount does not change by itself. Write to Waylo and a new offer will be sent.",
   "Teklif bulunamadı veya süresi doldu.": "Offer not found or expired.",
   "Teklif bulunamadı.": "Offer not found.",
   "Teklif geçersiz, lütfen yeniden arama yapın.": "The offer is no longer valid, please search again.",
@@ -3742,7 +3746,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Saatler yolculuğun olduğu yerin saatidir.": "Times are the local time of the place of travel.",
-  "Takvime ekle": "Add to calendar"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
