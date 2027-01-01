@@ -91,4 +91,17 @@ public interface TourHoldRepository extends JpaRepository<TourHold, UUID> {
     @Query("select h.departureId, coalesce(sum(h.places), 0) from TourHold h where h.departureId in :ids"
             + " and h.status = com.waylo.packagebookingservice.tour.TourHold.Status.CONFIRMED group by h.departureId")
     List<Object[]> soldPlacesIn(@Param("ids") java.util.Collection<UUID> ids);
+
+    /**
+     * KVKK (hog 01.01.2027): holds whose tour ended before the cut day and whose list is not erased yet; a CONFIRMED hold
+     * of a CANCELLED departure is still being refunded and waits.
+     */
+    @Query(value = "SELECT h.id FROM tour_holds h JOIN tour_departures d ON d.id = h.departure_id JOIN tours t ON t.id = d.tour_id"
+            + " WHERE d.start_date + (t.days - 1) < :cut AND h.passengers_json NOT LIKE '%\"erased\":true%'"
+            + " AND NOT (d.state = 'CANCELLED' AND h.status = 'CONFIRMED') ORDER BY h.id LIMIT 500", nativeQuery = true)
+    List<UUID> findToErase(@Param("cut") java.time.LocalDate cut);
+
+    @Modifying
+    @Query(value = "UPDATE tour_holds SET passengers_json = :json, contact_phone = NULL, contact_email = NULL WHERE id = :id", nativeQuery = true)
+    int setPassengers(@Param("id") UUID id, @Param("json") String json);
 }

@@ -130,12 +130,12 @@ test('round 2 facts: cookies, car deposit and cancel, flights, points, mail link
     { vertical: 'TOUR', title: 'Tur', provider: 'Acente', amountText: 'z' },
   ] }));
   assert.match(s, /Depozito \(teslimde firma alır\): 5\.000,00 TRY/);
-  assert.match(s, /Sigorta: \[Sigorta bilgisini acente ekleyecek\]/);
+  assert.match(s, /Sigorta: acente poliçe bilgisini henüz girmedi\./); assert.doesNotMatch(s, /\[.*ekleyecek\]/);
   const s2 = JSON.stringify(t.orderContractSections({ orderId: 'o', createdText: 'x', totalText: 'y', items: [
     { vertical: 'TOUR', title: 'Tur', provider: 'Acente', amountText: 'z', tourInsurance: 'Zorunlu paket tur sigortası: ÖRNEK Sigorta A.Ş., poliçe no P-1, 01.01.2027-31.12.2027' },
   ] }));
   assert.match(s2, /poliçe no P-1/);
-  assert.doesNotMatch(s2, /Sigorta bilgisini acente ekleyecek/);
+  assert.doesNotMatch(s2, /poliçe bilgisini henüz girmedi/);
   assert.match(s, /depozitodan düşebilir/);
 });
 
