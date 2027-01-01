@@ -64,7 +64,7 @@ async function createJsDecoder(): Promise<(video: HTMLVideoElement) => string | 
 }
 
 export default function RedeemPage() {
-  const { organizationId, isTourOrg } = usePartner();
+  const { organizationId, isTourOrg, businessType } = usePartner();
   const [manual, setManual] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<RedeemResult | null>(null);
@@ -94,7 +94,7 @@ export default function RedeemPage() {
       return;
     }
     if (!isRedeemCode(raw)) {
-      setError(redeemErrorMessage('INVALID_VOUCHER'));
+      setError(redeemErrorMessage('INVALID_VOUCHER', undefined, null, businessType));
       return;
     }
     busyRef.current = true;
@@ -105,13 +105,13 @@ export default function RedeemPage() {
       setResult(res.data);
       setManual('');
     } catch (err) {
-      if (err instanceof ApiError) setError(redeemErrorMessage(err.code, err.message, err.body));
+      if (err instanceof ApiError) setError(redeemErrorMessage(err.code, err.message, err.body, businessType));
       else setError(redeemErrorMessage(null));
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
-  }, [organizationId]);
+  }, [organizationId, businessType]);
 
   const startCamera = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) return;
@@ -177,7 +177,7 @@ export default function RedeemPage() {
               className={`${inputClass} num`} />
           </Field>
           <Button type="submit" disabled={busy || !manual.trim() || !organizationId}>
-            {busy ? 'Kontrol ediliyor...' : 'Kuponu kullan'}
+            {busy ? 'Kontrol ediliyor...' : 'Kodu kullan'}
           </Button>
         </form>
       </Section>
@@ -187,7 +187,7 @@ export default function RedeemPage() {
       )}
       {result && (
         <div role="status" className="rounded-xl bg-tertiary-container p-4 text-on-tertiary-container space-y-1">
-          <p className="font-semibold">{isTourOrg ? 'Bilet okutuldu, katılımcı tura katılabilir' : 'Kupon kullanıldı'}</p>
+          <p className="font-semibold">{isTourOrg ? 'Bilet okutuldu, katılımcı tura katılabilir' : 'Kod kullanıldı'}</p>
           <p className="text-sm">{displayItemText(result.description)}</p>
           {!isTourOrg && guestLine(result.guestFirstName, result.guestLastName, result.adults, result.childrenCount) && (
             <p className="text-sm">{guestLine(result.guestFirstName, result.guestLastName, result.adults, result.childrenCount)}</p>

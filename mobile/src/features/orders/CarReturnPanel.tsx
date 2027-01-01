@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, TextInput, View } from 'react-native';
+import { Image, Text, TextInput, View } from 'react-native';
 import { api } from '@/api';
 import { API_URL } from '@/config';
 import { defaultTokenStore } from '@/api/tokenStore';
@@ -9,7 +9,7 @@ import { space } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
 import {
-  CHARGES_NOTICE, DEPOSIT_NOTICE, OBJECTION_TOPIC, chargeText, conditionText, fuelLabel, type CarMoney, type ReturnDetail,
+  CHARGES_NOTICE, DEPOSIT_NOTICE, depositAfterReturnText, OBJECTION_TOPIC, chargeText, conditionText, fuelLabel, type CarMoney, type ReturnDetail,
 } from '@/features/orders/car-return';
 
 const e = encodeURIComponent;
@@ -96,6 +96,7 @@ export function CarReturnPanel({ orderId, itemId, currency }: { orderId: string;
       {photoRow(pickupIds.length > 0 ? t('Dönüşte') : t('İade fotoğrafı'), r.photoIds)}
       {r.charges.map((c, i) => <Muted key={i}>{`${chargeText(c.type, t)}${c.note ? `: ${c.note}` : ''}: ${money(c.amount)}`}</Muted>)}
       {r.charges.length > 0 ? <Muted>{`${t('Toplam')}: ${money(r.chargesTotal)}. ${t(CHARGES_NOTICE)}`}</Muted> : null}
+      {depositAfterReturnText(detail?.facts.depositAmount, r.chargesTotal ?? 0, money, t) ? <Text style={{ color: color.onSurface, fontWeight: '600' }} testID="deposit-after">{depositAfterReturnText(detail?.facts.depositAmount, r.chargesTotal ?? 0, money, t)}</Text> : null}
       {deposit}
       {sent ? <Muted>{t('İtirazınız alındı. Destek taleplerinizden izleyebilirsiniz.')}</Muted> : open ? (
         <View style={{ gap: space.sm }}>

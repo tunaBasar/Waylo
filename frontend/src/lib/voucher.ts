@@ -20,17 +20,17 @@ export function parseVoucherPayload(raw: string | null | undefined): ParsedVouch
 }
 
 const REDEEM_ERRORS: Record<string, string> = {
-  INVALID_VOUCHER: 'Geçersiz kupon.',
-  WRONG_SUPPLIER: 'Bu kupon bu işletmeye ait değil.',
-  NOT_YET_VALID: 'Kupon henüz geçerli değil.',
-  EXPIRED: 'Kuponun süresi dolmuş.',
-  VOID: 'Kupon iptal edilmiş.',
-  ALREADY_REDEEMED: 'Bu kupon daha önce kullanılmış.',
+  INVALID_VOUCHER: 'Bu kodla rezervasyon bulunamadı, kodu kontrol edin.',
+  WRONG_SUPPLIER: 'Bu rezervasyon bu işletmeye ait değil.',
+  NOT_YET_VALID: 'Bu rezervasyonun kodu henüz geçerli değil.',
+  EXPIRED: 'Bu rezervasyonun kodunun süresi dolmuş.',
+  VOID: 'Bu rezervasyon iptal edilmiş.',
+  ALREADY_REDEEMED: 'Bu kod daha önce kullanılmış.',
   TOO_MANY_ATTEMPTS: 'Çok fazla başarısız deneme. Bir dakika sonra tekrar deneyin.',
-  FORBIDDEN: 'Bu işletme için kupon okutma yetkiniz yok.',
+  FORBIDDEN: 'Bu işletme için kod okutma yetkiniz yok.',
   // i6: the same first sentence the customer sees in place of the QR code (licence-wait LICENCE_NOT_APPROVED_SCAN_TEXT)
   DRIVER_LICENCE_NOT_APPROVED: 'Ehliyet henüz onaylanmadı. Araç teslim edilemez.',
-  PAYMENT_SERVICE_UNAVAILABLE: 'Ödeme servisi şu an kullanılamıyor, kupon kullanılmadı. Tekrar deneyin.',
+  PAYMENT_SERVICE_UNAVAILABLE: 'Ödeme servisi şu an kullanılamıyor, kod kullanılmadı. Tekrar deneyin.',
   // SHORT-CODE-CONTRACT 2
   AMBIGUOUS_CODE: 'Bu kısa kod birden fazla rezervasyona uyuyor, QR kodu okutun.',
   SHORT_CODE_UNAVAILABLE: 'Kısa kod şu an kullanılamıyor, QR kodu okutun.',
@@ -45,10 +45,21 @@ export function fmtIstanbul(iso: string): string | null {
   return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 
-export function redeemErrorMessage(code: string | null | undefined, fallback = 'Kupon okutulamadı.', body?: { validFrom?: unknown } | null): string {
+/** z1/z2 second round: a wrong code names what the desk looks for (no "kupon" on any scan page). */
+const NOT_FOUND: Record<string, string> = {
+  BUS: 'Bu kodla bilet bulunamadı, kodu kontrol edin.',
+  CAR: 'Bu kodla rezervasyon bulunamadı, kodu kontrol edin.',
+  HOTEL: 'Bu kodla rezervasyon bulunamadı, kodu kontrol edin.',
+  TOUR: 'Bu kodla bilet bulunamadı, kodu kontrol edin.',
+  CAR_RENTAL: 'Bu kodla rezervasyon bulunamadı, kodu kontrol edin.',
+  TRAVEL_AGENCY: 'Bu kodla bilet bulunamadı, kodu kontrol edin.',
+};
+
+export function redeemErrorMessage(code: string | null | undefined, fallback = 'Kod okutulamadı.', body?: { validFrom?: unknown } | null, kind?: string | null): string {
+  if (code === 'INVALID_VOUCHER' && kind && NOT_FOUND[kind]) return NOT_FOUND[kind];
   if (code === 'NOT_YET_VALID' && typeof body?.validFrom === 'string') {
     const when = fmtIstanbul(body.validFrom);
-    if (when) return `Bu kupon ${when} itibarıyla geçerli olur.`;
+    if (when) return `Bu kod ${when} itibarıyla geçerli olur.`;
   }
   return (code && REDEEM_ERRORS[code]) || fallback;
 }

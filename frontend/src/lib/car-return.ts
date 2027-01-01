@@ -217,15 +217,26 @@ export function returnErrorText(code: string | null | undefined): string | null 
  * z2 01.01.2027: what the desk tells the customer about the deposit after the return. The company holds it (Waylo does
  * not), so the sentence is about the company's own refund. Null without a deposit amount.
  */
-export function depositAfterReturnText(deposit: number | null | undefined, charges: number, fmt: (n: number) => string): string | null {
+export function depositAfterReturnText(deposit: number | null | undefined, charges: number, fmt: (n: number) => string,
+  t: TFn = trT): string | null {
   if (deposit == null || !Number.isFinite(deposit) || deposit <= 0) return null;
-  if (charges <= 0) return `Ek tutar yok: ${fmt(deposit)} depozitonun tamamını müşteriye iade edin.`;
-  if (charges <= deposit) return `${fmt(deposit)} depozitodan ${fmt(charges)} düşülürse müşteriye ${fmt(deposit - charges)} iade edersiniz.`;
-  return `Ek tutar depozitoyu ${fmt(charges - deposit)} aşıyor: depozitonun tamamını tutun, farkı müşteriden ayrıca alın.`;
+  if (charges <= 0) return t('Ek tutar yok: {deposit} depozitonun tamamı müşteriye iade edilir.', { deposit: fmt(deposit) });
+  if (charges <= deposit) return t('{deposit} depozito, {charges} kesinti, {rest} müşteriye kalır.', { deposit: fmt(deposit), charges: fmt(charges), rest: fmt(deposit - charges) });
+  return t('Ek tutar depozitoyu {over} aşıyor: depozitonun tamamı tutulur, fark müşteriden ayrıca alınır.', { over: fmt(charges - deposit) });
 }
 
 /** z2: the saved note. The old "Ödemeniz açılıyor" did not say whose payment; this is the Waylo order payment. */
 export const RETURN_SAVED_MONEY_TEXT = 'Müşterinin Waylo ödemesi firmanıza aktarılmak üzere açıldı. Depozito ve ek tutarlar bundan ayrıdır.';
+
+/** z2-2: the success message says in words what was saved. */
+export function returnSavedText(r: { condition?: string | null; chargesTotal?: number | null; charges?: readonly unknown[] | null; photoIds?: readonly unknown[] | null } | null | undefined,
+  fmt: (n: number) => string, t: TFn = trT): string {
+  if (!r) return t('Dönüş kaydedildi.');
+  const parts = [r.condition === 'DAMAGE' ? t('hasarlı') : t('hasarsız'),
+    (r.charges?.length ?? 0) > 0 && (r.chargesTotal ?? 0) > 0 ? t('{amount} ek tutar', { amount: fmt(r.chargesTotal ?? 0) }) : t('ek tutar yok'),
+    (r.photoIds?.length ?? 0) > 0 ? t('{count} fotoğraf', { count: r.photoIds?.length ?? 0 }) : ''].filter(Boolean);
+  return t('Dönüş kaydedildi: {what}.', { what: parts.join(', ') });
+}
 
 
 // ---- car return lane 2 (01.01.2027) ----

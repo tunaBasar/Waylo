@@ -3540,5 +3540,8 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Ek tutar depozitoyu {over} aşıyor: depozitonun tamamı tutulur, fark müşteriden ayrıca alınır.": "The extra charges exceed the deposit by {over}: the whole deposit is kept, the rest is charged separately.",
+  "Ek tutar yok: {deposit} depozitonun tamamı müşteriye iade edilir.": "No extra charges: the whole {deposit} deposit goes back to the customer.",
+  "{deposit} depozito, {charges} kesinti, {rest} müşteriye kalır.": "{deposit} deposit, {charges} deducted, {rest} stays with the customer."
 }

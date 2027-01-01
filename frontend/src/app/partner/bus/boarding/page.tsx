@@ -21,22 +21,24 @@ import { BusScanResult } from '@/components/partner/BusScanResult';
 import { ApiError } from '@/lib/api';
 import { isRedeemCode, redeemCode } from '@/lib/voucher-redeem';
 import { redeemErrorMessage } from '@/lib/voucher';
+import { filterByName } from '@/lib/participants';
 
 /** SHORT-CODE-CONTRACT 3: the passenger says his code; the same redeem finds and ticks him (or opens his booking). */
-function CodeBoarding({ orgId }: { orgId: string }) {
+function CodeBoarding({ orgId, onDone }: { orgId: string; onDone: () => void }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bus, setBus] = useState<BusScan | null>(null);
   async function submit() {
-    if (!isRedeemCode(code)) { setError(redeemErrorMessage('INVALID_VOUCHER')); return; }
+    if (!isRedeemCode(code)) { setError(redeemErrorMessage('INVALID_VOUCHER', undefined, null, 'BUS')); return; }
     setBusy(true); setError(null); setBus(null);
     try {
       const r = await redeemCode<{ bus?: BusScan | null }>(orgId, code);
       setBus(r.data?.bus ?? null);
       setCode('');
+      onDone(); // z1-2: the row and the counter follow the tick at once
     } catch (e) {
-      setError(e instanceof ApiError ? redeemErrorMessage(e.code, e.message, e.body) : redeemErrorMessage(null));
+      setError(e instanceof ApiError ? redeemErrorMessage(e.code, e.message, e.body, 'BUS') : redeemErrorMessage(null));
     } finally { setBusy(false); }
   }
   return (
@@ -131,6 +133,7 @@ function TripBoarding({ orgId, tripId, bookingId }: { orgId: string; tripId: str
   const [list, setList] = useState<BoardingList | null>(null);
   const [pending, setPending] = useState<Pending>({});
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -152,7 +155,9 @@ function TripBoarding({ orgId, tripId, bookingId }: { orgId: string; tripId: str
 
   if (error && !list) return <p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>;
   if (!list) return <LoadingRows />;
-  const rows = bookingId ? list.rows.filter(r => r.bookingId === bookingId) : list.rows;
+  const all = bookingId ? list.rows.filter(r => r.bookingId === bookingId) : list.rows;
+  // z1-2: 48 passengers, find one by name (Turkish letters folded, like the tour list)
+  const rows = query.trim() ? filterByName(all.map(r => ({ ...r, name: r.passengerName })), query) : all;
   const count = countWithPending(list, pending, bookingId);
   const anyOpen = rows.some(r => r.open);
   return (
@@ -160,13 +165,17 @@ function TripBoarding({ orgId, tripId, bookingId }: { orgId: string; tripId: str
       <p className="text-sm text-on-surface-variant">{formatTripTime(list.departureAt)} · {list.code}</p>
       <p className="text-2xl font-semibold tabular-nums text-on-surface" role="status" aria-live="polite">{boardedText(count.boarded, count.passengers)}</p>
       <p className="text-xs text-on-surface-variant">{INFO_ONLY_TEXT}</p>
+      {!bookingId && list.rows.length > 8 && (
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Ada göre ara" aria-label="Yolcuyu ada göre ara"
+          data-testid="boarding-search" className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-base text-on-surface" />
+      )}
       {bookingId && rows.length > 1 && anyOpen && (
         <Button className="min-h-14 w-full text-base"
           onClick={() => void save(rows.map(r => r.ticketId), true, async () => (await boardingApi.booking(orgId, bookingId, true)).data ?? [])}>
           Hepsi bindi
         </Button>
       )}
-      {rows.length === 0 ? <EmptyState icon="airline_seat_recline_normal" title="Bu seferde yolcu yok." /> : (
+      {rows.length === 0 ? <EmptyState icon="airline_seat_recline_normal" title={query.trim() ? "Bu adla yolcu yok." : "Bu seferde yolcu yok."} /> : (
         <ul className="space-y-2">
           {rows.map(r => (
             <Row key={r.ticketId} row={r} pending={pending}
@@ -188,13 +197,14 @@ function BoardingContent() {
   const tripId = params.get('trip');
   const bookingId = params.get('booking');
   const { organizationId } = usePartner();
+  const [tick, setTick] = useState(0);
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <PageHeader title="Biniş" back={tripId ? { href: '/partner/bus/boarding', label: 'Seferler' } : undefined} />
-      {organizationId && <CodeBoarding orgId={organizationId} />}
+      {organizationId && <CodeBoarding orgId={organizationId} onDone={() => setTick(n => n + 1)} />}
       {!organizationId ? <LoadingRows /> : tripId
-        ? <TripBoarding orgId={organizationId} tripId={tripId} bookingId={bookingId} />
-        : <TripPicker orgId={organizationId} />}
+        ? <TripBoarding key={tick} orgId={organizationId} tripId={tripId} bookingId={bookingId} />
+        : <TripPicker key={tick} orgId={organizationId} />}
     </div>
   );
 }

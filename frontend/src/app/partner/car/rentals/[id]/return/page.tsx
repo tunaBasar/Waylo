@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
-import { RETURN_SAVED_MONEY_TEXT, correctable, type ReturnDetail } from '@/lib/car-return';
+import { RETURN_SAVED_MONEY_TEXT, correctable, returnSavedText, type ReturnDetail } from '@/lib/car-return';
+import { formatMoney } from '@/lib/partner-car';
 import { carReturnApi } from '@/lib/car-return-api';
 import { Button, EmptyState, LoadingRows, PageHeader, Section } from '@/components/partner/ui';
 import { ReturnForm } from '@/components/partner/car/ReturnForm';
@@ -48,7 +49,7 @@ export default function RentalReturnPage() {
 
       {saved && (
         <p role="status" className="rounded-xl bg-tertiary-container p-3 text-sm text-on-tertiary-container">
-          Dönüş kaydedildi.{detail.facts.moneyNotice ? '' : ` ${RETURN_SAVED_MONEY_TEXT}`}
+          {returnSavedText(detail.current, n => formatMoney(n, detail.facts.currency))}{detail.facts.moneyNotice ? '' : ` ${RETURN_SAVED_MONEY_TEXT}`}
         </p>
       )}
 
@@ -59,7 +60,7 @@ export default function RentalReturnPage() {
           onSaved={d => { setDetail(d); setEditing(false); setSaved(true); }} />
       ) : detail.current && (
         <Section title={`Dönüş kaydı${detail.versions.length > 1 ? ` (sürüm ${detail.current.version})` : ''}`}>
-          <ReturnRecordView record={detail.current} loadPhoto={p => carReturnApi.photo(organizationId, id, p)} />
+          <ReturnRecordView record={detail.current} loadPhoto={p => carReturnApi.photo(organizationId, id, p)} deposit={detail.facts.depositAmount} />
           {correctable(detail) && (
             <div className="mt-3">
               <Button variant="secondary" icon="edit" onClick={() => { setEditing(true); setSaved(false); }}>Kaydı düzelt</Button>

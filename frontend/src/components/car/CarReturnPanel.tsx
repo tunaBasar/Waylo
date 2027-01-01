@@ -73,7 +73,7 @@ export function CarReturnPanel({ orderId, itemId }: { orderId: string; itemId: s
       <p className="font-semibold text-on-surface">{t('Araç iade kaydı')} <span className="ml-1 rounded-full bg-tertiary-container px-2 py-0.5 text-xs text-on-tertiary-container" data-testid="car-stage">{t('Tamamlandı')}</span></p>
       <PhotoGrid title={t('Teslimde')} ids={pickupPhotos} loadPhoto={p => carReturnApi.customerPhoto(rentalId, p)} t={t} />
       {pickupPhotos.length > 0 && <p className="text-sm font-semibold text-on-surface">{t('Dönüşte')}</p>}
-      <ReturnRecordView record={detail.current} loadPhoto={p => carReturnApi.customerPhoto(rentalId, p)} t={t} locale={locale} />
+      <ReturnRecordView record={detail.current} loadPhoto={p => carReturnApi.customerPhoto(rentalId, p)} t={t} locale={locale} deposit={detail.facts.depositAmount} />
       {deposit}
       {caseId ? (
         <p role="status" className="text-sm">

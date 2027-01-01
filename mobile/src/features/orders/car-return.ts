@@ -210,6 +210,15 @@ export function returnErrorText(code: string | null | undefined): string | null 
 }
 
 
+// z2-2 (the customer's record keeps the deposit line; outside the web twin section)
+export function depositAfterReturnText(deposit: number | null | undefined, charges: number, fmt: (n: number) => string,
+  t: TFn = trT): string | null {
+  if (deposit == null || !Number.isFinite(deposit) || deposit <= 0) return null;
+  if (charges <= 0) return t('Ek tutar yok: {deposit} depozitonun tamamı müşteriye iade edilir.', { deposit: fmt(deposit) });
+  if (charges <= deposit) return t('{deposit} depozito, {charges} kesinti, {rest} müşteriye kalır.', { deposit: fmt(deposit), charges: fmt(charges), rest: fmt(deposit - charges) });
+  return t('Ek tutar depozitoyu {over} aşıyor: depozitonun tamamı tutulur, fark müşteriden ayrıca alınır.', { over: fmt(charges - deposit) });
+}
+
 // ---- car return lane 2 (01.01.2027) ----
 
 /** E: who holds the deposit, as the code does it (same sentence as the server's RentalFacts.depositNotice). */

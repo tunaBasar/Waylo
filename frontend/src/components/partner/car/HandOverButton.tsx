@@ -19,7 +19,7 @@ export function HandOverButton({ organizationId, onDone }: { organizationId: str
   const [error, setError] = useState<string | null>(null);
   if (!open) return <Button variant="secondary" onClick={() => setOpen(true)}>Teslim et</Button>;
   async function submit() {
-    if (!isRedeemCode(code)) { setError(redeemErrorMessage('INVALID_VOUCHER')); return; }
+    if (!isRedeemCode(code)) { setError(redeemErrorMessage('INVALID_VOUCHER', undefined, null, 'CAR')); return; }
     setBusy(true); setError(null);
     try {
       await redeemCode(organizationId, code, {
@@ -29,7 +29,7 @@ export function HandOverButton({ organizationId, onDone }: { organizationId: str
       setOpen(false);
       onDone();
     } catch (e) {
-      setError(e instanceof ApiError ? redeemErrorMessage(e.code, e.message, e.body) : redeemErrorMessage(null));
+      setError(e instanceof ApiError ? redeemErrorMessage(e.code, e.message, e.body, 'CAR') : redeemErrorMessage(null));
     } finally { setBusy(false); }
   }
   return (
