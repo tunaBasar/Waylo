@@ -382,7 +382,7 @@ function HotelsContent() {
             inputClassName={SEARCH_FIELD} />
           </div>
           <div>
-            <DateField kind="travel" label={t('Giriş')} id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); if (formCheckOut && d && formCheckOut <= d) { setFormCheckOut(''); setFormError(t('Çıkış tarihini seçin.')); } }} />
+            <DateField kind="travel" label={t('Giriş')} id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); if (formCheckOut && d && formCheckOut <= d) setFormCheckOut(addDaysIso(d, 1)); }} />
           </div>
           <div>
             <DateField kind="travel" label={t('Çıkış')} id={`${uid}-co`} value={formCheckOut} onChange={d => { touch(); setFormCheckOut(d); if (d) setFormError(null); }} min={formCheckIn || undefined} />
