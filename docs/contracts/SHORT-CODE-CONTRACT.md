@@ -21,7 +21,7 @@ screen. Everything after the lookup (supplier, status, window, escrow, car picku
   time, VOID, NOT_YET_VALID, EXPIRED) and the same one transaction.
 - Two hits in one organization (chance about N^2 / 1.7e12): the single ACTIVE one wins; `AMBIGUOUS_CODE` 409 ("Bu kısa
   kod birden fazla rezervasyona uyuyor, QR kodu okutun.") only for two ACTIVE ones.
-- No match: `INVALID` as today.
+- No match: 422 `INVALID_VOUCHER` as today.
 - Limits. The existing failure limiter stays for both forms: more than 30 failed redeems of one organization in a fixed
   one-minute window answer 429 TOO_MANY_ATTEMPTS (Redis key per org and minute, expires after 90 s). It checks before it
   counts and fails open, which is fine for the 128-bit long code only. The short code adds its own counter that is
@@ -30,7 +30,7 @@ screen. Everything after the lookup (supplier, status, window, escrow, car picku
   okutun"). With 10 a minute a company with 1,000 active vouchers hits a random valid code with a chance of about 1 in
   60 million per day.
 - A short code never reaches another company's voucher: the supplier filter is part of the lookup, so the answer for
-  another company's code is INVALID, not WRONG_SUPPLIER (no oracle).
+  another company's code is 422 INVALID_VOUCHER, not WRONG_SUPPLIER (no oracle).
 
 ## 3. Screens (web and app twins, texts through t(), English in both en.json)
 - Customer voucher/ticket (web order page, app order and offline ticket): under the QR "Kısa kod: ABCD-EFGH" with
