@@ -1797,6 +1797,7 @@
   "İndirimler": "Discounts",
   "İniş": "Drop-off",
   "İniş durağı": "Drop-off stop",
+  "İnternet bağlantısı yok. Bilet bilgileri telefonunuzda kayıtlı; iptal ve ödeme için bağlantı gerekir.": "No internet connection. The ticket is saved on your phone; cancelling and paying need a connection.",
   "İptal bilgisi alınamadı": "The cancellation details could not be loaded",
   "İptal ederseniz iade, ödemeyi yaptığınız karta yapılır.": "If you cancel, the refund goes to the card you paid with.",
   "İptal ederseniz sipariş iptal olur ve ödenen paylar iade edilir.": "If you cancel, the order is cancelled and the shares already paid are refunded.",
@@ -1950,6 +1951,7 @@
   "Kaydedilemedi. Tekrar deneyin.": "It could not be saved. Try again.",
   "Kaydedilen yolcuları Yolcularıma da ekle": "Also add the saved passengers to my travellers",
   "Kaydediliyor...": "Saving...",
+  "Kaydedilmiş bilet. Son güncelleme: {time}": "Saved ticket. Last updated: {time}",
   "Kaydet": "Save",
   "Kaydet ve ödemeye geç": "Save and go to payment",
   "Kayıt başarısız": "Sign-up failed",
@@ -3307,7 +3309,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Kaydedilmiş bilet. Son güncelleme: {time}": "Saved ticket. Last updated: {time}",
-  "İnternet bağlantısı yok. Bilet bilgileri telefonunuzda kayıtlı; iptal ve ödeme için bağlantı gerekir.": "No internet connection. The ticket is saved on your phone; cancelling and paying need a connection."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
