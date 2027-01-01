@@ -17,7 +17,9 @@ test('car partner uploads a document from the panel and it is stored as PENDING'
   await page.locator('input[type=file]').setInputFiles({ name: 'yetki-belgesi.pdf', mimeType: 'application/pdf', buffer: Buffer.from(PDF) });
   // F74: the authorization has an expiry; without it the form must not submit (the backend would answer 422)
   const submit = page.getByRole('button', { name: /^Yükle$/ });
-  await expect(submit).toBeDisabled();
+  // dead buttons are pressable (panel Button `blocked`): pressing says what is missing and nothing is sent
+  await submit.click();
+  await expect(page.getByTestId('blocked-reason')).toContainText('Geçerlilik bitiş tarihini girin.');
   await expect(page.getByText('Bu belge için geçerlilik tarihi gerekli')).toBeVisible();
   await pickDate(page, page.getByLabel('Geçerlilik bitiş'), '2027-11-30');
 

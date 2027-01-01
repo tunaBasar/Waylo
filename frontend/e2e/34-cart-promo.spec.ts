@@ -34,7 +34,7 @@ test('cart signed in with an item: typing a wrong code says so under the field, 
   await expect(page.locator('#cart-promo-state')).toContainText('Promosyon kodu geçersiz', { timeout: 10_000 });
   await expect(field).toHaveAttribute('aria-invalid', 'true');
   await field.fill('');
-  await expect(page.locator('#cart-promo-state')).toContainText('Kod sepette bir kalemde uygulanır.');
+  await expect(page.locator('#cart-promo-state')).toHaveText(''); // bdea97be: the hint only with a code
   expect(errors).toEqual([]);
   await page.evaluate(key => localStorage.removeItem(key), `waylo_cart.${session.userId}`);
 });
