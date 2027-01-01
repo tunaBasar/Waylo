@@ -27,7 +27,7 @@ test('bus application wizard: each document keeps the number typed into its own 
 
   // the tax tile first, by its own accessible name only (no tile scoping)
   await taxTile.locator('input[type=file]').setInputFiles({ name: 'belge.pdf', mimeType: 'application/pdf', buffer: TINY_PDF });
-  await page.getByRole('textbox', { name: /^Belge numarası: Vergi levhası/ }).fill(tax);
+  await page.getByRole('textbox', { name: /^Vergi numarası .*: Vergi levhası/ }).fill(tax);
   await taxTile.getByRole('button', { name: 'Yükle', exact: true }).click();
   await expect(taxTile.getByText('İncelemede')).toBeVisible();
 
