@@ -33,7 +33,7 @@ function fetchers({ failHotel = false, failBranch = [] } = {}) {
 test('everything fetched', async () => {
   const f = fetchers();
   const [h, c] = await withPlaces([hotelItem, carItem], f);
-  assert.deepEqual(h.hotel, { name: 'Otel A', address: 'Cd. 1', city: 'Antalya' });
+  assert.deepEqual(h.hotel, { name: 'Otel A', address: 'Cd. 1', city: 'Antalya', phone: null, arrivalLines: null }); // D142: not stated stays null
   assert.deepEqual(c.pickupBranch, { name: 'Sube p', address: 'Adres p' });
   assert.deepEqual(c.returnBranch, { name: 'Sube r', address: 'Adres r' });
 });
