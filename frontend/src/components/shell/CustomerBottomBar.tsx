@@ -20,7 +20,7 @@ export function CustomerBottomBar() {
   const { t: tr } = useT();
   return (
     <nav aria-label={tr('Ana menü')}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-surface-container-lowest safe-area-bottom lg:hidden">
+      data-bottom-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-surface-container-lowest safe-area-bottom lg:hidden">
       <ul className="mx-auto flex max-w-xl items-stretch justify-around px-1">
         {TABS.map(t => {
           const active = isActivePath(pathname, t.href, t.exact);

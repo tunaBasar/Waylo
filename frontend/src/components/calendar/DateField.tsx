@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { MonthGrid } from './MonthGrid';
+import { bottomBarInset, placePopover } from './popover-place';
 import { useT } from '@/lib/i18n-context';
 import {
   addMonths, clampIso, compareYm, dateFieldName, formatDmy, kindBounds, MONTH_NAMES_TR, openMonth, yearWindow, ymOf, type DateKind, type YearMonth,
@@ -45,6 +46,9 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
   const wrap = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  // where the open panel sits (relative to the field), measured before paint so it never leaves the window
+  const [place, setPlace] = useState<{ left: number; top: number; inset: number } | null>(null);
   const minYm = min ? ymOf(min) : null;
   const maxYm = max ? ymOf(max) : null;
 
@@ -56,11 +60,33 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
   }, [open]);
 
   // Focus the selected (or first) day when the popover opens.
+  const placed = place !== null;
   useEffect(() => {
-    if (!open) return;
+    if (!open || !placed) return;
     const target = wrap.current?.querySelector<HTMLButtonElement>('[data-cal-day][tabindex="0"]');
-    target?.focus();
+    target?.focus({ preventScroll: true });
+  }, [open, placed]); // once per opening, when the panel is placed (visible)
+
+  // Keep the panel inside the window: shift it sideways, open it upwards when there is more room there, and when it
+  // still does not fit (zoom 200, landscape) scroll it into view above the bottom bar.
+  useLayoutEffect(() => {
+    if (!open) return; // a stale place of the last opening is measured again before the first paint
+    const measure = () => {
+      const w = wrap.current, p = panel.current;
+      if (!w || !p) return;
+      const view = { width: document.documentElement.clientWidth, height: window.innerHeight };
+      const inset = bottomBarInset(document, view.height);
+      const r = w.getBoundingClientRect();
+      const pos = placePopover({ left: r.left, top: r.top, width: r.width, height: r.height }, { width: p.offsetWidth, height: p.offsetHeight }, view, inset);
+      setPlace({ left: pos.left, top: pos.top, inset });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
   }, [open]);
+  useEffect(() => {
+    if (place) panel.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [place]);
 
   // Keyboard move into a month that is not drawn: page there, then focus the day.
   useEffect(() => {
@@ -128,8 +154,9 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
         <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">calendar_month</span>
       </button>
       {open && (
-        <div role="dialog" aria-label={label ?? ariaLabel ?? t('Tarih seç')}
-          className="absolute left-0 z-50 mt-2 w-[19rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-outline-variant bg-surface-container-lowest p-3 shadow-lg"
+        <div ref={panel} role="dialog" aria-label={label ?? ariaLabel ?? t('Tarih seç')}
+          className="absolute z-50 w-[19rem] max-w-[calc(100vw-1rem)] rounded-2xl border border-outline-variant bg-surface-container-lowest p-3 shadow-lg"
+          style={place ? { left: place.left, top: place.top, scrollMarginBottom: place.inset + 8, scrollMarginTop: 8 } : { left: 0, top: '100%', visibility: 'hidden' }}
           // inside a <label> (form Field) a click on the panel must not re-activate the field button
           onClick={e => e.preventDefault()}>
           <div className="mb-2 flex items-center justify-between">
