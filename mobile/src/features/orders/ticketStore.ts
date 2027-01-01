@@ -1,18 +1,28 @@
 import { Platform } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStoreNative from 'expo-secure-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Order, Voucher } from '@/api';
 import { ApiError } from '@/api/client';
 import { ordersApi } from './api';
-import { chunks, stillKept, ticketFor, type SavedTicket } from './savedTicket';
+import { chunks, stillKept, ticketFor, tripEndMs, tripStartMs, type SavedTicket } from './savedTicket';
 
 /**
  * y10: saved tickets in the OS keystore (expo-secure-store, like the session tokens), split into small parts. Written
  * each time a paid order of a coming trip is opened (so also right after the payment), read when the network fails,
- * removed at sign-out and 7 days after the trip. The web build keeps nothing (no keystore there).
+ * removed at sign-out and 7 days after the trip.
+ * y10-3 (01.01.2027): the web build had no store at all (Platform web = nothing kept), so the ticket never opened offline
+ * there; it now keeps them in the browser storage like the saved orders list. The native app keeps the OS keystore.
  */
+const SecureStore = Platform.OS === 'web'
+  ? {
+      getItemAsync: (k: string) => AsyncStorage.getItem(k),
+      setItemAsync: (k: string, v: string) => AsyncStorage.setItem(k, v),
+      deleteItemAsync: (k: string) => AsyncStorage.removeItem(k),
+    }
+  : SecureStoreNative;
 const INDEX = 'waylo_tickets_index';
 const part = (id: string, i: number | 'n') => `waylo_ticket_${id.replace(/[^A-Za-z0-9_-]/g, '')}_${i}`;
-const enabled = Platform.OS !== 'web';
+const enabled = true;
 /** Vouchers that arrived before their order was saved (the two requests run side by side). */
 const latestVouchers = new Map<string, Voucher[]>();
 
@@ -70,6 +80,31 @@ export async function pruneTickets(nowMs = Date.now()): Promise<void> {
   const keep: string[] = [];
   for (const id of idx) if (await readTicket(id, nowMs)) keep.push(id);
   if (keep.length !== idx.length) await SecureStore.setItemAsync(INDEX, JSON.stringify(keep)).catch(() => {});
+}
+
+/**
+ * y10-3: every confirmed order of a coming trip (starts within 30 days, not ended) that the list shows is saved with its
+ * vouchers, so it opens offline from the list, a notification or after a restart even if it was never opened before.
+ */
+export const SAVE_AHEAD_MS = 30 * 86_400_000;
+
+export function toSaveFromList(orders: Order[], nowMs = Date.now()): Order[] {
+  return orders.filter(o => {
+    if (o.status !== 'CONFIRMED') return false;
+    const end = tripEndMs(o);
+    const start = tripStartMs(o);
+    return end !== null && end >= nowMs && (start === null || start <= nowMs + SAVE_AHEAD_MS);
+  });
+}
+
+export async function saveTicketsFromList(orders: Order[], nowMs = Date.now()): Promise<void> {
+  for (const o of toSaveFromList(orders, nowMs)) {
+    try {
+      const v = await ordersApi.vouchers(o.id);
+      latestVouchers.set(o.id, v);
+      await saveTicket(o, v, nowMs);
+    } catch { /* this one stays as it was; the next list load tries again */ }
+  }
 }
 
 const offline = (e: unknown) => e instanceof ApiError && e.isNetwork;

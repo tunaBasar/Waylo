@@ -32,8 +32,9 @@ export const useOnline = () => useContext(Ctx);
  * y5: on a paid order the old "Ödeme ve sipariş işlemleri..." stood next to "Onaylandı". On an order screen: the calm
  * sentence when this phone really holds the confirmed order's ticket (ticketStore), a neutral one otherwise.
  */
-function useOrderTicketSaved(online: boolean): 'saved' | 'order' | null {
+function useOrderTicketSaved(online: boolean): 'saved' | 'order' | 'list' | null {
   const path = usePathname();
+  const onList = /^\/orders\/?$/.test(path ?? '');
   const id = /^\/orders\/([^/?#]+)/.exec(path ?? '')?.[1] ?? null;
   const [state, setState] = useState<{ id: string; saved: boolean } | null>(null);
   useEffect(() => {
@@ -42,7 +43,7 @@ function useOrderTicketSaved(online: boolean): 'saved' | 'order' | null {
     readTicket(id).then((tk) => { if (alive) setState({ id, saved: !!tk && tk.order?.status === 'CONFIRMED' }); }).catch(() => { if (alive) setState({ id, saved: false }); });
     return () => { alive = false; };
   }, [online, id]);
-  if (!id) return null;
+  if (!id) return onList ? 'list' : null;
   return state && state.id === id && state.saved ? 'saved' : 'order';
 }
 
@@ -59,6 +60,8 @@ export function OfflineBanner() {
       <Text style={[type.labelLg, { color: color.onWarningContainer, flex: 1 }]}>
         {onOrder === 'saved' ? t('Çevrimdışısınız, siparişiniz kayıtlı, biletiniz bu telefonda.')
           : onOrder === 'order' ? t('Çevrimdışısınız. Bağlantı gelince sipariş bilgileri yenilenir.')
+            // y10-3: on the trips list a person who only wants his ticket reads no sentence about payments
+            : onOrder === 'list' ? t('Çevrimdışısınız. Kayıtlı biletlerinizi açabilirsiniz.')
             : t('Çevrimdışısınız. Ödeme ve sipariş işlemleri bağlantı gelince yapılabilir.')}
       </Text>
     </View>

@@ -37,6 +37,22 @@ export function tripEndMs(order: Order): number | null {
   return end;
 }
 
+/** First moment of the trip: the earliest pickup, check-in or departure. */
+export function tripStartMs(order: Order): number | null {
+  let start: number | null = null;
+  const consider = (s: unknown) => {
+    if (typeof s !== 'string' || !s) return;
+    const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00+03:00` : /[zZ]|[+-]\d{2}:?\d{2}$/.test(s) ? s : `${s}+03:00`);
+    if (Number.isFinite(ms)) start = start === null ? ms : Math.min(start, ms);
+  };
+  for (const i of (order.items ?? []) as unknown as Record<string, unknown>[]) {
+    consider(i.pickupAt); consider(i.checkIn);
+    const f = i.flight as Record<string, unknown> | undefined;
+    if (f) { consider(f.departureTime); consider(f.departureAt); }
+  }
+  return start;
+}
+
 /** Kept: a paid (CONFIRMED) order whose trip has not ended more than 7 days ago. */
 export function ticketFor(order: Order, vouchers: Voucher[] | null, nowMs: number): SavedTicket | null {
   if (order.status !== 'CONFIRMED') return null;

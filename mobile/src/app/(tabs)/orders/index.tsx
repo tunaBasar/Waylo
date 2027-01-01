@@ -13,7 +13,7 @@ import { Stack, useFocusEffect, useRouter, type Href } from 'expo-router';
 import type { Order } from '@/api';
 import { ordersApi } from '@/features/orders/api';
 import { loadOrdersSnapshot, saveOrdersSnapshot } from '@/features/orders/cache';
-import { pruneTickets } from '@/features/orders/ticketStore';
+import { pruneTickets, saveTicketsFromList } from '@/features/orders/ticketStore';
 import { useAsync } from '@/features/useAsync';
 import { AsyncView, Button, Card, Muted, Screen } from '@/components/ui';
 import { money, orderStatusInfo } from '@/features/format';
@@ -93,7 +93,7 @@ export default function Orders() {
   const { color, type, radius } = useTheme();
   const { t, locale } = useT();
   const s = useStyles(makeStyles);
-  const state = useAsync(async () => { const d = await ordersApi.list(); void saveOrdersSnapshot(d); return d; }, []);
+  const state = useAsync(async () => { const d = await ordersApi.list(); void saveOrdersSnapshot(d); void saveTicketsFromList(d); return d; }, []);
   // Tabs stay mounted: refetch when the tab is re-focused (first focus is covered by the initial load).
   const focused = useRef(false);
   const { reload } = state;

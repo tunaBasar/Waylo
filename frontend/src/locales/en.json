@@ -4257,5 +4257,7 @@
   "telefon": "phone",
   "yetişkin||yolcu türü": "adult",
   "çocuk": "child",
-  "çocuk||yolcu türü": "child"
+  "çocuk||yolcu türü": "child",
+  "Kayıtlı biletiniz, son güncelleme {time}": "Your saved ticket, last updated {time}",
+  "Çevrimdışısınız. Kayıtlı biletlerinizi açabilirsiniz.": "You are offline. You can open your saved tickets."
 }

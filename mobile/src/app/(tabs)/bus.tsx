@@ -275,6 +275,9 @@ function SeatPicker({ offer, search, onBar, register, scrollToView }: {
       setPending(busPassengerKey(req, p.seatNo), afterOrderAction(p, st.chip, st.ticked, BUS_SKIP));
     }
     setMsg(null);
+    // y10-3 #4: the seats now in the cart are no longer chosen in the form (the tab stays mounted), the map is read again
+    setPicked([]);
+    map.reload();
     const next = afterTransportAdd(inPlan, plan?.leg);
     toast.show(addedToast(tx('{from} - {to} otobüs bileti', { from: offer.fromCity, to: offer.toCity }), tx));
     if (next.nextLeg) setLeg(next.nextLeg);
