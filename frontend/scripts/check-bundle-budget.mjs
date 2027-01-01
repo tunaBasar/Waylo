@@ -21,7 +21,7 @@ export const BUDGET_KB = {
   '/(customer)/bus/page': 255,
   '/(customer)/turlar/[id]/page': 223,
   '/(customer)/cart/page': 252,
-  '/(customer)/orders/page': 284,
+  '/(customer)/orders/page': 265,
 };
 
 const gz = new Map();

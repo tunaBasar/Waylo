@@ -17,8 +17,8 @@ import { dayMonthYearText } from '@/lib/short-date';
 import { departureMinimumLines, type MinimumDeparture } from '@/lib/tour-minimum';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { lazyBlock } from '@/components/LazyBlock';
 import { useSearchParams } from 'next/navigation';
-import QRCode from 'qrcode';
 import { formatShortCode } from '@/lib/short-code';
 import { busSeatCount, partyQrNote } from '@/lib/party-qr';
 import { api, ApiError, connectionErrorText, RELOADED_AFTER_DROP_TEXT } from '@/lib/api';
@@ -39,11 +39,12 @@ import { checkinWindow, checkinDoneText, hasCheckedInFlight, CHECKED_IN_NO_CANCE
 import { orderStatusText } from '@/lib/order-status';
 import { orderTravelText } from '@/lib/travel-time';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
-import { ReviewForm } from '@/components/ReviewForm';
-import { DateChangePanel } from '@/components/DateChangePanel';
+const ReviewForm = lazyBlock(() => import('@/components/ReviewForm').then(m => m.ReviewForm), 120);
+const DateChangePanel = lazyBlock(() => import('@/components/DateChangePanel').then(m => m.DateChangePanel));
 import { DateChangeSteps } from '@/components/DateChangeFlow';
 import { REBOOK_VERTICALS, type DateChangeView } from '@/lib/rebook';
-import { SplitCreate, SplitPanel } from './SplitPanel';
+const SplitCreate = lazyBlock(() => import('./SplitPanel').then(m => m.SplitCreate));
+const SplitPanel = lazyBlock(() => import('./SplitPanel').then(m => m.SplitPanel), 120);
 import { TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE } from '@/lib/flight-duffel';
 import { orderPassengerLines, type OrderPassenger } from '@/lib/flight-extras';
 import { cancelItemNow, confirmItemCancel, flightErrorMessage, formatCountdown, getCancelQuote, secondsLeft } from '@/lib/flight';
@@ -68,10 +69,12 @@ import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
 import { focusLegalBox, legalGate } from '@/lib/legal-pay-gate';
 import { legalAcceptTexts } from '@/lib/legal-texts';
 import { OrderItemSeller } from '@/components/legal/OrderItemSeller';
-import { OrderInvoiceBlock } from '@/components/OrderInvoiceBlock';
-import { CostCodeField, OrdersCompanyLinks, PaidOrderActions } from '@/components/orders/CompanyOrderTools';
+const OrderInvoiceBlock = lazyBlock(() => import('@/components/OrderInvoiceBlock').then(m => m.OrderInvoiceBlock));
+const OrdersCompanyLinks = lazyBlock(() => import('@/components/orders/CompanyOrderTools').then(m => m.OrdersCompanyLinks));
+const CostCodeField = lazyBlock(() => import('@/components/orders/CompanyOrderTools').then(m => m.CostCodeField));
+const PaidOrderActions = lazyBlock(() => import('@/components/orders/CompanyOrderTools').then(m => m.PaidOrderActions));
 import { InvoiceIssuerLine } from '@/components/orders/InvoiceIssuerLine';
-import { OrderSpecialRequests } from '@/components/OrderSpecialRequests';
+const OrderSpecialRequests = lazyBlock(() => import('@/components/OrderSpecialRequests').then(m => m.OrderSpecialRequests));
 import { InvoicePayLabel } from '@/components/InvoicePayLabel';
 import { ensureInvoiceSaved } from '@/lib/invoice-gate';
 import { hostedPayApi, type CheckoutMode } from '@/lib/hosted-pay';
@@ -81,7 +84,7 @@ import { CarLicenceWaitNote } from '@/components/CarLicenceWaitNote';
 import { CarQrGate } from '@/components/car/CarQrGate';
 import { CAR_DEPOSIT_HELP_LINK, CAR_DEPOSIT_HELP_PATH } from '@/lib/car-deposit-help';
 import { eTicketText } from '@/lib/ticket-numbers';
-import { CarReturnPanel } from '@/components/car/CarReturnPanel';
+const CarReturnPanel = lazyBlock(() => import('@/components/car/CarReturnPanel').then(m => m.CarReturnPanel));
 import { TermHelp } from '@/components/TermHelp';
 import { CompanyCancelHelp } from '@/components/CompanyCancelHelp';
 
@@ -235,8 +238,8 @@ function QrImage({ payload }: { payload: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    QRCode.toDataURL(payload, { margin: 1, width: 220, errorCorrectionLevel: 'M' })
-      .then(url => { if (alive) setSrc(url); })
+    import('qrcode').then(m => m.default.toDataURL(payload, { margin: 1, width: 220, errorCorrectionLevel: 'M' })
+      ).then(url => { if (alive) setSrc(url); })
       .catch(() => { if (alive) setSrc(null); });
     return () => { alive = false; };
   }, [payload]);
