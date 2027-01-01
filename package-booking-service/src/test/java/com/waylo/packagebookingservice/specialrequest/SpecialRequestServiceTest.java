@@ -38,7 +38,8 @@ class SpecialRequestServiceTest {
     private final OrderItemRepository items = mock(OrderItemRepository.class);
     private final AuthAccessClient auth = mock(AuthAccessClient.class);
     private final OutboxWriter outbox = mock(OutboxWriter.class);
-    private final SpecialRequestService service = new SpecialRequestService(repo, orders, items, auth, outbox);
+    private final GuestNameChangeRepository changes = mock(GuestNameChangeRepository.class);
+    private final SpecialRequestService service = new SpecialRequestService(repo, orders, items, auth, outbox, changes);
 
     private final UUID customer = UUID.randomUUID();
     private final UUID org = UUID.randomUUID();
@@ -94,6 +95,7 @@ class SpecialRequestServiceTest {
         assertThatThrownBy(() -> service.write(UUID.randomUUID(), order.getId(), item.getId(),
                 new SpecialRequestService.WriteRequest("x y", null))).isInstanceOf(ResourceNotFoundException.class);
         order.setStatus(OrderStatus.CONFIRMED);
+        item.setVertical(OrderItemVertical.CAR);
         assertThatThrownBy(() -> service.write(customer, order.getId(), item.getId(),
                 new SpecialRequestService.WriteRequest("x y", null)))
                 .isInstanceOf(BusinessRuleException.class).hasMessageContaining("until the order is paid");
@@ -152,6 +154,45 @@ class SpecialRequestServiceTest {
     }
 
     @Test
+    void paidHotelNamesChangeUntilCheckInIsLoggedAndToldToTheHotel() {
+        order.setStatus(OrderStatus.CONFIRMED);
+        item.setCheckIn(java.time.LocalDate.now().plusDays(3));
+        item.setPassengerFirstName("Ayşe");
+        item.setPassengerLastName("Yılmaz");
+        item.setRoomGuestsJson("[{\"adults\":1},{\"adults\":1},{\"adults\":1}]");
+        var v = service.write(customer, order.getId(), item.getId(), new SpecialRequestService.WriteRequest(null,
+                List.of(List.of(), List.of("Ali Veli"), List.of("Ece Su")), "Zeynep", null));
+        assertThat(v.guestNames()).containsExactly(List.of(), List.of("Ali Veli"), List.of("Ece Su"));
+        assertThat(item.getPassengerFirstName()).isEqualTo("Zeynep");
+        assertThat(item.getPassengerLastName()).isEqualTo("Yılmaz");
+        ArgumentCaptor<GuestNameChange> log = ArgumentCaptor.forClass(GuestNameChange.class);
+        verify(changes).save(log.capture());
+        assertThat(log.getValue().oldNames).isEqualTo("Ayşe Yılmaz");
+        assertThat(log.getValue().newNames).isEqualTo("1. oda: Zeynep Yılmaz; 2. oda: Ali Veli; 3. oda: Ece Su");
+        ArgumentCaptor<Object> ev = ArgumentCaptor.forClass(Object.class);
+        verify(outbox).write(anyString(), anyString(), eq("partner-events"), anyString(), ev.capture());
+        assertThat(((GuestNamesChangedEvent) ev.getValue()).getNewNames()).contains("2. oda: Ali Veli");
+    }
+
+    @Test
+    void paidNamesRejectTooManyPerRoomAndAfterCheckInAndTextChange() {
+        order.setStatus(OrderStatus.CONFIRMED);
+        item.setCheckIn(java.time.LocalDate.now().plusDays(3));
+        item.setRoomGuestsJson("[{\"adults\":1},{\"adults\":1}]");
+        assertThatThrownBy(() -> service.write(customer, order.getId(), item.getId(),
+                new SpecialRequestService.WriteRequest(null, List.of(List.of(), List.of("Ali Veli", "Ece Su")))))
+                .satisfies(e -> assertThat(((BusinessRuleException) e).getRuleCode()).isEqualTo("SPECIAL_REQUEST_INVALID"));
+        assertThatThrownBy(() -> service.write(customer, order.getId(), item.getId(),
+                new SpecialRequestService.WriteRequest("Sessiz oda", List.of(List.of(), List.of("Ali Veli")))))
+                .satisfies(e -> assertThat(((BusinessRuleException) e).getRuleCode()).isEqualTo("SPECIAL_REQUEST_CLOSED"));
+        item.setCheckIn(java.time.LocalDate.now().minusDays(1));
+        assertThatThrownBy(() -> service.write(customer, order.getId(), item.getId(),
+                new SpecialRequestService.WriteRequest(null, List.of(List.of(), List.of("Ali Veli")))))
+                .satisfies(e -> assertThat(((BusinessRuleException) e).getRuleCode()).isEqualTo("GUEST_NAMES_CLOSED"));
+        verify(changes, never()).save(any());
+    }
+
+    @Test
     void paidMailItemsGetTextAndNames() {
         SpecialRequest row = row(SpecialRequest.Status.OPEN);
         row.guestNamesJson = "[[\"Ayşe Yılmaz\"],[\"Can Yılmaz\"]]";
@@ -159,7 +200,7 @@ class SpecialRequestServiceTest {
         var base = new OrderPaidEvent.Item("HOTEL", "Deniz Otel", "2027-02-01", "2027-02-03", BigDecimal.TEN, org, null);
         var out = service.decorate(List.of(item), List.of(base));
         assertThat(out.get(0).specialRequest()).isEqualTo("Bebek yatağı rica ediyoruz.");
-        assertThat(out.get(0).otherGuests()).isEqualTo("Ayşe Yılmaz, Can Yılmaz");
+        assertThat(out.get(0).otherGuests()).isEqualTo("1. oda: Ayşe Yılmaz; 2. oda: Can Yılmaz");
     }
 
     private SpecialRequest row(SpecialRequest.Status status) {

@@ -232,7 +232,7 @@ export default function CartScreen() {
             {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'IDENTITY' ? <CartIdentity item={i} onChange={(inputs) => cart.setIdentities(i.id, inputs)} /> : null}
             {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' ? <CartPassport item={i} onChange={(numbers) => cart.setPassports(i.id, numbers)} /> : null}
             {i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
-              <SpecialRequestField vertical={i.vertical} value={i.special ?? { text: '' }} otherGuests={i.special?.slots ?? 0} compact
+              <SpecialRequestField vertical={i.vertical} value={i.special ?? { text: '' }} roomSlots={Array.isArray(i.special?.slots) ? i.special!.slots! : []} compact
                 onChange={(d) => cart.replace(i.id, { ...i, special: { ...d, slots: i.special?.slots } })} />
             ) : null}
           </Card>

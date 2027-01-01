@@ -55,11 +55,23 @@ test('specialTargets zips HOTEL/CAR/BUS lines with the response items, skipping 
   assert.deepEqual(m.specialTargets(lines, []), []);
 });
 
+test('per-room slots, names line and the name-change window', () => {
+  assert.deepEqual(m.roomSlots([{ adults: 1 }, { adults: 1 }, { adults: 2, childrenAges: [5] }], 4, 1), [0, 1, 3]);
+  assert.deepEqual(m.roomSlots(null, 2, 0), [1]);
+  assert.equal(m.roomNamesLine('Ayşe Yılmaz', [[], ['Ali Veli'], ['Ece Su']]), '1. oda: Ayşe Yılmaz; 2. oda: Ali Veli; 3. oda: Ece Su');
+  assert.equal(m.roomNamesLine('Ayşe Yılmaz', [['Can Yılmaz']]), 'Ayşe Yılmaz, Can Yılmaz');
+  assert.deepEqual(m.cleanDraft({ text: '', guestNames: [[], ['Ali Veli']] }), { text: '', guestNames: [[], ['Ali Veli']] });
+  const item = { vertical: 'HOTEL', checkIn: '2027-02-01' };
+  assert.equal(m.canChangeGuestNames({ status: 'CONFIRMED' }, item, '2027-02-01'), true);
+  assert.equal(m.canChangeGuestNames({ status: 'CONFIRMED' }, item, '2027-02-02'), false);
+  assert.equal(m.canChangeGuestNames({ status: 'PENDING' }, item, '2027-01-01'), false);
+});
+
 test('document section escapes the customer text and adds the airline note for flights', () => {
   const html = m.specialRequestsDocHtml([{ orderItemId: 'h', orderId: 'o', vertical: 'HOTEL', text: 'a & b', guestNames: [['Ayşe Yılmaz']],
     status: 'ACCEPTED', answerNote: 'Tamam', answeredAt: null }], [{ id: 'h', vertical: 'HOTEL', description: 'Otel' }, { id: 'f', vertical: 'FLIGHT', description: 'Uçuş' }]);
   assert.match(html, /a &amp; b/);
-  assert.match(html, /Diğer misafirler, isteğe bağlı: Ayşe Yılmaz/);
+  assert.match(html, /Diğer misafirler: Ayşe Yılmaz/);
   assert.match(html, /Kabul edildi · Tamam/);
   assert.match(html, /48 saat/);
   assert.equal(m.specialRequestsDocHtml([], [{ id: 'h', vertical: 'HOTEL', description: 'Otel' }]), '');

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, StatusChip } from '@/components/partner/ui';
 import {
-  OTHER_GUESTS_LABEL, SPECIAL_NOTE_MAX, WAITING_BADGE, guestNamesLine, specialRequestsApi, specialStatusText, specialTextProblem,
+  SPECIAL_NOTE_MAX, WAITING_BADGE, roomNamesLine, specialRequestsApi, specialStatusText, specialTextProblem,
   type SpecialRequestView,
 } from '@/lib/special-requests';
 import { partnerErrorMessage } from '@/lib/partner';
@@ -39,7 +39,7 @@ export function PartnerSpecialRequest({ organizationId, row, onAnswered, answer 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!row) return null;
-  const names = guestNamesLine(row.guestNames);
+  const names = roomNamesLine(null, row.guestNames);
   const status = specialStatusText(row.status);
 
   async function send(decision: 'ACCEPTED' | 'DECLINED') {
@@ -57,7 +57,8 @@ export function PartnerSpecialRequest({ organizationId, row, onAnswered, answer 
 
   return (
     <div className="mt-1 space-y-1 text-sm font-normal" data-testid="partner-special-request">
-      {names && <p className="text-on-surface-variant">{OTHER_GUESTS_LABEL}: {names}</p>}
+      {names && <p className="text-on-surface-variant">Diğer misafirler: {names}</p>}
+      {row.namesChangedAt && <StatusChip tone="info" icon="badge">{`Misafir adı değişti (${new Date(row.namesChangedAt).toLocaleDateString('tr-TR')})`}</StatusChip>}
       {row.text && <p className="whitespace-pre-line break-words text-on-surface"><span className="font-semibold">Özel istek:</span> {row.text}</p>}
       {row.status === 'OPEN' ? <StatusChip tone="warning" icon="pending">{WAITING_BADGE}</StatusChip>
         : status && <StatusChip tone={row.status === 'ACCEPTED' ? 'success' : 'neutral'}>{status}{row.answerNote ? ` · ${row.answerNote}` : ''}</StatusChip>}

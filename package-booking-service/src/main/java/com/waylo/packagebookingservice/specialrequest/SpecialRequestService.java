@@ -44,41 +44,56 @@ public class SpecialRequestService {
     private final OrderItemRepository items;
     private final AuthAccessClient authAccessClient;
     private final OutboxWriter outbox;
+    private final GuestNameChangeRepository nameChanges;
     private final Clock clock;
 
     public SpecialRequestService(SpecialRequestRepository requests, OrderRepository orders, OrderItemRepository items,
-                                 AuthAccessClient authAccessClient, OutboxWriter outbox) {
+                                 AuthAccessClient authAccessClient, OutboxWriter outbox, GuestNameChangeRepository nameChanges) {
         this.requests = requests;
         this.orders = orders;
         this.items = items;
         this.authAccessClient = authAccessClient;
         this.outbox = outbox;
+        this.nameChanges = nameChanges;
         this.clock = Clock.systemUTC();
     }
 
-    public record WriteRequest(String text, List<List<String>> guestNames) {}
+    /** leadFirstName/leadLastName: only for the change of a paid hotel item's names (section 4.1), ignored otherwise. */
+    public record WriteRequest(String text, List<List<String>> guestNames, String leadFirstName, String leadLastName) {
+        public WriteRequest(String text, List<List<String>> guestNames) { this(text, guestNames, null, null); }
+    }
 
     public record AnswerRequest(String decision, String note) {}
 
     /** Customer and company view of one row; description/startsAt/fulfillmentRef only in the company list. */
     public record View(UUID orderItemId, UUID orderId, UUID fulfillmentRef, String vertical, String description, String startsAt,
-                       String text, List<List<String>> guestNames, String status, String answerNote, Instant answeredAt) {}
+                       String text, List<List<String>> guestNames, String status, String answerNote, Instant answeredAt,
+                       Instant namesChangedAt) {}
 
-    /** Section 2: set, change or (both empty) delete the row of one item while the order waits for payment. */
+    static final int MAX_NAME_CHANGES = 5;
+    private static final java.time.ZoneId ISTANBUL = java.time.ZoneId.of("Europe/Istanbul");
+
+    /**
+     * Section 2: set, change or (both empty) delete the row of one item while the order waits for payment. Section 4.1: a
+     * paid HOTEL item's guest names (lead included) may change until the check-in day, free of charge; the text may not.
+     */
     @Transactional
     public View write(UUID userId, UUID orderId, UUID itemId, WriteRequest body) {
         Order order = ownOrder(userId, orderId);
+        OrderItem item = items.findById(itemId).filter(i -> orderId.equals(i.getOrderId()))
+                .orElseThrow(() -> new ResourceNotFoundException("OrderItem", "id", itemId));
+        if (order.getStatus() == OrderStatus.CONFIRMED && item.getVertical() == OrderItemVertical.HOTEL) {
+            return changeNames(userId, order, item, body);
+        }
         if (order.getStatus() != OrderStatus.PENDING) {
             throw new BusinessRuleException("SPECIAL_REQUEST_CLOSED", "Special requests can be changed until the order is paid");
         }
-        OrderItem item = items.findById(itemId).filter(i -> orderId.equals(i.getOrderId()))
-                .orElseThrow(() -> new ResourceNotFoundException("OrderItem", "id", itemId));
         if (!VERTICALS.contains(item.getVertical())) {
             throw new BusinessRuleException("SPECIAL_REQUEST_NOT_SUPPORTED", "Special requests are for hotel, car and bus items");
         }
         String text = SpecialRequestRules.text(body == null ? null : body.text(), SpecialRequestRules.MAX_TEXT, "Special request");
         List<List<String>> names = item.getVertical() != OrderItemVertical.HOTEL || body == null ? null
-                : SpecialRequestRules.guestNames(body.guestNames(), rooms(item), otherGuests(item));
+                : SpecialRequestRules.guestNames(body.guestNames(), roomLimits(item));
         SpecialRequest row = requests.findById(itemId).orElse(null);
         if (text == null && names == null) {
             if (row != null) requests.delete(row);
@@ -103,6 +118,79 @@ public class SpecialRequestService {
         row.updatedAt = now;
         log.info("Special request saved: orderItemId={}, hasText={}, rooms={}", itemId, text != null, names == null ? 0 : names.size());
         return view(requests.save(row), null, false);
+    }
+
+    /** Section 4.1: names of a paid hotel item, until the check-in day; logged, the hotel is told (old and new names). */
+    private View changeNames(UUID userId, Order order, OrderItem item, WriteRequest body) {
+        java.time.LocalDate today = java.time.LocalDate.now(clock.withZone(ISTANBUL));
+        if (item.getCancelOutcome() != null || item.getCheckIn() == null || today.isAfter(item.getCheckIn())) {
+            throw new BusinessRuleException("GUEST_NAMES_CLOSED", "Guest names can be changed until the check-in day");
+        }
+        SpecialRequest row = requests.findById(item.getId()).orElse(null);
+        String oldText = row == null ? null : row.text;
+        String newText = SpecialRequestRules.text(body == null ? null : body.text(), SpecialRequestRules.MAX_TEXT, "Special request");
+        if (body != null && body.text() != null && !java.util.Objects.equals(oldText, newText)) {
+            throw new BusinessRuleException("SPECIAL_REQUEST_CLOSED", "Special requests can be changed until the order is paid");
+        }
+        List<List<String>> names = SpecialRequestRules.guestNames(body == null ? null : body.guestNames(), roomLimits(item));
+        String first = SpecialRequestRules.leadName(body == null ? null : body.leadFirstName());
+        String last = SpecialRequestRules.leadName(body == null ? null : body.leadLastName());
+        String oldLead = lead(item.getPassengerFirstName(), item.getPassengerLastName());
+        String newLead = first == null && last == null ? oldLead
+                : lead(first != null ? first : item.getPassengerFirstName(), last != null ? last : item.getPassengerLastName());
+        List<List<String>> oldNames = row == null ? null : namesOf(row);
+        String before = SpecialRequestRules.namesLine(oldLead, oldNames);
+        String after = SpecialRequestRules.namesLine(newLead, names);
+        if (java.util.Objects.equals(before, after)) return row == null ? null : view(row, null, false);
+        if (nameChanges.findByOrderItemIdOrderByChangedAtDesc(item.getId()).size() >= MAX_NAME_CHANGES) {
+            throw new BusinessRuleException("SPECIAL_REQUEST_LIMIT", "Too many changes to the guest names");
+        }
+        Instant now = Instant.now(clock);
+        if (first != null || last != null) {
+            item.setPassengerFirstName(first != null ? first : item.getPassengerFirstName());
+            item.setPassengerLastName(last != null ? last : item.getPassengerLastName());
+            items.save(item);
+        }
+        if (row == null) {
+            row = new SpecialRequest();
+            row.orderItemId = item.getId();
+            row.orderId = order.getId();
+            row.customerId = userId;
+            row.supplierOrganizationId = item.getSupplierOrganizationId();
+            row.vertical = item.getVertical().name();
+            row.createdAt = now;
+        }
+        row.guestNamesJson = names == null ? null : JSON.writeValueAsString(names);
+        row.namesChangedAt = now;
+        row.updatedAt = now;
+        requests.save(row);
+        GuestNameChange c = new GuestNameChange();
+        c.id = UUID.randomUUID();
+        c.orderItemId = item.getId();
+        c.supplierOrganizationId = item.getSupplierOrganizationId();
+        c.changedBy = userId;
+        c.changedAt = now;
+        c.oldNames = before;
+        c.newNames = after;
+        nameChanges.save(c);
+        new GuestNamesChangedEvent(item.getSupplierOrganizationId(), order.getId(), item.getDescription(),
+                String.valueOf(item.getCheckIn()), before, after).writeTo(outbox);
+        log.info("Guest names changed after payment: orderItemId={}", item.getId());
+        return view(row, null, false);
+    }
+
+    private static String lead(String first, String last) {
+        String s = ((first == null ? "" : first.strip()) + " " + (last == null ? "" : last.strip())).strip();
+        return s.isEmpty() ? null : s;
+    }
+
+    private static List<List<String>> namesOf(SpecialRequest r) {
+        if (r.guestNamesJson == null) return null;
+        try {
+            return JSON.readValue(r.guestNamesJson, new TypeReference<List<List<String>>>() {});
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     @Transactional(readOnly = true)
@@ -163,9 +251,9 @@ public class SpecialRequestService {
         for (int i = 0; i < confirmed.size() && i < out.size(); i++) {
             View v = rows.get(confirmed.get(i).getId());
             if (v == null) continue;
-            String guests = v.guestNames() == null ? null
-                    : v.guestNames().stream().flatMap(List::stream).collect(Collectors.joining(", "));
-            out.set(i, out.get(i).withSpecialRequest(v.text(), guests == null || guests.isEmpty() ? null : guests));
+            ConfirmedLead lead = new ConfirmedLead(confirmed.get(i));
+            String guests = v.guestNames() == null ? null : SpecialRequestRules.namesLine(lead.name, v.guestNames());
+            out.set(i, out.get(i).withSpecialRequest(v.text(), guests));
         }
         return out;
     }
@@ -192,21 +280,36 @@ public class SpecialRequestService {
         TenantContext.authorizePartner(organizationId);
     }
 
-    /** Rooms of a HOTEL item: entries of room_guests_json, else 1. */
-    static int rooms(OrderItem item) {
-        String json = item.getRoomGuestsJson();
-        if (json == null || json.isBlank()) return 1;
-        try {
-            return Math.max(1, JSON.readTree(json).size());
-        } catch (RuntimeException e) {
-            return 1;
-        }
+    private record ConfirmedLead(String name) {
+        ConfirmedLead(OrderItem i) { this(lead(i.getPassengerFirstName(), i.getPassengerLastName())); }
     }
 
-    /** The party minus the lead guest; at least one name per further room when the party is unknown. */
-    static int otherGuests(OrderItem item) {
+    /**
+     * Per room the most further names (section 4): room 1 its party minus the lead guest, the others their party. Rooms from
+     * room_guests_json ([{adults, childrenAges}] or [{adults, children}]); without it one room with the item's party
+     * (at most 19 names when even that is unknown).
+     */
+    static int[] roomLimits(OrderItem item) {
+        String json = item.getRoomGuestsJson();
+        if (json != null && !json.isBlank()) {
+            try {
+                tools.jackson.databind.JsonNode arr = JSON.readTree(json);
+                if (arr.isArray() && arr.size() > 0) {
+                    int[] out = new int[arr.size()];
+                    for (int k = 0; k < arr.size(); k++) {
+                        tools.jackson.databind.JsonNode r = arr.get(k);
+                        int kids = r.has("childrenAges") && r.get("childrenAges").isArray() ? r.get("childrenAges").size()
+                                : r.path("children").asInt(0);
+                        out[k] = Math.max(0, r.path("adults").asInt(0) + kids - (k == 0 ? 1 : 0));
+                    }
+                    return out;
+                }
+            } catch (RuntimeException e) {
+                // fall through to the item's party
+            }
+        }
         int party = (item.getAdults() == null ? 0 : item.getAdults()) + (item.getChildrenCount() == null ? 0 : item.getChildrenCount());
-        return party > 0 ? party - 1 : Math.max(rooms(item) * 4 - 1, 0);
+        return new int[] {party > 0 ? party - 1 : 19};
     }
 
     static View view(SpecialRequest r, OrderItem item, boolean company) {
@@ -225,6 +328,6 @@ public class SpecialRequestService {
         }
         return new View(r.orderItemId, r.orderId, company && item != null ? item.getFulfillmentRef() : null, r.vertical,
                 company && item != null ? item.getDescription() : null, startsAt, r.text, names,
-                r.status == null ? null : r.status.name(), r.answerNote, r.answeredAt);
+                r.status == null ? null : r.status.name(), r.answerNote, r.answeredAt, r.namesChangedAt);
     }
 }

@@ -18,6 +18,17 @@ public class SpecialRequestEvent extends BaseEvent {
     private String decision;
     private String reason;
     private String link;
+    /** GUEST_NAMES_CHANGED (token guestNamesChanged): check-in day, names before and after ("1. oda: ..."). */
+    private String startsAt;
+    private String oldNames;
+    private String newNames;
+
+    public String getStartsAt() { return startsAt; }
+    public void setStartsAt(String v) { this.startsAt = v; }
+    public String getOldNames() { return oldNames; }
+    public void setOldNames(String v) { this.oldNames = v; }
+    public String getNewNames() { return newNames; }
+    public void setNewNames(String v) { this.newNames = v; }
 
     public SpecialRequestEvent() { super(); }
 

@@ -65,7 +65,7 @@ test('mobile web: login, hotel search, cart, checkout, QR, offline, deep link', 
   await expect(page.getByText(/2\.500,00/).filter(vis).first()).toBeVisible();
   await expect(page.getByRole('timer', { name: /Fiyat kilitlendi: \d{2}:\d{2}/ }).filter(vis)).toBeVisible();
   await expect(page.getByText(/^\d{2}:\d{2}$/).filter(vis).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Ulaşımı seçin', exact: true }).filter(vis).click();
+  await page.getByRole('button', { name: 'Ulaşım ekle', exact: true }).filter(vis).click();
   await expect(page.getByText(`${s.hotelName} sepete eklendi`).filter(vis).first()).toBeVisible();
   await shot(page, '03-quote-added');
   await page.getByRole('button', { name: 'Ulaşımı atla, araç adımına geç', exact: true }).filter(vis).click();

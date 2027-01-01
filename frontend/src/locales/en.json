@@ -3652,5 +3652,21 @@
   "İşaretlemediğiniz katılımcılar iki kişilik odada kalır.": "Participants you do not tick stay in a double room.",
   "Şikayet için acente: {contact}": "Complaints to the agency: {contact}",
   "Bileti telefona kaydet": "Save the ticket on your phone",
-  "Ödemenizin sonucunu kontrol ediyoruz. Tekrar basmayın.": "We are checking the result of your payment. Please do not press again."
+  "Ödemenizin sonucunu kontrol ediyoruz. Tekrar basmayın.": "We are checking the result of your payment. Please do not press again.",
+  "1. oda, misafir adı": "Room 1: guest's first name",
+  "Diğer misafirler": "Other guests",
+  "Misafir adları değiştirildi, otele bildirildi.": "The guest names were changed and the hotel was told.",
+  "Misafir adları giriş gününden sonra değiştirilemez.": "Guest names cannot be changed after the check-in day.",
+  "Misafir adını değiştir": "Change guest names",
+  "Odalardaki misafirler": "Guests per room",
+  "Otel teklifiniz hazır": "Your hotel offer is ready",
+  "Ulaşım ekle": "Add transport",
+  "Ulaşım eklerseniz otel sepetinize eklenir, hepsini tek sepette ödersiniz.": "If you add transport, the hotel goes into your cart and you pay for everything in one cart.",
+  "Yalnız oteli ayır": "Book the hotel only",
+  "Yalnız oteli ayırabilir ya da ulaşım ekleyebilirsiniz. Ulaşım eklerseniz otel, sefer ve isterseniz araç tek sepette ödenir.": "You can book the hotel only or add transport. With transport, the hotel, the trip and a car if you like are paid in one cart.",
+  "Yalnız oteli ayırabilir ya da {city} ulaşımı ekleyebilirsiniz. Fiyat kilitliyken karar verin.": "You can book the hotel only or add transport to {city}. Decide while the price is locked.",
+  "{n}. oda": "Room {n}",
+  "{n}. oda, diğer misafir (isteğe bağlı)": "Room {n}: another guest (optional)",
+  "{n}. oda, misafir adı ve soyadı": "Room {n}: guest's first and last name",
+  "Ücretsizdir. Giriş gününe kadar değiştirebilirsiniz, otele eski ve yeni ad bildirilir.": "Free of charge. You can change them until the check-in day; the hotel is told the old and the new name."
 }

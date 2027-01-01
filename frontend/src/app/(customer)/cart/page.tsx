@@ -429,7 +429,7 @@ export default function CartPage() {
                 </div>
                 {(i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
                   <div className="mt-2 w-full">
-                    <SpecialRequestField vertical={i.vertical} value={i.special ?? { text: '' }} otherGuests={i.special?.slots ?? 0} compact
+                    <SpecialRequestField vertical={i.vertical} value={i.special ?? { text: '' }} roomSlots={Array.isArray(i.special?.slots) ? i.special!.slots! : []} compact
                       onChange={d => saveCart(items.map(x => (x.id === i.id ? { ...x, special: { ...d, slots: i.special?.slots } } : x)))} />
                   </div>
                 )}

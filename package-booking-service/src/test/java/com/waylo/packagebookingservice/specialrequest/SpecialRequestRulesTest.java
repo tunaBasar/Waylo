@@ -33,13 +33,16 @@ class SpecialRequestRulesTest {
 
     @Test
     void guestNamesPerRoomWithLimits() {
-        assertThat(SpecialRequestRules.guestNames(List.of(List.of(" Ayşe  Yılmaz ", ""), List.of("Can O'Neil")), 2, 3))
+        assertThat(SpecialRequestRules.guestNames(List.of(List.of(" Ayşe  Yılmaz ", ""), List.of("Can O'Neil")), new int[] {1, 2}))
                 .containsExactly(List.of("Ayşe Yılmaz"), List.of("Can O'Neil"));
-        assertThat(SpecialRequestRules.guestNames(List.of(Arrays.asList("", null)), 1, 1)).isNull();
-        assertThatThrownBy(() -> SpecialRequestRules.guestNames(List.of(List.of("A1")), 1, 3)).isInstanceOf(BusinessRuleException.class);
-        assertThatThrownBy(() -> SpecialRequestRules.guestNames(List.of(List.of("Ali Veli", "Ece Su")), 1, 1))
+        assertThat(SpecialRequestRules.guestNames(List.of(Arrays.asList("", null)), new int[] {1})).isNull();
+        assertThatThrownBy(() -> SpecialRequestRules.guestNames(List.of(List.of("A1")), new int[] {3})).isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> SpecialRequestRules.guestNames(List.of(List.of("Ali Veli", "Ece Su")), new int[] {1}))
                 .isInstanceOf(BusinessRuleException.class);
-        assertThatThrownBy(() -> SpecialRequestRules.guestNames(List.of(List.of(), List.of()), 1, 3))
+        assertThatThrownBy(() -> SpecialRequestRules.guestNames(List.of(List.of(), List.of()), new int[] {3}))
                 .isInstanceOf(BusinessRuleException.class);
+        assertThat(SpecialRequestRules.namesLine("Ayşe Yılmaz", List.of(List.of(), List.of("Ali Veli"), List.of("Ece Su"))))
+                .isEqualTo("1. oda: Ayşe Yılmaz; 2. oda: Ali Veli; 3. oda: Ece Su");
+        assertThat(SpecialRequestRules.namesLine("Ayşe Yılmaz", List.of(List.of("Can Yılmaz")))).isEqualTo("Ayşe Yılmaz, Can Yılmaz");
     }
 }

@@ -26,9 +26,11 @@ public class SpecialRequestEraseJob {
     static final int DAYS_AFTER_SERVICE = 30;
 
     private final SpecialRequestRepository requests;
+    private final GuestNameChangeRepository nameChanges;
 
-    public SpecialRequestEraseJob(SpecialRequestRepository requests) {
+    public SpecialRequestEraseJob(SpecialRequestRepository requests, GuestNameChangeRepository nameChanges) {
         this.requests = requests;
+        this.nameChanges = nameChanges;
     }
 
     @Scheduled(cron = "0 35 3 * * *", zone = "Europe/Istanbul")
@@ -41,6 +43,7 @@ public class SpecialRequestEraseJob {
         requests.findOfClosedOrders(PageRequest.of(0, 1000)).forEach(r -> ids.add(r.orderItemId));
         if (!ids.isEmpty()) {
             int n = requests.erase(ids, Instant.now());
+            nameChanges.deleteForItems(ids);
             log.info("Special requests erased: {}", n);
         }
     }

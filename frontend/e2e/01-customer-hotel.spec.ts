@@ -33,8 +33,8 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   await expect(page.getByText(/2\.500,00/).first()).toBeVisible();
   await expectNoRawIcons(page);
 
-  // "Ulaşımı seçin" puts the hotel into the cart and opens the transport step; choose own transport, then go to the cart
-  await page.getByRole('button', { name: 'Ulaşımı seçin' }).click();
+  // "Ulaşım ekle" puts the hotel into the cart and opens the transport step; choose own transport, then go to the cart
+  await page.getByRole('button', { name: 'Ulaşım ekle' }).click();
   await page.waitForURL(/\/plan\/transport/);
   await page.getByRole('button', { name: /Kendim gideceğim/ }).click();
   await page.getByRole('link', { name: 'Sepete git' }).click();

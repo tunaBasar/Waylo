@@ -16,17 +16,19 @@ import {
  * D129 "Özel istek" of one HOTEL, CAR or BUS booking line, twin of the web's SpecialRequestField: quick choices that
  * write neutral sentences, the notice and the health hint; HOTEL also takes further guest names. Never changes a price.
  */
-export function SpecialRequestField({ vertical, value, onChange, otherGuests = 0, compact = false }: {
-  vertical: SpecialVertical; value: SpecialDraft; onChange: (next: SpecialDraft) => void; otherGuests?: number; compact?: boolean;
+export function SpecialRequestField({ vertical, value, onChange, roomSlots = [], compact = false, namesOnly = false }: {
+  vertical: SpecialVertical; value: SpecialDraft; onChange: (next: SpecialDraft) => void; roomSlots?: number[]; compact?: boolean;
+  /** contract 4.1: after payment only the names can change */
+  namesOnly?: boolean;
 }) {
   const { t } = useT();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
-  const [open, setOpen] = useState(!compact || !!value.text || (value.guestNames ?? []).flat().some(Boolean));
+  const slots = vertical === 'HOTEL' ? roomSlots : [];
+  const several = slots.length >= 2;
+  const [open, setOpen] = useState(!compact || several || !!value.text || (value.guestNames ?? []).flat().some(Boolean));
   const [hour, setHour] = useState(4);
   const problem = specialTextProblem(value.text, SPECIAL_REQUEST_MAX, t);
-  const names = value.guestNames?.[0] ?? [];
-  const slots = vertical === 'HOTEL' ? otherGuests : 0;
 
   if (!open) {
     return (
@@ -36,26 +38,36 @@ export function SpecialRequestField({ vertical, value, onChange, otherGuests = 0
     );
   }
 
-  const setName = (k: number, v: string) => {
-    const next = Array.from({ length: slots }, (_, i) => (i === k ? v : names[i] ?? ''));
-    onChange({ ...value, guestNames: [next] });
+  const setName = (room: number, k: number, v: string) => {
+    const next = slots.map((n, r) => Array.from({ length: n }, (_, i) => (r === room && i === k ? v : value.guestNames?.[r]?.[i] ?? '')));
+    onChange({ ...value, guestNames: next });
   };
 
   return (
     <View style={{ gap: space.sm }}>
-      {slots > 0 ? (
+      {slots.some((n) => n > 0) ? (
         <View style={{ gap: space.xs }}>
-          <Text style={[type.labelLg, { color: color.onSurfaceVariant }]}>{t(OTHER_GUESTS_LABEL)}</Text>
-          {Array.from({ length: slots }, (_, k) => (
-            <View key={k}>
-              <Field label={t('{n}. misafirin adı ve soyadı', { n: k + 2 })} value={names[k] ?? ''} maxLength={100}
-                autoCapitalize="words" onChangeText={v => setName(k, v)} />
-              <FieldError message={guestNameProblem(names[k] ?? '', t)} />
+          <Text style={[type.labelLg, { color: color.onSurfaceVariant }]}>{several ? t('Odalardaki misafirler') : t(OTHER_GUESTS_LABEL)}</Text>
+          {slots.map((n, room) => (n > 0 ? (
+            <View key={room} style={{ gap: space.xs }}>
+              {several ? <Text style={[type.labelLg, { color: color.onSurface }]}>{t('{n}. oda', { n: room + 1 })}</Text> : null}
+              {Array.from({ length: n }, (_, k) => {
+                const v = value.guestNames?.[room]?.[k] ?? '';
+                const label = several && room > 0 && k === 0 ? t('{n}. oda, misafir adı ve soyadı', { n: room + 1 })
+                  : several ? t('{n}. oda, diğer misafir (isteğe bağlı)', { n: room + 1 }) : t('{n}. misafirin adı ve soyadı', { n: k + 2 });
+                return (
+                  <View key={k}>
+                    <Field label={label} value={v} maxLength={100} autoCapitalize="words" onChangeText={(x) => setName(room, k, x)} />
+                    <FieldError message={guestNameProblem(v, t)} />
+                  </View>
+                );
+              })}
             </View>
-          ))}
+          ) : null))}
           <FieldHint>{t(OTHER_GUESTS_HINT)}</FieldHint>
         </View>
       ) : null}
+      {namesOnly ? null : <>
       <Text style={[type.labelLg, { color: color.onSurfaceVariant }]}>{t(SPECIAL_REQUEST_LABEL)}</Text>
       <View style={s.chips} accessibilityLabel={t('Hazır istekler')}>
         {QUICK_CHOICES[vertical].map(c => (
@@ -78,6 +90,7 @@ export function SpecialRequestField({ vertical, value, onChange, otherGuests = 0
         style={[s.area, { color: color.onSurface, borderColor: problem ? color.error : color.outlineVariant }]} />
       <FieldError message={problem} />
       <FieldHint>{`${t(SPECIAL_REQUEST_NOTICE)} ${t(SPECIAL_REQUEST_HEALTH_HINT)} ${value.text.length}/${SPECIAL_REQUEST_MAX}`}</FieldHint>
+      </>}
     </View>
   );
 }

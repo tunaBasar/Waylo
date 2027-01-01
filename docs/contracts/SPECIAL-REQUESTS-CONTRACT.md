@@ -48,9 +48,22 @@ Table `order_item_special_requests`, one row per order item (primary key `order_
   shows the badge (there is no other panel notification channel).
 
 ## 4. Guest names (HOTEL)
-`guestNames`: per room a list of further names ("Diğer misafirler, isteğe bağlı"), at most the room's party minus the
-lead guest, each 2..100 characters, letters, spaces, apostrophes, dots and hyphens. Names only: no birth date, no identity
-number (the hotel registers those at check-in). Shown to the hotel, on the order page, the document and both mails.
+`guestNames`: one list per room, positional (`[[...room 1 without the lead guest], [room 2], ...]`, empty lists keep the
+positions). Room k takes at most its party (room 1 minus the lead guest) from `order_items.room_guests_json`; without
+the split one room with the item's party. With two or more rooms the clients ask right away "1. oda", "2. oda", ... (the
+first name of rooms 2+ asked, further guests optional). Each name 2..100 characters, letters, spaces, apostrophes, dots
+and hyphens. Names only: no birth date, no identity number (the hotel registers those at check-in). Shown per room
+("1. oda: Ayşe Yılmaz; 2. oda: Ali Veli") to the hotel (orders list), on the order page, in the booking document and in
+both mails. Guest names live in `order_item_special_requests.guest_names_json`, not in `room_guests_json`.
+
+### 4.1 Change after payment (V50)
+A paid HOTEL item's names (lead guest `leadFirstName`/`leadLastName` on the order item and the further names) can be
+changed by the customer on the order page ("Misafir adını değiştir") until the check-in day (Istanbul, inclusive), free
+of charge, at most 5 times; the request text cannot change after payment (422 `SPECIAL_REQUEST_CLOSED`), after the
+check-in day 422 `GUEST_NAMES_CLOSED`. Every change is logged in `order_item_guest_name_changes` (old and new names, who,
+when; erased with the request) and `names_changed_at` is set; event `GUEST_NAMES_CHANGED` (partner-events, token
+`guestNamesChanged`) mails the hotel owners "Misafir adı değişti" with old and new names; the partner orders list shows
+the chip "Misafir adı değişti (date)". Only hotels (no money, no airline rules).
 
 ## 5. Abuse and personal data
 - Text: trimmed, 1..500; rejected with 422 `SPECIAL_REQUEST_INVALID` when it contains `<` or `>` or a link (`http`,

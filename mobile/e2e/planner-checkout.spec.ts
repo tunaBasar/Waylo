@@ -54,10 +54,10 @@ test('mobile planner: guest city -> hotel -> dates -> login -> offer -> transpor
   await expect(pickRoom()).toBeVisible();
   await shot(page, 'p3-back-after-login');
 
-  // offer (price lock) -> "Ulaşımı seçin" adds the hotel to the cart and opens the transport step
+  // offer (price lock) -> "Ulaşım ekle" adds the hotel to the cart and opens the transport step
   await pickRoom().click();
   await expect(page.getByRole('timer', { name: /Fiyat kilitlendi: \d{2}:\d{2}/ }).filter(vis)).toBeVisible();
-  await btn(page, 'Ulaşımı seçin', true).click();
+  await btn(page, 'Ulaşım ekle', true).click();
   await expect(page.getByText(`${s.hotelName} sepete eklendi`).filter(vis).first()).toBeVisible();
   await shot(page, 'p4-hotel-added');
 

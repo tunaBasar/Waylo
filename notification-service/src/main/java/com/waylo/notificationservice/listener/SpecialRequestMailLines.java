@@ -14,7 +14,7 @@ final class SpecialRequestMailLines {
     static String of(OrderEvent.Item i, MailText t) {
         StringBuilder sb = new StringBuilder();
         if (i.otherGuests() != null && !i.otherGuests().isBlank()) {
-            sb.append("  ").append(t.t("Diğer misafirler: {names}", "names", oneLine(i.otherGuests()))).append("\n");
+            sb.append("  ").append(t.t("Misafirler: {names}", "names", oneLine(i.otherGuests()))).append("\n");
         }
         if (i.specialRequest() != null && !i.specialRequest().isBlank()) {
             sb.append("  ").append(t.t("Özel istek: {text}", "text", oneLine(i.specialRequest()))).append("\n");

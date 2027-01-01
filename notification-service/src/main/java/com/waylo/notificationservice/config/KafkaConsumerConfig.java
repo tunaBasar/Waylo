@@ -66,7 +66,8 @@ public class KafkaConsumerConfig {
           + "partnerDecision:com.waylo.notificationservice.event.PartnerEvent,"
           + "licenceDecided:com.waylo.notificationservice.event.PartnerEvent,"
           + "carReturnRecorded:com.waylo.notificationservice.event.PartnerEvent,"
-          + "specialRequestAnswered:com.waylo.notificationservice.event.SpecialRequestEvent";
+          + "specialRequestAnswered:com.waylo.notificationservice.event.SpecialRequestEvent,"
+          + "guestNamesChanged:com.waylo.notificationservice.event.SpecialRequestEvent";
 
     @Bean
     public ConsumerFactory<String, Object> consumerFactory() {

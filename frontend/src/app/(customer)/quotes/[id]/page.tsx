@@ -35,7 +35,7 @@ import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
 import { errorText } from '@/lib/error-text';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
-import { cleanDraft, draftProblem, otherGuestSlots, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
+import { cleanDraft, draftProblem, roomSlots, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
 
 /** "Antalya" -> "Antalya'ya", "Kaş" -> "Kaş'a", "İzmir" -> "İzmir'e" (dative suffix with vowel harmony). */
 function dative(city: string): string {
@@ -245,7 +245,7 @@ function QuoteContent() {
   const cartItem = () => ({
     vertical: 'HOTEL' as const, label: `${hotelName || t('Otel')} - ${quote.roomTypeName}`, amount: quote.totalAmount,
     stay: { checkIn: quote.checkIn, checkOut: quote.checkOut },
-    currency: quote.currency, expiresAt: quote.expiresAt, special: { ...(cleanDraft(special) ?? { text: '' }), slots: otherGuestSlots(quote.adults, quote.childrenAges.length) }, request: {
+    currency: quote.currency, expiresAt: quote.expiresAt, special: { ...(cleanDraft(special) ?? { text: '' }), slots: roomSlots(quote.roomGuests, quote.adults, quote.childrenAges.length) }, request: {
       quoteId: quote.quoteId,
       ...(isValidGuestName(guestFirst) ? { guestFirstName: guestNameOrUndefined(guestFirst) } : {}),
       ...(isValidGuestName(guestLast) ? { guestLastName: guestNameOrUndefined(guestLast) } : {}),
@@ -291,9 +291,9 @@ function QuoteContent() {
       <div className={`grid gap-6 items-start ${showHero ? 'lg:grid-cols-[minmax(0,1fr)_380px]' : 'max-w-xl'}`}>
         {showHero && (
           <section aria-labelledby="route-title" className="relative overflow-hidden rounded-3xl bg-primary text-on-primary p-6 sm:p-10">
-            <h2 id="route-title" className="font-display text-3xl sm:text-4xl leading-tight max-w-md">{t('{city} nasıl gideceksiniz?', { city: lang === 'tr' ? dative(city) : city })}</h2>
+            <h2 id="route-title" className="font-display text-3xl sm:text-4xl leading-tight max-w-md">{t('Otel teklifiniz hazır')}</h2>
             <p className="mt-3 text-base opacity-90">
-              {t('Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan {date} için listeleriz.', { date: '{date}' }).split('{date}')[0]}<span className="num">{ddMMyyyy(quote.checkIn, locale)}</span>{t('Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan {date} için listeleriz.', { date: '{date}' }).split('{date}')[1]}
+              {t('Yalnız oteli ayırabilir ya da {city} ulaşımı ekleyebilirsiniz. Fiyat kilitliyken karar verin.', { city: lang === 'tr' ? dative(city) : city })}
             </p>
           </section>
         )}
@@ -379,22 +379,21 @@ function QuoteContent() {
           {expired ? <QuoteExpired quote={quote} /> : (
             <div className="space-y-3">
               <SpecialRequestField vertical="HOTEL" value={special} onChange={setSpecial} compact
-                otherGuests={otherGuestSlots(quote.adults, quote.childrenAges.length)} />
-              <div className="space-y-1">
+                roomSlots={roomSlots(quote.roomGuests, quote.adults, quote.childrenAges.length)} />
+              {/* c) two equal ways: the hotel alone or with transport (persona walk 01.01.2027: four people missed the small link) */}
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setDirectOpen(o => !o)} aria-expanded={directOpen} aria-controls="direct-booking-panel"
+                  data-testid="quote-direct-toggle" className={`${PRIMARY_BUTTON} w-full`}>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">hotel</span>
+                  {t('Yalnız oteli ayır')}
+                </button>
                 <button type="button" onClick={chooseTransport} disabled={!showHero}
                   data-testid="quote-choose-transport" className={`${PRIMARY_BUTTON} w-full`}>
                   <span aria-hidden="true" className="material-symbols-outlined text-[18px]">alt_route</span>
-                  {t('Ulaşımı seçin')}
+                  {t('Ulaşım ekle')}
                 </button>
-                <p className="text-center text-xs text-on-surface-variant">{t('Otel sepetinize eklenir')}</p>
               </div>
-              <p className="text-center text-xs text-on-surface-variant">
-                <button type="button" onClick={() => setDirectOpen(o => !o)} aria-expanded={directOpen} aria-controls="direct-booking-panel"
-                  data-testid="quote-direct-toggle"
-                  className="min-h-11 rounded px-1 underline underline-offset-4 hover:text-on-surface active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                  {t('Yalnız oteli mi istiyorsunuz? Doğrudan rezervasyon yapın')}
-                </button>
-              </p>
+              <p className="text-center text-xs text-on-surface-variant">{t('Ulaşım eklerseniz otel sepetinize eklenir, hepsini tek sepette ödersiniz.')}</p>
               {directOpen && (
                 <div id="direct-booking-panel" className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-3">
                   <PromoCodeField vertical="OTEL" grossAmount={quote.totalAmount} currency={quote.currency} code={promoCode} onCodeChange={setPromoCode} />

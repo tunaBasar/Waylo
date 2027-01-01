@@ -5,7 +5,7 @@ const e = encodeURIComponent;
 
 /** D129 (SPECIAL-REQUESTS-CONTRACT.md 2): same calls as the web's specialRequestsApi, customer side only. */
 export const specialRequestsApi = {
-  put: (orderId: string, itemId: string, d: SpecialDraft) =>
+  put: (orderId: string, itemId: string, d: SpecialDraft & { leadFirstName?: string; leadLastName?: string }) =>
     api.put<SpecialRequestView | null>(`/api/orders/${e(orderId)}/items/${e(itemId)}/special-request`, d),
   forOrder: (orderId: string) => api.get<SpecialRequestView[]>(`/api/orders/${e(orderId)}/special-requests`),
 };

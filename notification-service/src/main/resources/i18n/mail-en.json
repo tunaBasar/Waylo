@@ -194,7 +194,6 @@
   "Teklif, sürüm {n}": "Offer, version {n}",
   "Toplam (vergiler dahil): {amount}": "Total (taxes included): {amount}",
   "{count} adet": "quantity {count}",
-  "Diğer misafirler: {names}": "Other guests: {names}",
   "Firma özel isteğinizi kabul etti.": "The company accepted your special request.",
   "Firma özel isteğinizi karşılayamayacağını bildirdi.": "The company told us it cannot meet your special request.",
   "Firmanın notu: {note}": "Note from the company: {note}",
@@ -203,5 +202,6 @@
   "Özel isteğinizi firma karşılayamıyor": "The company cannot meet your special request",
   "Bu e-posta, Waylo müşterisinin isteğiyle kayıtlı muhasebe adresine gönderildi. Belge bilgilendirme amaçlıdır, fatura yerine geçmez. Faturayı hizmeti satan firma keser.": "A Waylo customer asked us to send this email to the accounting address they saved. The document is for information and is not an invoice. The company that sells the service issues the invoice.",
   "Waylo sipariş belgesi": "Waylo order document",
-  "{place} (işletmeci: {operator})": "{place} (operated by {operator})"
+  "{place} (işletmeci: {operator})": "{place} (operated by {operator})",
+  "Misafirler: {names}": "Guests: {names}"
 }

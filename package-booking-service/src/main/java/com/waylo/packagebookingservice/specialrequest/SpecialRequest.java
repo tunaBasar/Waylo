@@ -30,6 +30,8 @@ public class SpecialRequest {
     @Column(name = "updated_at", nullable = false) public Instant updatedAt;
     @Column(name = "answered_at") public Instant answeredAt;
     @Column(name = "erased_at") public Instant erasedAt;
+    /** Section 4.1: last change of the guest names after payment, null when none. */
+    @Column(name = "names_changed_at") public Instant namesChangedAt;
 
     @Override
     public String toString() { // never the text or the names

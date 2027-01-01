@@ -53,7 +53,7 @@ test('guest: planner home -> hotel stay -> login at the room "Seç" -> quote -> 
   await page.waitForURL(/\/quotes\//);
   await expect(page.getByText('Fiyat kilitli')).toBeVisible();
   await expect(page.getByText(/2\.500,00/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Ulaşımı seçin' }).click();
+  await page.getByRole('button', { name: 'Ulaşım ekle' }).click();
   await page.waitForURL(/\/plan\/transport/);
   await expectNoRawIcons(page);
 

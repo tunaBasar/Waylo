@@ -3309,5 +3309,20 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "1. oda, misafir adı": "Room 1: guest's first name",
+  "Diğer misafirler": "Other guests",
+  "Misafir adları değiştirildi, otele bildirildi.": "The guest names were changed and the hotel was told.",
+  "Misafir adları giriş gününden sonra değiştirilemez.": "Guest names cannot be changed after the check-in day.",
+  "Misafir adını değiştir": "Change guest names",
+  "Misafir soyadı": "Guest's last name",
+  "Odalardaki misafirler": "Guests per room",
+  "Ulaşım ekle": "Add transport",
+  "Ulaşım eklerseniz otel sepetinize eklenir, hepsini tek sepette ödersiniz.": "If you add transport, the hotel goes into your cart and you pay for everything in one cart.",
+  "Yalnız oteli ayır": "Book the hotel only",
+  "Yalnız oteli ayırabilir ya da ulaşım ekleyebilirsiniz. Ulaşım eklerseniz otel, sefer ve isterseniz araç tek sepette ödenir.": "You can book the hotel only or add transport. With transport, the hotel, the trip and a car if you like are paid in one cart.",
+  "{n}. oda": "Room {n}",
+  "{n}. oda, diğer misafir (isteğe bağlı)": "Room {n}: another guest (optional)",
+  "{n}. oda, misafir adı ve soyadı": "Room {n}: guest's first and last name",
+  "Ücretsizdir. Giriş gününe kadar değiştirebilirsiniz, otele eski ve yeni ad bildirilir.": "Free of charge. You can change them until the check-in day; the hotel is told the old and the new name."
 }

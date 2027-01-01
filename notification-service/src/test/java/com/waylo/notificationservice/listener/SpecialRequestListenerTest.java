@@ -43,7 +43,20 @@ class SpecialRequestListenerTest {
         OrderEvent.Item i = new OrderEvent.Item("HOTEL", "Deniz Otel", "2027-02-01", "2027-02-03", BigDecimal.TEN, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, "Bebek yatağı\nrica ediyoruz.", "Ayşe Yılmaz");
         assertThat(SpecialRequestMailLines.of(i, MailText.TR))
-                .isEqualTo("  Diğer misafirler: Ayşe Yılmaz\n  Özel istek: Bebek yatağı rica ediyoruz.\n");
-        assertThat(SpecialRequestMailLines.of(i, MailText.EN)).contains("Other guests: Ayşe Yılmaz", "Special request: ");
+                .isEqualTo("  Misafirler: Ayşe Yılmaz\n  Özel istek: Bebek yatağı rica ediyoruz.\n");
+        assertThat(SpecialRequestMailLines.of(i, MailText.EN)).contains("Guests: Ayşe Yılmaz", "Special request: ");
+    }
+
+    @Test
+    void hotelMailForAGuestNameChange() {
+        SpecialRequestEvent e = new SpecialRequestEvent();
+        e.setOrderId(UUID.randomUUID());
+        e.setSubjectName("Deniz Otel, Standart oda");
+        e.setStartsAt("2027-02-01");
+        e.setOldNames("Ayşe Yılmaz");
+        e.setNewNames("1. oda: Ayşe Yılmaz; 2. oda: Ali Veli");
+        String[] t = SpecialRequestListener.hotelText(e, "https://waylo.com.tr/");
+        assertThat(t[0]).isEqualTo("Misafir adı değişti");
+        assertThat(t[1]).contains("Eski: Ayşe Yılmaz", "Yeni: 1. oda: Ayşe Yılmaz; 2. oda: Ali Veli", "https://waylo.com.tr/partner/orders");
     }
 }

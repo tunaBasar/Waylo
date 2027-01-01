@@ -17,22 +17,25 @@ const INPUT = 'mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-
  * choices that write neutral sentences, the notice and the health hint; HOTEL also takes further guest names.
  * Never changes a price. Errors stay under the field.
  */
-export function SpecialRequestField({ vertical, value, onChange, otherGuests = 0, compact = false }: {
+export function SpecialRequestField({ vertical, value, onChange, roomSlots = [], compact = false, namesOnly = false }: {
   vertical: SpecialVertical;
   value: SpecialDraft;
   onChange: (next: SpecialDraft) => void;
-  /** HOTEL: number of further guest name fields (party minus the lead guest) */
-  otherGuests?: number;
+  /** HOTEL: further name fields per room (room 1 without the lead guest, see roomSlots) */
+  roomSlots?: number[];
   /** cart line: starts closed behind a button */
   compact?: boolean;
+  /** contract 4.1: after payment only the names can change, the request text is not shown */
+  namesOnly?: boolean;
 }) {
   const { t } = useT();
   const id = useId();
-  const [open, setOpen] = useState(!compact || !!value.text || (value.guestNames ?? []).flat().some(Boolean));
+  const slots = vertical === 'HOTEL' ? roomSlots : [];
+  const several = slots.length >= 2;
+  // contract 4: with two or more rooms the names are asked right away, not behind the button
+  const [open, setOpen] = useState(!compact || several || !!value.text || (value.guestNames ?? []).flat().some(Boolean));
   const [hour, setHour] = useState('22:00');
   const problem = specialTextProblem(value.text, SPECIAL_REQUEST_MAX, t);
-  const names = value.guestNames?.[0] ?? [];
-  const slots = vertical === 'HOTEL' ? otherGuests : 0;
 
   if (!open) {
     return (
@@ -43,30 +46,39 @@ export function SpecialRequestField({ vertical, value, onChange, otherGuests = 0
     );
   }
 
-  const setName = (k: number, v: string) => {
-    const next = Array.from({ length: slots }, (_, i) => (i === k ? v : names[i] ?? ''));
-    onChange({ ...value, guestNames: [next] });
+  const setName = (room: number, k: number, v: string) => {
+    const next = slots.map((n, r) => Array.from({ length: n }, (_, i) => (r === room && i === k ? v : value.guestNames?.[r]?.[i] ?? '')));
+    onChange({ ...value, guestNames: next });
   };
 
   return (
     <div className="space-y-2" data-testid="special-request-field">
-      {slots > 0 && (
+      {slots.some(n => n > 0) && (
         <fieldset className="space-y-2">
-          <legend className="text-xs font-medium text-on-surface-variant">{t(OTHER_GUESTS_LABEL)}</legend>
-          {Array.from({ length: slots }, (_, k) => {
-            const err = guestNameProblem(names[k] ?? '', t);
-            return (
-              <div key={k}>
-                <input value={names[k] ?? ''} onChange={e => setName(k, e.target.value)} maxLength={100} autoComplete="off"
-                  aria-label={t('{n}. misafirin adı ve soyadı', { n: k + 2 })} className={INPUT}
-                  {...fieldErrorProps(`${id}-g${k}`, err)} />
-                {err && <p id={`${id}-g${k}`} className="mt-1 text-xs text-error">{err}</p>}
-              </div>
-            );
-          })}
+          <legend className="text-xs font-medium text-on-surface-variant">{several ? t('Odalardaki misafirler') : t(OTHER_GUESTS_LABEL)}</legend>
+          {slots.map((n, room) => n > 0 && (
+            <div key={room} className="space-y-1" data-testid="special-request-room">
+              {several && <p className="text-xs font-bold text-on-surface">{t('{n}. oda', { n: room + 1 })}</p>}
+              {Array.from({ length: n }, (_, k) => {
+                const v = value.guestNames?.[room]?.[k] ?? '';
+                const err = guestNameProblem(v, t);
+                const label = several && room > 0 && k === 0 ? t('{n}. oda, misafir adı ve soyadı', { n: room + 1 })
+                  : several ? t('{n}. oda, diğer misafir (isteğe bağlı)', { n: room + 1 }) : t('{n}. misafirin adı ve soyadı', { n: k + 2 });
+                return (
+                  <div key={k}>
+                    <input value={v} onChange={e => setName(room, k, e.target.value)} maxLength={100} autoComplete="off"
+                      aria-label={label} placeholder={several ? label : undefined} className={INPUT}
+                      {...fieldErrorProps(`${id}-g${room}-${k}`, err)} />
+                    {err && <p id={`${id}-g${room}-${k}`} className="mt-1 text-xs text-error">{err}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
           <p className="text-xs text-on-surface-variant">{t(OTHER_GUESTS_HINT)}</p>
         </fieldset>
       )}
+      {!namesOnly && <>
       <label htmlFor={`${id}-text`} className="block text-xs font-medium text-on-surface-variant">{t(SPECIAL_REQUEST_LABEL)}</label>
       <div className="flex flex-wrap gap-2" role="group" aria-label={t('Hazır istekler')}>
         {QUICK_CHOICES[vertical].map(c => (
@@ -93,6 +105,7 @@ export function SpecialRequestField({ vertical, value, onChange, otherGuests = 0
         <span className="num shrink-0">{value.text.length}/{SPECIAL_REQUEST_MAX}</span>
       </div>
       {problem && <p id={`${id}-err`} className="text-xs text-error">{problem}</p>}
+      </>}
     </div>
   );
 }

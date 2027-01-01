@@ -26,7 +26,7 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
-import { cleanDraft, draftProblem, otherGuestSlots, specialTargets, type SpecialDraft } from '@/features/specialRequests/specialRequests';
+import { cleanDraft, draftProblem, roomSlots, specialTargets, type SpecialDraft } from '@/features/specialRequests/specialRequests';
 import { sendSpecialRequests } from '@/features/specialRequests/api';
 
 const day = (iso: string) => { const d = parseIsoDate(iso); return d ? fmtDate(d) : iso; };
@@ -67,7 +67,7 @@ export default function QuoteScreen() {
           return;
         }
       }
-      const slots = otherGuestSlots(quote.adults, (quote.roomGuests ?? []).reduce((n, r) => n + r.children, 0));
+      const slots = roomSlots(quote.roomGuests, quote.adults, 0);
       const withSpecial = <T extends object>(item: T) => ({ ...item, special: { ...(cleanDraft(special) ?? { text: '' }), slots } });
       const r = addHotelOnce(cart.items, quote, hotel.name, item => cart.add(withSpecial(item)), (rid, item) => cart.replace(rid, withSpecial(item)));
       if (!r.ok) { toast.show(t(HOTEL_CART_FULL_TEXT), { actionLabel: t('Sepete git'), onAction: () => router.push('/cart') }); return; }
@@ -119,7 +119,7 @@ export default function QuoteScreen() {
               </View>
               {qq.expired ? null : (
                 <SpecialRequestField vertical="HOTEL" value={special} onChange={setSpecial} compact
-                  otherGuests={otherGuestSlots(qq.adults, (qq.roomGuests ?? []).reduce((n, r) => n + r.children, 0))} />
+                  roomSlots={roomSlots(qq.roomGuests, qq.adults, 0)} />
               )}
               {qq.expired ? (
                 <>
@@ -127,7 +127,7 @@ export default function QuoteScreen() {
                   <Button title={t('Yeniden ara')} onPress={() => router.replace(`/hotel/${qq.hotelId}` as Href)} />
                 </>
               ) : (
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Sonraki adımda ulaşımınızı, ardından isterseniz kiralık aracınızı seçersiniz. Hepsini tek sepette ödersiniz.')}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Yalnız oteli ayırabilir ya da ulaşım ekleyebilirsiniz. Ulaşım eklerseniz otel, sefer ve isterseniz araç tek sepette ödenir.')}</Text>
               )}
             </>
           )}
@@ -137,20 +137,20 @@ export default function QuoteScreen() {
         <View style={[s.bar, { paddingBottom: space.sm + insets.bottom }]}>
           <View style={s.barRow}>
             <View style={{ flex: 1 }}>
-              <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Otel sepetinize eklenir')}</Text>
               <Price amount={q.totalAmount} currency={q.currency} />
               <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{quotePartyLine(q.adults, q.childrenAges, t)}</Text>
             </View>
-            <View style={{ flex: 1.3 }}>
-              <Button title={going ? t('Hazırlanıyor...') : t('Ulaşımı seçin')} disabled={going} onPress={() => { void chooseTransport(q); }} />
+          </View>
+          {/* c) two equal ways: the hotel alone or with transport (persona walk 01.01.2027) */}
+          <View style={s.barRow}>
+            <View style={{ flex: 1 }}>
+              <Button title={t('Yalnız oteli ayır')} onPress={() => { setError(null); setSheet(true); }} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title={going ? t('Hazırlanıyor...') : t('Ulaşım ekle')} disabled={going} onPress={() => { void chooseTransport(q); }} />
             </View>
           </View>
-          <Pressable accessibilityRole="link" onPress={() => { setError(null); setSheet(true); }} style={({ pressed }) => [s.link, pressed && { opacity: 0.6 }]} hitSlop={8}>
-            <Text style={[type.labelSm, { color: color.onSurfaceVariant, textAlign: 'center' }]}>
-              {`${t('Yalnız oteli mi istiyorsunuz?')} `}
-              <Text style={{ color: color.primary, textDecorationLine: 'underline' }}>{t('Doğrudan rezervasyon yapın')}</Text>
-            </Text>
-          </Pressable>
+          <Text style={[type.labelSm, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{t('Ulaşım eklerseniz otel sepetinize eklenir, hepsini tek sepette ödersiniz.')}</Text>
         </View>
       ) : null}
       <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>

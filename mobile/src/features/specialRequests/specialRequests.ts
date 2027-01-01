@@ -11,10 +11,10 @@ export const SPECIAL_NOTE_MAX = 200;
 /** What the customer entered for one booking line; kept in the cart line or the form, sent after the order exists. */
 export interface SpecialDraft {
   text: string;
-  /** HOTEL: further guest names, one list per room (the clients use one list for all rooms) */
+  /** HOTEL: further guest names, one list per room (room 1 without the lead guest) */
   guestNames?: string[][];
-  /** cart line of a HOTEL only: how many further names the stay takes (client only, never sent) */
-  slots?: number;
+  /** cart line of a HOTEL only: further names per room (room 1 without the lead guest), client only, never sent */
+  slots?: number[];
 }
 
 export interface SpecialRequestView {
@@ -29,6 +29,8 @@ export interface SpecialRequestView {
   status: 'OPEN' | 'ACCEPTED' | 'DECLINED' | null;
   answerNote: string | null;
   answeredAt: string | null;
+  /** contract 4.1: last change of the guest names after payment */
+  namesChangedAt?: string | null;
 }
 
 export interface QuickChoice { key: string; label: string; sentence: string }
@@ -105,13 +107,40 @@ export function otherGuestSlots(adults: number, children: number): number {
   return Math.max(0, Math.min(19, (adults || 0) + (children || 0) - 1));
 }
 
+type RoomParty = { adults: number; children?: number | null; childrenAges?: readonly number[] | null };
+
+/**
+ * Per room the most further names (contract 4): room 1 its party minus the lead guest, the others their whole party.
+ * Without the room split one room with the stay's party (same rule as the server).
+ */
+export function roomSlots(rooms: readonly RoomParty[] | null | undefined, adults: number, children: number): number[] {
+  if (!rooms || rooms.length === 0) return [otherGuestSlots(adults, children)];
+  return rooms.map((r, k) => Math.max(0, (r.adults || 0) + (r.childrenAges ? r.childrenAges.length : (r.children ?? 0)) - (k === 0 ? 1 : 0)));
+}
+
+/** "Ayşe Yılmaz, Can Yılmaz" for one room, "1. oda: Ayşe Yılmaz; 2. oda: Ali Veli" for more (the server's namesLine). */
+export function roomNamesLine(lead: string | null | undefined, names: string[][] | null | undefined, t: TFn = trT): string | null {
+  const n = Math.max(1, names?.length ?? 0);
+  const all = Array.from({ length: n }, (_, k) => [...(k === 0 && lead?.trim() ? [lead.trim()] : []), ...((names?.[k] ?? []).filter(Boolean))]);
+  if (all.every(r => r.length === 0)) return null;
+  if (all.length === 1) return all[0].join(', ');
+  return all.map((r, k) => (r.length ? `${t('{n}. oda', { n: k + 1 })}: ${r.join(', ')}` : null)).filter(Boolean).join('; ');
+}
+
+/** Contract 4.1: a paid hotel item's names can change until the check-in day (Istanbul), not after. */
+export function canChangeGuestNames(order: { status: string }, item: { vertical: string; checkIn?: string | null; cancelOutcome?: string | null },
+  today: string): boolean {
+  return order.status === 'CONFIRMED' && item.vertical === 'HOTEL' && !item.cancelOutcome && !!item.checkIn && today <= item.checkIn;
+}
+
 /** Draft without empty parts; null when there is nothing to send. */
 export function cleanDraft(d: SpecialDraft | null | undefined): SpecialDraft | null {
   if (!d) return null;
   const text = d.text.trim();
-  const names = (d.guestNames ?? []).map(r => r.map(n => n.trim().replace(/\s+/g, ' ')).filter(Boolean)).filter(r => r.length > 0);
-  if (!text && names.length === 0) return null;
-  return names.length > 0 ? { text, guestNames: names } : { text };
+  const names = (d.guestNames ?? []).map(r => r.map(n => n.trim().replace(/\s+/g, ' ')).filter(Boolean));
+  const any = names.some(r => r.length > 0);
+  if (!text && !any) return null;
+  return any ? { text, guestNames: names } : { text };
 }
 
 export function draftProblem(d: SpecialDraft | null | undefined, t: TFn = trT): string | null {
@@ -167,8 +196,8 @@ export function specialRequestsDocHtml(rows: SpecialRequestView[], items: { id: 
     const r = rows.find(x => x.orderItemId === it.id);
     if (!r) continue;
     const lines: string[] = [];
-    const names = guestNamesLine(r.guestNames);
-    if (names) lines.push(`${esc(t(OTHER_GUESTS_LABEL))}: ${esc(names)}`);
+    const names = roomNamesLine(null, r.guestNames, t);
+    if (names) lines.push(`${esc(t('Diğer misafirler'))}: ${esc(names)}`);
     if (r.text) lines.push(`${esc(t('Özel istek'))}: ${esc(r.text)}`);
     const st = specialStatusText(r.status, t);
     if (st) lines.push(esc(r.answerNote ? `${st} · ${r.answerNote}` : st));

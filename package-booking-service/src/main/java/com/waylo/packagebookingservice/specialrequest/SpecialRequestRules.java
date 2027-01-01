@@ -33,15 +33,16 @@ public final class SpecialRequestRules {
     }
 
     /**
-     * Further guest names per room (section 4): blanks dropped, at most {@code maxTotal} names overall and {@code rooms}
-     * rooms; null when there is none.
+     * Further guest names per room (section 4): blanks dropped, room k at most {@code limits[k]} names (room 1 without
+     * the lead guest); null when there is none.
      */
-    public static List<List<String>> guestNames(List<List<String>> raw, int rooms, int maxTotal) {
+    public static List<List<String>> guestNames(List<List<String>> raw, int[] limits) {
         if (raw == null) return null;
-        if (raw.size() > Math.max(rooms, 1)) throw new BusinessRuleException(INVALID, "Too many rooms in guestNames");
+        if (raw.size() > Math.max(limits.length, 1)) throw new BusinessRuleException(INVALID, "Too many rooms in guestNames");
         List<List<String>> out = new ArrayList<>();
         int total = 0;
-        for (List<String> room : raw) {
+        for (int k = 0; k < raw.size(); k++) {
+            List<String> room = raw.get(k);
             List<String> names = new ArrayList<>();
             if (room != null) {
                 for (String n : room) {
@@ -51,10 +52,35 @@ public final class SpecialRequestRules {
                     names.add(s);
                 }
             }
+            if (names.size() > (k < limits.length ? limits[k] : 0)) throw new BusinessRuleException(INVALID, "More guest names than guests");
             total += names.size();
             out.add(names);
         }
-        if (total > maxTotal) throw new BusinessRuleException(INVALID, "More guest names than guests");
         return total == 0 ? null : out;
+    }
+
+    /** Guest name of the lead (1..80 letters, spaces, apostrophes, hyphens, like the order's GUEST_NAME rule); null when blank. */
+    public static String leadName(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String s = raw.strip().replaceAll("\\s+", " ");
+        if (s.length() > 80 || !s.matches("^[\\p{L} '\\-]+$")) throw new BusinessRuleException(INVALID, "A guest name is not valid");
+        return s;
+    }
+
+    /** "Ayşe Yılmaz, Can Yılmaz" for one room, "1. oda: Ayşe Yılmaz; 2. oda: Ali Veli" for more; null when empty. */
+    public static String namesLine(String lead, List<List<String>> rooms) {
+        List<List<String>> all = new ArrayList<>();
+        int n = Math.max(1, rooms == null ? 0 : rooms.size());
+        for (int k = 0; k < n; k++) {
+            List<String> r = new ArrayList<>();
+            if (k == 0 && lead != null && !lead.isBlank()) r.add(lead.strip());
+            if (rooms != null && k < rooms.size() && rooms.get(k) != null) r.addAll(rooms.get(k));
+            all.add(r);
+        }
+        if (all.stream().allMatch(List::isEmpty)) return null;
+        if (all.size() == 1) return String.join(", ", all.get(0));
+        List<String> parts = new ArrayList<>();
+        for (int k = 0; k < all.size(); k++) if (!all.get(k).isEmpty()) parts.add((k + 1) + ". oda: " + String.join(", ", all.get(k)));
+        return String.join("; ", parts);
     }
 }
