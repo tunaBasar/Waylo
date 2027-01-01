@@ -25,6 +25,9 @@ public class SupplierStatus {
 
     static final Duration REFRESH = Duration.ofSeconds(30);
     static final Duration MAX_AGE = Duration.ofSeconds(60);
+    /** hog 01.01.2027: a company missing in the cached list is asked fresh once, at most one fresh question per second for all. */
+    static final Duration FRESH_GAP = Duration.ofSeconds(1);
+    private volatile Instant lastFresh;
     static final Set<String> CHECKED = Set.of("HOTEL", "CAR", "BUS", "TOUR");
 
     private final AuthAccessClient auth;
@@ -57,6 +60,27 @@ public class SupplierStatus {
                 "Firmanın durumu şu an doğrulanamıyor, lütfen biraz sonra tekrar deneyin.");
     }
 
+    /** The list asked fresh from auth (refreshing the cache); at most once per second for all callers, else the given list. */
+    Set<UUID> freshIds(Set<UUID> cached) {
+        Instant now = clock.instant();
+        synchronized (this) {
+            if (lastFresh != null && now.isBefore(lastFresh.plus(FRESH_GAP))) return active != null ? active : cached;
+            lastFresh = now;
+        }
+        try {
+            List<UUID> fresh = auth.activeOrganizationIds();
+            if (fresh != null) {
+                Set<UUID> s = new HashSet<>(fresh);
+                active = s;
+                loadedAt = now;
+                return s;
+            }
+        } catch (RuntimeException e) {
+            // auth did not answer: the cached answer stands (a missing company stays refused)
+        }
+        return cached;
+    }
+
     /** 422 SUPPLIER_SUSPENDED when an item of the order belongs to a company that is not active. */
     public void requireActive(OrderClient.OrderDto order) {
         if (order == null || order.items() == null) return;
@@ -66,10 +90,11 @@ public class SupplierStatus {
         }
         if (suppliers.isEmpty()) return;
         Set<UUID> ok = activeIds();
+        // a yes may come from the cache, a no never: a company approved seconds ago is not in the 30 s old list yet
+        if (!ok.containsAll(suppliers)) ok = freshIds(ok);
         for (UUID s : suppliers) {
             if (!ok.contains(s)) {
-                throw new BusinessRuleException("SUPPLIER_SUSPENDED",
-                        "Bu siparişteki bir hizmetin sağlayıcısı şu an satış yapamıyor, ödeme alınmadı.");
+                throw new BusinessRuleException("SUPPLIER_SUSPENDED", "Bu işletme şu an satış yapmıyor, ödeme alınmadı.");
             }
         }
     }

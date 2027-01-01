@@ -43,19 +43,33 @@ class SupplierStatusTest {
         when(auth.activeOrganizationIds()).thenReturn(List.of(good));
         for (String v : List.of("HOTEL", "CAR", "BUS", "TOUR")) {
             assertThatCode(() -> status.requireActive(order(v, good))).doesNotThrowAnyException();
-            assertThatThrownBy(() -> status.requireActive(order(v, bad))).isInstanceOf(BusinessRuleException.class)
-                    .hasMessageContaining("satış yapamıyor");
         }
+        assertThatThrownBy(() -> status.requireActive(order("HOTEL", bad))).isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Bu işletme şu an satış yapmıyor, ödeme alınmadı.");
         assertThatCode(() -> status.requireActive(order("FLIGHT", bad))).doesNotThrowAnyException();
-        verify(auth, times(1)).activeOrganizationIds(); // cached
+        // one cached load for the yeses, one fresh question for the no
+        verify(auth, times(2)).activeOrganizationIds();
+        // a second no within the same second is not asked again
+        assertThatThrownBy(() -> status.requireActive(order("BUS", bad))).isInstanceOf(BusinessRuleException.class);
+        verify(auth, times(2)).activeOrganizationIds();
     }
 
     @Test
-    void unsuspendComesBackWithin30s() {
+    void approvedAfterTheCacheWasFilled_isPaidAtOnce() {
         when(auth.activeOrganizationIds()).thenReturn(List.of(good), List.of(good, bad));
+        status.requireActive(order("HOTEL", good)); // cache filled without the new company
+        now.set(now.get().plusSeconds(2));
+        assertThatCode(() -> status.requireActive(order("BUS", bad))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void suspendedAfterTheCacheWasFilled_yesAtMost30s() {
+        when(auth.activeOrganizationIds()).thenReturn(List.of(good, bad), List.of(good));
+        status.requireActive(order("HOTEL", bad));
+        now.set(now.get().plusSeconds(20));
+        assertThatCode(() -> status.requireActive(order("HOTEL", bad))).doesNotThrowAnyException(); // the cached yes
+        now.set(now.get().plusSeconds(11));
         assertThatThrownBy(() -> status.requireActive(order("HOTEL", bad))).isInstanceOf(BusinessRuleException.class);
-        now.set(now.get().plusSeconds(31));
-        assertThatCode(() -> status.requireActive(order("HOTEL", bad))).doesNotThrowAnyException();
     }
 
     @Test
@@ -64,6 +78,7 @@ class SupplierStatusTest {
         status.requireActive(order("HOTEL", good));
         now.set(now.get().plusSeconds(45));
         assertThatCode(() -> status.requireActive(order("HOTEL", good))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> status.requireActive(order("HOTEL", bad))).isInstanceOf(BusinessRuleException.class); // fresh fails: no
         now.set(now.get().plusSeconds(20));
         assertThatThrownBy(() -> status.requireActive(order("HOTEL", good))).isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("doğrulanamıyor");

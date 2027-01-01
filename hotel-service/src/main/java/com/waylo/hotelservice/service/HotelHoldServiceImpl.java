@@ -118,17 +118,9 @@ public class HotelHoldServiceImpl implements HotelHoldService {
                 || quotedHotel.getPublicationStatus() != com.waylo.hotelservice.domain.PublicationStatus.PUBLISHED) {
             throw new BusinessRuleException("HOTEL_NOT_BOOKABLE", "Hotel is not bookable");
         }
-        // 5c. ORG-SUSPEND: nor a quote of a company suspended since (status cached at most 30 s, auth down = not bookable)
-        if (activeOrganizations != null) {
-            java.util.List<UUID> active;
-            try {
-                active = activeOrganizations.get();
-            } catch (RuntimeException e) {
-                active = null;
-            }
-            if (active == null || !active.contains(quotedHotel.getOrganizationId())) {
-                throw new BusinessRuleException("HOTEL_NOT_BOOKABLE", "Hotel's organization is not active");
-            }
+        // 5c. ORG-SUSPEND: nor a quote of a company suspended since (a yes from the 30 s cache, a no asked fresh; auth down = no)
+        if (activeOrganizations != null && !activeOrganizations.isActive(quotedHotel.getOrganizationId())) {
+            throw new BusinessRuleException("HOTEL_NOT_BOOKABLE", "Bu işletme şu an satış yapmıyor.");
         }
 
         // 6. Recheck idempotency after quote lock (only HELD can be returned/rejected here)

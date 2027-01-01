@@ -49,4 +49,24 @@ class ActiveOrganizationIdsCacheTest {
 
         verify(client, times(2)).activeOrganizationIds();
     }
+
+    @Test
+    void isActive_aNoIsAskedFreshOnce_aYesFromTheCache() {
+        AuthAccessClient client = mock(AuthAccessClient.class);
+        java.util.UUID old = java.util.UUID.randomUUID(), approved = java.util.UUID.randomUUID();
+        when(client.activeOrganizationIds()).thenReturn(java.util.List.of(old), java.util.List.of(old, approved));
+        ActiveOrganizationIdsCache cache = new ActiveOrganizationIdsCache(client, 60);
+        assertThat(cache.isActive(old)).isTrue();
+        assertThat(cache.isActive(approved)).isTrue(); // approved after the cache was filled
+        verify(client, times(2)).activeOrganizationIds();
+        assertThat(cache.isActive(java.util.UUID.randomUUID())).isFalse(); // within the second: not asked again
+        verify(client, times(2)).activeOrganizationIds();
+    }
+
+    @Test
+    void isActive_authDown_isNo() {
+        AuthAccessClient client = mock(AuthAccessClient.class);
+        when(client.activeOrganizationIds()).thenThrow(new RuntimeException("down"));
+        assertThat(new ActiveOrganizationIdsCache(client, 60).isActive(java.util.UUID.randomUUID())).isFalse();
+    }
 }
