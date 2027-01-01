@@ -114,6 +114,8 @@ const CAR_CANCEL_TEXT = 'Araç kiralamada Waylo\'nun kuralı geçerlidir: teslim
 const FLIGHT_CANCEL_TEXT = 'Uçuşlar iki türdür. Waylo\'nun kendi uçuşlarında kalkıştan 24 saat öncesine kadar ücretsiz iptal yapılır, online check-in yapıldıktan sonra iptal yapılamaz. Duffel üzerinden alınan havayolu biletlerinde havayolunun ücret kuralları geçerlidir. Waylo hizmet bedeli müşterinin iptalinde iade edilmez, havayolu veya Waylo uçuşu iptal ederse iade edilir.';
 const CAR_TERMS_MISSING = 'Depozito, kilometre sınırı ve ek kilometre ücreti: sipariş sayfasında ve teslimde firma tarafından gösterilir.';
 const TOUR_INSURANCE_TEXT = 'Sigorta: [Sigorta bilgisini acente ekleyecek]';
+/** TOUR-TRUST-CONTRACT 1: general page line; the order's own contract names the policy (ContractItemFacts.tourInsurance). */
+const TOUR_INSURANCE_GENERAL = 'Zorunlu paket tur sigortası (1618 sayılı Kanun m.12): acentenin sigorta şirketi, poliçe numarası ve poliçenin süresi turun sayfasında ve siparişinizde yazar. Sigorta, acentenin iflası dahil, taahhüt edilen hizmetlerin verilmemesi veya taahhüt edildiği gibi verilmemesinden doğan sorumluluğu en az tur bedeli kadar karşılar.';
 /** Tours (DECISIONS-3112 section 8): only what the software does. */
 const TOUR_MIN_TEXT = 'Bir kalkışın en az katılımcı sayısı olabilir. Bu sayı turun sayfasında ve sepette, karar günü (hareketten 20 gün önce) turun sayfasında yazar. Ödenmiş yer sayısı bu sayıya ulaşınca kalkış kendiliğinden kesinleşir. Karar gününe kadar ulaşılmazsa ertesi günden itibaren kalkışa yeni satış yapılmaz ve acente turu yine de yapmaya ya da iptal etmeye karar verir. Acente iptal ederse ödediğiniz tutarın tamamı, kullandığınız indirim ve puanlar dahil, ödemeyi yaptığınız karta iade edilir ve iptal size e-postayla bildirilir (Paket Tur Sözleşmeleri Yönetmeliği m.5/1-f, m.14/1-d).';
 const TOUR_DATA_TEXT = 'Katılımcıların adı ve soyadı, kimlik türü ve numarası, uyruğu, doğum tarihi, 18 yaşından küçüklerde veli veya vasinin adı ve telefonu ve siparişin iletişim e-postası, yalnız o kalkışın katılımcı listesinde acenteye gösterilir.';
@@ -409,7 +411,7 @@ export const LEGAL_PAGES: LegalPage[] = [
         title: 'Ön bilgilendirme (Yönetmelik m.5)',
         body: [
           'Sözleşmeden önce turun sayfasında ve siparişte şunlar gösterilir: acentenin adı ve TÜRSAB belge numarası, turun başlangıç ve bitiş tarihi, buluşma noktası, gün gün program, fiyata dahil olan ve olmayan hizmetler, yetişkin ve çocuk sayısı, vergiler dahil toplam fiyat ve iptal koşulu.',
-          TOUR_INSURANCE_TEXT,
+          TOUR_INSURANCE_GENERAL,
           'Turun özelliğine göre pasaport, vize, yaş ve sağlık şartlarını acente bildirir.',
           'Bu bilgiler acente için bağlayıcıdır. Sözleşme kurulduktan sonra ancak sizin ve acentenin açık mutabakatıyla değiştirilebilir.',
         ],
@@ -486,6 +488,8 @@ export interface ContractItemFacts {
   carTerms?: string[] | null;
   /** TOUR: the departure's minimum and decision day as written for the customer (tour-minimum departureMinimumLines) */
   tourMinimum?: string[] | null;
+  /** TOUR: the policy line kept at the sale (tour-trust insuranceLine); absent on old orders, then the placeholder */
+  tourInsurance?: string | null;
 }
 
 export interface ContractOrderFacts {
@@ -525,7 +529,7 @@ export function orderContractSections(o: ContractOrderFacts): LegalSection[] {
       ...(i.taxText ? [`Vergiler dahil: ${i.taxText}`] : []),
       ...(i.feeText ? [i.feeText] : []),
       ...(i.vertical === 'CAR' ? (i.carTerms && i.carTerms.length ? i.carTerms : [CAR_TERMS_MISSING]) : []),
-      ...(i.vertical === 'TOUR' ? [...(i.tourMinimum ?? []), TOUR_INSURANCE_TEXT] : []),
+      ...(i.vertical === 'TOUR' ? [...(i.tourMinimum ?? []), i.tourInsurance || TOUR_INSURANCE_TEXT] : []),
       `İptal koşulu: ${i.cancelText && i.cancelText.trim() ? i.cancelText : 'Ödemeden önce sipariş sayfasında gösterilir.'}`,
       noWithdrawalText(i.vertical),
     ],

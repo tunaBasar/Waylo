@@ -130,6 +130,8 @@ public class OrderItem {
     @Column(name = "tour_tursab_number", length = 100) private String tourTursabNumber;
     /** V40: the tour's meeting point at the sale. */
     @Column(name = "tour_meeting_point", length = 300) private String tourMeetingPoint;
+    /** V48 (TOUR-TRUST-CONTRACT 1, 3): what the buyer of the tour was shown at the sale, JSON; null on old rows. */
+    @Column(name = "tour_sale_json", columnDefinition = "TEXT") private String tourSaleJson;
     @Column(name = "conditions_of_carriage_url", length = 500) private String conditionsOfCarriageUrl;
     /** fox 08.12: PENDING while a DUFFEL ticket's outcome is unknown, then TICKETED or FAILED; null otherwise. */
     @Column(name = "ticketing_status", length = 20) private String ticketingStatus;
@@ -284,6 +286,8 @@ public class OrderItem {
     public void setTourTursabNumber(String v) { this.tourTursabNumber = v; }
     public String getTourMeetingPoint() { return tourMeetingPoint; }
     public void setTourMeetingPoint(String v) { this.tourMeetingPoint = v; }
+    public String getTourSaleJson() { return tourSaleJson; }
+    public void setTourSaleJson(String v) { this.tourSaleJson = v; }
     public String getConditionsOfCarriageUrl() { return conditionsOfCarriageUrl; }
     public void setConditionsOfCarriageUrl(String v) { this.conditionsOfCarriageUrl = v; }
     public String getTicketingStatus() { return ticketingStatus; }

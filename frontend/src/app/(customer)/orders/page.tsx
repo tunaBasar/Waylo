@@ -106,6 +106,8 @@ interface OrderItem {
   tourMeetingPoint?: string | null;
   /** DECISIONS-3112 8.2/8.4: live departure of a TOUR item. */
   tourDeparture?: MinimumDeparture | null;
+  /** TOUR-TRUST-CONTRACT 1, 3: what the buyer was shown at the sale. */
+  tourSale?: import('@/lib/tour-trust').TourSale | null;
   guestFirstName?: string | null;
   guestLastName?: string | null;
   refundAmount?: number | null;

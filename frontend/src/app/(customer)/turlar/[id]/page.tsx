@@ -28,6 +28,7 @@ import { creditText } from '@/lib/hotel-media';
 import { currentLoginUrl } from '@/lib/surface';
 import { usePageShown } from '@/lib/use-page-shown';
 import { departureMinimumLines } from '@/lib/tour-minimum';
+import { INSURANCE_SCOPE_TEXT, insuranceLine } from '@/lib/tour-trust';
 import { SourceLanguageNote } from '@/components/i18n/SourceLanguageNote';
 import { dayMonthYearText } from '@/lib/short-date';
 import {
@@ -371,6 +372,9 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
             {tour.accessibilityNote && <p>{t('Erişilebilirlik: {note}', { note: tour.accessibilityNote })}</p>}
             <p>{freeCancelLabel(t, departure?.freeCancelUntil, tour.freeCancelDays)}</p>
             <p>{t(AGENCY_CANCEL_NOTE)}</p>
+            {insuranceLine(t, tour.insurance) && (
+              <p data-testid="tour-insurance">{insuranceLine(t, tour.insurance)}. {t(INSURANCE_SCOPE_TEXT)}</p>
+            )}
           </section>
         </div>
 

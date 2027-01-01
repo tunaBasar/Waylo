@@ -4,6 +4,7 @@
  * these helpers only keep the errors in the form. Twin of mobile/lib/tours.ts (same names and behaviour).
  */
 import { api, ApiError } from './api';
+import type { TourInsurance } from './tour-trust';
 
 const enc = encodeURIComponent;
 
@@ -31,6 +32,7 @@ export const TOUR_ERROR_TEXT: Record<string, string> = {
   INVALID_TAX_NUMBER: 'Vergi numarası 10, T.C. kimlik numarası 11 haneli olmalıdır.',
   UNSUPPORTED_FILE_TYPE: 'Bu dosya türü kabul edilmiyor.',
   FILE_TOO_LARGE: 'Dosya 10 MB sınırını aşıyor.',
+  INSURANCE_MISSING: 'Acentenin onaylı ve geçerli zorunlu paket tur sigortası yok.',
 };
 
 export function tourErrorText(err: unknown, fallback: string): string {
@@ -46,7 +48,7 @@ export function tourErrorText(err: unknown, fallback: string): string {
 export type TourStatus = 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED' | 'ARCHIVED';
 export type DepartureState = 'OPEN' | 'GUARANTEED' | 'CLOSED' | 'CANCELLED';
 export type PhotoReview = 'PENDING' | 'APPROVED' | 'REJECTED';
-export type AgencyDocType = 'TURSAB_CERTIFICATE' | 'TAX_CERTIFICATE';
+export type AgencyDocType = 'TURSAB_CERTIFICATE' | 'TAX_CERTIFICATE' | 'PACKAGE_TOUR_INSURANCE';
 
 export interface PlanDay { day: number; title: string; text: string | null }
 
@@ -91,11 +93,15 @@ export interface PublicTour extends Omit<TourRequest, 'description'> {
   /** Credit per photoUrls entry, same order ("Fotoğraf: …"), null = nothing to show. */
   photoCredits?: (string | null)[] | null;
   agencyName: string; tursabNumber: string | null;
+  /** TOUR-TRUST-CONTRACT 1: the agency's valid compulsory package tour insurance, null or absent when none yet. */
+  insurance?: TourInsurance | null;
 }
 
 export interface AgencyDocument {
   id: string; organizationId: string; type: AgencyDocType; documentNumber: string; validUntil: string | null;
   status: 'PENDING' | 'APPROVED' | 'REJECTED'; rejectReason: string | null; fileName: string; createdAt: string;
+  /** PACKAGE_TOUR_INSURANCE only: insurer and start of the policy (documentNumber = policy number). */
+  insurer?: string | null; validFrom?: string | null;
 }
 
 export interface ManifestRow {
@@ -131,6 +137,7 @@ export const PHOTO_REVIEW_LABEL: Record<PhotoReview, string> = { PENDING: 'İnce
 export const AGENCY_DOC_LABEL: Record<AgencyDocType, string> = {
   TURSAB_CERTIFICATE: 'TÜRSAB belgesi',
   TAX_CERTIFICATE: 'Vergi levhası',
+  PACKAGE_TOUR_INSURANCE: 'Zorunlu paket tur sigortası',
 };
 
 // ---- formatting ----
@@ -422,12 +429,14 @@ export const partnerTourApi = {
   travellers: (orgId: string, id: string, depId: string) =>
     api.get<ManifestRow[]>(`${P(orgId)}/tours/${enc(id)}/departures/${enc(depId)}/travellers`),
   documents: (orgId: string) => api.get<AgencyDocument[]>(`${P(orgId)}/agency-documents`),
-  uploadDocument: (orgId: string, body: { file: File; type: AgencyDocType; documentNumber: string; validUntil: string | null }) => {
+  uploadDocument: (orgId: string, body: { file: File; type: AgencyDocType; documentNumber: string; validUntil: string | null; insurer?: string; validFrom?: string }) => {
     const fd = new FormData();
     fd.append('file', body.file);
     fd.append('type', body.type);
     fd.append('documentNumber', body.documentNumber);
     if (body.validUntil) fd.append('validUntil', body.validUntil);
+    if (body.insurer) fd.append('insurer', body.insurer);
+    if (body.validFrom) fd.append('validFrom', body.validFrom);
     return api.postForm<AgencyDocument>(`${P(orgId)}/agency-documents`, fd);
   },
   downloadDocument: (orgId: string, id: string) => api.getBlob(`${P(orgId)}/agency-documents/${enc(id)}/file`),

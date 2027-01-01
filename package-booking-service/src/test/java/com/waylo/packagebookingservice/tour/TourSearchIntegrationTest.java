@@ -116,6 +116,11 @@ class TourSearchIntegrationTest {
         jdbc.update("INSERT INTO agency_documents (id, organization_id, type, document_number, status, file_name, content_type,"
                 + " size_bytes, storage_key, uploaded_by) VALUES (?, ?, 'TURSAB_CERTIFICATE', 'A-1', ?, 'b.pdf', 'application/pdf', 1,"
                 + " ?, ?)", UUID.randomUUID(), org, status, "k" + org.toString().substring(0, 8), UUID.randomUUID());
+        // TOUR-TRUST-CONTRACT 1: the compulsory package tour insurance, valid around today (the grace day passes one day)
+        jdbc.update("INSERT INTO agency_documents (id, organization_id, type, document_number, status, file_name, content_type,"
+                + " size_bytes, storage_key, uploaded_by, insurer, valid_from, valid_until) VALUES (?, ?, 'PACKAGE_TOUR_INSURANCE', 'P-1',"
+                + " 'APPROVED', 'p.pdf', 'application/pdf', 1, ?, ?, 'Sigorta', current_date - 1, current_date + 365)",
+                UUID.randomUUID(), org, "p" + org.toString().substring(0, 8), UUID.randomUUID());
         return org;
     }
 

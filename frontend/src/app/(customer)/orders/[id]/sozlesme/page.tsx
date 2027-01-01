@@ -8,6 +8,7 @@ import { docDateTime, docItemText, docMoney } from '@/lib/booking-document';
 import { orderItemPolicyText } from '@/lib/cancellation';
 import { taxLinesText } from '@/lib/tax-rates';
 import { departureMinimumLines, type MinimumDeparture } from '@/lib/tour-minimum';
+import { insuranceLine, type TourSale } from '@/lib/tour-trust';
 import { trT } from '@/lib/i18n';
 import { OrderSummary, type SummaryOrder } from '@/components/legal/OrderSummary';
 import { legalAcceptTexts, orderContractSections, type ContractItemFacts, type LegalSection } from '@/lib/legal-texts';
@@ -23,6 +24,8 @@ interface ContractOrderItem {
   hotelId?: string | null; fulfillmentRef?: string | null; flight?: { airline?: string | null; supplier?: string | null } | null;
   /** TOUR items: the departure read live (minimum, confirmed places, state, decision day) */
   tourDeparture?: MinimumDeparture | null;
+  /** TOUR items: what was shown at the sale (TOUR-TRUST-CONTRACT 1, 3) */
+  tourSale?: TourSale | null;
 }
 interface ContractOrder { id: string; currency: string; totalAmount: number; createdAt: string; items?: ContractOrderItem[] | null }
 
@@ -60,6 +63,7 @@ export default function OrderContractPage() {
           cancelText: orderItemPolicyText(i),
           // the contract text is Turkish (9.4): the minimum and decision day of this departure in Turkish
           tourMinimum: i.tourDeparture ? departureMinimumLines(i.tourDeparture, trT, (d) => d.slice(0, 10).split('-').reverse().join('.')) : null,
+          tourInsurance: insuranceLine(trT, i.tourSale?.insurance),
         }));
         const sections = orderContractSections({
           orderId: o.id, createdText: docDateTime(o.createdAt), totalText: docMoney(o.totalAmount, o.currency), items: facts,

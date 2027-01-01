@@ -10,10 +10,13 @@ import { DraftNote, LegalSections } from '@/features/legal/LegalUi';
 import { orderContractSections } from '@/features/legal/legalTexts';
 import { OrderSummary } from '@/features/legal/OrderSummary';
 import { departureMinimumLines, type MinimumDeparture } from '@/features/tours/tourMinimum';
+import { insuranceLine, type TourSale } from '@/features/tours/tourTrust';
 import { trT } from '@/i18n/i18n';
 
 /** TOUR items of the order answer carry the live departure (minimum, confirmed places, state, decision day). */
 const tourDepartureOf = (i: object): MinimumDeparture | null => (i as { tourDeparture?: MinimumDeparture | null }).tourDeparture ?? null;
+/** TOUR-TRUST-CONTRACT 1, 3: what was shown at the sale. */
+const tourSaleOf = (i: object): TourSale | null => (i as { tourSale?: TourSale | null }).tourSale ?? null;
 
 const KIND: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', BUS: 'Otobüs', CAR: 'Araç kiralama', TOUR: 'Paket tur' };
 
@@ -47,6 +50,7 @@ export default function OrderContract() {
               cancelText: orderItemPolicyText(i),
               // the contract text is Turkish (9.4): the minimum and decision day of this departure in Turkish
               tourMinimum: tourDepartureOf(i) ? departureMinimumLines(tourDepartureOf(i)!, trT, (d) => d.slice(0, 10).split('-').reverse().join('.')) : null,
+              tourInsurance: insuranceLine(trT, tourSaleOf(i)?.insurance),
             })),
           })} />
           </>

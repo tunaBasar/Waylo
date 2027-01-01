@@ -3272,5 +3272,9 @@
   "Yazdır ya da PDF kaydet": "Print or save as PDF",
   "yok": "none",
   "Dosya oluşturulamadı. Tekrar deneyin.": "The file could not be created. Try again.",
-  "PDF olarak paylaş": "Share as PDF"
+  "PDF olarak paylaş": "Share as PDF",
+  "Bu sigorta, acentenin iflası dahil, size taahhüt edilen hizmetlerin verilmemesi veya taahhüt edildiği gibi verilmemesinden doğan sorumluluğu en az tur bedeli kadar karşılar (1618 sayılı Kanun m.12).": "This insurance covers, up to at least the tour price, the agency's liability if the promised services are not provided or not provided as promised, including the agency's bankruptcy (Law No. 1618, art. 12).",
+  "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "{insurer}, poliçe no {number}, {from}-{until}": "{insurer}, policy no {number}, {from}-{until}"
 }

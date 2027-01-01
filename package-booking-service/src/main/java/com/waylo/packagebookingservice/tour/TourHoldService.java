@@ -65,7 +65,7 @@ public class TourHoldService {
     public record Held(UUID holdId, UUID organizationId, UUID tourId, UUID departureId, BigDecimal total, String currency,
                        LocalDateTime startAt, LocalDateTime endAt, Instant expiresAt, String description,
                        Integer freeCancelDays, int adults, int children, String mailPassengersJson, String agencyName,
-                       String tursabNumber, String meetingPoint) { }
+                       String tursabNumber, String meetingPoint, String saleJson) { }
 
     /*
      * Every method joins the caller's transaction (order create, checkout extend, markPaid). A TourException is a business
@@ -81,7 +81,9 @@ public class TourHoldService {
         Tour t = tours.findById(d.tourId).orElseThrow(TourException::notFound);
         Instant now = Instant.now(clock);
         if (t.status != Tour.Status.PUBLISHED || !TourService.onSale(d, now, salesClose)
-                || TourService.validTursab(documents, t.organizationId, LocalDate.now(clock.withZone(TourService.ISTANBUL))) == null) {
+                || TourService.validTursab(documents, t.organizationId, LocalDate.now(clock.withZone(TourService.ISTANBUL))) == null
+                || !TourRules.insuranceAllowsSale(TourService.validInsurance(documents, t.organizationId,
+                        LocalDate.now(clock.withZone(TourService.ISTANBUL))) != null, LocalDate.now(clock.withZone(TourService.ISTANBUL)))) {
             throw new TourException(409, "DEPARTURE_NOT_ON_SALE", "This departure is not on sale");
         }
         LocalDate today = LocalDate.now(clock.withZone(TourService.ISTANBUL));
@@ -199,7 +201,8 @@ public class TourHoldService {
                 h.expiresAt, description(t, d, h), t.freeCancelDays == null ? null : t.freeCancelDays.intValue(),
                 h.adults, h.children, mailPassengersJson(passengers(h.passengersJson)), t.agencyName,
                 TourService.validTursab(documents, t.organizationId, LocalDate.now(clock.withZone(TourService.ISTANBUL))),
-                t.meetingPoint);
+                t.meetingPoint, TourSaleFacts.json(TourService.validInsurance(documents, t.organizationId,
+                        LocalDate.now(clock.withZone(TourService.ISTANBUL)))));
     }
 
     static String description(Tour t, TourDeparture d, TourHold h) {

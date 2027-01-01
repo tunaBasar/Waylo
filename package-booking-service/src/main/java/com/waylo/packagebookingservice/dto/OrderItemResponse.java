@@ -79,8 +79,34 @@ public record OrderItemResponse(
         /** D121 (V41): who sleeps in which room of a HOTEL item, [{adults, childrenAges}] as the hotel split it at the hold; null elsewhere and on old rows. */
         JsonNode roomGuests,
         /** DECISIONS-3112 8.2/8.4: TOUR items only, read live from the departure (minimum, sold places, state, decision day). */
-        TourDepartureFacts tourDeparture
+        TourDepartureFacts tourDeparture,
+        /** TOUR-TRUST-CONTRACT 1 and 3 (V48): TOUR items only, what the buyer was shown at the sale (insurance, price lines,
+         * single rooms, hotel, meals); null on old rows and other verticals. */
+        JsonNode tourSale
 ) {
+    /** Before the tour sale facts (TOUR-TRUST-CONTRACT 1, V48). */
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName, JsonNode taxLines, String openTicketCode, BigDecimal serviceFeeAmount,
+                             Integer loyaltyPoints, boolean international, String taxNote, String ticketingStatus,
+                             String ticketingMessage, boolean testMode, LocalDate checkIn, LocalDate checkOut, UUID hotelId,
+                             UUID pickupBranchId, UUID returnBranchId, UUID tourId, String agencyName, String tursabNumber,
+                             JsonNode tourTravellers, String tourMeetingPoint, JsonNode roomGuests,
+                             TourDepartureFacts tourDeparture) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
+                serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, testMode, checkIn,
+                checkOut, hotelId, pickupBranchId, returnBranchId, tourId, agencyName, tursabNumber, tourTravellers,
+                tourMeetingPoint, roomGuests, tourDeparture, null);
+    }
+
     /** Before the live tour departure facts. */
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
                              UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,

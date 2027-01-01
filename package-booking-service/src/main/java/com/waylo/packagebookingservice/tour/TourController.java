@@ -206,9 +206,12 @@ public class TourController {
             @RequestHeader(value = "X-User-Id", required = false) UUID userId, @PathVariable UUID orgId,
             @RequestPart("file") MultipartFile file, @RequestParam("type") String type,
             @RequestParam("documentNumber") String documentNumber,
-            @RequestParam(value = "validUntil", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validUntil) {
+            @RequestParam(value = "validUntil", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validUntil,
+            @RequestParam(value = "insurer", required = false) String insurer,
+            @RequestParam(value = "validFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validFrom) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.of(files.uploadDocument(userId, orgId, file, type, documentNumber, validUntil), "Document uploaded"));
+                .body(ApiResponse.of(files.uploadDocument(userId, orgId, file, type, documentNumber, validUntil, insurer, validFrom),
+                        "Document uploaded"));
     }
 
     @GetMapping(DOCS + "/{id}/file")

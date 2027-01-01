@@ -84,8 +84,10 @@ public final class TourDtos {
                              List<String> excluded, String meetingPoint, String languages, Integer minAge, Integer maxAge,
                              String accessibilityNote, Integer freeCancelDays, BigDecimal priceAdult, BigDecimal priceChild,
                              Integer childMaxAge, BigDecimal singleSupplement, String currency, List<String> photoUrls,
-                             List<Departure> departures, String agencyName, String tursabNumber, List<String> photoCredits) {
-        /** photoCredits: one entry per photoUrls entry, null when the photo is the agency's own. */
+                             List<Departure> departures, String agencyName, String tursabNumber, List<String> photoCredits,
+                             Insurance insurance) {
+        /** photoCredits: one entry per photoUrls entry, null when the photo is the agency's own. insurance: the agency's
+         * valid compulsory package tour insurance (TOUR-TRUST-CONTRACT 1), null when it has none yet. */
         public PublicTour(UUID id, String title, String summary, String description, String departureCity,
                           List<String> places, int days, int nights, List<PlanDay> plan, List<String> included,
                           List<String> excluded, String meetingPoint, String languages, Integer minAge, Integer maxAge,
@@ -94,14 +96,18 @@ public final class TourDtos {
                           List<Departure> departures, String agencyName, String tursabNumber) {
             this(id, title, summary, description, departureCity, places, days, nights, plan, included, excluded, meetingPoint,
                     languages, minAge, maxAge, accessibilityNote, freeCancelDays, priceAdult, priceChild, childMaxAge,
-                    singleSupplement, currency, photoUrls, departures, agencyName, tursabNumber, List.of());
+                    singleSupplement, currency, photoUrls, departures, agencyName, tursabNumber, List.of(), null);
         }
     }
 
     public record ManagedPage(List<Managed> items, int page, int size, long total) { }
 
     public record Document(UUID id, UUID organizationId, String type, String documentNumber, LocalDate validUntil,
-                           String status, String rejectReason, String fileName, Instant createdAt) { }
+                           String status, String rejectReason, String fileName, Instant createdAt, String insurer,
+                           LocalDate validFrom) { }
+
+    /** TOUR-TRUST-CONTRACT 1: the compulsory package tour insurance of the agency (1618 sayılı Kanun m.12). */
+    public record Insurance(String insurer, String policyNumber, LocalDate validFrom, LocalDate validUntil) { }
 
     /** One traveller on the agency's departure list (identity masked, age, guardian). */
     /**

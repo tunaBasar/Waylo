@@ -93,7 +93,7 @@ export function departureReviewRows(t: ManagedTour): DepartureReviewRow[] {
   });
 }
 
-const DOC_LABEL: Record<AgencyDocument['type'], string> = { TURSAB_CERTIFICATE: 'TÜRSAB belgesi', TAX_CERTIFICATE: 'Vergi levhası' };
+const DOC_LABEL: Record<AgencyDocument['type'], string> = { TURSAB_CERTIFICATE: 'TÜRSAB belgesi', TAX_CERTIFICATE: 'Vergi levhası', PACKAGE_TOUR_INSURANCE: 'Zorunlu paket tur sigortası' };
 const DOC_STATUS: Record<AgencyDocument['status'], string> = { PENDING: 'İncelemede', APPROVED: 'Onaylı', REJECTED: 'Reddedildi' };
 
 /**
@@ -101,7 +101,7 @@ const DOC_STATUS: Record<AgencyDocument['status'], string> = { PENDING: 'İncele
  * certificate, like TourService.validTursab; without it the tour cannot be published.
  */
 export function agencyReviewFacts(docs: AgencyDocument[], organizationId: string, today: string): {
-  tursab: ReviewFact; documents: ReviewFact[];
+  tursab: ReviewFact; documents: ReviewFact[]; insurance: ReviewFact;
 } {
   const own = docs.filter(d => d.organizationId === organizationId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -109,11 +109,17 @@ export function agencyReviewFacts(docs: AgencyDocument[], organizationId: string
   const tursab: ReviewFact = valid
     ? { label: 'TÜRSAB no', value: `${valid.documentNumber}${valid.validUntil ? `, ${day(valid.validUntil)} tarihine kadar geçerli` : ''}` }
     : { label: 'TÜRSAB no', value: 'Onaylı ve geçerli TÜRSAB belgesi yok, tur yayınlanamaz', missing: true };
+  // TOUR-TRUST-CONTRACT 1: the policy must be approved and cover today (server TourService.validInsurance)
+  const policy = own.find(d => d.type === 'PACKAGE_TOUR_INSURANCE' && d.status === 'APPROVED' && !!d.validFrom && d.validFrom <= today
+    && !!d.validUntil && d.validUntil >= today);
+  const insurance: ReviewFact = policy
+    ? { label: 'Sigorta', value: `${policy.insurer ?? ''}, poliçe ${policy.documentNumber}, ${day(policy.validFrom!)}-${day(policy.validUntil!)}` }
+    : { label: 'Sigorta', value: 'Onaylı ve geçerli zorunlu paket tur sigortası yok, tur yayınlanamaz', missing: true };
   const documents = own.map(d => {
     const expired = d.status === 'APPROVED' && d.validUntil != null && d.validUntil < today;
     const state = expired ? `Süresi doldu (${day(d.validUntil)})` : DOC_STATUS[d.status];
     const reason = d.status === 'REJECTED' && d.rejectReason ? `, gerekçe: ${d.rejectReason}` : '';
     return { label: DOC_LABEL[d.type], value: `${d.documentNumber}: ${state}${reason}`, missing: d.status !== 'APPROVED' || expired };
   });
-  return { tursab, documents: documents.length ? documents : [{ label: 'Belgeler', value: 'Acente henüz belge yüklemedi', missing: true }] };
+  return { tursab, insurance, documents: documents.length ? documents : [{ label: 'Belgeler', value: 'Acente henüz belge yüklemedi', missing: true }] };
 }

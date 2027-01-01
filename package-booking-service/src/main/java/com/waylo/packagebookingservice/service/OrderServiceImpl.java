@@ -1084,6 +1084,7 @@ public class OrderServiceImpl implements OrderService {
                             item.setTourAgencyName(hold.agencyName());
                             item.setTourTursabNumber(hold.tursabNumber());
                             item.setTourMeetingPoint(hold.meetingPoint());
+                            item.setTourSaleJson(hold.saleJson());
                             policyResolver.applyTour(item, hold.freeCancelDays());
                         });
             }
@@ -2202,7 +2203,8 @@ public class OrderServiceImpl implements OrderService {
                 item.getTourId(), item.getTourAgencyName(), item.getTourTursabNumber(),
                 item.getVertical() == OrderItemVertical.TOUR ? tourTravellers(item) : null, item.getTourMeetingPoint(),
                 item.getVertical() == OrderItemVertical.HOTEL ? taxLines(item.getRoomGuestsJson()) : null,
-                item.getVertical() == OrderItemVertical.TOUR ? tourFacts : null
+                item.getVertical() == OrderItemVertical.TOUR ? tourFacts : null,
+                item.getVertical() == OrderItemVertical.TOUR ? taxLines(item.getTourSaleJson()) : null
         );
     }
 

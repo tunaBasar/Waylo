@@ -212,6 +212,15 @@ def ensure_documents(P, partner, admin, org):
             print(f'  [NEW] belge {dtype}')
         if doc['status'] == 'PENDING':
             must('POST', f"/api/admin/agency-documents/{doc['id']}/approve", token=admin)
+    # TOUR-TRUST-CONTRACT 1: the compulsory package tour insurance. Clearly invented sample, no real insurer or policy.
+    doc = next((d for d in have if d['type'] == 'PACKAGE_TOUR_INSURANCE' and d['status'] in ('PENDING', 'APPROVED')), None)
+    if not doc:
+        doc = multipart(P + '/agency-documents', partner, {
+            'type': 'PACKAGE_TOUR_INSURANCE', 'documentNumber': 'ORNEK-0000-DEMO', 'insurer': 'ÖRNEK Sigorta A.Ş. (demo)',
+            'validFrom': str(datetime.date.today() - datetime.timedelta(days=1)), 'validUntil': far}, 'police.pdf', 'application/pdf', PDF)
+        print('  [NEW] belge PACKAGE_TOUR_INSURANCE (örnek poliçe)')
+    if doc['status'] == 'PENDING':
+        must('POST', f"/api/admin/agency-documents/{doc['id']}/approve", token=admin)
 
 
 def manifest():

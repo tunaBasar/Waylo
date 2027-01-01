@@ -11,6 +11,12 @@ export interface DocPassenger {
 }
 export interface DocSegment { flightNumber: string; carrierName?: string | null; departureAirport: string; arrivalAirport: string; departureTime: string; arrivalTime: string }
 export interface DocRoomGuest { adults: number; childrenAges?: number[] | null }
+export interface DocTourSale {
+  insurance?: { insurer: string; policyNumber: string; validFrom: string; validUntil: string } | null;
+  priceLines?: { kind: string; quantity: number; unit: number; amount: number }[] | null;
+  singleRoomGuests?: string[] | null; hotel?: string | null; vehicle?: string | null;
+  meals?: { breakfast: number; lunch: number; dinner: number } | null;
+}
 export interface DocItem {
   id: string; vertical: string; description: string; subtotal: number; currency: string;
   grossAmount?: number | null; discountAmount?: number | null; serviceFeeAmount?: number | null;
@@ -24,6 +30,8 @@ export interface DocItem {
   tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null;
   /** DECISIONS-3112 8.2/8.4: the live departure (order answer items[].tourDeparture). */
   tourDeparture?: { minPeople?: number | null; sold?: number | null; state?: string | null; decisionDate?: string | null } | null;
+  /** TOUR-TRUST-CONTRACT 1, 3: what the buyer was shown at the sale (order answer items[].tourSale), fields may be absent. */
+  tourSale?: DocTourSale | null;
   guestFirstName?: string | null; guestLastName?: string | null;
   /** D121: who slept in which room, as the hotel split the group at the hold (order API); null on old orders. */
   roomGuests?: DocRoomGuest[] | null;
@@ -242,6 +250,11 @@ function itemRows(i: DocItem): string {
     out.push(row(T('Buluşma noktası'), i.tourMeetingPoint));
     (i.tourTravellers ?? []).forEach((x) => out.push(row(T('Katılımcı'), x?.name ? (x.type === 'CHILD' ? T('{name} (çocuk)', { name: x.name }) : T('{name} (yetişkin)', { name: x.name })) : null)));
     if (!i.tourTravellers?.length) out.push(row(T('Katılımcılar'), guestCounts(i.adults, i.childrenCount)));
+    const ins = i.tourSale?.insurance;
+    if (ins?.insurer && ins.policyNumber) {
+      out.push(row(T('Zorunlu paket tur sigortası'), T('{insurer}, poliçe no {number}, {from}-{until}', {
+        insurer: ins.insurer, number: ins.policyNumber, from: dateOnly(ins.validFrom) ?? '', until: dateOnly(ins.validUntil) ?? '' })));
+    }
     const dep = i.tourDeparture;
     if (dep?.state === 'GUARANTEED') out.push(row(T('Kalkış durumu'), T('Kesin kalkış')));
     else if (dep?.state === 'OPEN' && dep.minPeople && dep.minPeople >= 2) {

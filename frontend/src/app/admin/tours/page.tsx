@@ -108,6 +108,9 @@ export default function AdminToursPage() {
         <span className="block">
           <span className="num block">{d.documentNumber}</span>
           {d.type === 'TAX_CERTIFICATE' && <NumberUsageNote number={d.documentNumber} organizationId={d.organizationId} />}
+          {d.type === 'PACKAGE_TOUR_INSURANCE' && (
+            <span className="block text-xs text-on-surface-variant">{d.insurer}, {d.validFrom?.split('-').reverse().join('.')}-{d.validUntil?.split('-').reverse().join('.')}</span>
+          )}
         </span>
       ),
     },

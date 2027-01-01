@@ -137,6 +137,7 @@ public class TourService {
         List<TourSearch.Candidate> out = new ArrayList<>();
         for (Tour t : published) {
             if (validTursab(docs.getOrDefault(t.organizationId, List.of()), today) == null) continue; // rejected or ran out
+            if (!TourRules.insuranceAllowsSale(validInsurance(docs.getOrDefault(t.organizationId, List.of()), today) != null, today)) continue;
             out.add(new TourSearch.Candidate(t, sale.getOrDefault(t.id, List.of())));
         }
         return out;
@@ -151,8 +152,11 @@ public class TourService {
     @Transactional(readOnly = true)
     public PublicTour publicGet(UUID id) {
         Tour t = tours.findById(id).filter(x -> x.status == Tour.Status.PUBLISHED).orElseThrow(TourException::notFound);
-        String tursab = tursabNumber(t.organizationId);
+        List<AgencyDocument> agencyDocs = documents.findByOrganizationIdOrderByCreatedAtDesc(t.organizationId);
+        String tursab = validTursab(agencyDocs, today());
         if (tursab == null) throw TourException.notFound();
+        TourDtos.Insurance insurance = validInsurance(agencyDocs, today());
+        if (!TourRules.insuranceAllowsSale(insurance != null, today())) throw TourException.notFound();
         List<TourPhoto> approved = photos.findByTourIdOrderByPositionAsc(id).stream()
                 .filter(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED).toList();
         List<String> urls = approved.stream().map(ph -> publicPhotoUrl(id, ph.id)).toList();
@@ -164,7 +168,7 @@ public class TourService {
         return new PublicTour(t.id, t.title, t.summary, t.description, t.departureCity, list(t.placesJson), t.days, t.nights,
                 plan(t.planJson), list(t.includedJson), list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge),
                 toInt(t.maxAge), t.accessibilityNote, toInt(t.freeCancelDays), t.priceAdult, t.priceChild,
-                toInt(t.childMaxAge), t.singleSupplement, t.currency, urls, deps, t.agencyName, tursab, credits);
+                toInt(t.childMaxAge), t.singleSupplement, t.currency, urls, deps, t.agencyName, tursab, credits, insurance);
     }
 
     /** Departures a customer can buy now: the same rule for the list, the detail page and the hold. */
@@ -198,6 +202,21 @@ public class TourService {
                 .filter(d -> d.type == AgencyDocument.Type.TURSAB_CERTIFICATE && d.status == AgencyDocument.Status.APPROVED)
                 .filter(d -> d.validUntil == null || !d.validUntil.isBefore(today))
                 .map(d -> d.documentNumber).findFirst().orElse(null);
+    }
+
+    /**
+     * TOUR-TRUST-CONTRACT 1: the newest APPROVED compulsory package tour insurance whose period contains today, else null.
+     * Expiry like TÜRSAB: a policy past valid_until stops counting on its own.
+     */
+    static TourDtos.Insurance validInsurance(List<AgencyDocument> newestFirst, LocalDate today) {
+        return newestFirst.stream()
+                .filter(d -> d.type == AgencyDocument.Type.PACKAGE_TOUR_INSURANCE && d.status == AgencyDocument.Status.APPROVED)
+                .filter(d -> d.validFrom != null && !d.validFrom.isAfter(today) && d.validUntil != null && !d.validUntil.isBefore(today))
+                .map(d -> new TourDtos.Insurance(d.insurer, d.documentNumber, d.validFrom, d.validUntil)).findFirst().orElse(null);
+    }
+
+    static TourDtos.Insurance validInsurance(AgencyDocumentRepository documents, UUID orgId, LocalDate today) {
+        return validInsurance(documents.findByOrganizationIdOrderByCreatedAtDesc(orgId), today);
     }
 
     // ---- partner ----
@@ -432,6 +451,10 @@ public class TourService {
         if (t.status != Tour.Status.PENDING_REVIEW) throw TourException.state("Only a tour in review can be published");
         if (tursabNumber(t.organizationId) == null) {
             throw new TourException(409, "AGENCY_NOT_VERIFIED", "The agency has no approved, valid TÜRSAB document");
+        }
+        if (validInsurance(documents, t.organizationId, today()) == null) {
+            // TOUR-TRUST-CONTRACT 1: a new tour needs the compulsory package tour insurance (1618 sayılı Kanun m.12)
+            throw new TourException(409, "INSURANCE_MISSING", "The agency has no approved, valid package tour insurance");
         }
         boolean photo = photos.findByTourIdOrderByPositionAsc(id).stream().anyMatch(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED);
         if (!photo) throw new TourException(409, "PHOTO_NOT_APPROVED", "Approve at least one cover photo first");

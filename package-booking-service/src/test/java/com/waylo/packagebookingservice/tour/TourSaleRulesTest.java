@@ -41,6 +41,29 @@ class TourSaleRulesTest {
     }
 
     @Test
+    void insuranceCountsOnlyWhileApprovedAndInItsPeriod_andOldToursSellUntilTheGraceDay() {
+        LocalDate today = LocalDate.of(2027, 1, 10);
+        AgencyDocument p = new AgencyDocument();
+        p.type = AgencyDocument.Type.PACKAGE_TOUR_INSURANCE;
+        p.status = AgencyDocument.Status.APPROVED;
+        p.insurer = "ÖRNEK Sigorta A.Ş.";
+        p.documentNumber = "ORNEK-1";
+        p.validFrom = today;
+        p.validUntil = today.plusDays(30);
+        TourDtos.Insurance i = TourService.validInsurance(List.of(p), today);
+        assertThat(i).isEqualTo(new TourDtos.Insurance("ÖRNEK Sigorta A.Ş.", "ORNEK-1", today, today.plusDays(30)));
+        assertThat(TourService.validInsurance(List.of(p), today.minusDays(1))).isNull(); // not started
+        assertThat(TourService.validInsurance(List.of(p), today.plusDays(31))).isNull(); // ran out
+        p.status = AgencyDocument.Status.PENDING;
+        assertThat(TourService.validInsurance(List.of(p), today)).isNull();
+        // a TÜRSAB certificate is not a policy
+        assertThat(TourService.validInsurance(List.of(tursab(AgencyDocument.Status.APPROVED, null)), today)).isNull();
+        assertThat(TourRules.insuranceAllowsSale(false, TourRules.INSURANCE_GRACE_UNTIL.minusDays(1))).isTrue();
+        assertThat(TourRules.insuranceAllowsSale(false, TourRules.INSURANCE_GRACE_UNTIL)).isFalse();
+        assertThat(TourRules.insuranceAllowsSale(true, TourRules.INSURANCE_GRACE_UNTIL.plusDays(400))).isTrue();
+    }
+
+    @Test
     void tursabCountsOnlyWhileApprovedAndValid() {
         UUID org = UUID.randomUUID();
         LocalDate today = LocalDate.of(2027, 1, 10);

@@ -148,6 +148,14 @@ def part_agency(f):
                          'belge.pdf', PDF)
         check(f'8.1 {t} uploaded, PENDING', s == 201 and d.get('status') == 'PENDING', (s, err(b)))
         docs[t] = d.get('id')
+    # TOUR-TRUST-CONTRACT 1: a policy is checked (insurer, period) and needed to publish
+    s, _, b = upload(f.tok['agency'], f.P + '/agency-documents', {'type': 'PACKAGE_TOUR_INSURANCE', 'documentNumber': 'P-1',
+                     'validUntil': far}, 'police.pdf', PDF)
+    check('D135 a policy without insurer and start date is refused (400)', s == 400, (s, err(b)))
+    s, d, b = upload(f.tok['agency'], f.P + '/agency-documents', {'type': 'PACKAGE_TOUR_INSURANCE', 'documentNumber': 'ORNEK-TEST-1',
+                     'insurer': 'ÖRNEK Sigorta A.Ş. (test)', 'validFrom': str(TODAY), 'validUntil': far}, 'police.pdf', PDF)
+    check('D135 package tour insurance uploaded, PENDING', s == 201 and d.get('insurer') and d.get('validFrom') == str(TODAY), (s, err(b)))
+    docs['PACKAGE_TOUR_INSURANCE'] = d.get('id')
     for t, i in docs.items():
         s, _, _ = call('POST', f'/api/admin/agency-documents/{i}/approve', token=f.admin)
         check(f'8.2 admin approves {t}', s == 200, s)

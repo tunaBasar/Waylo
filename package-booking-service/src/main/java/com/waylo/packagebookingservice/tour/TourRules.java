@@ -32,6 +32,17 @@ public final class TourRules {
     /** First reminder to the agency this many days before the decision day, the second on the day itself. */
     public static final int MIN_REMINDER_DAYS_BEFORE = 3;
 
+    /**
+     * TOUR-TRUST-CONTRACT 1 (D135): a tour is sold only with the agency's valid compulsory package tour insurance (1618 sayılı
+     * Kanun m.12). Tours already on sale when the rule came keep selling until this day, so agencies can upload the policy.
+     */
+    public static final LocalDate INSURANCE_GRACE_UNTIL = LocalDate.of(2027, 2, 1);
+
+    /** On sale as far as the insurance goes: a valid policy, or none yet but still before the grace day. */
+    public static boolean insuranceAllowsSale(boolean validPolicy, LocalDate today) {
+        return validPolicy || today.isBefore(INSURANCE_GRACE_UNTIL);
+    }
+
     private TourRules() { }
 
     /** The last day to decide about the minimum, null without a minimum. */

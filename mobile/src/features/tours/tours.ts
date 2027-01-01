@@ -3,6 +3,7 @@
  * of frontend/src/lib/tours.ts (same names and behaviour); the API calls live in ./api.
  */
 import { ApiError } from '@/api/client';
+import type { TourInsurance } from './tourTrust';
 
 export type DepartureState = 'OPEN' | 'GUARANTEED' | 'CLOSED' | 'CANCELLED';
 
@@ -33,6 +34,8 @@ export interface PublicTour {
   /** Credit per photoUrls entry, same order, null = nothing to show. */
   photoCredits?: (string | null)[] | null;
   agencyName: string; tursabNumber: string | null;
+  /** TOUR-TRUST-CONTRACT 1: the agency's valid compulsory package tour insurance, null or absent when none yet. */
+  insurance?: TourInsurance | null;
 }
 
 export interface Traveller {

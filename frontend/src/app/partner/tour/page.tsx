@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button, DataTable, EmptyState, PageHeader, StatusChip, type Column } from '@/components/panel';
 import { ConfirmDialog, ErrorNotice } from '@/components/packages/panel/Dialogs';
 import { usePartner } from '@/lib/partner-context';
+import { InsuranceReminder } from '@/components/partner/InsuranceReminder';
 import {
   TOUR_STATUS_LABEL, TOUR_STATUS_TONE, durationText, formatTry, partnerTourApi, tourErrorText, type ManagedTour,
 } from '@/lib/tours';
@@ -87,6 +88,7 @@ export default function PartnerToursPage() {
         subtitle="Turunuzu taslak olarak hazırlayın, kapak fotoğrafı ve kalkış tarihlerini ekleyip incelemeye gönderin. Waylo onayından sonra yayına girer."
         actions={rows && rows.length > 0 ? newButton : undefined} />
       <ErrorNotice text={error} />
+      <InsuranceReminder organizationId={organizationId} />
       <DataTable columns={columns} rows={rows ?? []} rowKey={t => t.id} loading={rows === null} caption="Turlar"
         empty={<EmptyState bare icon="tour" title="Henüz turunuz yok." description="İlk turunuzu ekleyin." action={newButton} />}
         actions={t => (

@@ -55,7 +55,7 @@ export function TourReviewFacts({ tour, documents, today }: { tour: ManagedTour;
       </div>
       <div>
         <h3 className="mb-1 text-sm font-semibold text-on-surface">Acente</h3>
-        {agency ? <Facts facts={[agency.tursab, ...agency.documents]} /> : <p className="text-sm text-on-surface-variant">Belgeler yükleniyor.</p>}
+        {agency ? <Facts facts={[agency.tursab, agency.insurance, ...agency.documents]} /> : <p className="text-sm text-on-surface-variant">Belgeler yükleniyor.</p>}
       </div>
     </div>
   );

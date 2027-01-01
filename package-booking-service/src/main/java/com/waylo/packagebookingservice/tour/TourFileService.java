@@ -60,12 +60,29 @@ public class TourFileService {
     @Transactional
     public TourDtos.Document uploadDocument(UUID userId, UUID orgId, MultipartFile file, String type, String number,
                                             LocalDate validUntil) {
+        return uploadDocument(userId, orgId, file, type, number, validUntil, null, null);
+    }
+
+    /** insurer and validFrom: PACKAGE_TOUR_INSURANCE only (TOUR-TRUST-CONTRACT 1), required there with validUntil. */
+    @Transactional
+    public TourDtos.Document uploadDocument(UUID userId, UUID orgId, MultipartFile file, String type, String number,
+                                            LocalDate validUntil, String insurer, LocalDate validFrom) {
         tourService.requireTourManage(userId, orgId);
         AgencyDocument.Type t;
         try {
             t = AgencyDocument.Type.valueOf(type == null ? "" : type.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw TourException.invalid("type", "type must be TURSAB_CERTIFICATE or TAX_CERTIFICATE");
+            throw TourException.invalid("type", "type must be TURSAB_CERTIFICATE, TAX_CERTIFICATE or PACKAGE_TOUR_INSURANCE");
+        }
+        String ins = insurer == null ? "" : insurer.trim();
+        if (t == AgencyDocument.Type.PACKAGE_TOUR_INSURANCE) {
+            if (ins.length() < 2 || ins.length() > 120) throw TourException.invalid("insurer", "Sigorta şirketinin adını yazın.");
+            if (validFrom == null) throw TourException.invalid("validFrom", "Poliçenin başlangıç tarihini girin.");
+            if (validUntil == null) throw TourException.invalid("validUntil", "Poliçenin bitiş tarihini girin.");
+            if (validUntil.isBefore(validFrom)) throw TourException.invalid("validUntil", "Bitiş tarihi başlangıçtan önce olamaz.");
+            if (validUntil.isBefore(LocalDate.now(clock.withZone(TourService.ISTANBUL)))) {
+                throw TourException.invalid("validUntil", "Süresi dolmuş bir poliçe yüklenemez.");
+            }
         }
         String n = number == null ? "" : number.trim();
         if (n.isEmpty() || n.length() > 100) throw TourException.invalid("documentNumber", "documentNumber is required (max 100 characters)");
@@ -83,6 +100,10 @@ public class TourFileService {
         d.type = t;
         d.documentNumber = t == AgencyDocument.Type.TAX_CERTIFICATE ? n.replace(" ", "") : n;
         d.validUntil = validUntil;
+        if (t == AgencyDocument.Type.PACKAGE_TOUR_INSURANCE) {
+            d.insurer = ins;
+            d.validFrom = validFrom;
+        }
         d.status = AgencyDocument.Status.PENDING;
         d.fileName = sanitizeName(file.getOriginalFilename());
         d.contentType = contentType;
@@ -152,6 +173,7 @@ public class TourFileService {
         return switch (type) {
             case TURSAB_CERTIFICATE -> "TÜRSAB belgesi";
             case TAX_CERTIFICATE -> "Vergi levhası";
+            case PACKAGE_TOUR_INSURANCE -> "Zorunlu paket tur sigortası";
         };
     }
 
@@ -251,7 +273,7 @@ public class TourFileService {
 
     static TourDtos.Document document(AgencyDocument d) {
         return new TourDtos.Document(d.id, d.organizationId, d.type.name(), d.documentNumber, d.validUntil, d.status.name(),
-                d.rejectReason, d.fileName, d.createdAt);
+                d.rejectReason, d.fileName, d.createdAt, d.insurer, d.validFrom);
     }
 
     private static byte[] read(MultipartFile file) {

@@ -299,6 +299,8 @@ export interface OrderItem {
   tourMeetingPoint?: string | null;
   /** DECISIONS-3112 8.2/8.4: live departure of a TOUR item. */
   tourDeparture?: { minPeople?: number | null; sold?: number | null; state: string; decisionDate?: string | null } | null;
+  /** TOUR-TRUST-CONTRACT 1, 3: what the buyer was shown at the sale (features/tours/tourTrust TourSale). */
+  tourSale?: import('@/features/tours/tourTrust').TourSale | null;
   guestFirstName?: string | null;
   guestLastName?: string | null;
   /** D121: who sleeps in which room of a HOTEL item; `names` once the hotel form asks for them. */

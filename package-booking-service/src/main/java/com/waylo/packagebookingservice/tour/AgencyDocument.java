@@ -16,7 +16,8 @@ import java.util.UUID;
 @Table(name = "agency_documents")
 public class AgencyDocument {
 
-    public enum Type { TURSAB_CERTIFICATE, TAX_CERTIFICATE }
+    /** PACKAGE_TOUR_INSURANCE (TOUR-TRUST-CONTRACT 1): documentNumber is the policy number, with insurer and period. */
+    public enum Type { TURSAB_CERTIFICATE, TAX_CERTIFICATE, PACKAGE_TOUR_INSURANCE }
 
     public enum Status { PENDING, APPROVED, REJECTED }
 
@@ -25,6 +26,8 @@ public class AgencyDocument {
     @Enumerated(EnumType.STRING) @Column(nullable = false, updatable = false) public Type type;
     @Column(name = "document_number", nullable = false) public String documentNumber;
     @Column(name = "valid_until") public LocalDate validUntil;
+    @Column(name = "valid_from") public LocalDate validFrom;
+    public String insurer;
     @Enumerated(EnumType.STRING) @Column(nullable = false) public Status status;
     @Column(name = "reject_reason") public String rejectReason;
     @Column(name = "file_name", nullable = false) public String fileName;

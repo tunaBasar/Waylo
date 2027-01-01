@@ -32,6 +32,7 @@ import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
 import { departureMinimumLines } from '@/features/tours/tourMinimum';
+import { INSURANCE_SCOPE_TEXT, insuranceLine } from '@/features/tours/tourTrust';
 import { SourceLanguageNote } from '@/components/SourceLanguageNote';
 import { dayMonthYearText } from '@/features/shortDate';
 
@@ -285,6 +286,7 @@ function Body({ tour }: { tour: PublicTour }) {
       {tour.accessibilityNote ? <Muted>{t('Erişilebilirlik: {note}', { note: tour.accessibilityNote })}</Muted> : null}
       <Muted>{freeCancelLabel(t, departure?.freeCancelUntil, tour.freeCancelDays, locale)}</Muted>
       <Muted>{t(AGENCY_CANCEL_NOTE)}</Muted>
+      {insuranceLine(t, tour.insurance) ? <Muted>{`${insuranceLine(t, tour.insurance)}. ${t(INSURANCE_SCOPE_TEXT)}`}</Muted> : null}
 
       <Text style={s.h2} accessibilityRole="header">{t('Rezervasyon')}</Text>
       {tour.departures.length === 0 ? <Muted>{t('Şu anda satışta kalkış tarihi yok.')}</Muted> : null}
