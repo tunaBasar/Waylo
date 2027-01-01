@@ -12,7 +12,12 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export function allIconNames() {
   const src = fs.readFileSync(path.join(root, 'node_modules/material-symbols/index.d.ts'), 'utf8');
-  return new Set([...src.matchAll(/"([a-z0-9_]+)"/g)].map(m => m[1]));
+  const names = new Set([...src.matchAll(/"([a-z0-9_]+)"/g)].map(m => m[1]));
+  // the ligature words of the font itself (written by scripts/icon-subset.py): index.d.ts lacks names such as
+  // expand_more, business and free_breakfast, which were then left out of the subset and showed as words
+  const lig = path.join(root, 'src/fonts/material-symbols-names.txt');
+  if (fs.existsSync(lig)) for (const n of fs.readFileSync(lig, 'utf8').split('\n')) if (n) names.add(n);
+  return names;
 }
 
 export function usedIconNames(names = allIconNames()) {

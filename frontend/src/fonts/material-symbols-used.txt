@@ -44,6 +44,7 @@ block
 book
 box
 build
+business
 cabin
 cached
 calendar_month
@@ -66,6 +67,8 @@ checkroom
 chevron_left
 chevron_right
 chips
+class
+clear
 close
 code
 coffee
@@ -77,10 +80,12 @@ content_copy
 contract
 contrast
 cookie
+create
 crib
 css
 csv
 currency_exchange
+cut
 dashboard
 dataset
 date_range
@@ -98,6 +103,7 @@ distance
 docs
 domain
 domain_add
+done
 done_all
 download
 draft
@@ -107,6 +113,7 @@ edit
 edit_note
 eject
 elevator
+email
 ent
 equal
 error
@@ -116,6 +123,8 @@ event_busy
 event_note
 event_repeat
 expand
+expand_less
+expand_more
 explore
 face
 fact_check
@@ -127,6 +136,7 @@ flight
 flight_takeoff
 floor
 forum
+free_breakfast
 function
 gate
 gif
@@ -148,6 +158,7 @@ hourglass_top
 how_to_reg
 html
 http
+https
 iframe
 image
 inbox
@@ -156,6 +167,7 @@ input
 inventory
 inventory_2
 ios
+iso
 join
 keep
 key
@@ -183,12 +195,15 @@ meeting_room
 memory
 menu
 merge
+message
 mobile
+mode
 money
 more
 move
 nat
 navigation
+note
 notes
 notifications
 notifications_active
@@ -207,20 +222,25 @@ paid
 passport
 password
 pattern
+payment
 payments
 pending
+people
 percent
 person
 person_search
+phone
 photo
 photo_camera
 photo_library
 picture_as_pdf
 pill
 pin
+place
 play_arrow
 playground
 policy
+poll
 pool
 post
 preview
@@ -234,6 +254,7 @@ public
 publish
 qr_code
 qr_code_scanner
+queue
 radio
 radio_button_checked
 radio_button_unchecked
@@ -250,8 +271,10 @@ request_quote
 resize
 restart_alt
 restaurant
+restore
 resume
 reviews
+room
 room_service
 route
 router
@@ -279,6 +302,7 @@ shopping_cart
 signpost
 sms
 sort
+source
 spa
 square
 stairs
@@ -322,6 +346,7 @@ translate
 travel
 travel_explore
 trip
+try
 tune
 tv
 undo
@@ -343,6 +368,7 @@ wc
 web
 weekend
 weight
+width
 window
 work
 yard
