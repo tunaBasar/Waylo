@@ -3226,5 +3226,10 @@
   "Kalkış yerini seçin.": "Choose where you leave from.",
   "Varış yerini seçin.": "Choose where you are going.",
   "Altıncı hane girilince kod kendiliğinden gönderilir.": "The code is sent by itself when you enter the sixth digit.",
-  "Kod tamam, doğrulanıyor.": "Code complete, checking it."
+  "Kod tamam, doğrulanıyor.": "Code complete, checking it.",
+  "Araç sepetten çıkarılır, diğer ürünler satın alınır. Devam edilsin mi?": "The car leaves the cart and the other items are bought. Continue?",
+  "Devam et": "Continue",
+  "Ehliyetinizi şimdi yükleyin": "Upload your licence now",
+  "Sepete dönün": "Back to the cart",
+  "{numbers}, {stops} aktarmalı": "{numbers}, connecting in {stops}"
 }

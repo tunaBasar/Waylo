@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -21,6 +21,7 @@ import { verticalText, cartItemPolicyText, money } from '@/features/format';
 import { useAsync } from '@/features/useAsync';
 import { flightsApi } from '@/features/flights/api';
 import { TEST_MODE_BADGE } from '@/features/flights/duffel';
+import { DROP_CAR_CONFIRM, DROP_CAR_TEXT, LICENCE_FROM_CART_PATH, licenceWayOut, UPLOAD_LICENCE_TEXT } from '@/features/licence/wayOut';
 import { cartFlightLegs, cartItemShownAmount, cartSummaryNumbers, effectiveFee, FEE_IN_LINES_TEXT, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeTotal } from '@/features/flights/serviceFee';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { loyaltyApi } from '@/features/loyalty/api';
@@ -249,7 +250,11 @@ export default function CartScreen() {
         </View>
         <CarLicenceOrderNote pickups={cart.items.filter(i => i.vertical === 'CAR').map(i => String((i.request as Record<string, unknown>).pickupAt ?? ''))} />
         <ErrorBanner message={error} />
-        {licenceError ? <Button kind="secondary" title={t('Ehliyetimi aç')} onPress={() => router.push('/licence' as Href)} /> : null}
+        {licenceError ? <Button kind="secondary" title={t(UPLOAD_LICENCE_TEXT)} onPress={() => router.push(LICENCE_FROM_CART_PATH as Href)} /> : null}
+        {licenceError && licenceWayOut('DRIVER_LICENCE_', cart.items).dropCar ? <Button kind="secondary" title={t(DROP_CAR_TEXT)} onPress={() => Alert.alert(t(DROP_CAR_TEXT), t(DROP_CAR_CONFIRM), [
+          { text: t('Vazgeç'), style: 'cancel' },
+          { text: t('Devam et'), onPress: () => { cart.items.filter((i) => i.vertical === 'CAR').forEach((i) => cart.remove(i.id)); setLicenceError(false); setError(null); } },
+        ])} /> : null}
         {openOrdersError ? <Button kind="secondary" title={t(OPEN_ORDERS_LINK_TEXT)} onPress={() => router.navigate('/orders' as Href)} /> : null}
         {!identitiesOk ? <Muted>{identityReason(cart.items, t) ?? t(IDENTITY_NOTE)}</Muted> : null}
         {!online ? <Muted>{t('Sipariş oluşturmak için internet bağlantısı gerekir.')}</Muted> : null}

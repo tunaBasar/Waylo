@@ -9,6 +9,7 @@ import { IMAGE_JPG_PNG_ACCEPT } from '@/lib/file-drop';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { carSearchReturnPath } from '@/lib/car-search';
+import { BACK_TO_CART_TEXT, cameFromCart } from '@/lib/licence-way-out';
 import {
   driverLicenceApi, isLicenceImage, licenceDatesChosen, statusLabel, validateLicenceFiles, licenceFormProblem, LICENCE_PROBLEM_TEXT, LICENCE_DATE_PLACEHOLDER, LICENCE_KVKK_NOTE, LICENCE_PARTNER_NOTE,
   type LicenceField, type LicenceProblem,
@@ -69,6 +70,8 @@ export function LicenceSection() {
   // 12.20: opened from a car search (?from=/vehicles?...): offer the way back, same-site /vehicles paths only.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setCarSearch(carSearchReturnPath(new URLSearchParams(window.location.search).get('from'))); }, []);
+  const [fromCart, setFromCart] = useState(false); // opened from the cart's licence refusal: lead back to it
+  useEffect(() => { setFromCart(cameFromCart(new URLSearchParams(window.location.search).get('sonra'))); }, []);
 
   async function submit() {
     setMsg('');
@@ -119,6 +122,7 @@ export function LicenceSection() {
   return (
     <div id="ehliyet" className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 space-y-3">
       <h4 className="text-sm font-semibold text-on-surface">{t('Ehliyet')}</h4>
+      {fromCart && <Link href="/cart" data-testid="licence-back-to-cart" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">{t(BACK_TO_CART_TEXT)}</Link>}
       {carSearch && <Link href={carSearch} data-testid="licence-back-to-search" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">{t('Araç aramanıza dönün')}</Link>}
       {!loaded && <p className="text-xs text-on-surface-variant">{t('Yükleniyor...')}</p>}
       {loadError && <p className="text-xs text-error">{t(loadError)}</p>}

@@ -2899,5 +2899,10 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Araç sepetten çıkarılır, diğer ürünler satın alınır. Devam edilsin mi?": "The car leaves the cart and the other items are bought. Continue?",
+  "Devam et": "Continue",
+  "Ehliyetinizi şimdi yükleyin": "Upload your licence now",
+  "Sepete dönün": "Back to the cart",
+  "{numbers}, {stops} aktarmalı": "{numbers}, connecting in {stops}"
 }

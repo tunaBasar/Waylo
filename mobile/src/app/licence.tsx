@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import * as ImagePicker from 'expo-image-picker';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { BACK_TO_CART_TEXT, cameFromCart } from '@/features/licence/wayOut';
 import { ApiError } from '@/api';
 import { AppHeader } from '@/components/AppHeader';
 import { StatusPill } from '@/components/StatusPill';
@@ -30,6 +31,7 @@ function fmt(iso: string) { const [y, m, d] = iso.split('-'); return d && m && y
 export default function LicenceScreen() {
   const { t } = useT();
   const router = useRouter();
+  const params = useLocalSearchParams<{ from?: string }>();
   const s = useStyles(makeStyles);
   const lic = useLicence();
   const licence = lic.data;
@@ -100,12 +102,15 @@ export default function LicenceScreen() {
     finally { setBusy(false); }
   }
 
+  // opened from the cart's licence refusal: lead back to it
+  const fromCart = cameFromCart(params.from);
   const today = new Date();
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title={t('Ehliyetim')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
       <Screen>
+        {fromCart ? <Button kind="secondary" title={t(BACK_TO_CART_TEXT)} onPress={() => router.navigate('/cart' as Href)} /> : null}
         {lic.error && !lic.loading ? <ErrorBanner message={lic.error} /> : null}
         {licence ? (
           <Section title={t('Durum')}>

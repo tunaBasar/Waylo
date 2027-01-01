@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { cartItemDisplay } from '@/lib/cart-display';
-import { isLicenceCode, licenceErrorMessage, LICENCE_PATH } from '@/lib/licence';
+import { isLicenceCode, licenceErrorMessage } from '@/lib/licence';
+import { DROP_CAR_CONFIRM, DROP_CAR_TEXT, LICENCE_FROM_CART_PATH, UPLOAD_LICENCE_TEXT } from '@/lib/licence-way-out';
 import { CarLicenceOrderNote } from '@/components/CarLicenceOrderNote';
 import {
   hasMixedCurrency, itemIndexMessage, loadCart, removeItem, saveCart, toPackageRequest, totalsByCurrency, withIdentities, cartPassengerRows, type CartItem,
@@ -171,9 +172,9 @@ function BuyWithoutCar({ items, licencePending, busy, onBuy }: { items: CartItem
   }, [pending, hasCar, onBuy]);
   if (!licencePending || !hasCar || !items.some(i => i.vertical !== 'CAR')) return null;
   return (
-    <button type="button" disabled={busy || pending} onClick={() => { setPending(true); saveCart(items.filter(i => i.vertical !== 'CAR')); }}
+    <button type="button" disabled={busy || pending} onClick={() => { if (!window.confirm(t(DROP_CAR_CONFIRM))) return; setPending(true); saveCart(items.filter(i => i.vertical !== 'CAR')); }} data-testid="cart-drop-car"
       className="w-full min-h-11 rounded-lg border border-outline px-4 py-2 text-sm font-medium text-on-surface disabled:opacity-50">
-      {t('Aracı çıkarıp kalanını satın al')}
+      {t(DROP_CAR_TEXT)}
     </button>
   );
 }
@@ -431,8 +432,8 @@ export default function CartPage() {
             ))}
             <p className="text-sm text-on-surface-variant">{t('Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.')}</p>
             <CarLicenceOrderNote pickups={items.filter(i => i.vertical === 'CAR').map(i => String(i.request.pickupAt ?? ''))} />
-            <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">{t('Ehliyetime git')}</Link></>}{openOrdersErr && <> <Link href="/orders" className="font-medium underline" data-testid="open-orders-link">{t(OPEN_ORDERS_LINK_TEXT)}</Link></>}</FormError>
-            <BuyWithoutCar items={items} licencePending={licencePending} busy={busy} onBuy={() => void buy()} />
+            <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_FROM_CART_PATH} className="font-medium underline" data-testid="cart-upload-licence">{t(UPLOAD_LICENCE_TEXT)}</Link></>}{openOrdersErr && <> <Link href="/orders" className="font-medium underline" data-testid="open-orders-link">{t(OPEN_ORDERS_LINK_TEXT)}</Link></>}</FormError>
+            <BuyWithoutCar items={items} licencePending={licencePending || licenceErr} busy={busy} onBuy={() => void buy()} />
             {!identitiesOk && <p role="status" className="text-sm text-error" data-testid="cart-identity-reason">{identityReason(items, t)}</p>}
             <button onClick={buy} disabled={busy || mixed || !identitiesOk}
               className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
