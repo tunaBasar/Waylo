@@ -187,6 +187,7 @@ export default function FlightOfferScreen() {
   const { user } = useAuth();
   const state = useAsync(() => flightsApi.offer(id, adults, { childAges: party.childAges as number[], infantAges: party.infantAges as number[] }), [id, adults, agesKey]);
   const feeState = useAsync(() => flightsApi.serviceFee(), []);
+  const owned = useRef(new Set<string>()); // offers that already are our own request (live 01.01: no endless new-price question)
   // i2-4 (3): a dead, used or expired Duffel offer is searched again by us: same price goes on, another price asks
   const [again, setAgain] = useState<Awaited<ReturnType<typeof flightsApi.again>> | null>(null);
   useEffect(() => {
@@ -194,12 +195,11 @@ export default function FlightOfferScreen() {
     let live = true;
     flightsApi.again(id).then((r) => {
       if (!live) return;
-      if (r.kind === 'SAME' && r.offer) router.setParams({ id: r.offer.offerId }); else setAgain(r);
+      if (r.kind === 'SAME' && r.offer) { owned.current.add(r.offer.offerId); router.setParams({ id: r.offer.offerId }); } else setAgain(r);
     }).catch(() => undefined);
     return () => { live = false; };
   }, [state.error, id]); // eslint-disable-line react-hooks/exhaustive-deps
   // i2-4 (hog): our own offer request for this flight once the screen has it, so nobody else's booking can kill it
-  const owned = useRef(new Set<string>());
   useEffect(() => {
     if (!state.data || !id.startsWith('DFL.') || owned.current.has(id)) return;
     owned.current.add(id);
@@ -396,7 +396,7 @@ export default function FlightOfferScreen() {
       {again?.kind === 'CHANGED' && again.offer ? (
         <Card>
           <Text style={{ color: color.onSurface }}>{t('Aynı uçuşu yeniden bulduk, fiyatı değişti: {old} yerine {new}. Yazdığınız bilgiler duruyor.', { old: money(again.oldTotal ?? 0, 'TRY'), new: money(again.newTotal ?? 0, 'TRY') })}</Text>
-          <Button title={t('Yeni fiyatla devam et')} onPress={() => { const next = again.offer!.offerId; setAgain(null); router.setParams({ id: next }); }} />
+          <Button title={t('Yeni fiyatla devam et')} onPress={() => { const next = again.offer!.offerId; owned.current.add(next); setAgain(null); router.setParams({ id: next }); }} />
         </Card>
       ) : null}
       {again?.kind === 'GONE' ? <Card><Text style={{ color: color.error }}>{t('Bu uçuş artık satışta değil. Yazdığınız bilgiler duruyor, başka bir uçuş seçebilirsiniz.')}</Text></Card> : null}

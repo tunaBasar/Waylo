@@ -327,6 +327,8 @@ function OfferContent() {
   const [again, setAgain] = useState<FlightAgain | null>(null);
   const ownedOffers = useRef(new Set<string>());
   const switchOffer = (id: string) => {
+    // live 01.01: an offer we switch to is already ours; asking for an own request again asked for a new price forever
+    ownedOffers.current.add(id);
     const next = new URLSearchParams(params.toString());
     next.set('id', id);
     setAgain(null); setExpired(false); setError('');
