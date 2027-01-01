@@ -20,6 +20,14 @@ public interface EscrowItemRepository extends JpaRepository<EscrowItem, UUID> {
     String NOT_OPEN_TICKET = "and (e.settlementReason is null or e.settlementReason <> 'CANCEL_OPEN_TICKET') ";
 
     /**
+     * D136 (Okan 01.01.2027): what the company may withdraw. Besides an open-ticket release (the company got nothing), a
+     * TICKETING release (DUFFEL: the money went to SUPPLIER_SETTLEMENT, Waylo owes it to the airline) is never the company's:
+     * the live flight seller showed 344.163,35 TL of airline money as withdrawable. By settlement reason, not by org id.
+     */
+    // must list exactly the SettlementReason values with companyMayWithdraw() == false (SettlementReasonTest)
+    String COMPANY_MONEY = "and (e.settlementReason is null or e.settlementReason not in ('CANCEL_OPEN_TICKET', 'TICKETING', 'CANCEL_REFUND')) ";
+
+    /**
      * IYZICO-CONTRACT.md 9.1 report: items whose withholding was booked at a release in [from, to) and not reversed in the
      * release month. An open-ticket release (the partner got nothing) books no withholding.
      */
@@ -48,12 +56,12 @@ public interface EscrowItemRepository extends JpaRepository<EscrowItem, UUID> {
      */
     @Query("select e.currency, coalesce(sum(e.supplierAmount - e.providerSettledAmount), 0) from EscrowItem e " +
             "where e.supplierOrganizationId = :orgId and e.status = com.waylo.paymentservice.domain.EscrowStatus.RELEASED " +
-            "and e.releasedAt <= :cutoff " + NOT_OPEN_TICKET + "group by e.currency")
+            "and e.releasedAt <= :cutoff " + COMPANY_MONEY + "group by e.currency")
     List<Object[]> eligibleReleasedByCurrency(@Param("orgId") UUID orgId, @Param("cutoff") java.time.Instant cutoff);
 
     @Query("select e.currency, coalesce(sum(e.supplierAmount - e.providerSettledAmount), 0) from EscrowItem e " +
             "where e.supplierOrganizationId = :orgId and e.status = com.waylo.paymentservice.domain.EscrowStatus.RELEASED " +
-            "and e.releasedAt > :cutoff " + NOT_OPEN_TICKET + "group by e.currency")
+            "and e.releasedAt > :cutoff " + COMPANY_MONEY + "group by e.currency")
     List<Object[]> releasedInHoldbackByCurrency(@Param("orgId") UUID orgId, @Param("cutoff") java.time.Instant cutoff);
 
     @Query("select e.currency, coalesce(sum(e.supplierAmount - e.providerSettledAmount), 0) from EscrowItem e " +
@@ -68,6 +76,11 @@ public interface EscrowItemRepository extends JpaRepository<EscrowItem, UUID> {
             "join escrow_items e on e.order_item_id = l.order_item_id " +
             "where e.supplier_organization_id = :orgId and l.account = 'SUPPLIER_PAYABLE' group by l.currency", nativeQuery = true)
     List<Object[]> ledgerSupplierPayableByCurrency(@Param("orgId") UUID orgId);
+
+    /** D136: every organization with a released item (the balance check walks them). */
+    @Query("select distinct e.supplierOrganizationId from EscrowItem e where e.status = com.waylo.paymentservice.domain.EscrowStatus.RELEASED "
+            + "and e.supplierOrganizationId is not null")
+    List<UUID> findOrganizationsWithReleased();
 
     /** 5: released items whose refund the provider refused ("İade iyzico panelinden yapılmalı"). */
     List<EscrowItem> findByRefundNeedsAdminTrueOrderByReleasedAtAsc();

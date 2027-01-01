@@ -197,6 +197,7 @@ public class PayoutService {
         PartnerPayout p = lock(payoutId, null);
         if (p.getStatus() == PayoutStatus.APPROVED) return toResponse(p);
         guard(p, PayoutStatus.APPROVED, PayoutActorType.ADMIN, expectedVersion);
+        requireBalanceCovers(p);
         requireBankAccountUnchanged(p);
         Instant now = Instant.now();
         PayoutStatus from = p.getStatus();
@@ -239,6 +240,7 @@ public class PayoutService {
                 && paidAt.isBefore(p.getRequestedAt().truncatedTo(java.time.temporal.ChronoUnit.MINUTES))) {
             throw new BadRequestException("PAID_AT_BEFORE_REQUEST", "paidAt cannot be earlier than the payout request");
         }
+        requireBalanceCovers(p);
         requireBankAccountUnchanged(p);
         if (settings.isRequireDifferentAdmins() && adminId.equals(p.getApprovedBy())) {
             throw new AccessDeniedException("SAME_ADMIN_NOT_ALLOWED", "A different administrator must mark this payout as paid");
@@ -364,6 +366,19 @@ public class PayoutService {
         if (organizationScope != null && !organizationScope.equals(org)) throw notFound(payoutId);
         wallets.lock(org, currency);
         return payouts.findByIdForUpdate(payoutId).orElseThrow(() -> notFound(payoutId));
+    }
+
+    /**
+     * D136 (Okan 01.01.2027): under the wallet and row lock of {@link #lock}, the open payout must still be covered by the
+     * balance as computed today. Its reservation is already in the payout ledger, so covered means payableRaw >= 0. A request
+     * opened while airline money (TICKETING) still counted as the company's is refused at approval and at payment.
+     */
+    private void requireBalanceCovers(PartnerPayout p) {
+        PayoutBalanceService.Raw raw = balances.rawFor(p.getOrganizationId(), p.getCurrency(), Instant.now());
+        if (raw.payableRaw().signum() < 0) {
+            throw new BusinessRuleException("INSUFFICIENT_PAYABLE_BALANCE", "Amount exceeds the payable balance",
+                    Map.of("payable", raw.payableRaw().add(p.getAmount()).max(BigDecimal.ZERO.setScale(2)), "amount", p.getAmount()));
+        }
     }
 
     private void guard(PartnerPayout p, PayoutStatus to, PayoutActorType actor, Long expectedVersion) {

@@ -29,6 +29,24 @@ class PayoutBalanceServiceTest extends PayoutDbSupport {
     }
 
     @Test
+    void ticketedDuffelItem_isAirlineMoney_neverWithdrawable_andARequestCannotTakeIt() {
+        // D136 (Okan 01.01.2027): the live flight seller showed 344.163,35 TL of airline money as its own
+        Org o = newOrg();
+        activate(o.id);
+        verifiedAccount(o);
+        releasedItem(o.id, "TRY", "1000.00", "100.00", 0);
+        ticketedItem(o.id, "50000.00");
+
+        var r = raw(o.id, "TRY");
+        assertThat(r.payable()).isEqualByComparingTo("900.00");
+        assertThat(r.released()).isEqualByComparingTo("900.00");
+        assertThat(r.reconciles()).isTrue();   // equals the SUPPLIER_PAYABLE credits again
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> request(o, "duffel-too-much", "5000.00"))
+                .isInstanceOf(com.waylo.paymentservice.exception.BusinessRuleException.class)
+                .hasMessageContaining("exceeds the payable balance");
+    }
+
+    @Test
     void supplierAmountIsAlreadyNetOfCommission_tenPercentOn100Gives90() {
         Org o = newOrg();
         releasedItem(o.id, "TRY", "100.00", "10.00", 0);

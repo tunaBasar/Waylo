@@ -85,8 +85,9 @@ public class PartnerEarningsService {
     }
 
     private static BigDecimal sum(List<EscrowItem> items, EscrowStatus status) {
-        // an open-ticket item is RELEASED with no payout to the partner (EscrowItemRepository.NOT_OPEN_TICKET)
-        return items.stream().filter(e -> e.getStatus() == status && !"CANCEL_OPEN_TICKET".equals(e.getSettlementReason()))
+        // an open-ticket item is RELEASED with no payout to the partner, a TICKETING item is airline money (EscrowItemRepository.COMPANY_MONEY)
+        return items.stream().filter(e -> e.getStatus() == status && !"CANCEL_OPEN_TICKET".equals(e.getSettlementReason())
+                        && !"TICKETING".equals(e.getSettlementReason()))
                 .map(EscrowItem::getSupplierAmount)
                 .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
     }

@@ -170,7 +170,8 @@ public class EscrowItem {
     /** 4.2: the part of the supplier share the payout wallet pays ("Waylo tarafından ödenecek"). */
     public BigDecimal getWayloPayableAmount() {
         // A refunded or open-ticket item is never paid out (PAYOUT-CONTRACT 2). Only the earnings screen reads this.
-        if (status == EscrowStatus.REFUNDED || "CANCEL_OPEN_TICKET".equals(settlementReason)) return BigDecimal.ZERO;
+        // D136: nor is a TICKETING item (airline money)
+        if (status == EscrowStatus.REFUNDED || "CANCEL_OPEN_TICKET".equals(settlementReason) || "TICKETING".equals(settlementReason)) return BigDecimal.ZERO;
         return supplierAmount == null ? BigDecimal.ZERO : supplierAmount.subtract(getProviderSettledAmount());
     }
     public String getCurrency() { return currency; }

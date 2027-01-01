@@ -173,6 +173,33 @@ public abstract class PayoutDbSupport {
         return insertItem(org, "TRY", gross, commission, discount, "PARTNER", "RELEASED", Instant.now().minusSeconds(5));
     }
 
+    /** D136: a RELEASED item (with its SUPPLIER_PAYABLE credit) carrying the given settlement reason. */
+    protected UUID releasedWithReason(UUID org, String gross, String commission, String reason) {
+        UUID item = releasedItem(org, "TRY", gross, commission, 0);
+        jdbc.update("UPDATE escrow_items SET settlement_reason = ? WHERE order_item_id = ?", reason, item);
+        return item;
+    }
+
+    protected static <T> T bean(Class<T> type) { return ctx.getBean(type); }
+
+    /**
+     * D136: a ticketed DUFFEL item: RELEASED with settlement_reason TICKETING, no commission, the whole amount credited to
+     * SUPPLIER_SETTLEMENT (airline money), supplier_amount = charged as EscrowService.settleToPaidSupplier leaves it.
+     */
+    protected UUID ticketedItem(UUID org, String amount) {
+        BigDecimal a = new BigDecimal(amount);
+        UUID intent = UUID.randomUUID(), order = UUID.randomUUID(), item = UUID.randomUUID();
+        jdbc.update("INSERT INTO payment_intents (id, order_id, customer_id, amount, currency, status, provider, idempotency_key) VALUES (?,?,?,?,'TRY','AUTHORIZED','TEST',?)",
+                intent, order, UUID.randomUUID(), a, "it-" + intent);
+        jdbc.update("INSERT INTO escrow_items (id, payment_intent_id, order_id, order_item_id, vertical, supplier_organization_id, gross_amount, charged_amount, "
+                        + "commission_rate, commission_amount, supplier_amount, currency, status, release_trigger, settlement_reason, held_at, released_at) "
+                        + "VALUES (?,?,?,?,'FLIGHT',?,?,?,0,0,?,'TRY','RELEASED','REDEMPTION','TICKETING',now(),?)",
+                UUID.randomUUID(), intent, order, item, org, a, a, a, java.sql.Timestamp.from(Instant.now().minusSeconds(5)));
+        jdbc.update("INSERT INTO ledger_entries (entry_id, group_id, occurred_at, order_id, order_item_id, account, credit_amount, currency, correlation_id) VALUES (?,?,now(),?,?,'SUPPLIER_SETTLEMENT',?,'TRY',?)",
+                UUID.randomUUID(), UUID.randomUUID(), order, item, a, UUID.randomUUID());
+        return item;
+    }
+
     private UUID insertItem(UUID org, String currency, String gross, String commission, String discount, String fundedBy, String status, Instant releasedAt) {
         BigDecimal g = new BigDecimal(gross), c = new BigDecimal(commission), d = discount == null ? BigDecimal.ZERO : new BigDecimal(discount);
         BigDecimal charged = g.subtract(d);
