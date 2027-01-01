@@ -25,6 +25,8 @@ spec = importlib.util.spec_from_file_location('car_order', HERE / 'test-car-orde
 co = importlib.util.module_from_spec(spec)
 sys.path.insert(0, str(HERE))
 spec.loader.exec_module(co)
+# a worktree has no .env: SEED_ROOT points at the checkout that has it
+co.ROOT = pathlib.Path(__import__('os').environ.get('SEED_ROOT') or co.ROOT)
 call, data, err, check, psql, login, register = co.call, co.data, co.err, co.check, co.psql, co.login, co.register
 
 TEXT = 'Bebek koltuğu rica ediyoruz. Test ' + uuid.uuid4().hex[:6]
@@ -34,7 +36,7 @@ CUST_IDS = []
 def main():
     started = time.strftime('%Y-%m-%dT%H:%M:%S')
     admin_token = login(co.env_value('WAYLO_BOOTSTRAP_ADMIN_EMAIL'), co.env_value('WAYLO_BOOTSTRAP_ADMIN_PASSWORD'))
-    emails = {k: f'sr-{k}-{uuid.uuid4().hex[:10]}@example.test' for k in ('cust', 'partner', 'other')}
+    emails = {k: f'sr-{k}-{uuid.uuid4().hex[:10]}@walkthrough.dev' for k in ('cust', 'partner', 'other')}
     pws = {k: k.title() + '1' + secrets.token_urlsafe(16) for k in emails}
     for k in emails:
         register(emails[k], pws[k])
