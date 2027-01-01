@@ -15,18 +15,17 @@ const LINK = 'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border
  */
 export function NoBusCityNote({ text, chosen, other, date }: { text: string; chosen: boolean; other: string; date: string }) {
   const { t } = useT();
-  const [none, setNone] = useState(false);
+  const [empty, setEmpty] = useState<string | null>(null);
   const q = text.trim();
   useEffect(() => {
-    setNone(false);
     if (chosen || q.length < 3) return;
     let live = true;
     const id = setTimeout(() => {
-      fetchBusCityOptions(q).then((o) => { if (live) setNone(o.length === 0); }).catch(() => { /* unknown: say nothing */ });
+      fetchBusCityOptions(q).then((o) => { if (live) setEmpty(o.length === 0 ? q : null); }).catch(() => { /* unknown: say nothing */ });
     }, 400);
     return () => { live = false; clearTimeout(id); };
   }, [q, chosen]);
-  if (!none) return null;
+  if (chosen || empty !== q) return null;
   const links = noBusLinks(q, other, date);
   return (
     <div className="space-y-2 md:col-span-full" data-testid="no-bus-city" role="status">

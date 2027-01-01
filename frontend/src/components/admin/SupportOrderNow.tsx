@@ -32,10 +32,14 @@ export function useSupportOrderNow(orderId: string | null | undefined): { box: R
     }
   }, [orderId]);
   useEffect(() => {
-    setChanged(false);
     seen.current = '';
-    void reload().then((o) => { if (o !== undefined) seen.current = orderSignature(o); });
-  }, [reload]);
+    if (!orderId) return;
+    let live = true;
+    loadOrder(orderId)
+      .then((o) => { if (!live) return; setFailed(false); setOrder(o); seen.current = orderSignature(o); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [orderId]);
   const beforeSend = useCallback(async () => {
     if (!orderId) return true;
     const o = await reload();
