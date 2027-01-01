@@ -42,7 +42,7 @@ export function HotelPetRuleForm({ hotelId }: { hotelId: string }) {
   }
 
   return (
-    <Section title="Evcil hayvan kuralı" bodyClassName="space-y-3">
+    <div id="evcil-hayvan" className="scroll-mt-24"><Section title="Evcil hayvan kuralı" bodyClassName="space-y-3">
       <p className="text-xs text-on-surface-variant">
         Otel sayfasında, teklifte ve siparişte görünür. Boş bıraktığınız bilgi için müşteri &quot;Kuralı otele sorun&quot; görür.
         Ücret otelde ödenir, Waylo fiyatına eklenmez. {GUIDE_DOG}
@@ -58,7 +58,7 @@ export function HotelPetRuleForm({ hotelId }: { hotelId: string }) {
           <input className={inputClass} maxLength={200} placeholder="Bahçe katı odaları" value={rooms} onChange={e => setRooms(e.target.value)} data-testid="pet-rooms" /></label>
       </div>
       <div className="flex justify-end"><Button icon="save" onClick={save} disabled={saving}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button></div>
-    </Section>
+    </Section></div>
   );
 }
 

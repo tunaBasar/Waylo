@@ -1,6 +1,7 @@
 /** Twin of mobile/src/features/orders/hotelArrival.ts, keep both identical below this comment. */
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
-const fill: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+// s1: the context note ("{hh}.{mm}||saat") is cut here too, partner screens call these helpers without a translator
+const fill: TFn = (raw, v) => { const s = raw.split('||')[0]; return v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s; };
 
 /**
  * D149 arrival facts of a hotel, as the hotel entered them (GET /api/hotels/{id}/arrival-facts). null = not stated:

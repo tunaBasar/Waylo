@@ -40,3 +40,14 @@ test('D149: web and app helpers are twins', async () => {
   const m = await readFile(new URL('../../mobile/src/features/orders/hotelArrival.ts', import.meta.url), 'utf8');
   assert.equal(w.split('\n').slice(1).join('\n'), m.split('\n').slice(1).join('\n'));
 });
+
+test('s1: partner screens call the helpers without a translator, no context note "||" leaks', async () => {
+  const m = await load('hotel-arrival.ts');
+  const facts = { checkInFrom: '14:00', checkInUntil: '22:00', checkOutUntil: '12:00', extrasDeposit: 'YES', extrasDepositText: '500 TL' };
+  const out = [...Object.entries(m)].filter(([, f]) => typeof f === 'function').flatMap(([, f]) => {
+    try { const r = f(facts); return Array.isArray(r) ? r : [r]; } catch { return []; }
+  }).filter(x => typeof x === 'string');
+  assert.ok(out.length > 0);
+  for (const s of out) assert.ok(!s.includes('||'), s);
+  assert.ok(out.some(s => s.includes('14.00')));
+});

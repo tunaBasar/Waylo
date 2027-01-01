@@ -45,7 +45,7 @@ export function RoomGroupCard({ group, checkIn, pending, onSelect, people }: {
           return (
             <div key={`${o.roomTypeId}-${o.ratePlanId}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-on-surface">{plan}</p>
+                <p className="text-sm font-medium text-on-surface">{plan}<span className="sr-only"> · </span></p>{/* s1: meal plan and cancel rule are two facts, also for copy and screen readers */}
                 {split && <p className="text-xs text-on-surface-variant" data-testid="room-split">{split}</p>}
                 <p className={`flex items-center gap-1 text-xs ${free ? 'text-success' : 'text-on-surface-variant'}`}>
                   {free && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">check</span>}
