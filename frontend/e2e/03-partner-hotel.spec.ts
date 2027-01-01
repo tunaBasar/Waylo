@@ -61,11 +61,11 @@ test.describe.serial('partner hotel', () => {
     await expect(page.getByRole('button', { name: 'Kamerayla okut' }).or(page.getByText(/kamera ile QR okumayı desteklemiyor/))).toBeVisible();
     // The workspace (organization) loads after first paint and remounts the form, so fill until it sticks.
     await expect(async () => {
-      await page.getByLabel(/Kupon kodu/).fill(vs.data[0].payload);
-      await expect(page.getByRole('button', { name: 'Kuponu kullan' })).toBeEnabled({ timeout: 1_000 });
+      await page.getByLabel('QR kodu okutun veya kısa kodu yazın').fill(vs.data[0].payload); // D140 label
+      await expect(page.getByRole('button', { name: 'Kodu kullan' })).toBeEnabled({ timeout: 1_000 });
     }).toPass();
-    await page.getByRole('button', { name: 'Kuponu kullan' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Kupon kullanıldı' })).toContainText('Kupon kullanıldı');
+    await page.getByRole('button', { name: 'Kodu kullan' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Kod kullanıldı' })).toContainText('Kod kullanıldı');
     await expectNoRawIcons(page);
     const v = await api<{ status: string }[]>('GET', `/api/orders/${s.hotelOrderId}/vouchers`, undefined, cust);
     expect(v.data[0].status).toBe('REDEEMED');
