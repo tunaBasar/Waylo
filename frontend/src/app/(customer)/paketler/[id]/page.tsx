@@ -1,5 +1,6 @@
 'use client';
 
+import { ShareSheet } from '@/components/ShareSheet';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -105,6 +106,7 @@ export default function PackageDetailPage() {
           )}
           <div className="absolute inset-x-0 bottom-0 space-y-1 bg-photo-scrim px-4 pb-3 pt-6 text-on-photo sm:px-6">
             <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{pkg.title}</h1>
+            <ShareSheet testId="package-share" data={() => ({ title: pkg.title, text: pkg.title, url: window.location.href })} />
             <p className="text-sm">{pkg.city} · {nightsText(pkg.nights, t)} · {creatorText(pkg, t)}</p>
             {credit && <p className="truncate text-[11px] leading-4 opacity-90" title={credit ?? undefined} data-testid="cover-credit">{credit}</p>}
           </div>

@@ -6,6 +6,7 @@ import { tourSaleLines } from '@/lib/tour-trust';
 import { orderBalance, orderBalanceText } from '@/lib/order-balance';
 import { announce, focusHeading } from '@/lib/a11y';
 import { HotelPetRuleBlock } from '@/components/PetRule';
+import { GUEST_SEND_LABEL } from '@/lib/guest-document';
 import { tourOrderLines } from '@/lib/tours';
 import { usePageShown } from '@/lib/use-page-shown';
 import { usePayWatch } from '@/lib/use-pay-watch';
@@ -923,6 +924,13 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
           {t('Bileti telefona kaydet')}
         </Link>
       )}
+      {canShowBookingDocument(order) && isOwner && (order.items ?? []).filter(i => i.vertical === 'HOTEL' && !i.cancelOutcome).map(i => (
+        // D142: the guest version without price and payer, the buyer prints or shares it himself
+        <Link key={`guest-${i.id}`} href={`/orders/${encodeURIComponent(order.id)}/misafir?item=${encodeURIComponent(i.id)}`} data-testid="guest-doc-link"
+          className="mt-3 ml-2 inline-flex min-h-11 items-center rounded-xl border border-outline px-4 py-2 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          {t(GUEST_SEND_LABEL)}
+        </Link>
+      ))}
       {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">{t('Ödeme modu doğrulanamadı.')}</p>}
       {order.status === 'CONFIRMED' && <VoucherList orderId={order.id} order={order} testMode={testMode} onLoaded={setVouchers} />}
     </div>

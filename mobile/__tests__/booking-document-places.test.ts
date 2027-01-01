@@ -11,6 +11,7 @@ jest.mock('@/features/orders/OrderPackageTag', () => ({ loadPackageTitle: jest.f
 jest.mock('@/features/hotels/api', () => ({ hotelsApi: { get: jest.fn() } }));
 jest.mock('@/features/cars/api', () => ({ carsApi: { branch: jest.fn() } }));
 jest.mock('@/features/bus/api', () => ({ busApi: { eTicket: jest.fn() } }));
+jest.mock('@/features/orders/guestArrival', () => ({ arrivalFacts: () => Promise.reject(new Error('none')), arrivalLinesLite: () => [] }));
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const eTicket = (require('@/features/bus/api').busApi.eTicket) as jest.Mock;
 

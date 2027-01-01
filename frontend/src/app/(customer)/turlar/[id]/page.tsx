@@ -5,6 +5,7 @@
  * name and TÜRSAB number, then the booking: departure, travellers (identity and birth date, guardian under 18),
  * single rooms, contact. The order is a package order with one TOUR item; price and dates come from the server hold.
  */
+import { ShareSheet } from '@/components/ShareSheet';
 import { use, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -303,6 +304,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
         <div className="space-y-space-md">
           <header className="space-y-2">
             <h1 className="text-2xl font-semibold tracking-tight text-on-surface lg:text-3xl">{tour.title}</h1>
+            <ShareSheet testId="tour-share" data={() => ({ title: tour.title, text: tour.title, url: window.location.href })} />
             <SourceLanguageNote by="agency" />
             <p className="text-sm text-on-surface-variant">
               {t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) })}{tour.places.length ? `, ${tour.places.join(', ')}` : ''}

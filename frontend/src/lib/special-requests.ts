@@ -221,7 +221,7 @@ export function specialRequestsDocHtml(rows: SpecialRequestView[], items: { id: 
     const lines: string[] = [];
     if (r.assistance) lines.push(esc(r.assistance));
     const names = roomNamesLine(null, r.guestNames, t);
-    if (names) lines.push(`${esc(t('Diğer misafirler'))}: ${esc(names)}`);
+    if (names) lines.push(`${esc(t('Misafirler'))}: ${esc(names)}`);
     if (r.text) lines.push(`${esc(t('Özel istek'))}: ${esc(r.text)}`);
     const st = specialStatusText(r.status, t);
     if (st) lines.push(esc(r.answerNote ? `${st} · ${r.answerNote}` : st));

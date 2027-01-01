@@ -9,6 +9,7 @@ import { space } from '@/theme/theme';
 import { ordersApi } from '@/features/orders/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { hotelsApi } from '@/features/hotels/api';
+import { arrivalFacts, arrivalLinesLite } from '@/features/orders/guestArrival';
 import { carsApi } from '@/features/cars/api';
 import { loadPackageTitle, packageIdOf } from '@/features/orders/OrderPackageTag';
 import {
@@ -30,9 +31,12 @@ const settled = <T,>(r: PromiseSettledResult<T>): T | null => (r.status === 'ful
 export async function withPlaces(items: OrderItem[]): Promise<DocItem[]> {
   return Promise.all(items.map(async (i) => {
     if (i.vertical === 'HOTEL' && i.hotelId) {
-      const [h] = await Promise.allSettled([hotelsApi.get(i.hotelId)]);
+      const [h, a] = await Promise.allSettled([hotelsApi.get(i.hotelId), arrivalFacts(i.hotelId)]);
       const hotel = settled(h);
-      return { ...i, hotel: hotel ? { name: hotel.name, address: hotel.address, city: hotel.city } : null };
+      // D142: the hotel's stated phone and hours, only when it stated them
+      const f = settled(a);
+      const lines = arrivalLinesLite(f);
+      return { ...i, hotel: hotel ? { name: hotel.name, address: hotel.address, city: hotel.city, ...(f?.phone ? { phone: f.phone } : {}), ...(lines.length ? { arrivalLines: lines } : {}) } : null };
     }
     if (i.vertical === 'CAR' && (i.pickupBranchId || i.returnBranchId)) {
       const same = i.pickupBranchId === i.returnBranchId;

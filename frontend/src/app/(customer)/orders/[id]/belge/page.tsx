@@ -16,11 +16,12 @@ import { customerBusApi } from '@/lib/bus';
 import { withPlaces, type PlacesFetchers } from '@/lib/booking-document-places';
 import { curatedPackagePaths, type CuratedPackage } from '@/lib/curated-packages';
 import { specialRequestsApi, specialRequestsDocHtml } from '@/lib/special-requests';
+import { hotelArrivalFacts } from '@/lib/guest-arrival';
 
 const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorCorrectionLevel: 'M' }).modules);
 
 const placeFetchers: PlacesFetchers = {
-  hotel: (id) => api.get<{ name: string; address: string; city: string }>(`/api/hotels/${encodeURIComponent(id)}`).then((r) => r.data),
+  hotel: (id) => hotelArrivalFacts(id),
   branch: (id) => api.get<{ name: string; address: string }>(`/api/car-branches/${encodeURIComponent(id)}`).then((r) => r.data),
   bus: (bookingId) => customerBusApi.eTicket(bookingId).then((r) => busDocOf(r.data)),
   rental: (rentalId) => api.get<{ dailyRate: number; priceLines?: { days: number; dailyRate: number }[] | null }>(`/api/rentals/${encodeURIComponent(rentalId)}`).then((r) => r.data),

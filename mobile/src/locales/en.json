@@ -3691,5 +3691,17 @@
   "Bugünün işlerini aç": "Open today's work",
   "Buluşma yerine nasıl giderim? {city} otobüslerine bakın": "How do I get to the meeting point? See buses to {city}",
   "Ödemeye geçmek için siparişin sözleşme onay kutusunu işaretleyin.": "To continue to payment, tick the contract box of the order.",
-  "İşletme hesabınız var. Bugünün işleri, katılımcı listesi ve QR okutma web panelinde.": "You have a business account. Today's work, the participant list and QR scanning are in the web panel."
+  "İşletme hesabınız var. Bugünün işleri, katılımcı listesi ve QR okutma web panelinde.": "You have a business account. Today's work, the participant list and QR scanning are in the web panel.",
+  "Fiyat ve ödeyen bilgisi bu belgede yoktur. Waylo misafire e-posta göndermez.": "This document has no price and no payer. Waylo sends no email to the guest.",
+  "Giriş ve çıkış saati": "Check-in and check-out time",
+  "Giriş {hour} itibarıyla": "Check-in from {hour}",
+  "Metni paylaş": "Share the text",
+  "Misafire gönder": "Send to the guest",
+  "Otel rezervasyonunuz": "Your hotel booking",
+  "Otel telefonu": "Hotel phone",
+  "Resepsiyonda bu karekodu gösterin.": "Show this QR code at the reception.",
+  "Saatler": "Times",
+  "Yanınızda": "Bring along",
+  "Yanınızda kimlik olsun: otel her misafirin kimliğini veya pasaportunu ister.": "Bring your ID: the hotel asks every guest for an ID card or passport.",
+  "Çıkış en geç {hour}": "Check-out by {hour}"
 }

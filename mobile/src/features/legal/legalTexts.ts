@@ -515,10 +515,10 @@ export function sellerBoxLines(i: { vertical: string; provider?: string | null; 
   tr: (text: string, values?: Readonly<Record<string, string | number>>) => string = (x, v) => (v ? x.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : x)): { label: string; value: string }[] {
   const provider = i.provider && i.provider.trim() ? i.provider.trim() : SELLER_MISSING;
   const licence = i.licence && i.licence.trim() ? i.licence.trim() : SELLER_MISSING;
-  const lines = [
-    { label: tr('Hizmeti sağlayan ({role})', { role: tr(PROVIDER_LABEL[i.vertical] ?? 'Sağlayıcı') }), value: provider },
-    { label: tr(LICENCE_LABEL[i.vertical] ?? 'Belge no'), value: licence },
-  ];
+  const lines = [{ label: tr('Hizmeti sağlayan ({role})', { role: tr(PROVIDER_LABEL[i.vertical] ?? 'Sağlayıcı') }), value: provider }];
+  // D142: the customer never reads "Turizm işletme belgesi no: eklenecek"; an unknown licence number is left out
+  // (tours keep the TÜRSAB line, the law asks for it on every package tour)
+  if (licence !== SELLER_MISSING || i.vertical === 'TOUR') lines.push({ label: tr(LICENCE_LABEL[i.vertical] ?? 'Belge no'), value: licence });
   if (i.vertical === 'FLIGHT' && i.supplier === 'DUFFEL') lines.push({ label: tr('Bilet sağlayıcısı'), value: 'Duffel Technology Ltd.' });
   lines.push({ label: tr('Satışa aracılık eden'), value: 'Waylo, {unvan}' });
   lines.push({ label: tr('Acente belge no'), value: '{acenteBelgeNo}' });

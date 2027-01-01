@@ -1,7 +1,7 @@
 import type { DocItem } from '@/lib/booking-document';
 
 export interface PlacesFetchers {
-  hotel: (id: string) => Promise<{ name: string; address: string; city: string }>;
+  hotel: (id: string) => Promise<{ name: string | null; address: string | null; city: string | null; phone?: string | null; lines?: string[] }>;
   branch: (id: string) => Promise<{ name: string; address: string }>;
   /** PERSONA-FIXES 9.3: passengers, seats and booking code of a bus item from its e-ticket (optional). */
   bus?: (bookingId: string) => Promise<DocItem['bus']>;
@@ -18,7 +18,7 @@ export async function withPlaces(items: DocItem[], f: PlacesFetchers): Promise<D
     if (i.vertical === 'HOTEL' && i.hotelId) {
       const [h] = await Promise.allSettled([f.hotel(i.hotelId)]);
       const hotel = settled(h);
-      return { ...i, hotel: hotel ? { name: hotel.name, address: hotel.address, city: hotel.city } : null };
+      return { ...i, hotel: hotel ? { name: hotel.name, address: hotel.address, city: hotel.city, phone: hotel.phone ?? null, arrivalLines: hotel.lines ?? null } : null };
     }
     if (i.vertical === 'CAR' && (i.pickupBranchId || i.returnBranchId)) {
       const same = i.pickupBranchId === i.returnBranchId;

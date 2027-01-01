@@ -62,3 +62,11 @@ export function browserShareEnv(): ShareEnv {
     writeText: nav?.clipboard && typeof nav.clipboard.writeText === 'function' ? (t) => nav.clipboard.writeText(t) : undefined,
   };
 }
+/** D142: links of the desktop share panel (components/ShareSheet.tsx). */
+export function whatsappHref(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function mailtoHref(subject: string, body: string): string {
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

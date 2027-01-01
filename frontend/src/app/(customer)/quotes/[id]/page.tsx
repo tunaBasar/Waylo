@@ -160,8 +160,10 @@ function QuoteContent() {
   const [splitRooms, setSplitRooms] = useState(false);
   const [guestLastEdit, setGuestLastEdit] = useState<string | null>(null);
   // Prefill only names the backend accepts (account names may contain digits, e.g. "Musteri E2E")
-  const guestFirst = guestFirstEdit ?? (isValidGuestName(user?.firstName) ? user!.firstName : '');
-  const guestLast = guestLastEdit ?? (isValidGuestName(user?.lastName) ? user!.lastName : '');
+  // D142: "Başkası için ayırıyorum" leaves the lead guest empty and asks for it instead of the buyer's name
+  const [forOther, setForOther] = useState(false);
+  const guestFirst = guestFirstEdit ?? (!forOther && isValidGuestName(user?.firstName) ? user!.firstName : '');
+  const guestLast = guestLastEdit ?? (!forOther && isValidGuestName(user?.lastName) ? user!.lastName : '');
   const [bookingError, setBookingError] = useState<string | null>(null);
   /** Inline panel of the small "Yalnız oteli mi istiyorsunuz?" link. */
   const [directOpen, setDirectOpen] = useState(false);
@@ -206,6 +208,7 @@ function QuoteContent() {
     if (!user || !quote || bookingInFlight.current) return;
     const specialErr = draftProblem(special, t);
     if (specialErr) { setBookingError(specialErr); return; }
+    if (forOther && (!isValidGuestName(guestFirst) || !isValidGuestName(guestLast))) { setBookingError(t('Konaklayacak kişinin adını ve soyadını yazın.')); return; }
     bookingInFlight.current = true;
     setBooking(true);
     setBookingError(null);
@@ -426,6 +429,12 @@ function QuoteContent() {
               {directOpen && (
                 <div id="direct-booking-panel" className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-3">
                   <PromoCodeField vertical="OTEL" grossAmount={quote.totalAmount} currency={quote.currency} code={promoCode} onCodeChange={setPromoCode} />
+                  <label className="flex min-h-11 items-center gap-2 text-sm text-on-surface">
+                    <input type="checkbox" className="h-5 w-5 accent-primary" checked={forOther} data-testid="quote-for-other"
+                      onChange={e => { setForOther(e.target.checked); setGuestFirstEdit(null); setGuestLastEdit(null); }} />
+                    {t('Başkası için ayırıyorum')}
+                  </label>
+                  {forOther && <p className="text-xs text-on-surface-variant">{t('Konaklayacak kişinin adını yazın. Siparişten sonra "Misafire gönder" ile fiyatsız belgeyi ona iletebilirsiniz.')}</p>}
                   <div className="grid grid-cols-2 gap-3">
                     <label className="text-xs font-medium text-on-surface-variant">{t('Misafir adı')}
                       <input value={guestFirst} onChange={e => setGuestFirstEdit(e.target.value)} maxLength={80} autoComplete="given-name"

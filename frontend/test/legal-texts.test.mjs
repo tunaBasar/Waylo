@@ -90,10 +90,10 @@ test('acceptance box wording and the bus notice (notice, not consent)', () => {
   assert.doesNotMatch(t.BUS_PASSENGER_NOTICE_TEXT, /kabul ediyorum|rıza/);
 });
 
-test('seller box: unknown values say "eklenecek", flights name Duffel', () => {
+test('seller box: an unknown provider says "eklenecek", an unknown licence is left out (D142), flights name Duffel', () => {
   const hotel = t.sellerBoxLines({ vertical: 'HOTEL', provider: 'Deniz Otel', licence: null });
-  assert.deepEqual(hotel.map((l) => l.value), ['Deniz Otel', 'eklenecek', 'Waylo, {unvan}', '{acenteBelgeNo}']);
-  assert.equal(c.fillCompany(hotel[2].value), 'Waylo, [Şirket unvanı eklenecek]');
+  assert.deepEqual(hotel.map((l) => l.value), ['Deniz Otel', 'Waylo, {unvan}', '{acenteBelgeNo}']);
+  assert.equal(c.fillCompany(hotel[1].value), 'Waylo, [Şirket unvanı eklenecek]');
   const car = t.sellerBoxLines({ vertical: 'CAR', provider: ' ', licence: 'B2-1' });
   assert.equal(car[0].value, 'eklenecek');
   assert.equal(car[1].value, 'B2-1');

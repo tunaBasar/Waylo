@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { GuestDocumentButton } from '@/features/orders/GuestDocumentButton';
 import { CAR_DEPOSIT_HELP_LINK } from '@/features/cars/depositHelp';
 import { itemPeople, orderPeople, perPersonText } from '@/features/perPerson';
 import { tourSaleLines } from '@/features/tours/tourTrust';
@@ -477,6 +478,7 @@ export default function OrderDetail() {
             )}
             <OrderPackageTag order={o} />
             <BookingDocumentButton order={o} />
+            {!o.shared ? (o.items ?? []).filter((i) => i.vertical === 'HOTEL').map((i) => <GuestDocumentButton key={`guest-${i.id}`} order={o} item={i} />) : null}
             <ActionButton kind="secondary" title={t('Destek talebi aç')} onPress={() => router.push(`/support/new?orderId=${o.id}` as Href)} />
             {o.status === 'CONFIRMED' && <Vouchers orderId={o.id} items={o.items ?? []} checkedInItemIds={new Set((checkins.data ?? []).map((c) => c.orderItemId))} freeCancel={Object.fromEntries((o.items ?? []).map((i) => [i.id, orderItemPolicyText(i, new Date(), t)]))} />}
             {o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data) && <Muted>{t(CHECKED_IN_NO_CANCEL_TEXT)}</Muted>}

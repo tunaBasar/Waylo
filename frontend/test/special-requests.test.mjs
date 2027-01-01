@@ -75,7 +75,7 @@ test('document section escapes the customer text and adds the airline note for f
   const html = m.specialRequestsDocHtml([{ orderItemId: 'h', orderId: 'o', vertical: 'HOTEL', text: 'a & b', guestNames: [['Ayşe Yılmaz']],
     status: 'ACCEPTED', answerNote: 'Tamam', answeredAt: null }], [{ id: 'h', vertical: 'HOTEL', description: 'Otel' }, { id: 'f', vertical: 'FLIGHT', description: 'Uçuş' }]);
   assert.match(html, /a &amp; b/);
-  assert.match(html, /Diğer misafirler: Ayşe Yılmaz/);
+  assert.match(html, /Misafirler: Ayşe Yılmaz/);
   assert.match(html, /Kabul edildi · Tamam/);
   assert.match(html, /48 saat/);
   assert.equal(m.specialRequestsDocHtml([], [{ id: 'h', vertical: 'HOTEL', description: 'Otel' }]), '');

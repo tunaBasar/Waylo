@@ -49,7 +49,9 @@ export interface DocItem {
   roomGuests?: DocRoomGuest[] | null;
   hotelId?: string | null; pickupBranchId?: string | null; returnBranchId?: string | null;
   /** D120: resolved by the caller from GET /api/hotels/{hotelId}; a failed fetch leaves it out. */
-  hotel?: { name?: string | null; address?: string | null; city?: string | null } | null;
+  hotel?: { name?: string | null; address?: string | null; city?: string | null; /** D142: stated by the hotel */ phone?: string | null; arrivalLines?: string[] | null } | null;
+  /** D142: end of free cancellation (order API) */
+  freeCancellationUntil?: string | null;
   /** D120: resolved by the caller from GET /api/car-branches/{id}. */
   pickupBranch?: { name?: string | null; address?: string | null } | null;
   returnBranch?: { name?: string | null; address?: string | null } | null;
@@ -297,6 +299,11 @@ function itemRows(i: DocItem): string {
     const unnamed = party - (lead ? 1 : 0) - others.length;
     out.push(row(T('Misafir adı||ad ve soyad'), joinNonEmpty([joinNonEmpty([lead, ...others], ', '),
       lead && unnamed > 0 ? T('{count} kişi daha (adı girilmedi)', { count: unnamed }) : ''], ', ')));
+    // D142: only what the hotel stated and the order knows
+    out.push(row(T('Giriş ve çıkış saati'), (i.hotel?.arrivalLines ?? []).join(' · ') || null));
+    out.push(row(T('Otel telefonu'), i.hotel?.phone));
+    if (i.freeCancellationUntil && !i.cancelOutcome) out.push(row(T('Ücretsiz iptal'), T('{date} tarihine kadar', { date: docDateTime(i.freeCancellationUntil) })));
+    out.push(row(T('Yanınızda'), T('Yanınızda kimlik olsun: otel her misafirin kimliğini veya pasaportunu ister.')));
   } else {
     out.push(row(T('Hizmet'), text));
   }
