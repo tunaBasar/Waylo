@@ -22,7 +22,9 @@ export function SurfaceGuard({ hasMembership = null, children }: { hasMembership
   }, [target, router]);
 
   // Guests may browse the public pages, any other page: AuthProvider sends the visitor to /login.
-  if (!user && !loading && isPublicBrowsePath(pathname)) return <>{children}</>;
+  // HIZ 01.01.2027: a public page also renders while the session is read (server HTML and first paint carry the page,
+  // not a spinner); only a known account that must go elsewhere (partner, admin) waits for its redirect.
+  if (isPublicBrowsePath(pathname) && (loading || !user)) return <>{children}</>;
   if (loading || !user || target) return <Spinner />;
   return <>{children}</>;
 }
