@@ -428,6 +428,7 @@
     "other": "{days} days, {nights} nights"
   },
   "{deadline} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {deadline}",
+  "{deposit} depozito, {charges} kesinti, {rest} müşteriye kalır.": "{deposit} deposit, {charges} deducted, {rest} stays with the customer.",
   "{description}: {count} x {price} (KDV %{rate} dahil) = {amount}": "{description}: {count} x {price} (incl. {rate}% VAT) = {amount}",
   "{displayName} arkadaşlıktan çıkar": "Remove {displayName} from friends",
   "{displayName} isteğini kabul et": "Accept {displayName}'s request",
@@ -1483,6 +1484,8 @@
   "Ek sürücü": "Additional driver",
   "Ek sürücü eklemek istiyoruz.": "We would like to add a driver.",
   "Ek tutar 0'dan büyük olmalı.": "The extra charge must be greater than 0.",
+  "Ek tutar depozitoyu {over} aşıyor: depozitonun tamamı tutulur, fark müşteriden ayrıca alınır.": "The extra charges exceed the deposit by {over}: the whole deposit is kept, the rest is charged separately.",
+  "Ek tutar yok: {deposit} depozitonun tamamı müşteriye iade edilir.": "No extra charges: the whole {deposit} deposit goes back to the customer.",
   "Ek tutarın türünü seçin.": "Choose the type of extra charge.",
   "Eki": "Oct",
   "Ekibimiz şu an çalışıyor; yanıtı genellikle bugün {close} saatine kadar veririz.": "Our team is working now; we usually reply by {close} today.",
@@ -3540,8 +3543,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Ek tutar depozitoyu {over} aşıyor: depozitonun tamamı tutulur, fark müşteriden ayrıca alınır.": "The extra charges exceed the deposit by {over}: the whole deposit is kept, the rest is charged separately.",
-  "Ek tutar yok: {deposit} depozitonun tamamı müşteriye iade edilir.": "No extra charges: the whole {deposit} deposit goes back to the customer.",
-  "{deposit} depozito, {charges} kesinti, {rest} müşteriye kalır.": "{deposit} deposit, {charges} deducted, {rest} stays with the customer."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
