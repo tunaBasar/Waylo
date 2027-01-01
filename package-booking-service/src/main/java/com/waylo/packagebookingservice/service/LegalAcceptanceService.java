@@ -89,7 +89,7 @@ public class LegalAcceptanceService {
         version = version + "|" + documentsOf(itemRepository.findByOrderId(orderId));
         Optional<OrderLegalAcceptance> existing = find(orderId, userId, shareId, version);
         // i3: a tick again after an untick counts from now (the V34 row stays as the evidence of the first acceptance)
-        if (Boolean.FALSE.equals(latest(orderId, userId, shareId))) {
+        if (Boolean.FALSE.equals(latest(orderId, userId, shareId)) && !settled(orderId, shareId)) {
             repository.recordChange(UUID.randomUUID(), orderId, shareId, userId, true, channel, clock.instant());
         }
         if (existing.isPresent()) return AcceptanceResponse.from(existing.get());
@@ -120,7 +120,25 @@ public class LegalAcceptanceService {
         if (!CHANNELS.contains(ch)) throw new BusinessRuleException("CHANNEL_INVALID", "channel must be WEB or APP");
         authorize(userId, orderId, shareId);
         if (!hasAccepted(userId, orderId, shareId)) return;
+        if (settled(orderId, shareId)) {
+            throw new com.waylo.packagebookingservice.exception.CheckinStateException("ACCEPTANCE_LOCKED",
+                    org.springframework.http.HttpStatus.CONFLICT, "The order is paid, cancelled or refunded; its acceptance cannot be withdrawn");
+        }
         repository.recordChange(UUID.randomUUID(), orderId, shareId, userId, false, ch, clock.instant());
+    }
+
+    /**
+     * hog 01.01.2027: after the payment (or a cancel or refund) the acceptance belongs to that payment and stays as it was:
+     * no untick, no tick change row. The order decides for the whole order, the share's own status for a share.
+     */
+    private boolean settled(UUID orderId, UUID shareId) {
+        if (shareId != null) {
+            var share = shareRepository.findByOrderIdOrderByCreatedAtAsc(orderId).stream().filter(s -> s.getId().equals(shareId)).findFirst();
+            if (share.isPresent() && (share.get().getStatus() == com.waylo.packagebookingservice.domain.SplitShareStatus.PAID
+                    || share.get().getStatus() == com.waylo.packagebookingservice.domain.SplitShareStatus.REFUNDED)) return true;
+        }
+        return orderRepository.findById(orderId).map(o -> o.getStatus() != null
+                && o.getStatus() != com.waylo.packagebookingservice.domain.OrderStatus.PENDING).orElse(false);
     }
 
     private Boolean latest(UUID orderId, UUID userId, UUID shareId) {

@@ -96,6 +96,48 @@ class LegalAcceptanceWithdrawTest {
     }
 
     @Test
+    void afterThePaymentTheAcceptanceIsLocked() {
+        tick();
+        orders.findById(orderId).orElseThrow().setStatus(com.waylo.packagebookingservice.domain.OrderStatus.CONFIRMED);
+        assertThatThrownBy(() -> svc.withdraw(owner, orderId, null, "WEB"))
+                .isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.CheckinStateException.class, e -> {
+                    assertThat(e.getCode()).isEqualTo("ACCEPTANCE_LOCKED");
+                    assertThat(e.getStatus().value()).isEqualTo(409);
+                });
+        assertThat(svc.hasAccepted(owner, orderId, null)).isTrue();
+        for (var s : List.of(com.waylo.packagebookingservice.domain.OrderStatus.CANCELLED, com.waylo.packagebookingservice.domain.OrderStatus.EXPIRED)) {
+            orders.findById(orderId).orElseThrow().setStatus(s);
+            assertThatThrownBy(() -> svc.withdraw(owner, orderId, null, "WEB")).hasFieldOrPropertyWithValue("code", "ACCEPTANCE_LOCKED");
+        }
+        assertThat(changes).isEmpty();
+    }
+
+    @Test
+    void aTickAfterThePaymentWritesNoChangeRow() {
+        tick();
+        svc.withdraw(owner, orderId, null, "WEB");
+        orders.findById(orderId).orElseThrow().setStatus(com.waylo.packagebookingservice.domain.OrderStatus.CONFIRMED);
+        tick();
+        assertThat(changes).extracting(Change::accepted).containsExactly(false);
+    }
+
+    @Test
+    void aPaidShareIsLockedWhileTheOrderIsStillOpen() {
+        UUID shareId = UUID.randomUUID();
+        com.waylo.packagebookingservice.domain.OrderSplitShare s = mock(com.waylo.packagebookingservice.domain.OrderSplitShare.class);
+        when(s.getId()).thenReturn(shareId);
+        when(s.getParticipantId()).thenReturn(owner);
+        when(s.getStatus()).thenReturn(com.waylo.packagebookingservice.domain.SplitShareStatus.ACCEPTED);
+        when(shares.findByOrderIdOrderByCreatedAtAsc(orderId)).thenReturn(List.of(s));
+        svc.accept(owner, orderId, new LegalAcceptanceService.AcceptRequest("taslak-2027-01-01-1", "WEB", shareId));
+        when(s.getStatus()).thenReturn(com.waylo.packagebookingservice.domain.SplitShareStatus.PAID);
+        assertThatThrownBy(() -> svc.withdraw(owner, orderId, shareId, "WEB")).hasFieldOrPropertyWithValue("code", "ACCEPTANCE_LOCKED");
+        when(s.getStatus()).thenReturn(com.waylo.packagebookingservice.domain.SplitShareStatus.ACCEPTED);
+        svc.withdraw(owner, orderId, shareId, "WEB");
+        assertThat(svc.hasAccepted(owner, orderId, shareId)).isFalse();
+    }
+
+    @Test
     void aTickWithoutAnyUntickRecordsNoChangeRow() {
         tick();
         tick();
