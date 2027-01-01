@@ -2012,6 +2012,10 @@
   "Ödeme başlatılamadı. Ekranı yenileyip tekrar deneyin.": "The payment could not be started. Refresh the screen and try again.",
   "Ödeme başlatılamadı. Sayfayı yenileyip tekrar deneyin.": "The payment could not be started. Refresh the page and try again.",
   "Ödeme bekleniyor": "Awaiting payment",
+  "Ödeme bekleyen {count} siparişiniz var. Yeni sipariş için birini ödeyin ya da iptal edin.": {
+    "one": "You have {count} order waiting for payment. Pay or cancel it to place a new order.",
+    "other": "You have {count} orders waiting for payment. Pay or cancel one of them to place a new order."
+  },
   "Ödeme bekleyen bir siparişi arkadaşlarınızla bölüşebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için 1 gün süre vardır. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.": "You can split an order awaiting payment with your friends. Each participant pays an equal share. Someone else can pay a person's share only with that person's one-time confirmation code. Everyone has 1 day to pay. An order with a flight whose price the airline does not hold for 24 hours cannot be split.",
   "Ödeme düğmesi kaydedilmemiş fatura bilgisini önce kaydeder.": "The pay button saves unsaved billing details first.",
   "Ödeme firmaya aktarıldı": "Payment passed to the company",
@@ -2282,6 +2286,7 @@
   "Seyahatiniz": "Your trip",
   "Seyahatinizi planlayın": "Plan your trip",
   "Seyahatlerim": "My trips",
+  "Seyahatlerime git": "Go to my trips",
   "Sıfırlama kodu": "Reset code",
   "Sınıf": "Class",
   "sınırsız": "unlimited",
@@ -2801,10 +2806,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Seyahatlerime git": "Go to my trips",
-  "Ödeme bekleyen {count} siparişiniz var. Yeni sipariş için birini ödeyin ya da iptal edin.": {
-    "one": "You have {count} order waiting for payment. Pay or cancel it to place a new order.",
-    "other": "You have {count} orders waiting for payment. Pay or cancel one of them to place a new order."
-  }
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
