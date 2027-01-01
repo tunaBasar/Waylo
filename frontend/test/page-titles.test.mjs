@@ -23,7 +23,10 @@ const ownTitle = (dir) => {
   for (const f of ['layout.tsx', 'page.tsx']) {
     const p = join(dir, f);
     if (existsSync(p)) {
-      const m = read(p).match(/export const metadata[^=]*=\s*\{\s*title:\s*'([^']+)'/);
+      const src = read(p);
+      const m = src.match(/export const metadata[^=]*=\s*\{\s*title:\s*'([^']+)'/)
+        // D131: generated titles (lib/seo-server) name their Turkish title or fallback as a literal
+        ?? src.match(/pageMetadata\([^,]+,\s*'([^']+)'/) ?? src.match(/previewMetadata\([\s\S]*?,\s*'([^']+)'\)/);
       if (m) return m[1];
     }
   }

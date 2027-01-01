@@ -3236,5 +3236,17 @@
     "one": "{count} guest, 1 night · lowest in the next 30 days",
     "other": "{count} guests, 1 night · lowest in the next 30 days"
   },
-  "Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.": "This code is for all {count} passengers and is scanned once at boarding."
+  "Bu kod {count} yolcunun tamamı içindir, binişte bir kez okutulur.": "This code is for all {count} passengers and is scanned once at boarding.",
+  "Kurumsal fatura ve kalabalık gruplar için teklif isteyin.": "Company invoices, and offers for large groups.",
+  "Sipariş, ödeme, iptal ve iade hakkında sık sorulan sorular.": "Frequently asked questions about orders, payment, cancellation and refunds.",
+  "Türkiye genelinde otellerde müsaitlik ve fiyatlar, tek sepette ödeme.": "Availability and prices of hotels across Turkey, paid in one cart.",
+  "{city} kalkışlı, {count} gün": {
+    "one": "From {city}, {count} day",
+    "other": "From {city}, {count} days"
+  },
+  "{city} otellerinde müsaitlik ve fiyatlar, tek sepette ödeme.": "Availability and prices of hotels in {city}, paid in one cart.",
+  "{count} yıldızlı otel": {
+    "one": "{count}-star hotel",
+    "other": "{count}-star hotel"
+  }
 }

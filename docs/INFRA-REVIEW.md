@@ -30,6 +30,17 @@ Fixed in this pass: gateway `gateway` actuator endpoint removed, order-create an
   `waylo.payments.test.hosted=true` (only `scripts/docker-compose.hosted-test.yml` sets it).
 - Everything else needs a valid access token (`typ=access`, issuer `waylo-auth`). Refresh tokens rejected (verified live). `/api/actuator/*`, `/internal/**` return 404/401 from outside (no route; verified live). Note `/actuator/info` is public (200) and harmless.
 
+## Search engines and link previews (D131)
+- `WAYLO_PUBLIC_INDEXING` (frontend, default `false`): without `true` every page answers `X-Robots-Tag: noindex, nofollow`
+  (src/proxy.ts), robots.txt is `Disallow: /` and the sitemap is empty. Set `true` only on the real production site.
+  It is read at request time, one image serves test and production. scripts/check-prod-config.sh fails when the
+  default is not `false`.
+- `WAYLO_PUBLIC_URL` (frontend, from `WAYLO_APP_BASE_URL` in prod): absolute addresses in previews, canonical tags, sitemap.
+- `API_INTERNAL_URL`: the server-side reads of previews and sitemap (1.5 s timeout, cached: previews minutes, sitemap hours;
+  a failed read gives the plain title, never an error page).
+- Photos in previews use `NEXT_PUBLIC_API_URL`, so the public gateway address must serve `/api/hotels/*/media/*` and
+  `/api/tours/*/photos/*` to link preview robots.
+
 ## Checked and fine
 - X-User-Id/Email/Role/X-Internal-Token stripped on every request (unit tests plus live).
 - All services expose only `health,info`; `/actuator/env|heapdump|configprops` 404 via gateway.

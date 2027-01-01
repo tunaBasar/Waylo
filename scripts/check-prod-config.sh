@@ -23,3 +23,9 @@ if ! out=$(env -i "${envs[@]}" docker compose "${F[@]}" config -q 2>&1); then
   echo "FAIL: compose config rejected strong values:"; echo "$out" | head -5 | cut -c1-200; exit 1
 fi
 echo "OK: strong dummy values accepted"
+# D131: the web stays out of search engines unless WAYLO_PUBLIC_INDEXING=true is set on purpose
+idx=$(env -i "${envs[@]}" docker compose "${F[@]}" config 2>/dev/null | grep -E '^ +WAYLO_PUBLIC_INDEXING:' | head -1 | tr -d ' "')
+if [ "$idx" != "WAYLO_PUBLIC_INDEXING:false" ]; then
+  echo "FAIL: frontend WAYLO_PUBLIC_INDEXING must default to false, got '$idx'"; exit 1
+fi
+echo "OK: public indexing off by default"

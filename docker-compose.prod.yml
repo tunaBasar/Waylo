@@ -134,3 +134,10 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       SPRING_CONFIG_IMPORT: "optional:configserver:http://${CONFIG_USER:-config}:${CONFIG_PASSWORD:?CONFIG_PASSWORD is required in production}@config-service:8888"
+  frontend:
+    environment:
+      # D131: search engines and link previews. Off (noindex, closed robots.txt, empty sitemap) unless set to "true" on
+      # the real production site; test and staging keep the default.
+      WAYLO_PUBLIC_INDEXING: "${WAYLO_PUBLIC_INDEXING:-false}"
+      # absolute addresses in previews, canonical tags and the sitemap
+      WAYLO_PUBLIC_URL: "${WAYLO_APP_BASE_URL:?WAYLO_APP_BASE_URL is required in production}"

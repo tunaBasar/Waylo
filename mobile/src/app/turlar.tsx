@@ -11,6 +11,7 @@ import { PlaceField } from '@/components/PlaceField';
 import { OptionalDateField } from '@/components/OptionalDateField';
 import { useAsync } from '@/features/useAsync';
 import { useT } from '@/i18n/LanguageContext';
+import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { tourApi, tourPhotoSrc } from '@/features/tours/api';
 import { durationLabel, formatDate, formatTry, type TourCard } from '@/features/tours/tours';
 import {
@@ -147,6 +148,7 @@ export default function ToursScreen() {
                       <Text style={s.title}>{tour.title}</Text>
                       <Muted>{where}</Muted>
                       <Text style={s.price}>{t('Kişi başı {price}\'den başlayan', { price: formatTry(tour.priceFrom, locale) })}</Text>
+                      {tour.currency === 'TRY' ? <ApproxForeign amount={tour.priceFrom} /> : null}
                       <Muted>{`${tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture, locale) }) : t('Şu anda satışta kalkış yok')}, ${tour.agencyName}`}</Muted>
                       {minimum ? <Text style={[s.minimum, tour.guaranteed && s.minimumOn]}>{minimum}</Text> : null}
                     </View>

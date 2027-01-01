@@ -3,6 +3,10 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: { absolute: 'Otelinizi, filonuzu, firmanızı veya turlarınızı listeleyin | Waylo İşletme', template: '%s | Waylo İşletme' },
+  // D131: the link card of the business site (Turkish, like the site itself)
+  description: 'Otel, araç kiralama, otobüs firması veya seyahat acentesi olarak Waylo üzerinden satış yapın.',
+  openGraph: { type: 'website', siteName: 'Waylo İşletme', title: 'Otelinizi, filonuzu, firmanızı veya turlarınızı listeleyin', description: 'Otel, araç kiralama, otobüs firması veya seyahat acentesi olarak Waylo üzerinden satış yapın.', locale: 'tr_TR' },
+  twitter: { card: 'summary', title: 'Waylo İşletme' },
 };
 
 /** Own layout of the public business site: no customer navigation. */

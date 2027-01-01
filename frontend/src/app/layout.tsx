@@ -35,6 +35,11 @@ export const metadata: Metadata = {
   // WCAG 2.4.2: every page says where it is ("Oteller | Waylo"); the home page takes the default.
   title: { default: 'Waylo: otel, uçak, otobüs ve araç tek sepette', template: '%s | Waylo' },
   description: 'Otel, uçak, otobüs ve araç kiralamayı tek sepette birleştiren seyahat platformu',
+  // D131: the link card of the home page and of every page without its own (Turkish for robots)
+  openGraph: { type: 'website', siteName: 'Waylo', title: 'Waylo: otel, uçak, otobüs ve araç tek sepette',
+    description: 'Otel, uçak, otobüs ve araç kiralamayı tek sepette birleştiren seyahat platformu', locale: 'tr_TR' },
+  twitter: { card: 'summary', title: 'Waylo: otel, uçak, otobüs ve araç tek sepette' },
+  appleWebApp: { title: 'Waylo', capable: true, statusBarStyle: 'default' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
