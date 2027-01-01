@@ -71,6 +71,7 @@ export function LicenceSection() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setCarSearch(carSearchReturnPath(new URLSearchParams(window.location.search).get('from'))); }, []);
   const [fromCart, setFromCart] = useState(false); // opened from the cart's licence refusal: lead back to it
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setFromCart(cameFromCart(new URLSearchParams(window.location.search).get('sonra'))); }, []);
 
   async function submit() {
