@@ -68,7 +68,8 @@ public final class TourSearch {
             if (q.maxDays() != null && t.days > q.maxDays()) continue;
             List<TourDeparture> range = c.onSale().stream()
                     .filter(d -> q.dateFrom() == null || !d.startDate.isBefore(q.dateFrom()))
-                    .filter(d -> q.dateTo() == null || !d.startDate.isAfter(q.dateTo()))
+                    // z4: the whole tour fits the range, its last day (start + days - 1) not after dateTo
+                    .filter(d -> q.dateTo() == null || !d.startDate.plusDays(Math.max(t.days - 1, 0)).isAfter(q.dateTo()))
                     .toList();
             if (ranged && range.isEmpty()) continue;
             BigDecimal from = range.stream().map(d -> price(t, d)).filter(p -> p != null).min(Comparator.naturalOrder())

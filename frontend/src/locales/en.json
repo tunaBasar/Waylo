@@ -3794,5 +3794,8 @@
   "Teslimde ve dönüşte çekilen fotoğraflar siparişinizde durur.": "The photos taken at pick-up and return stay in your order.",
   "Tutarı araç kartında ve siparişinizde görürsünüz.": "You see the amount on the car card and in your order.",
   "Waylo depozitoyu tutmaz ve ek tutarları tahsil etmez.": "Waylo does not hold the deposit and does not collect extra amounts.",
-  "Waylo kaydı ve fotoğrafları inceler ve firmayla yazışır. Parayı Waylo hareket ettirmez.": "Waylo reviews the record and the photos and writes to the company. Waylo does not move the money."
+  "Waylo kaydı ve fotoğrafları inceler ve firmayla yazışır. Parayı Waylo hareket ettirmez.": "Waylo reviews the record and the photos and writes to the company. Waylo does not move the money.",
+  "Bu tarihler arasında başlayıp biten turlar gösterilir.": "Shows tours that start and end between these dates.",
+  "Kalkış: {city}. Oraya yolculuk fiyata dahil değil.": "Departure: {city}. Travel to it is not included in the price.",
+  "Kişi başı en çok (TL, kalkış şehrine yol hariç)": "Maximum per person (TL, travel to the departure city not included)"
 }

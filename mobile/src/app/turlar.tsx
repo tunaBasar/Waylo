@@ -108,6 +108,7 @@ export default function ToursScreen() {
           </Pressable>
           {open ? (
             <View style={s.panel}>
+              <Muted>{t('Bu tarihler arasında başlayıp biten turlar gösterilir.')}</Muted>
               <OptionalDateField label={t('İlk tarih')} value={toDate(draft.dateFrom)} start={toDate(draft.dateFrom) ?? new Date()}
                 onChange={(d) => { const v = isoDate(d); set({ dateFrom: v, dateTo: draft.dateTo && draft.dateTo < v ? '' : draft.dateTo }); }} />
               <OptionalDateField label={t('Son tarih')} value={toDate(draft.dateTo)} start={toDate(draft.dateTo) ?? toDate(draft.dateFrom) ?? new Date()}
@@ -116,9 +117,9 @@ export default function ToursScreen() {
                 onChange={(v) => { const m = months.find((x) => x.dateFrom === v); if (m) set(month === v ? { dateFrom: '', dateTo: '' } : { dateFrom: m.dateFrom, dateTo: m.dateTo }); }} />
               <Chips label={t('Kaç gün')} value={draft.days} options={DAYS_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} onChange={(v) => set({ days: v })} />
               <View style={{ gap: space.xs }}>
-                <Text style={s.label}>{t('Kişi başı en çok (TL)')}</Text>
+                <Text style={s.label}>{t('Kişi başı en çok (TL, kalkış şehrine yol hariç)')}</Text>
                 <TextInput value={draft.maxPrice} onChangeText={(v) => set({ maxPrice: v.replace(/\D/g, '').slice(0, 7) })} keyboardType="number-pad"
-                  placeholder={t('Sınır yok')} accessibilityLabel={t('Kişi başı en çok (TL)')} style={s.input} />
+                  placeholder={t('Sınır yok')} accessibilityLabel={t('Kişi başı en çok (TL, kalkış şehrine yol hariç)')} style={s.input} />
               </View>
               <Chips label={t('Sırala')} value={draft.sort} options={SORT_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} onChange={(v) => set({ sort: v })} />
             </View>
@@ -138,7 +139,7 @@ export default function ToursScreen() {
                 const src = tourPhotoSrc(tour.coverUrl);
                 const where = t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) });
                 const minimum = tour.guaranteed ? t('Kesin hareket')
-                  : tour.minPeople && tour.minPeople >= 2 && typeof tour.sold === 'number'
+                  : tour.minPeople && tour.minPeople >= 2 && typeof tour.sold === 'number' && tour.sold > 0
                     ? t('En az {min} kişiyle kesinleşir, şu an {count} kişi.', { min: tour.minPeople, count: tour.sold }) : null;
                 return (
                   <Tap key={tour.id} onPress={() => router.push(`/tur/${tour.id}` as Href)} accessibilityRole="button"
@@ -149,6 +150,7 @@ export default function ToursScreen() {
                       <Muted>{where}</Muted>
                       <Text style={s.price}>{t('Kişi başı {price}\'den başlayan', { price: formatTry(tour.priceFrom, locale) })}</Text>
                       {tour.currency === 'TRY' ? <ApproxForeign amount={tour.priceFrom} /> : null}
+                      <Muted>{t('Kalkış: {city}. Oraya yolculuk fiyata dahil değil.', { city: tour.departureCity })}</Muted>
                       <Muted>{`${tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture, locale) }) : t('Şu anda satışta kalkış yok')}, ${tour.agencyName}`}</Muted>
                       {minimum ? <Text style={[s.minimum, tour.guaranteed && s.minimumOn]}>{minimum}</Text> : null}
                     </View>

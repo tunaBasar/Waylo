@@ -46,7 +46,7 @@ function Card({ t: tour }: { t: TourCard }) {
   // a photo that does not load shows the same placeholder as a tour without a photo
   const [broken, setBroken] = useState(false);
   const minimum = tour.guaranteed ? t('Kesin hareket')
-    : tour.minPeople && tour.minPeople >= 2 && typeof tour.sold === 'number'
+    : tour.minPeople && tour.minPeople >= 2 && typeof tour.sold === 'number' && tour.sold > 0
       ? t('En az {min} kişiyle kesinleşir, şu an {count} kişi.', { min: tour.minPeople, count: tour.sold }) : null;
   return (
     <Link href={`/turlar/${tour.id}`}
@@ -63,6 +63,8 @@ function Card({ t: tour }: { t: TourCard }) {
         <p className="pt-1 text-sm text-on-surface">
           {t('Kişi başı {price}\'den başlayan', { price: formatTry(tour.priceFrom, locale) })} <ApproxForeign amount={tour.priceFrom} />
         </p>
+        {/* z4: the price starts at the departure city; getting there is the buyer's own trip */}
+        <p className="text-xs text-on-surface-variant">{t('Kalkış: {city}. Oraya yolculuk fiyata dahil değil.', { city: tour.departureCity })}</p>
         <p className="text-xs text-on-surface-variant">
           {tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture, locale) }) : t('Şu anda satışta kalkış yok')}, {tour.agencyName}
         </p>
@@ -151,6 +153,7 @@ function TourList() {
           <div className="space-y-3">
             <fieldset>
               <legend className={SEARCH_LABEL}>{t('Tarih aralığı')}</legend>
+              <p className="text-xs text-on-surface-variant">{t('Bu tarihler arasında başlayıp biten turlar gösterilir.')}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <DateField kind="filter" ariaLabel={t('İlk tarih')} min={today} value={draft.dateFrom}
                   onChange={d => set({ dateFrom: d, dateTo: draft.dateTo && d && draft.dateTo < d ? '' : draft.dateTo })} />
@@ -164,7 +167,7 @@ function TourList() {
               onChange={v => set({ days: v })} />
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className={SEARCH_LABEL}>{t('Kişi başı en çok (TL)')}</span>
+                <span className={SEARCH_LABEL}>{t('Kişi başı en çok (TL, kalkış şehrine yol hariç)')}</span>
                 <input inputMode="numeric" value={draft.maxPrice} maxLength={7} onChange={e => set({ maxPrice: e.target.value.replace(/\D/g, '') })}
                   placeholder={t('Sınır yok')} className={SEARCH_FIELD} />
               </label>

@@ -91,10 +91,21 @@ public class CuratedPackageService {
 
     @Transactional(readOnly = true)
     public PublicPage publicList(String city, int page, int size) {
+        return publicList(city, null, null, page, size);
+    }
+
+    /** z4: dateFrom/dateTo keep packages whose whole trip (start to check-out) fits the range; both optional. */
+    @Transactional(readOnly = true)
+    public PublicPage publicList(String city, LocalDate dateFrom, LocalDate dateTo, int page, int size) {
         int p = Math.max(page, 0);
         int s = Math.min(Math.max(size, 1), 50);
         String folded = city == null || city.isBlank() ? null : fold(city);
-        Page<CuratedPackage> result = repository.findPublic(today(), folded, PageRequest.of(p, s));
+        if (dateFrom != null && dateTo != null && dateTo.isBefore(dateFrom)) {
+            throw CuratedPackageException.invalid("dateTo", "dateTo must not be before dateFrom");
+        }
+        Page<CuratedPackage> result = dateFrom == null && dateTo == null
+                ? repository.findPublic(today(), folded, PageRequest.of(p, s))
+                : repository.findPublicInDates(today(), folded, dateFrom, dateTo, PageRequest.of(p, s));
         return new PublicPage(result.getContent().stream().map(CuratedPackageDtos::toPublic).toList(), p, s,
                 result.getTotalElements());
     }

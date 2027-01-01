@@ -94,8 +94,9 @@ function query(params: Record<string, string | number | null | undefined>): stri
 }
 
 export const curatedPackagePaths = {
-  list: (q: { city?: string | null; page?: number; size?: number } = {}) =>
-    `/api/curated-packages?${query({ city: q.city, page: q.page ?? 0, size: q.size ?? 12 })}`,
+  /** dateFrom/dateTo (yyyy-MM-dd, z4): only packages whose whole trip fits between them. */
+  list: (q: { city?: string | null; dateFrom?: string | null; dateTo?: string | null; page?: number; size?: number } = {}) =>
+    `/api/curated-packages?${query({ city: q.city, dateFrom: q.dateFrom, dateTo: q.dateTo, page: q.page ?? 0, size: q.size ?? 12 })}`,
   get: (id: string) => `/api/curated-packages/${enc(id)}`,
   partner: (orgId: string) => `/api/partner/organizations/${enc(orgId)}/curated-packages`,
   partnerOne: (orgId: string, id: string) => `/api/partner/organizations/${enc(orgId)}/curated-packages/${enc(id)}`,

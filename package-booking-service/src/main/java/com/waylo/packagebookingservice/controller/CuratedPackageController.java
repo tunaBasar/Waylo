@@ -42,9 +42,11 @@ public class CuratedPackageController {
 
     @GetMapping(PUBLIC)
     public ResponseEntity<ApiResponse<PublicPage>> publicList(@RequestParam(required = false) String city,
+                                                              @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate dateFrom,
+                                                              @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate dateTo,
                                                               @RequestParam(defaultValue = "0") int page,
                                                               @RequestParam(defaultValue = "12") int size) {
-        return ResponseEntity.ok(ApiResponse.of(service.publicList(city, page, size)));
+        return ResponseEntity.ok(ApiResponse.of(service.publicList(city, dateFrom, dateTo, page, size)));
     }
 
     @GetMapping(PUBLIC + "/{id}")

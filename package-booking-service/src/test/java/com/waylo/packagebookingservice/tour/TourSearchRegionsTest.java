@@ -38,4 +38,16 @@ class TourSearchRegionsTest {
                 tour("Vadiler", "[\"Göreme\"]"), List.of(d))));
         assertThat(places).extracting(TourSearch.Place::name).contains("Göreme", "Kapadokya", "Nevşehir", "İzmir");
     }
+
+    @Test
+    void aDateRangeKeepsToursThatStartAndEndInsideIt() {
+        Tour t = tour("Kapadokya", "[]");
+        t.days = 4;
+        TourDeparture d = new TourDeparture();
+        d.startDate = java.time.LocalDate.of(2027, 2, 8);
+        java.util.function.Function<String, Integer> hits = to -> TourSearch.search(List.of(new TourSearch.Candidate(t, List.of(d))),
+                TourSearch.Query.of(null, null, "2027-02-08", to, null, null, null, null)).size();
+        assertThat(hits.apply("2027-02-11")).isEqualTo(1); // 8, 9, 10, 11 February
+        assertThat(hits.apply("2027-02-10")).isZero();     // would end after the last free day
+    }
 }

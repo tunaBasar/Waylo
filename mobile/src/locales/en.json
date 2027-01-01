@@ -3450,5 +3450,8 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Bu tarihler arasında başlayıp biten turlar gösterilir.": "Shows tours that start and end between these dates.",
+  "Kalkış: {city}. Oraya yolculuk fiyata dahil değil.": "Departure: {city}. Travel to it is not included in the price.",
+  "Kişi başı en çok (TL, kalkış şehrine yol hariç)": "Maximum per person (TL, travel to the departure city not included)"
 }
