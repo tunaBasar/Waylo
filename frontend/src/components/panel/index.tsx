@@ -212,10 +212,11 @@ const TONE_ICON: Record<Tone, string> = {
 };
 
 /** Status text with a tone; the icon and the text carry the meaning, never the colour alone. */
-export function StatusChip({ tone, children, icon }: { tone: Tone; children: React.ReactNode; icon?: string | false }) {
+/** `wrap`: a long sentence in a chip (outlook lines) may break onto the next line instead of widening a 320 px page. */
+export function StatusChip({ tone, children, icon, wrap }: { tone: Tone; children: React.ReactNode; icon?: string | false; wrap?: boolean }) {
   const glyph = icon === false ? null : (icon ?? TONE_ICON[tone]);
   return (
-    <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', TONE_STYLE[tone])}>
+    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold', wrap ? 'max-w-full whitespace-normal' : 'whitespace-nowrap', TONE_STYLE[tone])}>
       {glyph && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">{glyph}</span>}
       {/* own element, so the text is findable on its own (the icon's ligature text sits next to it) */}
       <span>{children}</span>

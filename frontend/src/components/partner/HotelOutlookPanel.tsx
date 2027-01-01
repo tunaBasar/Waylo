@@ -38,7 +38,7 @@ export function HotelOutlookPanel({ enabled }: { enabled: boolean }) {
           <ul className="space-y-1">
             {empty.map(l => (
               <li key={l.key} className="flex flex-wrap items-center gap-2 text-sm">
-                <StatusChip tone="warning" icon="event_busy">{l.text}</StatusChip>
+                <StatusChip tone="warning" icon="event_busy" wrap>{l.text}</StatusChip>
                 <Link href="/partner/calendar" onClick={() => selectHotel(l.hotelId)}
                   className="inline-flex min-h-11 items-center font-semibold text-primary underline">Takvimde düzelt</Link>
               </li>
