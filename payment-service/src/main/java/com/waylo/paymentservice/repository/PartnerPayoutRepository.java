@@ -33,6 +33,9 @@ public interface PartnerPayoutRepository extends JpaRepository<PartnerPayout, UU
 
     boolean existsByOrganizationIdAndStatusIn(UUID organizationId, Collection<PayoutStatus> statuses);
 
+    /** A payout to this account is open or on its way (PayoutStatus.OPEN): its approval cannot be taken back then. */
+    boolean existsByBankAccountIdAndStatusIn(UUID bankAccountId, Collection<PayoutStatus> statuses);
+
     boolean existsByPaymentReference(String paymentReference);
 
     /** Newest first. status may be null. Specification instead of "(:x is null or ...)" to avoid untyped null binds on PostgreSQL. */

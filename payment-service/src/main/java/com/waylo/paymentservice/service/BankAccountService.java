@@ -163,7 +163,17 @@ public class BankAccountService {
         PayoutAccess.requireAdmin(adminId, role);
         String why = reason == null ? "" : reason.trim();
         if (why.length() < 5 || why.length() > 500) throw new BadRequestException("VALIDATION_ERROR", "reason is required (5..500 chars)");
-        PartnerBankAccount a = lockPending(accountId);
+        // a pending account is rejected; a VERIFIED one can be taken back (wrong approval) unless money is on its way to it
+        PartnerBankAccount a = accounts.findByIdForUpdate(accountId).orElseThrow(() -> new ResourceNotFoundException("BankAccount", "id", accountId));
+        if (a.getStatus() == BankAccountStatus.VERIFIED) {
+            if (payouts.existsByBankAccountIdAndStatusIn(a.getId(), PayoutStatus.OPEN)) {
+                throw new ConflictException("BANK_ACCOUNT_IN_USE", "A payout to this bank account is open or on its way",
+                        java.util.Map.of("from", a.getStatus().name(), "to", BankAccountStatus.REJECTED.name()));
+            }
+        } else if (a.getStatus() != BankAccountStatus.PENDING_VERIFICATION) {
+            throw new ConflictException("INVALID_STATE_TRANSITION", "Bank account is not pending verification or verified",
+                    java.util.Map.of("from", a.getStatus().name(), "to", BankAccountStatus.REJECTED.name()));
+        }
         Instant now = Instant.now();
         a.setStatus(BankAccountStatus.REJECTED);
         a.setRejectReason(why);

@@ -195,9 +195,18 @@ public class PayoutProfileService {
         String why = reason == null ? "" : reason.trim();
         if (why.length() < 5 || why.length() > 500) throw new BadRequestException("VALIDATION_ERROR", "reason is required (5..500 chars)");
         PayoutProfile p = lock(profileId);
-        if (p.getStatus() != PayoutProfile.Status.SUBMITTED && p.getStatus() != PayoutProfile.Status.SYNC_FAILED) {
+        if (p.getStatus() != PayoutProfile.Status.SUBMITTED && p.getStatus() != PayoutProfile.Status.SYNC_FAILED
+                && p.getStatus() != PayoutProfile.Status.ACTIVE) {
             throw new ConflictException("INVALID_STATE_TRANSITION", "Payout profile is " + p.getStatus(),
                     Map.of("from", p.getStatus().name(), "to", PayoutProfile.Status.REJECTED.name()));
+        }
+        if (p.getStatus() == PayoutProfile.Status.ACTIVE) {
+            // taking back a wrong approval: the sub-merchant stays registered at the provider (a new approval reuses its
+            // key), the account is SUSPENDED so no new payment is split to it (requireActivePayoutAccount)
+            payoutAccounts.findByOrganizationId(p.getOrganizationId()).ifPresent(acc -> {
+                acc.setStatus(PayoutAccountStatus.SUSPENDED);
+                payoutAccounts.saveAndFlush(acc);
+            });
         }
         Instant now = Instant.now(clock);
         p.setStatus(PayoutProfile.Status.REJECTED);

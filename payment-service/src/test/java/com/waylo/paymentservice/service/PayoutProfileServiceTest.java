@@ -245,6 +245,23 @@ class PayoutProfileServiceTest {
     }
 
     @Test
+    void rejectTakesBackAnActiveProfile_andSuspendsThePayoutAccount() {
+        PayoutProfile p = submitted();
+        p.setStatus(PayoutProfile.Status.ACTIVE);
+        SupplierPayoutAccount acc = new SupplierPayoutAccount();
+        acc.setOrganizationId(ORG);
+        acc.setProvider("IYZICO");
+        acc.setSubMerchantKey("smk-1");
+        acc.setStatus(PayoutAccountStatus.ACTIVE);
+        when(accounts.findByOrganizationId(ORG)).thenReturn(Optional.of(acc));
+        PayoutProfileDtos.PayoutProfileResponse r = service(new TestPaymentProvider(), "").reject(ADMIN, "ADMIN", p.getId(), "Unvan yanlış onaylandı");
+        assertThat(r.status()).isEqualTo(PayoutProfile.Status.REJECTED);
+        assertThat(acc.getStatus()).isEqualTo(PayoutAccountStatus.SUSPENDED);
+        assertThat(acc.getSubMerchantKey()).isEqualTo("smk-1"); // a new approval reuses it
+        verify(events).publishPartnerDecision(ORG, "PAYOUT_PROFILE", "REJECTED", "Unvan yanlış onaylandı");
+    }
+
+    @Test
     void approvePublishesTheDecisionButASyncFailureDoesNot() {
         PayoutProfile p = submitted();
         when(banks.findByOrganizationId(ORG)).thenReturn(Optional.of(bank("Demo Turizm Ltd. Şti.", BankAccountStatus.VERIFIED)));

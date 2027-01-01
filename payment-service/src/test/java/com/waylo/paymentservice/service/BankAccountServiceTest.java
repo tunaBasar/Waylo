@@ -125,6 +125,29 @@ class BankAccountServiceTest extends PayoutDbSupport {
     }
 
     @Test
+    void reject_takesBackAVerifiedAccount_butNotWhileAPayoutToItIsOpen() {
+        Org o = newOrg();
+        releasedItem(o.id, "TRY", "1000.00", "0.00", 0);
+        UUID id = verifiedAccount(o);
+        UUID payout = request(o, "undo", "300.00").payout().id();
+
+        ConflictException ex = org.junit.jupiter.api.Assertions.assertThrows(ConflictException.class,
+                () -> bankAccounts.reject(ADMIN, "ADMIN", id, "IBAN belongs to someone else"));
+        assertThat(ex.getCode()).isEqualTo("BANK_ACCOUNT_IN_USE");
+
+        payouts.partnerCancel(o.owner, o.id, payout);
+        var back = bankAccounts.reject(ADMIN, "ADMIN", id, "IBAN belongs to someone else");
+        assertThat(back.status().name()).isEqualTo("REJECTED");
+        assertThat(back.verifiedAt()).isNull();
+        assertThat(back.rejectReason()).isEqualTo("IBAN belongs to someone else");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM partner_bank_account_changes WHERE bank_account_id = ? AND change_type = 'REJECTED'",
+                Integer.class, id)).isEqualTo(1);
+        // a rejected account cannot be rejected again
+        assertThat(org.junit.jupiter.api.Assertions.assertThrows(ConflictException.class,
+                () -> bankAccounts.reject(ADMIN, "ADMIN", id, "second time round")).getCode()).isEqualTo("INVALID_STATE_TRANSITION");
+    }
+
+    @Test
     void verifyAndReject_requireAdmin_pendingStatus_andReasonOnReject() {
         Org o = newOrg();
         UUID id = bankAccounts.put(o.owner, o.id, req(uniqueIban())).id();

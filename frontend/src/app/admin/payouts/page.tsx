@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/utils';
 import { Button, DataTable, EmptyState, Field, focusRing, inputClass, LoadingRows, PageHeader, Section, StatusChip, Toolbar } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
 import { PayoutProfilesReview } from '@/components/admin/PayoutProfilesReview';
+import { ApprovedPayoutDetails } from '@/components/admin/ApprovedPayoutDetails';
 import { PayoutDaySetting } from '@/components/admin/PayoutDaySetting';
 
 type Tab = 'REQUESTED' | 'APPROVED' | 'PROCESSING' | 'HISTORY' | 'BANKS';
@@ -148,6 +149,7 @@ export default function AdminPayoutsPage() {
       {error && !conflict && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
       {tab === 'BANKS' && <PayoutProfilesReview orgName={orgName} />}
+      {tab === 'BANKS' && <ApprovedPayoutDetails orgName={orgName} />}
       {tab === 'BANKS' && !loading && <h2 className="text-base font-semibold text-on-surface">Banka hesapları</h2>}
 
       {loading ? <LoadingRows /> : tab === 'BANKS' ? (
