@@ -533,6 +533,7 @@ export default function PartnerOrganizationsPage() {
       {isHotelStaffOnly(membership) && <HotelArrivals compact />}
       <section className="space-y-space-sm">
         <PageHeader
+          level={staff ? 2 : 1}
           title="İşletmeler"
           subtitle="Üyesi olduğunuz işletmeler ve rolleriniz"
           actions={<Link href={WIZARD_PATH} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed ${focusRing}`}>Yeni işletme başvurusu</Link>}
@@ -544,9 +545,9 @@ export default function PartnerOrganizationsPage() {
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {memberships.map(m => (
-              <Card key={m.membershipId} className={m.organizationId === organizationId ? 'p-4 ring-2 ring-primary' : 'p-4'}>
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-on-surface truncate">{m.organizationName}</p>
+              <Card key={m.membershipId} className={m.organizationId === organizationId ? 'min-w-0 p-4 ring-2 ring-primary' : 'min-w-0 p-4'}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <p className="min-w-0 break-words font-semibold text-on-surface">{m.organizationName}</p>
                   <StatusPill tone={STATUS_TONE[m.organizationStatus]}>{organizationStatusText(m.organizationStatus, ORGANIZATION_STATUS_LABEL[m.organizationStatus], m.organizationId === organizationId ? waiting?.length ?? 0 : 0)}</StatusPill>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">

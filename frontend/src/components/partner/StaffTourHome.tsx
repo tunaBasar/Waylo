@@ -46,7 +46,7 @@ function TodayDeparture({ org, tour, departure }: { org: string; tour: ManagedTo
             </ul>
           </>
         )}
-      <Link className={link} href={href}>Tam liste: ara, yazdır, CSV</Link>
+      <Link className={`${link} inline-flex min-h-11 items-center`} href={href}>Tam liste: ara, yazdır, CSV</Link>
     </div>
   );
 }

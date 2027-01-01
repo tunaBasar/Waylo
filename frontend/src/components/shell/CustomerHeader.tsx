@@ -142,9 +142,9 @@ export function AccountMenu({ hasMembership }: { hasMembership: boolean }) {
         }}
         aria-label={t('Hesap')}
         className={cn('flex min-h-11 items-center gap-2 rounded-full border border-outline-variant px-1.5 min-[1440px]:px-3 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low active:bg-surface-container', FOCUS_RING)}>
-        <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-xs font-bold text-on-primary-container">
-          {`${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`}
-        </span>
+        {/* a11y round 2 (F1): the initials are decoration drawn by CSS, so the visible text matches the name "Hesap" (WCAG 2.5.3) */}
+        <span aria-hidden="true" data-initials={`${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`}
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-xs font-bold text-on-primary-container before:content-[attr(data-initials)]" />
         <span aria-hidden="true" className="hidden min-[1440px]:inline">{t('Hesap')}</span>
         <span aria-hidden="true" className="hidden min-[1600px]:inline-flex"><span aria-hidden="true" className="material-symbols-outlined text-[20px]">{open ? 'expand_less' : 'expand_more'}</span></span>
       </button>

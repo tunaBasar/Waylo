@@ -153,9 +153,9 @@ function PanelAccountMenu() {
           else if (e.key === 'Escape' && open) { e.preventDefault(); close(); }
         }}
         className={cn('flex min-h-11 items-center gap-2 rounded-full border border-outline-variant pl-1.5 pr-2 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low active:bg-surface-container lg:pr-3', PANEL_FOCUS)}>
-        <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-container text-xs font-bold text-on-primary-container">
-          {initials}
-        </span>
+        {/* a11y round 2 (F1): initials drawn by CSS, so the visible text is the first name, which the name contains (WCAG 2.5.3) */}
+        <span aria-hidden="true" data-initials={initials}
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-container text-xs font-bold text-on-primary-container before:content-[attr(data-initials)]" />
         <span aria-hidden="true" className="hidden max-w-[10rem] truncate lg:inline">{user.firstName}</span>
         <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{open ? 'expand_less' : 'expand_more'}</span>
       </button>

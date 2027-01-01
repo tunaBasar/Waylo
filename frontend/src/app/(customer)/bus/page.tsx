@@ -484,7 +484,7 @@ function BusContent() {
       )}
       <div className="space-y-2">
         {offers && wheelchairOnly && applyFilters(offers, filters, busRow).filter(hasWheelchairSpace).length === 0 && (
-          <p className="text-sm text-on-surface-variant" data-testid="bus-wheelchair-none">{t('Bu seferlerde hiçbir firma tekerlekli sandalye yeri belirtmedi. Filtreyi kaldırıp firmaya özel istekle sorabilirsiniz.')}</p>
+          <p role="status" className="text-sm text-on-surface-variant" data-testid="bus-wheelchair-none">{t('Bu seferlerde hiçbir firma tekerlekli sandalye yeri belirtmedi. Filtreyi kaldırıp firmaya özel istekle sorabilirsiniz.')}</p>
         )}
         {(offers ? applyFilters(offers, filters, busRow).filter(o => !wheelchairOnly || hasWheelchairSpace(o)) : null)?.map(o => (
           <div key={`${o.tripId}-${o.fromSeq}-${o.toSeq}`}

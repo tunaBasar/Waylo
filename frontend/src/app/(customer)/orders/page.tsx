@@ -780,7 +780,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
     <div className="scroll-mt-24 rounded-xl bg-surface-container-lowest p-4 shadow-sm" id={`order-${order.id}`} data-testid="order-card" data-order-id={order.id}>
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-on-surface"><span className="num" title={order.id} data-testid="order-code">#{order.id.slice(0, 8)}</span>
-          <button type="button" className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-full align-middle text-on-surface-variant hover:bg-surface-container"
+          <button type="button" className="ml-1 inline-flex h-11 w-11 items-center justify-center rounded-full align-middle text-on-surface-variant hover:bg-surface-container"
             aria-label={t('Sipariş numarasını kopyala')} onClick={() => { void navigator.clipboard?.writeText(order.id); }}>
             <span aria-hidden="true" className="material-symbols-outlined text-base">content_copy</span>
           </button>

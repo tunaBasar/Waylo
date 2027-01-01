@@ -476,7 +476,7 @@ export default function CalendarPage() {
             {roomTypes.map(r => <option key={r.id} value={r.id}>{r.name} ({r.code})</option>)}
           </select>
         </label>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <Button variant="ghost" icon="chevron_left" disabled={!canGoBack || changeCount > 0 || saving || gridLoading}
             onClick={() => setFrom(f => (daysBetween(today, addDays(f, -WINDOW_DAYS)) < -1 ? addDays(today, -1) : addDays(f, -WINDOW_DAYS)))}>
             Önceki

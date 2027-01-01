@@ -13,8 +13,10 @@ export const focusRing =
 
 // ── Page header ───────────────────────────────────────────────────────────────
 
-export function PageHeader({ title, subtitle, actions, back }: {
+export function PageHeader({ title, subtitle, actions, back, level = 1 }: {
   title: string;
+  /** a11y round 2 (F12): 2 for a second header on a page that already has its h1 */
+  level?: 1 | 2;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
   /** Back link for nested pages. */
@@ -31,7 +33,9 @@ export function PageHeader({ title, subtitle, actions, back }: {
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface lg:text-[28px]">{title}</h1>
+          {level === 2
+            ? <h2 className="font-display text-2xl font-bold tracking-tight text-on-surface lg:text-[28px]">{title}</h2>
+            : <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface lg:text-[28px]">{title}</h1>}
           {subtitle && <p className="mt-1 max-w-3xl text-sm text-on-surface-variant">{subtitle}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
