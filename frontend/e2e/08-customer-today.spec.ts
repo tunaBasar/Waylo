@@ -45,7 +45,7 @@ test('orders: an unpaid order past its hold becomes EXPIRED, shows the note and 
   expect(status, 'expiry job did not run within 3 minutes').toBe('EXPIRED');
 
   await page.goto('/orders');
-  const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
+  const card = page.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
   await expect(card).toBeVisible();
   await expect(card.getByTestId('order-expired-note')).toContainText('Ödeme süresi');
   await expect(card.getByRole('button', { name: /Ödeme yap/ })).toHaveCount(0);

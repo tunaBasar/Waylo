@@ -30,7 +30,7 @@ test('customer: one-way car search -> cart -> pay -> order', async ({ page, cont
 
   await page.waitForURL(/\/orders\?created=/);
   const orderId = new URL(page.url()).searchParams.get('created')!;
-  const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
+  const card = page.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
   await expect(card).toContainText('Alış:');
   await payTestOrder(card);
   await expect(card).toContainText('Onaylandı');

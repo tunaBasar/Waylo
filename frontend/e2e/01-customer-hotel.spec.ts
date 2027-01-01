@@ -47,7 +47,7 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   await page.waitForURL(/\/orders\?created=/);
   const orderId = new URL(page.url()).searchParams.get('created')!;
   patchState({ hotelOrderId: orderId });
-  const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
+  const card = page.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
   await expect(card).toContainText('Ödeme bekleniyor');
   await expect(card).toContainText('2.500,00');
   await payTestOrder(card);

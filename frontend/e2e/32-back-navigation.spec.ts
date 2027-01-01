@@ -84,7 +84,7 @@ test('car: Sepete ekle, back, add another; buy; back shows the empty cart; cance
   // cancel on the orders page, open a preview again, leave, back: cancelled, no preview of the last visit
   await page.goForward();
   await page.waitForURL(/\/orders\?created=/);
-  const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
+  const card = page.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
   await card.getByTestId('cancel-button').click();
   await expect(card.getByTestId('cancel-confirm')).toBeVisible();
   await page.getByRole('link', { name: /^Sepet/ }).first().click();

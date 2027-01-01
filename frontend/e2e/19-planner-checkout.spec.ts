@@ -72,7 +72,7 @@ test('guest: planner home -> hotel stay -> login at the room "Seç" -> quote -> 
   await page.waitForURL(/\/orders\?created=/);
   const orderId = new URL(page.url()).searchParams.get('created')!;
   patchState({ orderIds: [...loadState().orderIds, orderId] }); // cleaned up by global-teardown
-  const order = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
+  const order = page.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
   await expect(order).toContainText('Ödeme bekleniyor');
   await payTestOrder(order);
   await expect(order).toContainText('Onaylandı');

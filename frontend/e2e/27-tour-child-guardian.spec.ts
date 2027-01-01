@@ -56,7 +56,7 @@ test('tour: adult and child, the child needs a guardian, then a pending order wi
   await page.waitForURL(/\/orders\?created=/);
   const orderId = new URL(page.url()).searchParams.get('created')!;
   patchState({ orderIds: [...loadState().orderIds, orderId], tourOrderId: orderId } as never);
-  const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
+  const card = page.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
   await expect(card).toContainText('Ödeme bekleniyor');
   await expect(card).toContainText('Katılımcılar: Ali Yılmaz (yetişkin), Elif Yılmaz (çocuk)');
   await expect(card).toContainText('TÜRSAB belge no');

@@ -736,7 +736,11 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
   return (
     <div className="scroll-mt-24 rounded-xl bg-surface-container-lowest p-4 shadow-sm" id={`order-${order.id}`} data-testid="order-card" data-order-id={order.id}>
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-on-surface">#{order.id}
+        <span className="text-sm font-semibold text-on-surface"><span className="num" title={order.id} data-testid="order-code">#{order.id.slice(0, 8)}</span>
+          <button type="button" className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-full align-middle text-on-surface-variant hover:bg-surface-container"
+            aria-label={t('Sipariş numarasını kopyala')} onClick={() => { void navigator.clipboard?.writeText(order.id); }}>
+            <span aria-hidden="true" className="material-symbols-outlined text-base">content_copy</span>
+          </button>
           {order.shared && order.ownerDisplayName && (
             <span className="ml-2 rounded-full bg-secondary-container px-2 py-0.5 text-[10px] font-bold text-on-secondary-container" data-testid="shared-badge">{t('Paylaşılan')} · {order.ownerDisplayName}</span>
           )}

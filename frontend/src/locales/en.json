@@ -3504,5 +3504,6 @@
   "Şunlardan birini deneyin:": "Try one of these:",
   "Takvimden seçin": "Pick from the calendar",
   "{label} (GG.AA.YYYY)": "{label} (DD.MM.YYYY)",
-  "{name}: takvimden seçin": "{name}: pick from the calendar"
+  "{name}: takvimden seçin": "{name}: pick from the calendar",
+  "Sipariş numarasını kopyala": "Copy the order number"
 }

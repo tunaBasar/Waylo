@@ -153,7 +153,7 @@ test.describe('english sweep', () => {
     await page.waitForURL(/\/orders\?created=/);
     await s.snap('/orders payment panel');
     const orderId = new URL(page.url()).searchParams.get('created')!;
-    const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
+    const card = page.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
     await card.getByRole('checkbox').first().click().catch(() => {});
     await s.snap('/orders payment panel accepted');
 
