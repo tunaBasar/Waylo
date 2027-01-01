@@ -365,12 +365,18 @@ function VehiclesContent() {
   const licenceHref = licenceHrefFrom(LICENCE_PATH, paramsText ? `/vehicles?${paramsText}` : '/vehicles');
 
   // 12.20: a page that opens with a complete search in the address searches again once the branches are known.
+  // A one-way return in the address waits for the return list of its pickup: before it arrives keepReturn answers the
+  // pickup branch, so the search (and the address it writes) silently became a round trip (02-customer-car on 45d5bf13,
+  // since the page restarts from the address after every search).
+  const addressOneWay = !!fromAddress.returnBranchId && fromAddress.returnBranchId !== fromAddress.pickupBranchId && !!specificPickup;
+  const returnsKnown = !!returnOptions && returnOptions.pickupBranchId === specificPickup;
   useEffect(() => {
     if (loadingBranches || autoSearched.current || !isCompleteCarSearch(fromAddress)) return;
+    if (addressOneWay && !returnsKnown) return;
     autoSearched.current = true;
     void searchOffers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadingBranches]);
+  }, [loadingBranches, returnsKnown]);
 
   function searchFreeDates(w: { pickupDate: string; pickupTime: string; returnDate: string; returnTime: string }) {
     pickRecent({
