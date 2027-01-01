@@ -8,6 +8,7 @@
   "Dönüş kaydedildi: {what}.": "Return saved: {what}.",
   "Ehliyetiniz onay bekliyor. Onaylanınca bu aracı kiralayabilirsiniz.": "Your driving licence is being checked. You can rent this car once it has been approved.",
   "En ucuz gece": "Cheapest night",
+  "Fatura e-postasına faturanız gelir. Muhasebe e-postasına siparişin belgesini siz \"Muhasebeye gönder\" ile yollarsınız, günde en fazla 5 kez. Aynı adres de olabilir.": "Your invoice comes to the invoice email. To the accounting email you send the order document yourself with \"Send to accounting\", at most 5 times a day. It can be the same address.",
   "Kirala: {car}": "Rent: {car}",
   "Matrah {base}, KDV {vat}": "Net {base}, VAT {vat}",
   "Matrah {base}, KDV {vat}, konaklama vergisi {tax}": "Net {base}, VAT {vat}, accommodation tax {tax}",

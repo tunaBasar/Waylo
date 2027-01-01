@@ -11,6 +11,7 @@
   ", başka bir yolcuda kullanıldı": ", used for another passenger",
   ", MERSİS {agentMersisNumber}": ", MERSIS {agentMersisNumber}",
   ", varsayılan": ", default",
+  "Fatura e-postasına faturanız gelir. Muhasebe e-postasına siparişin belgesini siz \"Muhasebeye gönder\" ile yollarsınız, günde en fazla 5 kez. Aynı adres de olabilir.": "Your invoice comes to the invoice email. To the accounting email you send the order document yourself with \"Send to accounting\", at most 5 times a day. It can be the same address.",
   "· {count} oda": {
     "one": "· {count} room",
     "other": "· {count} rooms"

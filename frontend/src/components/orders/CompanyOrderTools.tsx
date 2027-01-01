@@ -1,11 +1,11 @@
 'use client';
 
 import { useT } from '@/lib/i18n-context';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
 import { COST_CODE_HINT, COST_CODE_LABEL, STATEMENT_TITLE, normalizeCostCode, statementPaths } from '@/lib/statement';
-import { companyProfilePaths, repeatFlightSearch, type RepeatItem } from '@/lib/company-profile';
+import { companyProfilePaths, repeatFlightSearch, repeatHotel, type RepeatItem } from '@/lib/company-profile';
 
 /** COMPANY-CUSTOMERS-CONTRACT 2 and 3.4: the company links on "Seyahatlerim". */
 export function OrdersCompanyLinks() {
@@ -24,14 +24,18 @@ export function OrdersCompanyLinks() {
 }
 
 /** COMPANY-CUSTOMERS-CONTRACT 3.4 and y1: "Muhasebeye gönder" (stored address only) and "Bu yolculuğu tekrar al". */
-export function PaidOrderActions({ orderId, owner, items }: { orderId: string; owner: boolean; items: RepeatItem[] }) {
+export function PaidOrderActions({ orderId, owner, items }: { orderId: string; owner: boolean; items: (RepeatItem & { hotelId?: string | null; adults?: number | null })[] }) {
   const { t } = useT();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
-  const repeat = repeatFlightSearch(items);
+  const hotel = repeatHotel(items);
+  const sending = useRef(false);
+  // y1: the flight search of the same route and party, else the same hotel for the same party (dates chosen anew)
+  const repeat = repeatFlightSearch(items) ?? (hotel ? `/hotels/${encodeURIComponent(hotel.hotelId)}?adults=${hotel.adults}` : null);
   const send = async () => {
-    if (busy) return;
+    if (busy || sending.current) return; // y1: one send per tap, a quick second tap must not send (and count) again
+    sending.current = true;
     setBusy(true); setMsg(null); setOk(false);
     try {
       const r = (await api.post<{ sentTo: string; sentToday: number; limit: number }>(companyProfilePaths.sendToAccounting(orderId), {})).data;
@@ -39,7 +43,7 @@ export function PaidOrderActions({ orderId, owner, items }: { orderId: string; o
       setMsg(t('Belge {to} adresine gönderildi. Bugün {count}/{limit}.', { to: r.sentTo, count: r.sentToday, limit: r.limit }));
     } catch (e) {
       setMsg(e instanceof ApiError ? t(e.message) : t('Gönderilemedi. Tekrar deneyin.'));
-    } finally { setBusy(false); }
+    } finally { setBusy(false); sending.current = false; }
   };
   const cls = 'inline-flex min-h-11 items-center rounded-xl border border-outline-variant px-3 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high disabled:opacity-50';
   return (

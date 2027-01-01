@@ -10,6 +10,8 @@ export interface DisplayItem {
   label: string;
   request?: Record<string, unknown>;
   trip?: { flightNumber?: string; departureDate?: string; passengers?: number; party?: { adults: number; children: number; infants: number } };
+  /** bus (y5) and flight items: departure and arrival (local ISO), from and to, display only */
+  when?: { departAt?: string | null; arriveAt?: string | null; from?: string; to?: string } | null;
   /** hotel items: the stay, display only */
   stay?: { checkIn: string; checkOut: string };
   /** car items: pickup branch name, bus items: company name, tour items: agency, display only */
@@ -125,10 +127,14 @@ function buildDisplay(item: DisplayItem, t: DisplayT): { title: string; subtitle
       return { title: cut(route), subtitle: join([item.trip?.departureDate && shownDates(item.trip.departureDate, t), pax]) };
     }
     case 'BUS': {
-      const m = /^(.+?) - (.+?) koltuk(?:\s+(.*))?$/.exec(label);
-      if (!m) return { title: cut(label), subtitle: place };
-      const route = `${m[1]} → ${m[2]}`;
-      return { title: cut(place ? `${place} · ${route}` : route), subtitle: m[3] ? t('Koltuk {m}', { m: m[3] }) : '' };
+      const m = /^(.*?) - (.*?) koltuk(?:\s+(.*))?$/.exec(label);
+      // y5 (Okan): every bus line says what is bought: company, from, to, day and hour (the item's `when`), then the seats
+      const w = item.when;
+      const from = (m?.[1] || w?.from || '').trim(), to = (m?.[2] || w?.to || '').trim();
+      const route = from && to ? `${from} → ${to}` : label;
+      const hm = (x?: string | null) => (x && x.length >= 16 ? x.slice(11, 16) : '');
+      const when = w?.departAt ? `${shownDates(w.departAt.slice(0, 10), t)} ${hm(w.departAt)}${hm(w.arriveAt) ? ` - ${hm(w.arriveAt)}` : ''}` : '';
+      return { title: cut(place ? `${place} · ${route}` : route), subtitle: join([when, m?.[3] ? t('Koltuk {m}', { m: m[3] }) : '']) };
     }
     case 'TOUR': {
       const at = item.tour?.departureAt ? shownDates(item.tour.departureAt, t) : '';

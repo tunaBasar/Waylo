@@ -30,7 +30,7 @@ export default function CompanyProfilePage() {
 
   useEffect(() => {
     api.get<InvoiceProfile | null>('/api/orders/invoice-profile').then(r => {
-      if (r.data) { setForm(invoiceFormFrom(r.data)); setAccounting(r.data.accountingEmail ?? ''); setExists(true); }
+      if (r.data) { setForm(invoiceFormFrom(r.data)); setAccounting(r.data.accountingEmail ?? r.data.email ?? ''); /* y1: the invoice e-mail typed at payment is offered */ setExists(true); }
       setLoaded(true);
     }).catch(() => { setError(t('Şirket bilgileri yüklenemedi. Sayfayı yenileyin.')); setLoaded(true); });
   }, [t, setError]);

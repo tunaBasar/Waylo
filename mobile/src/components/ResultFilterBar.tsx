@@ -62,6 +62,13 @@ export function ResultFilterBar({ value, onChange, companies, cabins }: Props) {
           {active > 0 ? <View style={s.badge}><Text style={s.badgeText}>{active}</Text></View> : null}
         </Pressable>
       </View>
+      {/* y1 (Kerem): the departure hours of the filter panel, findable without opening it */}
+      <View style={s.wrap} accessibilityLabel={t('Kalkış saati')}>
+        {SLOT_OPTIONS.filter((o) => o.key !== 'night').map((o) => (
+          <Chip key={o.key} label={`${t(o.name)} ${o.range}`} text={t(o.name)} on={value.slots.includes(o.key)}
+            onPress={() => onChange({ ...value, slots: toggle(value.slots, o.key) })} />
+        ))}
+      </View>
       {panel === 'sort' ? (
         <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel={t('Sırala')}>
           {SORT_OPTIONS.map((o) => (

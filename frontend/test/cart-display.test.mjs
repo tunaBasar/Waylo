@@ -85,3 +85,11 @@ test('old and half-filled items of every kind never throw and fall back to their
   }
   assert.equal(cartItemDisplay({ vertical: 'PARKING', label: 'Bilinmeyen' }).title, 'Bilinmeyen');
 });
+
+test('y5: a bus line says company, from, to, day and hour, then the seats', async () => {
+  const { cartItemDisplay } = await load();
+  assert.deepEqual(cartItemDisplay({ vertical: 'BUS', label: 'Ankara - Antalya koltuk 13, 14', place: 'Pusula Turizm', request: {},
+    when: { departAt: '2027-02-08T21:30', arriveAt: '2027-02-09T06:30', from: 'Ankara', to: 'Antalya' } }),
+  { title: 'Pusula Turizm · Ankara → Antalya', subtitle: '08.02.2027 21:30 - 06:30 · Koltuk 13, 14' });
+  assert.equal(cartItemDisplay({ vertical: 'BUS', label: ' -  koltuk 13', request: {}, when: { departAt: '2027-02-08T21:30', from: 'Ankara', to: 'Antalya' } }).title, 'Ankara → Antalya');
+});

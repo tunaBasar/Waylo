@@ -26,7 +26,7 @@ import { LegalAcceptBox, OrderItemSellerBox } from '@/features/legal/LegalAccept
 import { announceLegalMissing, legalGate } from '@/features/legal/payGate';
 import { legalAcceptTexts } from '@/features/legal/legalTexts';
 import { OrderInvoiceBlock, useInvoicePayTitle } from '@/features/orders/OrderInvoiceBlock';
-import { CostCodeField, SendToAccounting } from '@/features/orders/CompanyOrderTools';
+import { CostCodeField, RepeatTrip, SendToAccounting } from '@/features/orders/CompanyOrderTools';
 import { InvoiceIssuerLine } from '@/features/orders/InvoiceIssuerLine';
 import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
@@ -472,6 +472,7 @@ export default function OrderDetail() {
             {(o.status === 'PENDING' || o.status === 'CONFIRMED') ? <CostCodeField orderId={o.id} owner={!o.shared} /> : null}
             {o.status === 'CONFIRMED' ? <InvoiceIssuerLine items={o.items ?? []} /> : null}
             {o.status === 'CONFIRMED' ? <SendToAccounting orderId={o.id} owner={!o.shared} /> : null}
+            {o.status === 'CONFIRMED' ? <RepeatTrip items={o.items ?? []} /> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && (
               <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online} guard={legalOk}>
                 <TestBanner />

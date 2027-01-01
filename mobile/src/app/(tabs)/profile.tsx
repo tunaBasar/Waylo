@@ -70,6 +70,7 @@ export default function ProfileScreen() {
           <NavRow icon="receipt-text-outline" label={t('Bölüşme davetleri')} onPress={() => router.push('/split-invitations' as Href)} />
           <NavRow icon="bell-outline" label={t('Bildirimler')} onPress={() => router.push('/notifications')} />
           <NavRow icon="lifebuoy" label={t('Destek taleplerim')} onPress={() => router.push('/support' as Href)} />
+          <NavRow icon="office-building-outline" label={t('Şirket bilgilerim')} onPress={() => router.push('/sirket' as Href)} />
           <NavRow icon="domain" label={t('Kurumsal ve grup')} onPress={() => router.push('/kurumsal' as Href)} />
           <NavRow icon="help-circle-outline" label={t('Yardım ve sık sorulan sorular')} onPress={() => router.push('/yardim' as Href)} />
           <NavRow icon="file-document-outline" label={t('Yasal metinler')} onPress={() => router.push('/yasal' as Href)} />

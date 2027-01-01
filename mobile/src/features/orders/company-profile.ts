@@ -4,7 +4,7 @@
  */
 
 export const COMPANY_PROFILE_INTRO = 'Kurumsal fatura için kaydettiğiniz şirket bilgileri. Ödeme sayfasında Kurumsal seçtiğinizde bu bilgiler hazır gelir.';
-export const ACCOUNTING_EMAIL_HINT = 'Ödenmiş siparişin belgesini "Muhasebeye gönder" ile bu adrese yollarsınız. Günde en fazla 5 gönderim.';
+export const ACCOUNTING_EMAIL_HINT = 'Fatura e-postasına faturanız gelir. Muhasebe e-postasına siparişin belgesini siz "Muhasebeye gönder" ile yollarsınız, günde en fazla 5 kez. Aynı adres de olabilir.';
 export const ACCOUNTING_SEND_LIMIT = 5;
 
 export function validAccountingEmail(v: string): boolean {
@@ -58,6 +58,12 @@ export function repeatFlightSearch(items: RepeatItem[]): string | null {
   const babies = known && infantAges.length ? `&infantAges=${infantAges.join(',')}` : '';
   const back = legs.some(l => l.flight!.segments![0].departureAirport === to && l.flight!.segments![l.flight!.segments!.length - 1].arrivalAirport === from);
   return `/flights?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&adults=${adults}${kids}${babies}${back ? '&trip=round' : ''}`;
+}
+
+/** y1: the hotel of a past or paid order for "Bu yolculuğu tekrar al" (same hotel and party, dates chosen anew), null when none. */
+export function repeatHotel(items: { vertical: string; hotelId?: string | null; adults?: number | null }[]): { hotelId: string; adults: number } | null {
+  const h = items.find(i => i.vertical === 'HOTEL' && i.hotelId);
+  return h?.hotelId ? { hotelId: h.hotelId, adults: Math.max(1, Math.min(10, h.adults ?? 2)) } : null;
 }
 
 export const companyProfilePaths = {

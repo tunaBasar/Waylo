@@ -25,7 +25,7 @@ export default function CompanyProfileScreen() {
 
   useEffect(() => {
     api.get<InvoiceProfile | null>(companyProfilePaths.profile).then((p) => {
-      if (p) { setForm(invoiceFormFrom(p)); setAccounting(p.accountingEmail ?? ''); setExists(true); }
+      if (p) { setForm(invoiceFormFrom(p)); setAccounting(p.accountingEmail ?? p.email ?? ''); /* y1: the invoice e-mail typed at payment is offered */ setExists(true); }
     }).catch(() => setMsg(t('Şirket bilgileri yüklenemedi. Sayfayı yenileyin.')));
   }, [t]);
 

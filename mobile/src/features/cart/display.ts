@@ -114,8 +114,9 @@ function buildView(i: Pick<CartItem, 'vertical' | 'label' | 'request'> & { detai
     const at = { date: i.tour.departureAt.slice(0, 10), time: i.tour.departureAt.slice(11, 16) };
     return { title: i.label, detail: [departureText(at, locale), t('{count} kişi', { count: i.tour.travellers }), agency].filter(Boolean).join(', ') };
   }
-  if (i.vertical === 'BUS' && i.when && i.detail) {
-    const seats = /· koltuk (.+)$/.exec(i.detail)?.[1];
+  // y5: every bus line says day, hour, from and to (the item's `when`), also an item without its detail text
+  if (i.vertical === 'BUS' && i.when) {
+    const seats = /· koltuk (.+)$/.exec(i.detail ?? '')?.[1];
     return { title: i.label, detail: shownDates(`${tripDetail(i.when.departAt, i.when.arriveAt)}${seats ? ` · ${t('koltuk {seats}', { seats })}` : ''}`, t) };
   }
   if (i.detail) return { title: i.label, detail: shownDates(i.detail, t) };

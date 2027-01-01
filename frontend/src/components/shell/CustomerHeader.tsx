@@ -79,6 +79,8 @@ const ACCOUNT_ITEMS: MenuEntry[] = [
   { href: '/friends', label: 'Arkadaşlarım', icon: 'group' },
   { href: '/split-invitations', label: 'Bölüşme davetleri', icon: 'call_split' },
   { href: '/price-alerts', label: 'Fiyat alarmlarım', icon: 'notifications' },
+  // y1 (Kerem): the saved company invoice data, reachable without an order
+  { href: '/profile/sirket', label: 'Şirket bilgilerim', icon: 'domain' },
   { href: '/support', label: 'Destek', icon: 'support_agent' },
   { href: '/settings', label: 'Ayarlar', icon: 'settings' },
 ];
