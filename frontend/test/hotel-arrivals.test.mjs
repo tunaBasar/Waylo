@@ -27,6 +27,16 @@ test('a Waylo stay: names per room from the special request, rooms and persons, 
   assert.equal(m.wayloRow({ ...waylo, voucherStatus: 'NO_SHOW', redeemedAt: null }, undefined).noShow, true);
 });
 
+test('y6: lead guest first, then the further guests; without names who booked; never an empty heading', () => {
+  const bare = { ...waylo, guestFirstName: null, guestLastName: null };
+  assert.deepEqual(m.wayloRow(waylo, { orderItemId: 'i1', text: null, guestNames: [['Ali Demir'], ['Can Demir']] }).names, ['Ayşe Demir', 'Ali Demir', 'Can Demir']);
+  assert.deepEqual(m.wayloRow({ ...bare, bookerName: 'Barış K.' }, undefined).names, ['Barış K. (rezervasyonu yapan)']);
+  const none = m.wayloRow(bare, undefined);
+  assert.deepEqual(none.names, []);
+  assert.equal(m.rowTitle(none), 'Sipariş #8d6fb3f9, misafir adı girilmedi');
+  assert.equal(m.rowTitle({ names: [], orderCode: null, source: 'OWN' }), 'Telefon rezervasyonu, misafir adı girilmedi');
+});
+
 test('own sales join the same list with phone, source and the list rules of the server', () => {
   const s = { id: 's1', hotelId: 'h', roomTypeId: 'rt', checkIn: '2027-01-20', checkOut: '2027-01-21', rooms: 1, guestName: 'Zeynep Kaya', note: 'Geç gelir',
     createdBy: 'u', createdAt: '', cancelledAt: null, guestPhone: '0532 111 22 33', persons: 2, source: 'WHATSAPP' };

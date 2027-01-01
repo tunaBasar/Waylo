@@ -18,6 +18,10 @@
 ## 2. "Gelenler" (/partner/arrivals)
 - package-booking `GET /api/partner/organizations/{org}/hotel-arrivals?hotelId&day&kind=ARRIVING|DEPARTING|IN_HOUSE&q&page&size`,
   RESERVATION_READ, one query per list and page (max 100), name search. Confirmed stays incl. "Gelmedi", no amounts.
+- y6: a stay whose order holds no guest name (optional at booking) carries `bookerName`, the customer's crm display name
+  ("Barış K.", one batched crm call per page, left out when crm is down); the customer id is not sent. The row shows the
+  lead guest, then the further guests per room (V50), else "Barış K. (rezervasyonu yapan)", else "Sipariş #..., misafir
+  adı girilmedi".
 - The page adds the hotel's own sales of that day and the special requests (names per room, text) of goat's
   `/special-requests` when present. Shows names, room type, rooms, persons, nights, "Waylo'dan ödendi" or "Kendi satışınız
   (kaynak)", phone (own sales only: Waylo hotel orders store no phone), "Giriş yaptı, 14:20" or "Kodu okut", print.

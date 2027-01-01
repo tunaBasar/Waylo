@@ -46,7 +46,7 @@ export function OwnSalesInOrders({ hotelId, from, to, today }: { hotelId: string
             {list.map(s => (
               <li key={s.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
                 <StatusChip tone="info" icon="call">Telefon/resepsiyon</StatusChip>
-                <span className="font-medium text-on-surface">{s.guestName || 'Misafir adı yazılmadı'}</span>
+                <span className="font-medium text-on-surface">{s.guestName || 'Telefon rezervasyonu, misafir adı girilmedi'}</span>
                 <span className="text-on-surface-variant">{typeName(s.roomTypeId)}: {ownSaleSummary(s)}</span>
                 {s.note && <span className="w-full text-xs text-on-surface-variant">{s.note}</span>}
               </li>

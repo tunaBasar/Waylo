@@ -16,7 +16,7 @@ public interface HotelArrivalRepository extends Repository<OrderItem, UUID> {
     @Query(value = """
             select new com.waylo.packagebookingservice.arrivals.HotelArrivalRow(
                 i.id, o.id, i.description, i.checkIn, i.checkOut, i.passengerFirstName, i.passengerLastName,
-                i.adults, i.childrenCount, i.quantity, i.roomGuestsJson, cast(v.status as string), v.redeemedAt)
+                i.adults, i.childrenCount, i.quantity, i.roomGuestsJson, cast(v.status as string), v.redeemedAt, o.customerId)
             from OrderItem i join Order o on o.id = i.orderId
             left join Voucher v on v.orderItemId = i.id
             where i.supplierOrganizationId = :orgId and i.hotelId = :hotelId

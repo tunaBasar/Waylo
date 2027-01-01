@@ -21,7 +21,7 @@ import { openHotelRequests, openRequestsElsewhere } from '@/lib/open-guest-reque
 import type { SpecialRequestView } from '@/lib/special-requests';
 import { api } from '@/lib/api';
 import {
-  ARRIVAL_KIND_LABEL, NO_SHOW_TEXT, mergeArrivals, ownRow, ownSaleOnList, scannedText, wayloRow,
+  ARRIVAL_KIND_LABEL, NO_SHOW_TEXT, mergeArrivals, ownRow, ownSaleOnList, rowTitle, scannedText, wayloRow,
   type ArrivalKind, type ArrivalRow, type WayloArrival,
 } from '@/lib/hotel-arrivals';
 import { cn } from '@/lib/utils';
@@ -144,7 +144,7 @@ export function HotelArrivals({ compact = false }: { compact?: boolean }) {
             {current.rows.map(r => (
               <li key={r.key} className="flex flex-wrap items-start gap-x-3 gap-y-1 p-3 text-sm">
                 <div className="min-w-[220px] flex-1">
-                  <p className="font-semibold text-on-surface">{r.names.length ? r.names.join(', ') : 'Misafir adı yazılmadı'}</p>
+                  <p className="font-semibold text-on-surface">{rowTitle(r)}</p>
                   <p className="text-on-surface-variant">
                     {r.roomType} · {r.rooms} oda{r.persons ? ` · ${r.persons} kişi` : ''} · {r.nights} gece ({trDay(r.checkIn)} - {trDay(r.checkOut)})
                     {r.orderCode ? ` · Sipariş ${r.orderCode}` : ''}

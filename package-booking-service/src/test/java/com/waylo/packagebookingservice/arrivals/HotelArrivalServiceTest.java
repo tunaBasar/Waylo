@@ -23,7 +23,8 @@ class HotelArrivalServiceTest {
 
     private final HotelArrivalRepository repo = mock(HotelArrivalRepository.class);
     private final AuthAccessClient access = mock(AuthAccessClient.class);
-    private final HotelArrivalService service = new HotelArrivalService(repo, access);
+    private final com.waylo.packagebookingservice.client.CrmClient crm = mock(com.waylo.packagebookingservice.client.CrmClient.class);
+    private final HotelArrivalService service = new HotelArrivalService(repo, access, crm);
     private final UUID user = UUID.randomUUID(), org = UUID.randomUUID(), hotel = UUID.randomUUID();
     private final LocalDate day = LocalDate.of(2027, 1, 20);
 
@@ -48,5 +49,35 @@ class HotelArrivalServiceTest {
         assertThatThrownBy(() -> service.list(user, org, hotel, "IN_HOUSE", day, null, 0, 50)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.list(user, org, hotel, "ALL", day, null, 0, 50)).isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(repo);
+    }
+
+    private HotelArrivalRow row(String first, UUID customer) {
+        return new HotelArrivalRow(UUID.randomUUID(), UUID.randomUUID(), "Otel · Standart", day, day.plusDays(1), first, null,
+                2, 0, 1, null, "ISSUED", null, customer);
+    }
+
+    @Test
+    void y6_noGuestNameInTheOrder_showsTheCustomersName_oneCrmCall_namedRowsUntouched() {
+        UUID c1 = UUID.randomUUID(), c2 = UUID.randomUUID();
+        when(crm.displayNames(any())).thenReturn(new com.waylo.packagebookingservice.client.CrmClient.Envelope<>(true,
+                java.util.Map.of(c1.toString(), "Barış K."), null));
+        List<HotelArrivalRow> out = service.withBookers(List.of(row(null, c1), row("Ece", c2), row(" ", c1)));
+        assertThat(out.get(0).bookerName()).isEqualTo("Barış K.");
+        assertThat(out.get(1).bookerName()).isNull();
+        assertThat(out.get(2).bookerName()).isEqualTo("Barış K.");
+        verify(crm, times(1)).displayNames(c1.toString());
+    }
+
+    @Test
+    void y6_crmDown_listStillLoadsWithoutBookerNames() {
+        when(crm.displayNames(any())).thenThrow(new RuntimeException("down"));
+        List<HotelArrivalRow> out = service.withBookers(List.of(row(null, UUID.randomUUID())));
+        assertThat(out.get(0).bookerName()).isNull();
+    }
+
+    @Test
+    void y6_customerIdIsNotSerialized() throws Exception {
+        String json = new tools.jackson.databind.ObjectMapper().writeValueAsString(row(null, UUID.randomUUID()).withBooker("Barış K."));
+        assertThat(json).doesNotContain("customerId").contains("\"bookerName\":\"Barış K.\"");
     }
 }

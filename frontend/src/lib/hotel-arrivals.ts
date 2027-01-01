@@ -11,6 +11,8 @@ export interface WayloArrival {
   orderItemId: string; orderId: string; description: string; checkIn: string; checkOut: string;
   guestFirstName: string | null; guestLastName: string | null; adults: number | null; childrenCount: number | null;
   roomGuests: { adults: number; childrenAges?: number[] }[] | null; voucherStatus: string | null; redeemedAt: string | null;
+  /** y6: the customer's display name ("Barış K.") when the order holds no guest name; older servers send none. */
+  bookerName?: string | null;
 }
 
 /** goat's special requests (order_item_special_requests), read when present. */
@@ -33,9 +35,12 @@ export function ownSaleOnList(s: Pick<OwnSale, 'checkIn' | 'checkOut' | 'cancell
 }
 
 export function wayloRow(a: WayloArrival, special: SpecialRequestLike | undefined): ArrivalRow {
-  const lead = [a.guestFirstName, a.guestLastName].filter(Boolean).join(' ');
-  const perRoom = (special?.guestNames ?? []).flat().filter(Boolean);
-  const names = perRoom.length ? perRoom : lead ? [lead] : [];
+  const lead = [a.guestFirstName, a.guestLastName].filter(Boolean).join(' ').trim();
+  const perRoom = (special?.guestNames ?? []).flat().map(n => n?.trim()).filter(Boolean) as string[];
+  // y6: the lead guest first, then the further guests per room (V50); without any, who booked; never an empty row
+  const guests = [...(lead ? [lead] : []), ...perRoom.filter(n => n !== lead)];
+  const booker = a.bookerName?.trim();
+  const names = guests.length ? guests : booker ? [`${booker} (rezervasyonu yapan)`] : [];
   const rooms = a.roomGuests?.length || 1;
   const persons = a.roomGuests?.length
     ? a.roomGuests.reduce((s, r) => s + (r.adults ?? 0) + (r.childrenAges?.length ?? 0), 0)
@@ -62,6 +67,12 @@ export function mergeArrivals(waylo: ArrivalRow[], own: ArrivalRow[], q: string)
   const needle = q.trim().toLocaleLowerCase('tr');
   const ownHit = needle ? own.filter(r => r.names.some(n => n.toLocaleLowerCase('tr').includes(needle)) || (r.phone ?? '').includes(needle)) : own;
   return [...waylo, ...ownHit].sort((a, b) => (a.names[0] ?? '\uffff').localeCompare(b.names[0] ?? '\uffff', 'tr'));
+}
+
+/** The heading of a row: the names, else the order or "Telefon rezervasyonu", never empty. */
+export function rowTitle(r: Pick<ArrivalRow, 'names' | 'orderCode' | 'source'>): string {
+  if (r.names.length) return r.names.join(', ');
+  return r.source === 'WAYLO' ? `Sipariş ${r.orderCode ?? ''}, misafir adı girilmedi` : 'Telefon rezervasyonu, misafir adı girilmedi';
 }
 
 /** "Giriş yaptı, 14:20" (Istanbul) or null. */
