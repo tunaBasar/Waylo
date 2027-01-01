@@ -24,6 +24,7 @@ export function voucherWindow(v: WindowVoucher, item: WindowItem | null | undefi
   if (item?.vertical === 'CAR' && item.pickupAt) start = t('Alış: {when}', { when: f.fmtLocal(item.pickupAt) });
   else if (item?.vertical === 'BUS' && item.pickupAt) start = t('Kalkış: {when}', { when: f.fmtLocal(item.pickupAt) });
   else if (item?.vertical === 'HOTEL' && item.checkIn) start = t('Giriş: {when}', { when: f.fmtDay(item.checkIn) });
+  else if (item?.vertical === 'TOUR' && item.pickupAt) start = t('Kalkış: {when}', { when: f.fmtLocal(item.pickupAt) });
   let status = statusText;
   if (v.status === 'ACTIVE') {
     const from = Date.parse(v.validFrom);
@@ -31,6 +32,9 @@ export function voucherWindow(v: WindowVoucher, item: WindowItem | null | undefi
     if (Number.isFinite(from) && nowMs < from) status = t('{when} tarihinden itibaren geçerli', { when: f.fmt(v.validFrom) });
     else if (Number.isFinite(until) && nowMs > until) status = t('Kullanım süresi doldu');
   }
-  const note = t('Kodun okutulabildiği süre: {from} - {until}', { from: f.fmt(v.validFrom), until: f.fmt(v.validUntil) });
+  // s4 item 10: a tour code is scanned at the start, on the departure day only; "12.02 00:00 - 13.02 00:00" read as two days
+  const note = item?.vertical === 'TOUR' && item.pickupAt
+    ? t('Kod kalkış günü ({day}) buluşmada okutulur. Turun sonraki günleri için yeniden okutmak gerekmez.', { day: f.fmtDay(item.pickupAt.slice(0, 10)) })
+    : t('Kodun okutulabildiği süre: {from} - {until}', { from: f.fmt(v.validFrom), until: f.fmt(v.validUntil) });
   return { start, status, note };
 }

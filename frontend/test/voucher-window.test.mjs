@@ -41,3 +41,15 @@ test('the app twin is the same file apart from its header line', async () => {
   const body = s => s.split('\n').filter(l => !l.includes('twin of')).join('\n');
   assert.equal(body(app), body(web));
 });
+
+test('s4 item 10: a tour code says it is scanned on the departure day, not a two-day range', async () => {
+  const src = await readFile(new URL('../src/lib/voucher-window.ts', import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
+  const w = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+  const t = (k, v = {}) => k.replace(/\{(\w+)\}/g, (_, n) => String(v[n]));
+  const f = { fmt: x => x, fmtLocal: x => x.replace('T', ' '), fmtDay: x => x.split('-').reverse().join('.') };
+  const r = w.voucherWindow({ status: 'ACTIVE', validFrom: '2027-02-11T21:00:00Z', validUntil: '2027-02-12T21:00:00Z' },
+    { vertical: 'TOUR', pickupAt: '2027-02-12T08:55:00' }, 'Geçerli', Date.parse('2027-02-12T06:00:00Z'), t, f);
+  assert.equal(r.start, 'Kalkış: 2027-02-12 08:55:00');
+  assert.equal(r.note, 'Kod kalkış günü (12.02.2027) buluşmada okutulur. Turun sonraki günleri için yeniden okutmak gerekmez.');
+});
