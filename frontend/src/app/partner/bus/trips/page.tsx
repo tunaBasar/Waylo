@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePartner } from '@/lib/partner-context';
 import {
   busErrorMessage, partnerBusApi, formatTripTime, formatMoney, tripBadge, validateFares, sortTripsForPartner, istanbulNowLocal,
-  stopClockWithDay, defaultTripRange, filterTripsByRange, groupTripsByDay, formatTripDay,
+  tripStopsText, defaultTripRange, filterTripsByRange, groupTripsByDay, formatTripDay,
   type BusUnit, type Terminal, type Trip, type TripFareInput,
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
@@ -212,7 +212,7 @@ export default function TripsPage() {
                   </p>
                   {t.scheduleId && <p className="text-xs font-normal text-on-surface-variant">Plan: {t.code}</p>}
                   <p className="text-xs font-normal text-on-surface-variant">
-                    {t.stops.map(s => `${s.city} ${stopClockWithDay(s.departureAt, t.stops[0]?.departureAt)}`).join(' > ')}
+                    {tripStopsText(t.stops)}
                   </p>
                   <p className="text-xs font-normal text-on-surface-variant">
                     {t.fares.map(f => `${t.stops[f.fromSeq]?.city}-${t.stops[f.toSeq]?.city}: ${formatMoney(f.price, t.currency)}`).join(', ')}

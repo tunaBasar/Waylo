@@ -111,3 +111,11 @@ test('missingBusDocumentsText shows Bilinmiyor for an unknown code (4.4)', () =>
   assert.ok(!m.missingBusDocumentsText(['NOPE']).includes('NOPE'));
   assert.match(m.missingBusDocumentsText(['NOPE']), /Bilinmiyor/);
 });
+test('trip list: a stop in between shows arrival and departure, the last its arrival', () => {
+  const t = m.tripStopsText([
+    { city: 'Ankara', arrivalAt: '2027-01-02T08:00:00', departureAt: '2027-01-02T08:00:00' },
+    { city: 'Bolu', arrivalAt: '2027-01-02T10:10:00', departureAt: '2027-01-02T10:25:00' },
+    { city: 'İstanbul', arrivalAt: '2027-01-02T13:30:00', departureAt: '2027-01-02T13:30:00' },
+  ]);
+  assert.match(t, /^Ankara 08:00 > Bolu var\. 10:10, kalk\. 10:25 > İstanbul var\. 13:30$/);
+});

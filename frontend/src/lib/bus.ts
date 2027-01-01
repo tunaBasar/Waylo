@@ -647,3 +647,17 @@ export function formatTripDay(day: string): string {
   const m = day.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return m ? `${m[3]}.${m[2]}.${m[1]}` : day;
 }
+/**
+ * Trip list line (feedback s3: Bolu showed only its departure): the first stop with its departure, the last with its
+ * arrival, a stop in between with both when they differ. "Ankara 08:00 > Bolu var. 10:10, kalk. 10:25 > İstanbul var. 13:30".
+ */
+export function tripStopsText(stops: { city: string; arrivalAt?: string | null; departureAt?: string | null }[]): string {
+  const first = stops[0]?.departureAt;
+  return stops.map((s, i) => {
+    const arr = stopClockWithDay(s.arrivalAt, first), dep = stopClockWithDay(s.departureAt, first);
+    if (i === 0) return `${s.city} ${dep || arr}`.trim();
+    if (i === stops.length - 1) return `${s.city} var. ${arr || dep}`.trim();
+    if (arr && dep && arr !== dep) return `${s.city} var. ${arr}, kalk. ${dep}`;
+    return `${s.city} ${dep || arr}`.trim();
+  }).join(' > ');
+}
