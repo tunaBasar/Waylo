@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: shell(null, ~{::content})}">
+<body>
+<th:block th:fragment="content" th:with="t=${t ?: T(com.waylo.notificationservice.text.MailText).TR}">
+          <h2 class="wl-title" style="color:#1b1f24;font-weight:700;font-size:22px;margin:0 0 16px;"><span th:text="${t.t('Merhaba {name},', 'name', #strings.trim(name))}">Merhaba Deniz,</span></h2>
+          <p th:each="line : ${lines}" class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 16px;" th:text="${line}">Metin</p>
+</th:block>
+</body>
+</html>

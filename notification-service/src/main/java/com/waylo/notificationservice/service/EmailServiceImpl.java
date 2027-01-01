@@ -95,6 +95,36 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
+    public void sendAccountNotice(String to, String name, String kind, String detail, String language) {
+        MailText t = MailText.of(language);
+        Context ctx = context(t);
+        ctx.setVariable("name", name);
+        String subject;
+        java.util.List<String> lines;
+        switch (kind) {
+            case "PASSWORD_CHANGED" -> {
+                subject = t.t("Waylo: şifreniz değiştirildi");
+                lines = java.util.List.of(t.t("Waylo hesabınızın şifresi az önce değiştirildi. Açık oturumlarınız kapatıldı."),
+                        t.t("Bunu siz yapmadıysanız giriş ekranında \"Şifremi unuttum\" ile hemen yeni bir şifre belirleyin ve destek ekibimize yazın."));
+            }
+            case "EMAIL_CHANGED" -> {
+                subject = t.t("Waylo: e-posta adresiniz değiştirildi");
+                lines = java.util.List.of(t.t("Waylo hesabınızın e-posta adresi {email} olarak değiştirildi. Bu adres artık hesabınıza bağlı değil.", "email", detail == null ? "" : detail),
+                        t.t("Bunu siz yapmadıysanız hemen destek ekibimize yazın; hesabınızı birlikte geri alırız."));
+            }
+            case "ACCOUNT_CLOSED" -> {
+                subject = t.t("Waylo: hesabınız kapatıldı");
+                lines = java.util.List.of(t.t("Waylo hesabınız kapatıldı. Kayıtlı yolcularınız, favorileriniz, fiyat alarmlarınız, ehliyet bilgileriniz ve bildirimleriniz silindi."),
+                        t.t("Ödenmiş siparişlerinizin fatura bilgileri yasal saklama süresince saklanır. Bunu siz yapmadıysanız hemen destek ekibimize yazın."));
+            }
+            default -> { return; }
+        }
+        ctx.setVariable("lines", lines);
+        String html = templateEngine.process("account-notice", ctx);
+        if (sendHtmlMail(to, subject, html)) log.info("Account notice {} sent", kind);
+    }
+
+    @Override
     public void sendEmailCode(String to, String name, String purpose, String code, String language) {
         MailText t = MailText.of(language);
         String subject;

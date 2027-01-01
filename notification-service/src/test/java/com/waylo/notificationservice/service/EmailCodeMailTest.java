@@ -35,7 +35,7 @@ class EmailCodeMailTest {
     void listenerRoutesCodeEventsToSendEmailCode(String eventType, String purpose) {
         EmailService email = mock(EmailService.class);
         AuthEventListener listener = new AuthEventListener(email, new ObjectMapper().findAndRegisterModules(),
-                mock(ProcessedEventRepository.class), Duration.ofHours(24));
+                mock(ProcessedEventRepository.class), Duration.ofHours(24), org.mockito.Mockito.mock(com.waylo.notificationservice.service.ClosedAccountCleaner.class));
 
         listener.handleAuthEvent("{\"eventType\":\"" + eventType + "\",\"userId\":\"" + UUID.randomUUID()
                 + "\",\"eventId\":\"" + UUID.randomUUID() + "\",\"occurredAt\":\"" + Instant.now()

@@ -15,6 +15,12 @@ public interface EmailService {
      */
     void sendEmailCode(String to, String name, String purpose, String code, String language);
 
+    /**
+     * D144 3: account notices: PASSWORD_CHANGED, EMAIL_CHANGED (to the old address, `detail` = the new address) and
+     * ACCOUNT_CLOSED, each with what to do when it was not the owner.
+     */
+    void sendAccountNotice(String to, String name, String kind, String detail, String language);
+
     default void sendVerificationEmail(String to, String name, String verificationToken) { sendVerificationEmail(to, name, verificationToken, null); }
     default void sendPasswordResetEmail(String to, String name, String resetToken) { sendPasswordResetEmail(to, name, resetToken, null); }
     default void sendWelcomeEmail(String to, String name) { sendWelcomeEmail(to, name, null); }

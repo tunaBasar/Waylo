@@ -90,7 +90,10 @@ class EmailChangeTest {
         assertThat(user.getPendingEmail()).isNull();
         verify(refreshTokens).revokeAll(userId);
         ArgumentCaptor<AccountService.AuthEvent> cap = ArgumentCaptor.forClass(AccountService.AuthEvent.class);
-        verify(publisher).publish(cap.capture());
+        verify(publisher, times(2)).publish(cap.capture());
+        // D144 3: first the notice to the OLD address (new address in the token), then USER_UPDATED
+        assertThat(cap.getAllValues().get(0).eventType()).isEqualTo("EMAIL_CHANGED");
+        assertThat(cap.getAllValues().get(0).email()).isEqualTo("old@waylo.test");
         assertThat(cap.getValue().eventType()).isEqualTo("USER_UPDATED");
         assertThat(cap.getValue().email()).isEqualTo("new@waylo.test");
     }

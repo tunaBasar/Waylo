@@ -120,7 +120,6 @@
   "Araç kiralama": "Car rental",
   "Seyahatinizi tamamlayın": "Complete your trip",
   "Waylo'ya git": "Go to Waylo",
-  "Hesabınız için e-posta adresi değişikliği istendi. Değişiklik, yeni adrese gönderilen bağlantı açılana kadar uygulanmaz.": "An email address change was requested for your account. The change does not take effect until the link sent to the new address is opened.",
   "Bu isteği siz yapmadıysanız şifrenizi hemen değiştirin ve bizimle iletişime geçin.": "If you did not make this request, change your password right away and contact us.",
   "Waylo'ya kayıt olduğunuz için teşekkürler! Hesabınızı etkinleştirmek için aşağıdaki düğmeye dokunun:": "Thank you for signing up to Waylo. Tap the button below to activate your account:",
   "E-posta adresinizi doğrulayın": "Verify your email address",
@@ -214,5 +213,15 @@
   "Kişisel verilerim (KVKK)": "My personal data (KVKK)",
   "Tarih değişikliği": "Change of dates",
   "{until} tarihine kadar ücretsiz iptal edebilirsiniz. İade: {amount}, kartınıza.": "You can cancel free of charge until {until}. Refund: {amount}, to your card.",
-  "Özel bir ihtiyacınız varsa (yardım, tekerlekli sandalye, rehber köpek) rezervasyon kodunuzla havayoluna doğrudan bildirin, mümkün olduğunca erken ve en geç uçuştan 48 saat önce.": "If you have a special need (assistance, wheelchair, guide dog), tell the airline directly with your booking code, as early as possible and at least 48 hours before the flight."
+  "Özel bir ihtiyacınız varsa (yardım, tekerlekli sandalye, rehber köpek) rezervasyon kodunuzla havayoluna doğrudan bildirin, mümkün olduğunca erken ve en geç uçuştan 48 saat önce.": "If you have a special need (assistance, wheelchair, guide dog), tell the airline directly with your booking code, as early as possible and at least 48 hours before the flight.",
+  "Bunu siz yapmadıysanız giriş ekranında \"Şifremi unuttum\" ile hemen yeni bir şifre belirleyin ve destek ekibimize yazın.": "If this was not you, set a new password right away with \"Forgot password\" on the sign-in screen and write to our support team.",
+  "Bunu siz yapmadıysanız hemen destek ekibimize yazın; hesabınızı birlikte geri alırız.": "If this was not you, write to our support team right away; we will get your account back together.",
+  "Hesabınız için e-posta adresi değişikliği istendi. Değişiklik, yeni adrese gönderilen 6 haneli kod girilene kadar uygulanmaz.": "An email address change was requested for your account. The change does not take effect until the 6-digit code sent to the new address is entered.",
+  "Waylo hesabınız kapatıldı. Kayıtlı yolcularınız, favorileriniz, fiyat alarmlarınız, ehliyet bilgileriniz ve bildirimleriniz silindi.": "Your Waylo account was closed. Your saved travellers, favourites, price alerts, driving licence data and notifications were deleted.",
+  "Waylo hesabınızın e-posta adresi {email} olarak değiştirildi. Bu adres artık hesabınıza bağlı değil.": "The email address of your Waylo account was changed to {email}. This address is no longer linked to your account.",
+  "Waylo hesabınızın şifresi az önce değiştirildi. Açık oturumlarınız kapatıldı.": "The password of your Waylo account was just changed. Your open sessions were signed out.",
+  "Waylo: e-posta adresiniz değiştirildi": "Waylo: your email address was changed",
+  "Waylo: hesabınız kapatıldı": "Waylo: your account was closed",
+  "Waylo: şifreniz değiştirildi": "Waylo: your password was changed",
+  "Ödenmiş siparişlerinizin fatura bilgileri yasal saklama süresince saklanır. Bunu siz yapmadıysanız hemen destek ekibimize yazın.": "The invoice data of your paid orders is kept for the legal retention period. If this was not you, write to our support team right away."
 }

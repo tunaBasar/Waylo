@@ -127,8 +127,12 @@ class AccountServiceDeletionTest {
         verify(userRepository).save(user);
         verify(refreshTokenService).revokeAll(userId);
         ArgumentCaptor<AccountService.AuthEvent> cap = ArgumentCaptor.forClass(AccountService.AuthEvent.class);
-        verify(publisher).publish(cap.capture());
-        AccountService.AuthEvent ev = (AccountService.AuthEvent) cap.getValue();
+        verify(publisher, times(2)).publish(cap.capture());
+        // D144 3: "Hesabınız kapatıldı" to the address the account had, queued before it is anonymised
+        AccountService.AuthEvent closed = (AccountService.AuthEvent) cap.getAllValues().get(0);
+        assertEquals("ACCOUNT_CLOSED", closed.eventType());
+        assertFalse(closed.email().endsWith("@deleted.invalid"));
+        AccountService.AuthEvent ev = (AccountService.AuthEvent) cap.getAllValues().get(1);
         assertEquals("USER_DELETED", ev.eventType());
         assertEquals(userId, ev.userId());
     }

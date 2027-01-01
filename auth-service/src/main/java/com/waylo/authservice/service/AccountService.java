@@ -95,6 +95,8 @@ public class AccountService {
                 }
             }
         }
+        // D144 3: "Hesabınız kapatıldı" goes to the address the account had (queued before it is anonymised)
+        eventPublisher.publish(new AuthEvent("ACCOUNT_CLOSED", userId, user.getEmail(), user.getFullName(), null, user.getLanguage()));
         user.setEmail("deleted+" + userId + "@deleted.invalid");
         user.setFirstName("Silinmiş"); user.setLastName("Kullanıcı");
         user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
@@ -152,10 +154,13 @@ public class AccountService {
             userRepository.save(user);
             return ApiResponse.error("Bu e-posta adresi zaten kullanılıyor");
         }
+        String oldEmail = user.getEmail();
         user.setEmail(newEmail);
         user.setEmailVerified(true);
         userRepository.save(user);
         refreshTokenService.revokeAll(userId);
+        // D144 3: "E-posta adresiniz değiştirildi" to the OLD address (the owner learns it even when someone else did it)
+        eventPublisher.publish(new AuthEvent("EMAIL_CHANGED", userId, oldEmail, user.getFullName(), newEmail, user.getLanguage()));
         eventPublisher.publish(new AuthEvent("USER_UPDATED", userId, newEmail, user.getFullName(), null));
         return ApiResponse.success("E-posta adresiniz güncellendi. Lütfen yeni adresinizle giriş yapın.");
     }
@@ -204,6 +209,8 @@ public class AccountService {
 
         // Revoke all sessions
         refreshTokenService.revokeAll(userId);
+        // D144 3: "Şifreniz değiştirildi" with what to do when it was not you
+        eventPublisher.publish(new AuthEvent("PASSWORD_CHANGED", userId, user.getEmail(), user.getFullName(), null, user.getLanguage()));
 
         if (!user.isEmailVerified()) {
             throw new ResponseStatusException(FORBIDDEN, AuthService.EMAIL_NOT_VERIFIED_MESSAGE);

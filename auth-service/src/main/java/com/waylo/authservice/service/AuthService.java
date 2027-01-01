@@ -338,6 +338,7 @@ public class AuthService {
 
         // Revoke all existing sessions (stolen sessions die)
         refreshTokenService.revokeAll(user.getId());
+        publishAuthEvent("PASSWORD_CHANGED", user, null); // D144 3
 
         log.info("Password reset for user: {}", user.getEmail());
         return ApiResponse.success("Şifreniz başarıyla güncellendi");
