@@ -71,12 +71,13 @@ export default function Hotels() {
   // D139: "Aynı şehirde, aynı tarihlerde otel bul" opens this tab with city and stay (only valid future dates are taken)
   const link = useLocalSearchParams<{ city?: string; checkIn?: string; checkOut?: string }>();
   const linkStay = /^\d{4}-\d{2}-\d{2}$/.test(link.checkIn ?? '') && /^\d{4}-\d{2}-\d{2}$/.test(link.checkOut ?? '')
-    && (link.checkIn as string) >= istanbulToday() && (link.checkOut as string) > (link.checkIn as string);
+    && (link.checkIn as string) >= istanbulTodayIso() && (link.checkOut as string) > (link.checkIn as string)
+    && !!parseIsoDate(link.checkIn as string) && !!parseIsoDate(link.checkOut as string);
   const [city, setCity] = useState(() => (typeof link.city === 'string' ? link.city.slice(0, 80) : ''));
   const [citySel, setCitySel] = useState<Suggestion | null>(null);
   const [cityError, setCityError] = useState<string | undefined>(undefined);
-  const [checkIn, setCheckIn] = useState(() => (linkStay ? link.checkIn as string : addDays(istanbulToday(), 7)));
-  const [checkOut, setCheckOut] = useState(() => (linkStay ? link.checkOut as string : addDays(istanbulToday(), 9)));
+  const [checkIn, setCheckIn] = useState(() => (linkStay ? parseIsoDate(link.checkIn as string) as Date : addDays(istanbulToday(), 7)));
+  const [checkOut, setCheckOut] = useState(() => (linkStay ? parseIsoDate(link.checkOut as string) as Date : addDays(istanbulToday(), 9)));
   const [rooms, setRooms] = useState(1);
   const [adults, setAdults] = useState(2);
   const [ages, setAges] = useState<number[]>([]);
