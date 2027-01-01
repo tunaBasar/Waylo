@@ -240,7 +240,7 @@ function Vouchers({ orderId, items, checkedInItemIds, freeCancel }: { orderId: s
         return (
           <Card key={v.voucherId}>
             <View style={s.top}>
-              <View style={{ flex: 1, gap: space.xs }}>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: space.xs }}>
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{item ? `${verticalText(item.vertical, t)} · ${text}` : text}</Text>
                 {w.start ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{w.start}</Text> : null}
                 {v.status === 'ACTIVE' ? <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{w.note}</Text> : null}
@@ -455,5 +455,6 @@ const makeStyles = ({ color, radius, name }: Theme) => StyleSheet.create({
   action: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center' },
   inset: { backgroundColor: name === 'light' ? color.surfaceLow : color.surfaceContainer, borderRadius: radius.md, padding: space.md, gap: space.sm, alignItems: 'center' },
   qrBox: { backgroundColor: 'white', padding: space.md, borderRadius: radius.md },
-  top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.sm },
+  // persona y1: a long status pill squeezed the ticket text into a column one letter wide; the pill wraps below instead
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.sm },
 });

@@ -22,6 +22,7 @@ import { PriceAlertButton } from '@/components/PriceAlertButton';
 import { alertRequestFromFlightSearch } from '@/lib/price-alerts';
 import { PARTIAL_TEXT } from '@/lib/flight-duffel';
 import { offersInCart } from '@/lib/plan';
+import { PICK_RETURN_TEXT } from '@/lib/flight-pick-return';
 import { bothInCartText, clampReturn, flightsQuery, legTitle, offerHref, returnDateError, returnDateOf } from '@/lib/flight-round';
 import { useCartItems } from '../plan/usePlan';
 import type { CartItem } from '@/lib/cart';
@@ -107,9 +108,20 @@ function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filter
   const feePerPax = useFlightFee();
   const groups = cur ? groupedRows(cur.offers, filters) : [];
   const visible = groups;
+  // persona y1: after "Sepete ekle ve dönüşü seç" the return list was below the fold and nobody said so
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [pickReturn, setPickReturn] = useState(false);
+  const loaded = !!cur;
+  useEffect(() => {
+    if (leg !== 'back' || !loaded || typeof window === 'undefined' || window.location.hash !== '#leg-back') return;
+    setPickReturn(true); // eslint-disable-line react-hooks/set-state-in-effect
+    titleRef.current?.scrollIntoView({ block: 'start' });
+    titleRef.current?.focus();
+  }, [leg, loaded]);
   return (
-    <section id={`leg-${leg}`} className="space-y-space-sm" aria-label={legTitle(leg, from, to, date, t)}>
-      <h3 className="text-base font-semibold text-on-surface" data-testid={`leg-title-${leg}`}>{legTitle(leg, from, to, date, t)}</h3>
+    <section id={`leg-${leg}`} className="scroll-mt-20 space-y-space-sm" aria-label={legTitle(leg, from, to, date, t)}>
+      {pickReturn && <p className="rounded-lg bg-primary-container px-3 py-2 text-sm font-semibold text-on-primary-container" data-testid="pick-return">{t(PICK_RETURN_TEXT)}</p>}
+      <h3 ref={titleRef} tabIndex={-1} className="text-base font-semibold text-on-surface outline-none" data-testid={`leg-title-${leg}`}>{legTitle(leg, from, to, date, t)}</h3>
       {(!curFares || curFares.days) && stripStart(date, todayIso()) && (
         <FareStrip days={curFares ? curFares.days : null} selected={date} onSelect={onDate} feePerPax={feePerPax} />
       )}
