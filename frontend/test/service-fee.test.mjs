@@ -63,3 +63,15 @@ test('cart summary: the first number is the sum of the lines, the fee is contain
   assert.deepEqual(cartSummaryNumbers(34463.8, 294), { items: 34757.8, contained: 294 });
   assert.deepEqual(cartSummaryNumbers(1000, 0), { items: 1000, contained: 0 });
 });
+
+test('i2: the fee line in words, 3 seated on 2 flights with a lap baby', async () => {
+  const src = await (await import('node:fs/promises')).readFile(new URL('../src/lib/service-fee.ts', import.meta.url), 'utf8');
+  const ts = (await import('typescript')).default;
+  const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
+  const f = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
+  const pax = [{ type: 'ADULT' }, { type: 'ADULT' }, { type: 'CHILD' }, { type: 'INFANT' }];
+  const items = [{ vertical: 'FLIGHT', request: { flightPassengers: pax } }, { vertical: 'FLIGHT', request: { flightPassengers: pax } }, { vertical: 'HOTEL', request: {} }];
+  assert.equal(f.cartFlightLegs(items), 6);
+  assert.equal(f.feeLegsText(items), '3 yolcu, 2 uçuş, bebek ücretsiz');
+  assert.equal(f.feeLegsText([items[0], { vertical: 'FLIGHT', request: { flightPassengers: pax.slice(0, 2) } }]), '5 yolcu-uçuş, bebek ücretsiz');
+});

@@ -64,9 +64,9 @@ export const tripDetail = (departAt: string, arriveAt?: string | null): string =
 export const joinSentences = (...parts: (string | null | undefined)[]): string =>
   parts.map((p) => (p ?? '').trim()).filter(Boolean).map((p) => (/[.!?]$/.test(p) ? p : `${p}.`)).join(' ');
 
-/** "Hizmet bedeli (uçuş, 4 yolcu-bacak × 49 TL)" for the cart summary. */
-export const feeLineLabel = (perPassenger: number, legs: number, t: TFn = trT, locale = 'tr-TR'): string =>
-  t('Hizmet bedeli (uçuş, {legs} yolcu-bacak × {amount} TL)', { legs, amount: perPassenger.toLocaleString(locale, { maximumFractionDigits: 2 }) });
+/** "Hizmet bedeli (49 TL × 6: 3 yolcu, 2 uçuş, bebek ücretsiz)" for the cart summary (i2: no "yolcu-bacak"). */
+export const feeLineLabel = (perPassenger: number, legs: number, t: TFn = trT, locale = 'tr-TR', words = ''): string =>
+  t('Hizmet bedeli ({amount} TL × {legs}: {words})', { legs, words, amount: perPassenger.toLocaleString(locale, { maximumFractionDigits: 2 }) });
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 

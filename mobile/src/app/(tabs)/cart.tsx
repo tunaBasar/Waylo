@@ -25,7 +25,7 @@ import { useAsync } from '@/features/useAsync';
 import { flightsApi } from '@/features/flights/api';
 import { TEST_MODE_BADGE } from '@/features/flights/duffel';
 import { DROP_CAR_CONFIRM, DROP_CAR_TEXT, LICENCE_FROM_CART_PATH, licenceWayOut, UPLOAD_LICENCE_TEXT } from '@/features/licence/wayOut';
-import { cartFlightLegs, cartItemShownAmount, cartSummaryNumbers, effectiveFee, FEE_IN_LINES_TEXT, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeTotal } from '@/features/flights/serviceFee';
+import { cartFlightLegs, feeLegsText, cartItemShownAmount, cartSummaryNumbers, effectiveFee, FEE_IN_LINES_TEXT, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeTotal } from '@/features/flights/serviceFee';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { loyaltyApi } from '@/features/loyalty/api';
 import { eligibleTotal, findOpenTicket, pointsFromQuote, pricingVertical, promoExcluded } from '@/features/loyalty/cartPoints';
@@ -270,12 +270,12 @@ export default function CartScreen() {
             </View>
             {fee > 0 ? (
               <View style={s.sumRow}>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{`${t(FEE_IN_LINES_TEXT)}: ${feeLineLabel(feePerPax, feeLegs, t, locale)}`}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{`${t(FEE_IN_LINES_TEXT)}: ${feeLineLabel(feePerPax, feeLegs, t, locale, feeLegsText(cart.items, t))}`}</Text>
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{fmt(fee, 'TRY')}</Text>
               </View>
             ) : null}
           </View>
-        ) : fee > 0 ? <Muted>{`${feeLineLabel(feePerPax, feeLegs, t, locale)}: ${fmt(fee, 'TRY')}`}</Muted> : null}
+        ) : fee > 0 ? <Muted>{`${feeLineLabel(feePerPax, feeLegs, t, locale, feeLegsText(cart.items, t))}: ${fmt(fee, 'TRY')}`}</Muted> : null}
         {sum != null && currency === 'TRY' ? <ApproxForeign amount={sum} /> : null}
         <View style={s.info}>
           <MaterialCommunityIcons name="information-outline" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />

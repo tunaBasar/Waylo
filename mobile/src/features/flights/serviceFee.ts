@@ -67,3 +67,19 @@ export const FEE_IN_LINES_TEXT = t('Satırlara dahil');
 export function cartSummaryNumbers(fareSum: number, fee: number): { items: number; contained: number } {
   return { items: Math.round((fareSum + Math.max(0, fee)) * 100) / 100, contained: Math.max(0, fee) };
 }
+
+/**
+ * i2-aile-3: the fee line in words: "3 yolcu, 2 uçuş, bebek ücretsiz" instead of "6 yolcu-bacak". When the flights
+ * of the cart carry different numbers of passengers, "5 yolcu-uçuş" (the legs the fee is counted on).
+ */
+export function feeLegsText(items: { vertical: string; request: Record<string, unknown> }[], t: TFn = trT): string {
+  const flights = items.filter(i => i.vertical === 'FLIGHT');
+  const pax = flights.map(i => (Array.isArray(i.request.flightPassengers) ? i.request.flightPassengers as { type?: unknown }[] : null));
+  const seated = pax.map(p => (p ? p.filter(x => x?.type !== 'INFANT').length : 1));
+  const babies = pax.some(p => !!p && p.some(x => x?.type === 'INFANT'));
+  const same = seated.every(n => n === seated[0]);
+  const head = flights.length === 0 ? ''
+    : same ? t('{pax} yolcu, {flights} uçuş', { pax: seated[0], flights: flights.length })
+    : t('{legs} yolcu-uçuş', { legs: seated.reduce((a, b) => a + b, 0) });
+  return babies && head ? t('{head}, bebek ücretsiz', { head }) : head;
+}

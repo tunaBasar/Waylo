@@ -63,6 +63,6 @@ describe('cart texts', () => {
   it('joins sentences and names the fee', () => {
     expect(joinSentences('16.12 öncesine kadar ücretsiz iptal', 'Hizmet bedeli iade edilmez.')).toBe('16.12 öncesine kadar ücretsiz iptal. Hizmet bedeli iade edilmez.');
     expect(joinSentences('Tamam.', null)).toBe('Tamam.');
-    expect(feeLineLabel(49, 4)).toBe('Hizmet bedeli (uçuş, 4 yolcu-bacak × 49 TL)');
+    expect(feeLineLabel(49, 4, undefined, 'tr-TR', '2 yolcu, 2 uçuş')).toBe('Hizmet bedeli (49 TL × 4: 2 yolcu, 2 uçuş)');
   });
 });
