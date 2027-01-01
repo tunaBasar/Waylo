@@ -215,6 +215,26 @@ def main():
     check('error PROMO_CODE_INVALID', err(r) == 'PROMO_CODE_INVALID', err(r))
     call('POST', f"/api/orders/{base['id']}/cancel", None, token=cust_token)
 
+    print('\n=== CHECK 7b: at most 5 open unpaid orders per customer (abuse check 01.01.2027) ===')
+    opened = []
+    for day in range(16, 21):
+        s, r, _ = call('POST', '/api/orders/car', car_payload(branch, pickup, ret, day), token=cust_token)
+        if s == 201:
+            opened.append(data(r)['id'])
+            car.order_ids.append(data(r)['id'])
+    check('5 unpaid orders accepted', len(opened) == 5, len(opened))
+    s, r, _ = call('POST', '/api/orders/car', car_payload(branch, pickup, ret, 21), token=cust_token)
+    if s == 201:
+        car.order_ids.append(data(r)['id'])
+    check('6th unpaid order 422 TOO_MANY_OPEN_ORDERS', s == 422 and err(r) == 'TOO_MANY_OPEN_ORDERS', (s, err(r)))
+    for oid in opened:
+        call('POST', f'/api/orders/{oid}/cancel', None, token=cust_token)
+    s, r, _ = call('POST', '/api/orders/car', car_payload(branch, pickup, ret, 21), token=cust_token)
+    check('after cancelling them a new order is accepted again', s == 201, (s, err(r)))
+    if s == 201:
+        car.order_ids.append(data(r)['id'])
+        call('POST', f"/api/orders/{data(r)['id']}/cancel", None, token=cust_token)
+
     print('\n=== CHECK 8: pricing-service stopped ===')
     subprocess.run(['docker', 'stop', 'waylo-pricing-service'], capture_output=True)
     try:

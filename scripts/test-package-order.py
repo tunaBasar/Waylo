@@ -175,6 +175,19 @@ def main():
         time.sleep(2)
     check('only CAR released, HOTEL still HELD', esc == 'CAR:RELEASED,HOTEL:HELD', esc)
 
+    print('\n=== abuse check 01.01.2027: a scanned hotel item cannot be cancelled by the customer ===')
+    hotel_item_id = next(i['id'] for i in items if i['vertical'] == 'HOTEL')
+    hotel_voucher = next(v for v in vs if v['orderItemId'] == hotel_item_id)
+    psql('package_booking_db', f"UPDATE vouchers SET valid_from = now() - interval '1 hour' WHERE id='{hotel_voucher['voucherId']}'")
+    s, r, _ = call('POST', f'/api/partner/organizations/{org_id}/vouchers/redeem', {'payload': hotel_voucher['payload']}, partner)
+    check('hotel QR scanned (check-in)', s == 200, (s, err(r)))
+    s, r, _ = call('POST', f'/api/orders/{oid}/cancel', None, cust)
+    check('customer cancel of the order after the scan refused 422 ESCROW_ALREADY_RELEASED', s == 422 and err(r) == 'ESCROW_ALREADY_RELEASED', (s, err(r)))
+    s, r, _ = call('POST', f'/api/orders/{oid}/items/{hotel_item_id}/cancel', {}, cust)
+    check('customer cancel of the scanned hotel item refused', s in (409, 422), (s, err(r)))
+    check('order still CONFIRMED, no refund', data(call('GET', f'/api/orders/{oid}', token=cust)[1])['status'] == 'CONFIRMED'
+          and psql('payment_db', f"SELECT count(*) FROM escrow_items WHERE order_id='{oid}' AND status='REFUNDED'") == '0')
+
     print('\n=== failure path: second item unavailable ===')
     before = psql('package_booking_db', f"SELECT count(*) FROM orders WHERE customer_id='{cust_id}'")
     q2 = quote()

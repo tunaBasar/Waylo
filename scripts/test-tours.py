@@ -230,6 +230,45 @@ def part_tour(f):
     return True
 
 
+def part_min_decision(f):
+    """DECISIONS-3112 8.4a: decision day of the minimum = start minus 20 days (Paket Tur Sözleşmeleri Yönetmeliği m.14/1-d)."""
+    print('\n=== 8.4a decision day of the minimum ===')
+    s, b, _ = call('POST', f.P + f'/tours/{f.tour}/departures', {'date': str(TODAY + datetime.timedelta(days=19)), 'time': '08:00',
+                                                                'capacity': 4, 'minPeople': 2}, f.tok['agency'])
+    check('8.4a minimum on a departure 19 days ahead refused 422', s == 422, (s, err(b)))
+    s, b, _ = call('POST', f.P + f'/tours/{f.tour}/departures', {'date': str(TODAY + datetime.timedelta(days=19)), 'time': '08:00',
+                                                                'capacity': 4}, f.tok['agency'])
+    check('8.4a the same departure without a minimum accepted', s in (200, 201), (s, err(b)))
+    s, b, _ = call('POST', f.P + f'/tours/{f.tour}/departures', {'date': str(TODAY + datetime.timedelta(days=21)), 'time': '08:00',
+                                                                'capacity': 4, 'minPeople': 2}, f.tok['agency'])
+    dep = data(b) or {}
+    want = str(TODAY + datetime.timedelta(days=1))
+    check('8.4a minimum 21 days ahead accepted, decisionDate = start - 20', s in (200, 201) and dep.get('decisionDate') == want
+          and dep.get('decisionPending') is False, (s, err(b), dep.get('decisionDate')))
+    if not dep.get('id'):
+        return
+    pub = next((d for d in (data(call('GET', f'/api/tours/{f.tour}')) or {}).get('departures') or [] if d.get('id') == dep['id']), {})
+    check('8.4a public answer carries decisionDate', pub.get('decisionDate') == want, pub)
+    # the day passes without enough participants (moved in the DB, the rule is the same)
+    psql('package_booking_db', f"UPDATE tour_departures SET start_date = current_date + 19 WHERE id = '{dep['id']}'")
+    pub = [d.get('id') for d in (data(call('GET', f'/api/tours/{f.tour}')) or {}).get('departures') or []]
+    check('8.4a after the day: not on the public page', dep['id'] not in pub, pub)
+    s, b, o = order(f.tok['a'], [tour_item(dep['id'], [adult('Ayşe')])])
+    check('8.4a after the day: booking refused 409 DEPARTURE_NOT_ON_SALE', s == 409 and err(b) == 'DEPARTURE_NOT_ON_SALE', (s, err(b)))
+    mine = next((d for d in (data(call('GET', f.P + f'/tours/{f.tour}', token=f.tok['agency'])) or {}).get('departures') or []
+                 if d.get('id') == dep['id']), {})
+    check('8.4a partner sees decisionPending', mine.get('decisionPending') is True and mine.get('state') == 'OPEN', mine)
+    ops = data(call('GET', '/api/admin/tours/departures/min-decisions', token=f.admin)) or []
+    row = next((x for x in ops if x.get('departureId') == dep['id']), {})
+    check('8.4a operations list shows it overdue', row.get('overdue') is True and row.get('minPeople') == 2, row or len(ops))
+    check('8.4a nothing cancelled by itself', psql('package_booking_db', f"SELECT state FROM tour_departures WHERE id='{dep['id']}'") == 'OPEN')
+    s, b, _ = call('POST', f.P + f"/tours/{f.tour}/departures/{dep['id']}/go", None, f.tok['agency'])
+    check('8.4a "Yine de yap": GUARANTEED, no longer pending', s == 200 and (data(b) or {}).get('state') == 'GUARANTEED'
+          and (data(b) or {}).get('decisionPending') is False, (s, err(b)))
+    pub = [d.get('id') for d in (data(call('GET', f'/api/tours/{f.tour}')) or {}).get('departures') or []]
+    check('8.4a after the decision: on sale again', dep['id'] in pub, pub)
+
+
 def part_buy(f):
     print('\n=== 8.6 / 8.7 customers buy: child with guardian, package with a hotel, GUARANTEED ===')
     s, b, _ = order(f.tok['a'], [tour_item(f.dep, [adult('Ayse'), child('Can', guardian=False)])])
@@ -495,6 +534,7 @@ def main():
     f = Fixture()
     try:
         if part_agency(f) and part_tour(f):
+            part_min_decision(f)
             part_buy(f)
             part_race(f)
             part_m10(f)
