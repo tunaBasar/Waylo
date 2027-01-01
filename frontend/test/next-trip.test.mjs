@@ -74,3 +74,9 @@ test('date lines', () => {
   assert.equal(m.tripDateLine(m.nextTrip([order('a', [hotel('h', '2026-12-20', '2026-12-22')])], NOW)), '20-22 Aralık, 2 gece');
   assert.equal(m.tripDateLine(m.nextTrip([order('a', [hotel('h', '2026-12-30', '2027-01-02')])], NOW)), '30 Aralık-2 Ocak, 3 gece');
 });
+
+test('a foreign flight shows the departure airport\'s own hour (hog 01.01)', () => {
+  const f = flight('k', '2026-12-18T02:05:00Z');
+  f.flight.departureLocal = '2026-12-18T03:05:00';
+  assert.equal(m.tripDateLine(m.nextTrip([order('a', [f])], NOW)), '18 Aralık Cuma, 03:05');
+});

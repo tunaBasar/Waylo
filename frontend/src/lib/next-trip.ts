@@ -23,6 +23,8 @@ export interface NextTripItem {
     flightNumber?: string | null;
     departureAt?: string | null;
     arrivalAt?: string | null;
+    /** i6: the departure airport's own hour, no zone */
+    departureLocal?: string | null;
     segments?: { departureAirport?: string | null; arrivalAirport?: string | null }[] | null;
   } | null;
 }
@@ -169,6 +171,9 @@ export function tripDateLine(trip: Pick<NextTrip, 'item' | 'vertical' | 'start'>
       : `${dayMonth(inDay, t)}-${dayMonth(outDay, t)}`;
     return t('{range}, {count} gece', { range, count: nights });
   }
-  const d = new Date(trip.start);
-  return t('{date} {weekday}, {time}', { date: dayMonth(trip.start, t), weekday: t(WEEKDAYS[d.getUTCDay()]), time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}` });
+  // hog 01.01: a flight shows the departure airport's own hour (Köln 03:05), the countdown stays on the instant
+  const local = trip.vertical === 'FLIGHT' ? localWall(trip.item.flight?.departureLocal) : null;
+  const at = local ?? trip.start;
+  const d = new Date(at);
+  return t('{date} {weekday}, {time}', { date: dayMonth(at, t), weekday: t(WEEKDAYS[d.getUTCDay()]), time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}` });
 }

@@ -53,7 +53,8 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { canOfferCancel } from '@/features/orders/actions';
 import { checkinApi, checkinWindow, CHECKED_IN_NO_CANCEL_TEXT, hasCheckedInFlight, type OrderCheckin } from '@/features/checkin/api';
-import { orderTravelText } from '@/features/travelTime';
+import { orderFlightText, orderTravelText } from '@/features/travelTime';
+import { stopsText } from '@/features/flights/duffel';
 import { busETicketHref } from '@/features/bus/eticket';
 import { BusPlateLine } from '@/features/bus/BusPlateLine';
 import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/features/flights/serviceFee';
@@ -434,7 +435,7 @@ export default function OrderDetail() {
                     </>
                   ) : null}
                   {!o.shared && o.status === 'CONFIRMED' && !i.cancelOutcome && REBOOK_VERTICALS.includes(i.vertical) ? <DateChangePanel orderId={o.id} item={i} orders={myOrders.data ?? []} openChange={changes.data?.find((c) => c.oldItemId === i.id) ?? null} money={(v) => money(v, o.currency, locale)} onChanged={() => { state.reload(); changes.reload(); }} /> : null}
-                  {i.vertical === 'FLIGHT' && orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight') ? <Muted>{orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight', t)}</Muted> : null}
+                  {i.vertical === 'FLIGHT' && i.flight && orderFlightText(i.flight, stopsText(i.flight.segments, t), i.flight.supplier !== 'DUFFEL', t) ? <Muted>{orderFlightText(i.flight, stopsText(i.flight.segments, t), i.flight.supplier !== 'DUFFEL', t)}</Muted> : null}
                   {i.vertical === 'BUS' && orderTravelText(i.pickupAt, i.returnAt, 'bus') ? <Muted>{orderTravelText(i.pickupAt, i.returnAt, 'bus', t)}</Muted> : null}
                   {i.vertical === 'CAR' && i.fulfillmentRef ? <CarLicenceWaitNote rentalId={i.fulfillmentRef} /> : null}
                   {i.vertical === 'CAR' ? <Pressable accessibilityRole="link" onPress={() => router.push('/arac-hasar-depozito' as never)} style={{ minHeight: 44, justifyContent: 'center' }} testID="car-deposit-help"><Text style={{ color: color.primary, textDecorationLine: 'underline' }}>{t(CAR_DEPOSIT_HELP_LINK)}</Text></Pressable> : null}

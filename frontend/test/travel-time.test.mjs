@@ -60,3 +60,18 @@ test('orderTravelText returns null for missing or invalid times', () => {
   assert.equal(m.orderTravelText('2026-12-08T08:45:00Z', null, 'flight'), null);
   assert.equal(m.orderTravelText('2026-12-08T10:10:00Z', '2026-12-08T08:45:00Z', 'flight'), null);
 });
+
+// hog 01.01 (order #353e22f8): the order card said 'Varış 12:10 (ertesi gün) · 16 sa 50 dk · Aktarmasız' for IST-LHR via BCN
+test('order flight line: domestic direct, abroad direct, one stop over midnight, old order without segments', () => {
+  const own = m.orderFlightText({ departureAt: '2027-02-10T05:30:00Z', arrivalAt: '2027-02-10T06:45:00Z' }, 'Aktarmasız', true);
+  assert.equal(own, 'Varış 09:45 · 1 sa 15 dk · Aktarmasız');
+  const cgn = m.orderFlightText({ departureAt: '2027-02-05T02:05:00Z', arrivalAt: '2027-02-05T05:54:00Z', departureLocal: '2027-02-05T03:05:00', arrivalLocal: '2027-02-05T08:54:00' }, 'Aktarmasız', false);
+  assert.equal(cgn, 'Varış 08:54 · 3 sa 49 dk · Aktarmasız');
+  const bcn = m.orderFlightText({ departureAt: '2027-02-10T16:20:00Z', arrivalAt: '2027-02-11T09:10:00Z',
+    segments: [{ departureLocal: '2027-02-10T19:20:00', arrivalLocal: '2027-02-10T21:40:00' }, { departureLocal: '2027-02-11T08:10:00', arrivalLocal: '2027-02-11T09:10:00' }] },
+    '1 aktarma (BCN, 10 sa 30 dk)', false);
+  assert.equal(bcn, 'Varış 09:10 (ertesi gün) · 16 sa 50 dk · 1 aktarma (BCN, 10 sa 30 dk)');
+  const old = m.orderFlightText({ departureAt: '2027-02-10T16:20:00Z', arrivalAt: '2027-02-11T09:10:00Z' }, 'Aktarmasız', false);
+  assert.equal(old, '16 sa 50 dk · Aktarmasız', 'no wrong arrival hour when the local hour is unknown');
+  assert.equal(m.orderFlightText({ departureAt: null, arrivalAt: null }, 'Aktarmasız', true), null);
+});

@@ -46,6 +46,7 @@ export interface SummaryLineItem {
   tourDeparture?: { state: string; minPeople?: number | null; sold?: number | null; decisionDate?: string | null } | null;
   flight?: {
     departureAt?: string | null; passengerFirstName?: string | null; passengerLastName?: string | null;
+    departureLocal?: string | null;
     segments?: { departureAirport: string; arrivalAirport: string; departureTime: string; departureLocal?: string | null; arrivalLocal?: string | null }[] | null;
     passengers?: { index: number; firstName: string; lastName: string; bags?: { kind: string; maxWeightKg?: number | null; quantity: number }[] | null }[] | null;
   } | null;
@@ -114,7 +115,7 @@ export function summaryItemLines(i: SummaryLineItem, f: SummaryLineFacts, t: Sum
         out.push(`${fmt.dateTime(s.departureLocal || s.departureTime)}${arr}, ${s.departureAirport} → ${s.arrivalAirport}`);
       }
     } else if (i.flight?.departureAt) {
-      out.push(fmt.dateTime(i.flight.departureAt));
+      out.push(fmt.dateTime(i.flight.departureLocal || i.flight.departureAt));
     }
     const ps = [...(i.flight?.passengers ?? [])].sort((a, b) => a.index - b.index);
     const names = ps.length ? ps.map(p => fullName(p.firstName, p.lastName)) : [fullName(i.flight?.passengerFirstName, i.flight?.passengerLastName)];

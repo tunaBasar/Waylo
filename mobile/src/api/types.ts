@@ -327,6 +327,8 @@ export interface OrderItem {
   taxNote?: string | null;
   flight?: {
     departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; airline?: string | null; flightNumber: string;
+    /** i6: the hours at the departure and arrival airport, no zone */
+    departureLocal?: string | null; arrivalLocal?: string | null;
     passengerFirstName: string; passengerLastName: string; seatNumber: string | null; pnr: string | null; ticketNumber: string | null;
     /** DUFFEL: e-ticket numbers, segments and the carrier's Conditions of Carriage link */
     ticketNumbers?: string[] | null; segments?: DuffelSegment[] | null; conditionsOfCarriageUrl?: string | null;

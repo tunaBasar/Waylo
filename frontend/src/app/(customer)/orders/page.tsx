@@ -41,7 +41,8 @@ import { unwrapBody } from '@/lib/unwrap';
 import { expectedReplyText } from '@/lib/support-hours';
 import { checkinWindow, checkinDoneText, hasCheckedInFlight, CHECKED_IN_NO_CANCEL_TEXT } from '@/lib/checkin';
 import { orderStatusText } from '@/lib/order-status';
-import { orderTravelText } from '@/lib/travel-time';
+import { orderFlightText, orderTravelText } from '@/lib/travel-time';
+import type { TFn } from '@/lib/i18n';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
 const ReviewForm = lazyBlock(() => import('@/components/ReviewForm').then(m => m.ReviewForm), 120);
 const DateChangePanel = lazyBlock(() => import('@/components/DateChangePanel').then(m => m.DateChangePanel));
@@ -49,7 +50,7 @@ import { DateChangeSteps } from '@/components/DateChangeFlow';
 import { REBOOK_VERTICALS, type DateChangeView } from '@/lib/rebook';
 const SplitCreate = lazyBlock(() => import('./SplitPanel').then(m => m.SplitCreate));
 const SplitPanel = lazyBlock(() => import('./SplitPanel').then(m => m.SplitPanel), 120);
-import { TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE } from '@/lib/flight-duffel';
+import { TICKETING_PENDING_TEXT, isTicketingPending, stopsText, ticketingFailedText, TEST_MODE_BADGE } from '@/lib/flight-duffel';
 import { orderPassengerLines, type OrderPassenger } from '@/lib/flight-extras';
 import { cancelItemNow, confirmItemCancel, flightErrorMessage, formatCountdown, getCancelQuote, secondsLeft } from '@/lib/flight';
 import {
@@ -155,7 +156,7 @@ interface OrderItem {
   /** DUFFEL-ADAPTER-CONTRACT 6: true when the item touches an airport outside Turkey; taxNote then replaces the tax lines */
   international?: boolean | null;
   taxNote?: string | null;
-  flight?: { departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; airline?: string | null; flightNumber: string; passengerFirstName: string; passengerLastName: string; seatNumber: string; pnr: string | null; ticketNumber: string | null;
+  flight?: { departureAt?: string | null; arrivalAt?: string | null; departureLocal?: string | null; arrivalLocal?: string | null; supplier?: string | null; airline?: string | null; flightNumber: string; passengerFirstName: string; passengerLastName: string; seatNumber: string; pnr: string | null; ticketNumber: string | null;
     /** DUFFEL: e-ticket numbers, segments and the carrier's Conditions of Carriage link */
     ticketNumbers?: string[] | null; segments?: DuffelSegment[] | null; conditionsOfCarriageUrl?: string | null; passengers?: OrderPassenger[] | null } | null;
 }
@@ -478,6 +479,9 @@ function CancelPanel({ order, onChanged, autoStart, onBack }: { order: Order; on
 interface FlightCheckin { orderItemId: string; seatNumber: string | null; status: string }
 
 const isDuffelItem = (item: OrderItem) => item.vertical === 'FLIGHT' && item.flight?.supplier === 'DUFFEL';
+/** hog 01.01: arrival at the arrival airport's own hour, stops from the segments (same words as the offer page). */
+const flightLine = (item: OrderItem, t: TFn): string | null => (item.flight
+  ? orderFlightText(item.flight, stopsText(item.flight.segments, t), !isDuffelItem(item), t) : null);
 
 /** HOTEL, CAR or BUS item of a multi-item order: quote (refund line), then "İptali onayla" (ITEM-CANCEL-CONTRACT 2.1). */
 function ItemCancelPanel({ order, item, onChanged, autoStart, onBack }: { order: Order; item: OrderItem; onChanged: () => void; autoStart?: boolean; onBack?: () => void }) {
@@ -967,9 +971,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
               {item.serviceFeeAmount != null && item.serviceFeeAmount > 0 && (
                 <p data-testid="item-service-fee" className="num">{t('Hizmet bedeli')}: {money(item.serviceFeeAmount, item.currency)} ({t(FEE_ITEM_NOTE)})</p>
               )}
-              {orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight') && (
-                <p data-testid="item-travel-time">{orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight', t)}</p>
-              )}
+              {flightLine(item, t) && <p data-testid="item-travel-time">{flightLine(item, t)}</p>}
               {item.flight.pnr && item.flight.ticketNumber && !isDuffelItem(item) && <p>PNR: {item.flight.pnr} · {t('E-bilet')}: {item.flight.ticketNumber}<TermHelp term="PNR" /></p>}
               {isDuffelItem(item) && item.testMode === true && <p data-testid="item-test-mode" className="font-semibold text-on-tertiary-container">{t(TEST_MODE_BADGE)}</p>}
               {isDuffelItem(item) && ticketingFailedText(item) && <p data-testid="item-ticketing-failed" className="font-medium text-error">{ticketingFailedText(item, t)}</p>}

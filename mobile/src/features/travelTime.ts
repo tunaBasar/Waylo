@@ -55,3 +55,33 @@ export function arrivalDayOffset(dep: string, arr: string, istanbul = true): num
   const shift = istanbul && HAS_OFFSET.test(dep) && HAS_OFFSET.test(arr) ? TR_OFFSET_MS : 0;
   return Math.max(0, dayNumber(a + shift) - dayNumber(d + shift));
 }
+
+/** The flight of an order item as the order answer carries it (i6: local hours at each airport, segments). */
+export interface OrderFlightTimes {
+  departureAt?: string | null; arrivalAt?: string | null; departureLocal?: string | null; arrivalLocal?: string | null;
+  segments?: { departureLocal?: string | null; arrivalLocal?: string | null }[] | null;
+}
+
+/**
+ * hog 01.01 (order #353e22f8): order card line of a flight. The arrival hour is the arrival airport's own hour (local
+ * fields or the segments; an own flight without zone is its wall clock, an own flight's instant is Turkish time), "ertesi
+ * gün" follows the two airports' dates, the duration comes from the instants, `stops` is the offer page's text
+ * ("Aktarmasız", "1 aktarma (BCN, 10 sa 30 dk)"). Without a known local hour no arrival hour is shown. Null when the
+ * instants are missing or not increasing.
+ */
+export function orderFlightText(f: OrderFlightTimes, stops: string, own: boolean, t: TFn = trT): string | null {
+  const dep = f.departureAt, arr = f.arrivalAt;
+  if (!dep || !arr || Number.isNaN(parse(dep)) || Number.isNaN(parse(arr))) return null;
+  const minutes = Math.round((parse(arr) - parse(dep)) / 60000);
+  if (minutes <= 0) return null;
+  const segs = f.segments ?? [];
+  const wall = (s: string) => (HAS_OFFSET.test(s) ? null : s);
+  const turkish = (s: string) => (own && HAS_OFFSET.test(s) ? new Date(parse(s) + 3 * 3600 * 1000).toISOString().slice(0, 16) : null);
+  const depLocal = f.departureLocal || segs[0]?.departureLocal || wall(dep) || turkish(dep);
+  const arrLocal = f.arrivalLocal || segs[segs.length - 1]?.arrivalLocal || wall(arr) || turkish(arr);
+  const duration = durationText(minutes, t);
+  if (!arrLocal || arrLocal.length < 16) return t('{duration} · {stops}', { duration, stops });
+  const v = { time: arrLocal.slice(11, 16), duration, stops };
+  const nextDay = !!depLocal && arrLocal.slice(0, 10) > depLocal.slice(0, 10);
+  return nextDay ? t('Varış {time} (ertesi gün) · {duration} · {stops}', v) : t('Varış {time} · {duration} · {stops}', v);
+}

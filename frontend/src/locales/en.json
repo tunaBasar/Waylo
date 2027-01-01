@@ -4300,5 +4300,8 @@
   "Fiyat {by} düştü, güncel fiyat {total}": "The price fell by {by}, current price {total}",
   "E-bilet ekranı için internet bağlantısı gerekir. Binişte bu ekrandaki karekodu ve kısa kodu gösterin.": "The e-ticket screen needs an internet connection. At boarding, show the QR code and short code on this screen.",
   "Plaka": "Plate",
-  "{plate} (değişebilir)": "{plate} (may change)"
+  "{plate} (değişebilir)": "{plate} (may change)",
+  "{duration} · {stops}": "{duration} · {stops}",
+  "Varış {time} · {duration} · {stops}": "Arrives {time} · {duration} · {stops}",
+  "Varış {time} (ertesi gün) · {duration} · {stops}": "Arrives {time} (next day) · {duration} · {stops}"
 }
