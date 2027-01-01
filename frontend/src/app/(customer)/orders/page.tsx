@@ -1,5 +1,8 @@
 'use client';
 
+import { dateTimeText } from '@/lib/short-date';
+import { pageLocale } from '@/lib/page-locale';
+
 import { AddToCalendar } from '@/components/orders/AddToCalendar';
 import { LocalTimeNote, ownHourSuffix } from '@/components/LocalTimeNote';
 import { orderPeople, perPersonText, itemPeople } from '@/lib/per-person';
@@ -213,10 +216,7 @@ interface OrderPayment {
 /** Format an offsetless local datetime (e.g. "2026-11-06T09:00:00") as dd.MM.yyyy HH:mm */
 function formatOffsetDateTime(iso: string | null | undefined): string {
   if (!iso) return '';
-  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):\d{2}$/);
-  if (!match) return iso;
-  const [, year, month, day, hour, minute] = match;
-  return `${day}.${month}.${year} ${hour}:${minute}`;
+  return dateTimeText(iso, pageLocale());
 }
 
 const VOUCHER_STATUS_TR: Record<Voucher['status'], string> = {

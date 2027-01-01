@@ -1,5 +1,8 @@
 'use client';
 
+import { dayMonthYearText } from '@/lib/short-date';
+import { pageLocale } from '@/lib/page-locale';
+
 import { LocalTimeNote } from '@/components/LocalTimeNote';
 import { perPersonText } from '@/lib/per-person';
 import { CompanyPetRule } from '@/components/PetRule';
@@ -534,7 +537,7 @@ function BusContent() {
         ))}
       </div>
       {searched && offers && !searching && (
-        <PriceAlertButton request={alertRequestFromBusSearch({ fromCity: searched.from, toCity: searched.to, date: searched.date })} context={`${searched.from} - ${searched.to}, ${searched.date.split('-').reverse().join('.')}`} />
+        <PriceAlertButton request={alertRequestFromBusSearch({ fromCity: searched.from, toCity: searched.to, date: searched.date })} context={`${searched.from} - ${searched.to}, ${dayMonthYearText(searched.date, pageLocale())}`} />
       )}
 
       {selected && seatMap && <LocalTimeNote />}

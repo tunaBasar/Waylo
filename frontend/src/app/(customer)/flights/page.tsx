@@ -1,5 +1,8 @@
 'use client';
 
+import { dayMonthYearText } from '@/lib/short-date';
+import { pageLocale } from '@/lib/page-locale';
+
 import { DateField } from '@/components/calendar/DateField';
 
 import { addDaysIso, todayIso } from '@/lib/hotel-stay';
@@ -131,7 +134,7 @@ function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filter
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">{t('Bu tarihte uygun uçuş bulunamadı')}</p>}
       {cur && cur.offers.length > 0 && visible.length === 0 && <p className="text-sm text-on-surface-variant">{t('Bu filtrelerle sonuç yok.')}</p>}
       {groups.map(g => <FlightGroupCard key={g.key} group={g} sameNumber={sameNumberOtherTime(groups).has(g.key)} feePerPax={feePerPax} inCart={o => inCart.includes(o)} selectHref={o => offerHref(o.offerId, adults, back, ages)} />)}
-      <PriceAlertButton request={alertRequestFromFlightSearch({ from, to, date, adults })} context={`${from} - ${to}, ${date.split('-').reverse().join('.')}`} />
+      <PriceAlertButton request={alertRequestFromFlightSearch({ from, to, date, adults })} context={`${from} - ${to}, ${dayMonthYearText(date, pageLocale())}`} />
     </section>
   );
 }
@@ -440,7 +443,7 @@ function FlightsContent() {
       {!roundView && !loading && offers && params.get('from') && params.get('to') && params.get('date') && (
         <PriceAlertButton request={alertRequestFromFlightSearch({
           from: params.get('from') ?? '', to: params.get('to') ?? '', date: params.get('date') ?? '', adults: urlAdults,
-        })} context={`${params.get('from')} - ${params.get('to')}, ${(params.get('date') ?? '').split('-').reverse().join('.')}`} />
+        })} context={`${params.get('from')} - ${params.get('to')}, ${dayMonthYearText((params.get('date') ?? ''), pageLocale())}`} />
       )}
     </div>
   );

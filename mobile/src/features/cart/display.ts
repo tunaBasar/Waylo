@@ -1,7 +1,10 @@
+import { getActiveLocale, isTurkishLocale } from '@/i18n/activeLocale';
 /** Cart line display (TRIP-FLOW): a real title and a Turkish date line, also for items stored before. Pure, unit tested. */
 import type { CartItem } from '@/api';
 import { nightsBetween } from '@/features/plan/plan';
 import { departureText } from '@/features/tours/tours';
+/** i7-6: one date form per language: "10.02.2027" / "10/02/2027". */
+const dateSep = (): string => (isTurkishLocale(getActiveLocale()) ? '.' : '/');
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
@@ -20,7 +23,7 @@ export function itemFailPrefix(err: { message?: string; details?: Record<string,
 }
 
 /** "2026-12-30" → "30.12.2026" (anything else unchanged). */
-export const trDate = (iso: string): string => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1');
+export const trDate = (iso: string): string => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_m, y: string, mo: string, d: string) => `${d}${dateSep()}${mo}${dateSep()}${y}`);
 /** "2026-12-30T12:00[:00]" → "30.12.2026 12:00". */
 export const trDateTime = (iso: string): string => {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
@@ -28,7 +31,7 @@ export const trDateTime = (iso: string): string => {
 };
 /** Every ISO date or date-time inside a text in Turkish form (old cart labels). */
 export const humanizeIso = (text: string): string =>
-  text.replace(ISO_DT, (_m, y, mo, d, h, mi) => `${d}.${mo}.${y} ${h}:${mi}`).replace(ISO_D, (_m, y, mo, d) => `${d}.${mo}.${y}`);
+  text.replace(ISO_DT, (_m, y, mo, d, h, mi) => `${d}${dateSep()}${mo}${dateSep()}${y} ${h}:${mi}`).replace(ISO_D, (_m, y, mo, d) => `${d}${dateSep()}${mo}${dateSep()}${y}`);
 
 /**
  * Car model as shown everywhere: adds "veya benzeri" only when the name does not already say "benzeri".

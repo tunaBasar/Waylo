@@ -1,3 +1,4 @@
+import { getActiveLocale, isTurkishLocale } from '@/i18n/activeLocale';
 /** Round trip search "Gidiş-dönüş" (FLIGHT-SUPPLIER-CONTRACT.md section 11): pure helpers. No I/O. */
 
 import { trT, type TFn } from '@/i18n/i18n';
@@ -6,6 +7,8 @@ const t: TFn = trT;
 import type { CartItem } from '@/api';
 import { money } from '@/features/format';
 import { legCartTotal, type LegOffer } from '@/features/plan/legCart';
+/** i7-6: one date form per language: "10.02.2027" / "10/02/2027". */
+const dateSep = (): string => (isTurkishLocale(getActiveLocale()) ? '.' : '/');
 
 export type TripMode = 'oneway' | 'round';
 
@@ -57,7 +60,7 @@ export const PICK_RETURN_LINK_TEXT = t('Dönüşü seç');
 
 /** "Bu yalnız gidiş uçuşu. Dönüş: 20.02.2027" */
 export const onlyOutboundText = (returnDate: string, t: TFn = trT): string =>
-  t('Bu yalnız gidiş uçuşu. Dönüş: {date}', { date: returnDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1') });
+  t('Bu yalnız gidiş uçuşu. Dönüş: {date}', { date: returnDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_m, y: string, mo: string, d: string) => `${d}${dateSep()}${mo}${dateSep()}${y}`) });
 
 /** A valid yyyy-MM-dd return day from a link, else null. */
 export const returnDateParam = (raw: unknown): string | null => (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null);

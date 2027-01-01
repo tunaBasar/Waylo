@@ -1,3 +1,4 @@
+import { getActiveLocale, isTurkishLocale } from '@/i18n/activeLocale';
 import { useState } from 'react';
 import { BirthDateField } from '@/components/BirthDateField';
 import { Image, Linking, StyleSheet, Text, View } from 'react-native';
@@ -26,8 +27,10 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { LegalNotice } from '@/features/legal/LegalUi';
 import { useT } from '@/i18n/LanguageContext';
+/** i7-6: one date form per language: "10.02.2027" / "10/02/2027". */
+const dateSep = (): string => (isTurkishLocale(getActiveLocale()) ? '.' : '/');
 
-function fmt(iso: string) { const [y, m, d] = iso.split('-'); return d && m && y ? `${d}.${m}.${y}` : iso; }
+function fmt(iso: string) { const [y, m, d] = iso.split('-'); return d && m && y ? `${d}${dateSep()}${m}${dateSep()}${y}` : iso; }
 
 export default function LicenceScreen() {
   const { t } = useT();

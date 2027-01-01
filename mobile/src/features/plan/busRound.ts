@@ -52,7 +52,7 @@ export function missingBusReturns(items: BusLike[]): BusRound[] {
 
 /** "Dönüş otobüsü seçilmedi. Dönüş: Trabzon - Ankara, 12.02.2027" */
 export const missingBusReturnText = (r: BusRound, t: TFn = trT): string =>
-  `${t(RETURN_BUS_MISSING_TEXT)}. ${t('Dönüş: {from} - {to}, {date}', { from: r.from, to: r.to, date: r.returnDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1') })}`;
+  `${t(RETURN_BUS_MISSING_TEXT)}. ${t('Dönüş: {from} - {to}, {date}', { from: r.from, to: r.to, date: r.returnDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, t('Ocak') === 'Ocak' ? '$3.$2.$1' : '$3/$2/$1') })}`;
 
 export interface OutboundTraveller { firstName: string; lastName: string; gender?: string; birthDate?: string; identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality: string }
 

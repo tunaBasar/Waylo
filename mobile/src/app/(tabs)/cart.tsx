@@ -1,3 +1,4 @@
+import { getActiveLocale, isTurkishLocale } from '@/i18n/activeLocale';
 import { useState } from 'react';
 import { cartItemPeople, perPersonText } from '@/features/perPerson';
 import { promoStateText, usePromoCheck } from '@/features/orders/promoCheck';
@@ -60,6 +61,8 @@ import { CarPriceLines } from '@/features/cars/CarPriceLines';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
 import { busAssistanceLine, draftProblem, specialTargets } from '@/features/specialRequests/specialRequests';
 import { sendSpecialRequests } from '@/features/specialRequests/api';
+/** i7-6: one date form per language: "10.02.2027" / "10/02/2027". */
+const dateSep = (): string => (isTurkishLocale(getActiveLocale()) ? '.' : '/');
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
@@ -213,7 +216,7 @@ export default function CartScreen() {
         ) : null}
         {missingReturns(cart.items).map((d) => (
           <View key={d} style={{ gap: space.xs }} accessibilityLiveRegion="polite">
-            <Muted>{`${t(RETURN_MISSING_TEXT)}. ${t('Dönüş: {date}', { date: d.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1') })}`}</Muted>
+            <Muted>{`${t(RETURN_MISSING_TEXT)}. ${t('Dönüş: {date}', { date: d.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_m, y: string, mo: string, d: string) => `${d}${dateSep()}${mo}${dateSep()}${y}`) })}`}</Muted>
             <Button kind="secondary" title={t(PICK_RETURN_LINK_TEXT)} onPress={() => router.navigate('/flights' as Href)} />
             <Button kind="secondary" title={t(KEEP_ONE_WAY_TEXT)} onPress={() => cart.items.filter((x) => x.round?.returnDate === d).forEach((x) => { const { id, round: _r, ...rest } = x; void _r; cart.replace(id, rest); })} />
           </View>

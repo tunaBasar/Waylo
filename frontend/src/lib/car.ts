@@ -15,6 +15,8 @@ const trT: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (all, k: string) =
 
 // ── API response types ──────────────────────────────────────────────────────
 
+/** i7-6: one date form per language, inline so node tests load this file without imports (same rule as lib/short-date). */
+const dateSep = (): string => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? '/' : '.');
 export interface Branch {
   id: string;
   organizationId: string;
@@ -378,7 +380,8 @@ export function formatLocalDateTime(iso: string | null | undefined): string {
     const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):\d{2}$/);
     if (!match) return iso;
     const [, year, month, day, hour, minute] = match;
-    return `${day}.${month}.${year} ${hour}:${minute}`;
+    const sep = dateSep();
+    return `${day}${sep}${month}${sep}${year} ${hour}:${minute}`;
   } catch {
     return iso;
   }

@@ -10,6 +10,8 @@ const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temm
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** `childAges` / `infantAges` (FLIGHT-CHILDREN-CONTRACT 5) only when the party has children or lap infants. */
+/** i7-6: one date form per language, inline so node tests load this file without imports (same rule as lib/short-date). */
+const dateSep = (): string => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? '/' : '.');
 export interface FlightSearch { from: string; to: string; date: string; adults: number; returnDate: string | null; childAges?: number[]; infantAges?: number[] }
 
 /** "8 Aralık" for yyyy-MM-dd, the raw text when malformed. */
@@ -88,7 +90,7 @@ export const KEEP_ONE_WAY_TEXT = 'Tek yön kalsın';
 export const PICK_RETURN_LINK_TEXT = 'Dönüşü seç';
 
 /** "20.02.2027" for yyyy-MM-dd. */
-const trDay = (iso: string): string => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1');
+const trDay = (iso: string): string => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_m, y: string, mo: string, d: string) => `${d}${dateSep()}${mo}${dateSep()}${y}`);
 
 /** "Bu yalnız gidiş uçuşu. Dönüş: 20.02.2027" */
 export const onlyOutboundText = (returnDate: string, t: TFn = trT): string => t('Bu yalnız gidiş uçuşu. Dönüş: {returnDate}', { returnDate: trDay(returnDate) });

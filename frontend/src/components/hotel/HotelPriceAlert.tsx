@@ -1,5 +1,8 @@
 'use client';
 
+import { dayMonthYearText } from '@/lib/short-date';
+import { pageLocale } from '@/lib/page-locale';
+
 import { useId, useState } from 'react';
 import { useT } from '@/lib/i18n-context';
 import { PriceAlertButton } from '@/components/PriceAlertButton';
@@ -18,7 +21,7 @@ export function HotelPriceAlert({ stay }: { stay: HotelStayForAlert }) {
       <input id={id} inputMode="decimal" value={wished} onChange={e => setWished(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="₺"
         className="min-h-11 w-40 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm text-on-surface" />
       <PriceAlertButton request={hotelAlertRequest(stay, Number.isFinite(amount) && amount > 0 ? amount : null)}
-        context={`${stay.hotelName || stay.city}, ${stay.checkIn.split('-').reverse().join('.')} - ${stay.checkOut.split('-').reverse().join('.')}`} />
+        context={`${stay.hotelName || stay.city}, ${dayMonthYearText(stay.checkIn, pageLocale())} - ${dayMonthYearText(stay.checkOut, pageLocale())}`} />
     </div>
   );
 }

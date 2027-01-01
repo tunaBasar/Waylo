@@ -1,5 +1,7 @@
 /** Admin "Geciken Duffel biletleri" (fox D98). Pure helpers, no imports, so node tests can load this file. */
 
+/** i7-6: one date form per language, inline so node tests load this file without imports (same rule as lib/short-date). */
+const dateSep = (): string => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? '/' : '.');
 export type LateTicketStatus = 'TICKETING_UNKNOWN' | 'TICKETING_REVIEW';
 
 export interface LateTicket {
@@ -33,7 +35,8 @@ export function formatIstanbul(instant: string | null | undefined): string {
   if (Number.isNaN(ms)) return '-';
   const t = new Date(ms + 3 * 3_600_000);
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(t.getUTCDate())}.${p(t.getUTCMonth() + 1)}.${t.getUTCFullYear()} ${p(t.getUTCHours())}:${p(t.getUTCMinutes())}`;
+  const sep = dateSep();
+  return `${p(t.getUTCDate())}${sep}${p(t.getUTCMonth() + 1)}${sep}${t.getUTCFullYear()} ${p(t.getUTCHours())}:${p(t.getUTCMinutes())}`;
 }
 
 export function statusText(status: string | null | undefined, label?: string | null): string {

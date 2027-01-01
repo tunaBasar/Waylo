@@ -1,5 +1,7 @@
 /** Voucher QR payload helpers. Import-free on purpose so it can be unit tested with node --test. */
 
+/** i7-6: one date form per language, inline so node tests load this file without imports (same rule as lib/short-date). */
+const dateSep = (): string => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? '/' : '.');
 export const VOUCHER_PREFIX = 'WAYLO1';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,7 +44,8 @@ export function fmtIstanbul(iso: string): string | null {
   if (Number.isNaN(t)) return null;
   const d = new Date(t + 3 * 3_600_000);
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  const sep = dateSep();
+  return `${p(d.getUTCDate())}${sep}${p(d.getUTCMonth() + 1)}${sep}${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 
 /** z1/z2 second round: a wrong code names what the desk looks for (no "kupon" on any scan page). */

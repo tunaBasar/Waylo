@@ -1,5 +1,8 @@
 'use client';
 
+import { dayMonthYearText } from '@/lib/short-date';
+import { pageLocale } from '@/lib/page-locale';
+
 import { DateField } from '@/components/calendar/DateField';
 import { shiftYears } from '@/components/calendar/calendar-utils';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
@@ -27,8 +30,7 @@ const adultMax = () => shiftYears(new Date().toLocaleDateString('sv-SE', { timeZ
 const EMPTY = { fullName: '', licenceClass: 'B', birthDate: '', issueDate: '', expiryDate: '', country: 'TR' };
 
 function fmt(iso: string) {
-  const [y, m, d] = iso.split('-');
-  return y && m && d ? `${d}.${m}.${y}` : iso;
+  return /^\d{4}-\d{2}-\d{2}/.test(iso) ? dayMonthYearText(iso, pageLocale()) : iso;
 }
 
 export function LicenceSection() {
