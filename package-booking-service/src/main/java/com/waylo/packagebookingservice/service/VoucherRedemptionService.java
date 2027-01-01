@@ -63,17 +63,6 @@ public class VoucherRedemptionService {
                                     RedemptionAttemptLimiter limiter, PlatformTransactionManager txManager,
                                     OrderRepository orderRepository, OrderEventPublisher eventPublisher,
                                     com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient,
-                                    com.waylo.packagebookingservice.client.BusBoardingClient busBoardingClient) {
-        this(voucherRepository, orderItemRepository, paymentEscrowClient, authAccessClient, limiter, txManager, orderRepository,
-                eventPublisher, carPickupClient, busBoardingClient, null);
-    }
-
-    @org.springframework.beans.factory.annotation.Autowired
-    public VoucherRedemptionService(VoucherRepository voucherRepository, OrderItemRepository orderItemRepository,
-                                    PaymentEscrowClient paymentEscrowClient, AuthAccessClient authAccessClient,
-                                    RedemptionAttemptLimiter limiter, PlatformTransactionManager txManager,
-                                    OrderRepository orderRepository, OrderEventPublisher eventPublisher,
-                                    com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient,
                                     com.waylo.packagebookingservice.client.BusBoardingClient busBoardingClient,
                                     VoucherService voucherService) {
         this.voucherService = voucherService;
