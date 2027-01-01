@@ -449,6 +449,7 @@
   "{flight}: rezervasyon kodu (PNR) {pnr}": "{flight}: booking code (PNR) {pnr}",
   "{flight}: rezervasyon kodu bilet kesilince burada görünür": "{flight}: the booking code shows here once the ticket is issued",
   "{from} - {to} otobüs bileti": "{from} - {to} bus ticket",
+  "{from} - {to}, {n} gece": "{from} - {to}, {n} nights",
   "{from} → {to}||otogarlar": "{from} → {to} (bus stations)",
   "{from} ile {to}": "{from} to {to}",
   "{fromCity} - {toCity} otobüs bileti": "{fromCity} - {toCity} bus ticket",
@@ -1285,6 +1286,7 @@
   "Çıkış tarihi giriş tarihinden sonra olmalı.": "The check-out date must be after the check-in date.",
   "Çıkış tarihi giriş tarihinden sonra olmalıdır.": "The check-out date must be after the check-in date.",
   "Çıkış yap": "Sign out",
+  "Çıkış, girişten sonra olmalı.": "Check-out must be after check-in.",
   "Çıkış: en geç {until}": "Check-out: by {until} at the latest",
   "Çin": "China",
   "Çocuk": "Child",
@@ -1560,6 +1562,7 @@
   "En fazla {MAX_SEATS} koltuk seçebilirsiniz.": "You can select up to {MAX_SEATS} seats.",
   "En fazla {max} karakter yazabilirsiniz.": "You can write at most {max} characters.",
   "En fazla {maxAdults} yetişkin{ocuk}": "Up to {maxAdults} adults{ocuk}",
+  "En fazla {n} gece seçebilirsiniz.": "You can choose at most {n} nights.",
   "En fazla 10 aktif fiyat alarmınız olabilir.": "You can have at most 10 active price alerts.",
   "En fazla 10 çocuk seçebilirsiniz, yaşlar 0 ile 17 arasında olmalıdır.": "You can choose at most 10 children, ages must be from 0 to 17.",
   "En fazla 10 oda ve 20 yetişkin seçebilirsiniz.": "You can choose at most 10 rooms and 20 adults.",
@@ -3243,6 +3246,7 @@
   "Tarihi veya katılımcıları değiştir": "Change the date or the travellers",
   "Tarihim ve bütçem belli, nereye gidebilirim?": "I know my dates and budget: where can I go?",
   "Tarihler": "Dates",
+  "Tarihler belli": "I know my dates",
   "Tarihler esnek": "Dates are flexible",
   "Tarihler kesin": "Dates are fixed",
   "Tarihleri GG.AA.YYYY seçerek girin.": "Choose the dates as DD.MM.YYYY.",
@@ -3706,9 +3710,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "En fazla {n} gece seçebilirsiniz.": "You can choose at most {n} nights.",
-  "Tarihler belli": "I know my dates",
-  "{from} - {to}, {n} gece": "{from} - {to}, {n} nights",
-  "Çıkış, girişten sonra olmalı.": "Check-out must be after check-in."
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
