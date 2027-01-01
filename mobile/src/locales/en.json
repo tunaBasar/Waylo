@@ -2831,5 +2831,12 @@
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Kalkış durumu": "Departure status",
   "Kalkış olmazsa": "If the tour does not go ahead",
-  "Karar günü": "Decision day"
+  "Karar günü": "Decision day",
+  "Günlük fiyatlar": "Daily prices",
+  "Günlük ortalama": "Daily average",
+  "günlük ortalama {price}": "daily average {price}",
+  "{count} gün {price}": {
+    "one": "{count} day {price}",
+    "other": "{count} days {price}"
+  }
 }

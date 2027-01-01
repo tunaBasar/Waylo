@@ -21,6 +21,7 @@ const placeFetchers: PlacesFetchers = {
   hotel: (id) => api.get<{ name: string; address: string; city: string }>(`/api/hotels/${encodeURIComponent(id)}`).then((r) => r.data),
   branch: (id) => api.get<{ name: string; address: string }>(`/api/car-branches/${encodeURIComponent(id)}`).then((r) => r.data),
   bus: (bookingId) => customerBusApi.eTicket(bookingId).then((r) => busDocOf(r.data)),
+  rental: (rentalId) => api.get<{ dailyRate: number; priceLines?: { days: number; dailyRate: number }[] | null }>(`/api/rentals/${encodeURIComponent(rentalId)}`).then((r) => r.data),
 };
 
 // The app chrome stays on screen but only the document prints (A4, black on white).

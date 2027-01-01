@@ -46,6 +46,7 @@ import { isPackageUnavailable, PACKAGE_UNAVAILABLE_TEXT } from '@/features/packa
 import { CarLicenceOrderNote } from '@/features/licence/CarLicenceNotes';
 import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
+import { CarPriceLines } from '@/features/cars/CarPriceLines';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
@@ -193,6 +194,7 @@ export default function CartScreen() {
               <View style={s.rowText}>
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{`${verticalText(i.vertical, t)} · ${cartItemView(i, t).title}`}</Text>
                 {cartItemView(i, t).detail ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{cartItemView(i, t).detail}</Text> : null}
+                {i.vertical === 'CAR' && i.carPrice ? <CarPriceLines lines={i.carPrice.priceLines} dailyRate={i.carPrice.dailyRate} currency={i.currency ?? 'TRY'} style={[type.bodyMd, { color: color.onSurfaceVariant }]} /> : null}
                 {i.vertical === 'FLIGHT' && i.testMode ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(TEST_MODE_BADGE)}</Text> : null}
                 {i.vertical === 'FLIGHT' && passengerNamesText(i.request, t) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{passengerNamesText(i.request, t)}</Text> : null}
                 {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${seatNumbersText(i.seats, t)} · ${seatsLineText(i.seats, (v) => fmt(v, i.currency ?? 'TRY'), t)}`}</Text> : null}

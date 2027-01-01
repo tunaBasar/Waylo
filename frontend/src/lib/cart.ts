@@ -34,6 +34,8 @@ export interface CartItem {
   stay?: { checkIn: string; checkOut: string };
   /** car items: pickup branch name, bus items: company name (display only, never sent) */
   place?: string;
+  /** D125 car items: the offer's price lines when it has more than one price (display only, never sent; the hold decides) */
+  carPrice?: { dailyRate: number; priceLines: { days: number; dailyRate: number }[] };
   /** tour items (DECISIONS-3112 8.3): display only, never sent */
   tour?: { tourId: string; departureAt: string; travellers: number; freeCancelUntil?: string | null; freeCancelDays: number; tursabNumber?: string | null; minPeople?: number | null };
   /** fields of the single-order endpoint of the vertical, flat */

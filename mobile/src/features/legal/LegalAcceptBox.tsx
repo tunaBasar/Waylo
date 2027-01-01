@@ -10,6 +10,7 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { legalAcceptApi } from './api';
 import { useT } from '@/i18n/LanguageContext';
 import { sellerFacts, type SellerFacts, type SellerItem } from './sellerFacts';
+import { CarPriceLines } from '@/features/cars/CarPriceLines';
 import { fillCompanyKnown } from './legalCompany';
 import {
   LEGAL_ACCEPT_SAVE_ERROR, LEGAL_ACCEPT_SAVING, LEGAL_ACCEPT_SHARE_TEXT, LEGAL_TURKISH_BINDING_NOTE, legalAcceptTexts, WAYLO_ROLE_TEXT, sellerBoxLines,
@@ -113,5 +114,10 @@ export function OrderItemSellerBox({ item }: { item: SellerItem }) {
       .catch(() => { if (alive) setFacts(null); });
     return () => { alive = false; };
   }, [id, vertical, hotelId, fulfillmentRef, airline, supplier]);
-  return <SellerBox vertical={vertical} provider={facts?.provider} licence={facts?.licence} supplier={supplier} />;
+  return (
+    <>
+      {facts?.carPrice ? <CarPriceLines lines={facts.carPrice.priceLines} dailyRate={facts.carPrice.dailyRate} currency={facts.carPrice.currency} /> : null}
+      <SellerBox vertical={vertical} provider={facts?.provider} licence={facts?.licence} supplier={supplier} />
+    </>
+  );
 }

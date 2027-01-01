@@ -22,6 +22,8 @@ import { useCartItems, usePlan } from '../usePlan';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 import { useT } from '@/lib/i18n-context';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
+import { CarPriceLines } from '@/components/CarPriceLines';
+import { hasSeasonLines } from '@/lib/car-price-lines';
 
 const TIME_SLOTS = generateTimeSlots();
 const money = (v: number, c: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol' }).format(v);
@@ -248,11 +250,13 @@ export default function PlanCarPage() {
               </div>
               <span className="num-strong text-base text-primary">{money(o.totalAmount, o.currency, locale)}{o.currency === 'TRY' && <> <ApproxForeign amount={o.totalAmount} /></>}</span>
             </div>
+            <CarPriceLines lines={o.priceLines} dailyRate={o.dailyRate} currency={o.currency} className="mt-1 text-xs text-on-surface-variant" />
             <p className="mt-1 text-xs text-on-surface-variant">{tr('{count} gün · Depozito {amount} · En az {age} yaş, {years} yıl ehliyet', { count: o.chargeableDays, amount: money(o.depositAmount, o.currency, locale), age: o.minDriverAge, years: o.minLicenseYears })}</p>
             <div className="mt-3 flex justify-end">
               <AddToCartButton build={() => ({
                 vertical: 'CAR', label: `${carModelText(o.exampleModel)}, ${formatLocalDateTime(pickupAt)} - ${formatLocalDateTime(returnAt)}`, amount: o.totalAmount,
                 ...('branchName' in o ? { place: o.branchName } : {}),
+                ...(hasSeasonLines(o.priceLines) ? { carPrice: { dailyRate: o.dailyRate, priceLines: [...o.priceLines] } } : {}),
                 currency: o.currency, request: {
                   pickupBranchId: o.pickupBranchId, returnBranchId: o.returnBranchId, category: o.category,
                   transmission: o.transmission, pickupAt, returnAt, driverAge: Number(driverAge),

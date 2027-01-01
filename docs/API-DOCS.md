@@ -916,6 +916,37 @@ Replaces all rates for the organization. 200 OK with the updated list.
 }
 ```
 
+#### Season prices (D125, CAR-SEASON-PRICES-CONTRACT)
+
+Same permission as the rates (`FLEET_MANAGE`). A season belongs to one rate: `{id, rateId, name (max 60, optional), validFrom, validTo
+(both days included), dailyRate}`. Errors (422): `SEASON_OVERLAP` (message names the other season and its dates),
+`INVALID_SEASON_RANGE` (validTo before validFrom), `SEASON_IN_PAST` (validTo before today, Istanbul; the start may be past),
+`SEASON_LIMIT` (60 per rate). A rate without a season prices exactly as before.
+
+##### `GET /api/partner/organizations/{orgId}/rates/seasons` - All seasons of the company's rates
+##### `GET|POST /api/partner/organizations/{orgId}/rates/{rateId}/seasons` - Seasons of one rate, add one (201)
+##### `PUT|DELETE /api/partner/organizations/{orgId}/rates/{rateId}/seasons/{seasonId}` - Change (200) or delete (204) a season
+
+Request of POST and PUT: `{ "name": "Yaz", "validFrom": "2027-06-01", "validTo": "2027-08-31", "dailyRate": 1500.00 }`.
+
+##### `POST /api/partner/organizations/{orgId}/rates/seasons/bulk` - One season for many rates, with preview
+
+Request: exactly one scope of `rateIds` (list), `branchId` or `allRates: true`; `name`, `validFrom`, `validTo`; `action`
+`PERCENT` (`value` -90 to 300, applied to each rate's daily price, rounded to the nearest multiple of `rounding` 1, 5, 10 or 50,
+at least one step) or `PRICE` (`value` is the daily price); `preview`. Answer: `{ applied, items: [{ rateId, branchId, category,
+transmission, currency, currentDailyRate, newDailyRate, conflict: null|OVERLAP|LIMIT, conflictingSeason }] }`. With `preview:
+true` nothing is stored. Applying is all or nothing: any conflict answers 422 `SEASON_OVERLAP` or `SEASON_LIMIT` and stores none.
+Further 422 codes: `INVALID_SCOPE`, `INVALID_PERCENT`, `INVALID_PRICE`, `INVALID_ROUNDING`, `NO_RATE`.
+
+##### Price lines on offers, holds and rentals
+
+`GET /api/car-offers`, `/api/car-offers/city`, the internal hold (`HoldDto`, now also `dailyRate`) and every rental answer
+(customer, partner, internal) carry `priceLines: [{ days, dailyRate, season }]` in rental order, equal neighbours joined (season
+`null` = the rate's default price). Day i of a rental starts at pickup + i x 24 h; its calendar day in Europe/Istanbul picks
+the season. `totalAmount` = sum of the lines + one-way fee and stays the truth; `dailyRate` = days total / days (two decimals,
+HALF_UP) when there is more than one line, else the one price. A rental from before V15 answers one line of its daily rate. A
+season change never touches an existing hold or rental.
+
 #### One-Way Routes
 
 ##### `GET /api/partner/organizations/{orgId}/one-way-routes` - List Routes (Partner)

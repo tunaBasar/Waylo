@@ -3155,5 +3155,17 @@
   "Ön bilgilendirme formunu, mesafeli satış sözleşmesini, paket tur bilgi formunu ve paket tur sözleşmesini okudum, onaylıyorum.": "I have read and accept the pre-contract information form, the distance sales contract, the package tour information form and the package tour contract.",
   "Kalkış durumu": "Departure status",
   "Kalkış olmazsa": "If the tour does not go ahead",
-  "Karar günü": "Decision day"
+  "Karar günü": "Decision day",
+  "Günlük fiyatlar": "Daily prices",
+  "Günlük ortalama": "Daily average",
+  "Günlük ortalama:": "Daily average:",
+  "günlük ortalama {price}": "daily average {price}",
+  "{count} gün {price}": {
+    "one": "{count} day {price}",
+    "other": "{count} days {price}"
+  },
+  "{count} gün · Günlük ortalama {price}": {
+    "one": "{count} day · {price} per day on average",
+    "other": "{count} days · {price} per day on average"
+  }
 }

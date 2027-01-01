@@ -7,10 +7,12 @@ import type { Category, RentalStatus, Transmission } from '@/lib/partner-car';
 import { formatCurrency } from '@/lib/utils';
 import { useT } from '@/lib/i18n-context';
 import { errorText } from '@/lib/error-text';
+import { CarPriceLines } from '@/components/CarPriceLines';
+import { hasSeasonLines } from '@/lib/car-price-lines';
 
 export default function RentalsPage() {
   const { t, lang } = useT();
-  const [rentals, setRentals] = useState<Array<{ id: string; pickupBranchId: string; returnBranchId: string; chargeableDays: number; dailyRate: number; oneWayFee: number; totalAmount: number; currency: string; depositAmount: number; kmLimitPerDay: number | null; category: Category; transmission: Transmission; status: string; pickupAt: string; returnAt: string }>>([]);
+  const [rentals, setRentals] = useState<Array<{ id: string; pickupBranchId: string; returnBranchId: string; chargeableDays: number; dailyRate: number; oneWayFee: number; totalAmount: number; currency: string; depositAmount: number; kmLimitPerDay: number | null; priceLines?: { days: number; dailyRate: number }[] | null; category: Category; transmission: Transmission; status: string; pickupAt: string; returnAt: string }>>([]);
   const [branchMap, setBranchMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -65,9 +67,10 @@ export default function RentalsPage() {
                     {formatLocalDateTime(rental.pickupAt)} - {formatLocalDateTime(rental.returnAt)}
                   </p>
                   <p className="text-xs text-on-surface-variant">
-                    {t('{count} gün · Günlük {price}', { count: rental.chargeableDays, price: formatCurrency(rental.dailyRate, rental.currency) })}
+                    {t(hasSeasonLines(rental.priceLines) ? '{count} gün · Günlük ortalama {price}' : '{count} gün · Günlük {price}', { count: rental.chargeableDays, price: formatCurrency(rental.dailyRate, rental.currency) })}
                     {rental.oneWayFee > 0 && ` · ${t('Tek yön {price}', { price: formatCurrency(rental.oneWayFee, rental.currency) })}`}
                   </p>
+                  <CarPriceLines lines={rental.priceLines} currency={rental.currency} withAverage={false} />
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-bold text-primary">{formatCurrency(rental.totalAmount, rental.currency)}</p>

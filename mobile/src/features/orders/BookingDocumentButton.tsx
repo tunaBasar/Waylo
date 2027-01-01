@@ -33,9 +33,11 @@ export async function withPlaces(items: OrderItem[]): Promise<DocItem[]> {
     }
     if (i.vertical === 'CAR' && (i.pickupBranchId || i.returnBranchId)) {
       const same = i.pickupBranchId === i.returnBranchId;
-      const [p, r] = await Promise.allSettled([
+      const [p, r, c] = await Promise.allSettled([
         i.pickupBranchId ? carsApi.branch(i.pickupBranchId) : Promise.reject(new Error('none')),
         i.returnBranchId && !same ? carsApi.branch(i.returnBranchId) : Promise.reject(new Error('none')),
+        // D125: the rental's price lines for the document
+        i.fulfillmentRef ? carsApi.rental(i.fulfillmentRef) : Promise.reject(new Error('none')),
       ]);
       const pickup = settled(p);
       const ret = same ? pickup : settled(r);
@@ -43,6 +45,7 @@ export async function withPlaces(items: OrderItem[]): Promise<DocItem[]> {
         ...i,
         pickupBranch: pickup ? { name: pickup.name, address: pickup.address } : null,
         returnBranch: ret ? { name: ret.name, address: ret.address } : null,
+        carPrice: settled(c) ?? null,
       };
     }
     if (i.vertical === 'BUS' && i.fulfillmentRef) {

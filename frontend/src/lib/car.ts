@@ -47,6 +47,8 @@ export interface CarOffer {
   minDriverAge: number;
   minLicenseYears: number;
   authorizationDocumentNumber: string | null;
+  /** D125: the server's price lines; more than one = season prices, dailyRate is then their average */
+  priceLines?: { days: number; dailyRate: number; season?: string | null }[] | null;
 }
 
 export interface CarOrderRequest {

@@ -6,6 +6,8 @@ export interface SellerFacts {
   provider: string | null; licence: string | null;
   /** car items: deposit, km limit per day and the current fee per extra km, as shown texts (null when unknown) */
   carTerms?: string[] | null;
+  /** D125: car items: the rental's display daily rate and price lines (shown only with more than one price) */
+  carPrice?: { dailyRate: number; priceLines: { days: number; dailyRate: number }[]; currency: string } | null;
 }
 
 export interface SellerItem {
@@ -29,6 +31,7 @@ export const defaultSellerFetchers: SellerFetchers = {
 
 export interface CarRentalTerms {
   depositAmount?: number | string | null; kmLimitPerDay?: number | null; currency?: string | null;
+  dailyRate?: number | null; priceLines?: { days: number; dailyRate: number }[] | null;
   provider?: { companyName?: string | null; authorizationNumber?: string | null; currentExtraKmFee?: number | string | null } | null;
 }
 
@@ -63,7 +66,8 @@ export async function sellerFacts(items: SellerItem[], f: SellerFetchers = defau
         facts = { provider: clean(s?.carrierName), licence: no ? [clean(s?.carrierAuthorizationType), no].filter(Boolean).join(' ') : null };
       } else if (i.vertical === 'CAR' && i.fulfillmentRef) {
         const r = await f.rental(i.fulfillmentRef);
-        facts = { provider: clean(r.provider?.companyName), licence: clean(r.provider?.authorizationNumber), carTerms: carTermLines(r) };
+        facts = { provider: clean(r.provider?.companyName), licence: clean(r.provider?.authorizationNumber), carTerms: carTermLines(r),
+          carPrice: r.dailyRate != null && r.priceLines ? { dailyRate: Number(r.dailyRate), priceLines: r.priceLines, currency: r.currency || 'TRY' } : null };
       }
     } catch { /* unknown stays null */ }
     out[i.id] = facts;

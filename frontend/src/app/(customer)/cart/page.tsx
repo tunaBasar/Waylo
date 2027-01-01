@@ -41,6 +41,7 @@ import { TourCartLines } from '@/components/tours/TourCartLines';
 import { TOUR_ERROR_TEXT, tourErrorText } from '@/lib/tours';
 import { useT } from '@/lib/i18n-context';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
+import { CarPriceLines } from '@/components/CarPriceLines';
 
 type TFn = ReturnType<typeof useT>['t'];
 
@@ -378,6 +379,7 @@ export default function CartPage() {
                   <p className="text-xs font-semibold uppercase text-on-surface-variant">{VERTICAL_LABEL[i.vertical] ? t(VERTICAL_LABEL[i.vertical]) : i.vertical}</p>
                   <p className="text-sm font-semibold text-on-surface">{cartItemDisplay(i, t).title}</p>
                   {cartItemDisplay(i, t).subtitle && <p className="num text-xs text-on-surface-variant" data-testid="cart-item-subtitle">{cartItemDisplay(i, t).subtitle}</p>}
+                  {i.vertical === 'CAR' && i.carPrice && <CarPriceLines lines={i.carPrice.priceLines} dailyRate={i.carPrice.dailyRate} currency={i.currency ?? 'TRY'} />}
                   {i.vertical === 'FLIGHT' && i.testMode && <p className="text-xs font-semibold text-on-tertiary-container" data-testid="cart-test-mode">{t(TEST_MODE_BADGE)}</p>}
                   {i.vertical === 'FLIGHT' && passengerNamesText(i.request, t) && <p className="text-xs text-on-surface-variant" data-testid="cart-passengers">{passengerNamesText(i.request, t)}</p>}
                   {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 && <p className="text-xs text-on-surface-variant" data-testid="cart-seats">{seatNumbersText(i.seats, t)} · {seatsLineText(i.seats, v => money(v, i.currency ?? 'TRY'), t)}</p>}

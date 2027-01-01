@@ -38,6 +38,8 @@ import { formatDmy } from '@/components/calendar/calendar-utils';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
+import { CarPriceLines } from '@/components/CarPriceLines';
+import { hasSeasonLines } from '@/lib/car-price-lines';
 
 const TIME_SLOTS = generateTimeSlots();
 
@@ -536,7 +538,7 @@ function VehiclesContent() {
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-on-surface-variant">
-                <p>{t('Günlük:')} <span className="font-medium text-on-surface">{money(offer.dailyRate, offer.currency)}</span>{offer.currency === 'TRY' && <> <ApproxForeign amount={offer.dailyRate} /></>}</p>
+                <p>{t(hasSeasonLines(offer.priceLines) ? 'Günlük ortalama:' : 'Günlük:')} <span className="font-medium text-on-surface">{money(offer.dailyRate, offer.currency)}</span>{offer.currency === 'TRY' && <> <ApproxForeign amount={offer.dailyRate} /></>}</p>
                 <p>{t('Süre:')} <span className="font-medium text-on-surface">{t('{count} gün', { count: offer.chargeableDays })}</span></p>
                 {offer.oneWayFee > 0 && (
                   <p>{t('Tek yön ücreti:')} <span className="font-medium text-on-surface">{money(offer.oneWayFee, offer.currency)}</span></p>
@@ -565,10 +567,13 @@ function VehiclesContent() {
                 <span>{t('Teslim: {date}', { date: formatLocalDateTime(toLocalDateTime(returnDate, returnTime)) })}</span>
               </div>
 
+              <CarPriceLines lines={offer.priceLines} currency={offer.currency} withAverage={false} className="mt-1 text-xs text-on-surface-variant" />
+
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 <AddToCartButton disabled={renting !== null} build={() => ({
                   vertical: 'CAR', label: `${carModelText(offer.exampleModel)}, ${formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))} - ${formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}`, amount: offer.totalAmount,
                   ...(offerPlaceName(offer, branches) ? { place: offerPlaceName(offer, branches) as string } : {}),
+                  ...(hasSeasonLines(offer.priceLines) ? { carPrice: { dailyRate: offer.dailyRate, priceLines: [...offer.priceLines] } } : {}),
                   currency: offer.currency, request: {
                     pickupBranchId: offer.pickupBranchId, returnBranchId: offer.returnBranchId, category: offer.category,
                     transmission: offer.transmission, pickupAt: toLocalDateTime(pickupDate, pickupTime),

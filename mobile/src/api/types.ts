@@ -184,6 +184,8 @@ export interface CarOffer {
   totalAmount: number;
   currency: string;
   depositAmount: number;
+  /** D125: the server's price lines; more than one = season prices, dailyRate is then their average */
+  priceLines?: { days: number; dailyRate: number; season?: string | null }[] | null;
 }
 
 export interface CarUnavailable {
@@ -381,6 +383,8 @@ export interface CartItem {
   bags?: { id: string; passengerIndex: number; quantity: number; price: number }[];
   /** Display-only: the flight offer came from the Duffel test API (never sent). */
   testMode?: boolean;
+  /** D125 display-only: car offer with more than one daily price (the hold decides the total). */
+  carPrice?: { dailyRate: number; priceLines: { days: number; dailyRate: number }[] };
   /** Display-only (PERSONA-FIXES-CONTRACT 7.9): outbound leg of a round trip search, its return day (never sent). */
   round?: { returnDate: string };
   /** Bus item restored from storage without identity numbers: the cart asks for them again (memory only). */

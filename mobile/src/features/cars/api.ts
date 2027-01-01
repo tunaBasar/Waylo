@@ -15,6 +15,8 @@ export const carsApi = {
   branches: (city?: string) => api.get<Branch[]>(`/api/car-branches${city ? `?city=${encodeURIComponent(city)}` : ''}`),
   /** D120: one public branch by id (booking document); 404 when the list would not show it. */
   branch: (id: string) => api.get<Branch>(`/api/car-branches/${encodeURIComponent(id)}`),
+  /** D125: the customer's rental, for its price lines (booking document). */
+  rental: (id: string) => api.get<{ dailyRate: number; priceLines?: { days: number; dailyRate: number }[] | null }>(`/api/rentals/${encodeURIComponent(id)}`),
   offers: (p: { pickupBranchId: string; returnBranchId: string; pickupAt: string; returnAt: string; driverAge: number }) =>
     api.get<CarOffer[]>(`/api/car-offers?${new URLSearchParams({ ...p, driverAge: String(p.driverAge) }).toString()}`),
   /** Categories not offered for the same search (reason + nearest free dates). An extra: failures give an empty list. */

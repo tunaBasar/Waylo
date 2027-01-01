@@ -41,6 +41,8 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { CarLicenceOrderNote } from '@/features/licence/CarLicenceNotes';
 import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
+import { CarPriceLines } from '@/features/cars/CarPriceLines';
+import { hasSeasonLines } from '@/features/cars/carPriceLines';
 
 /** pickupBranchId null = city mode (section 26.1): every branch of the hotel city, return at the pickup branch. */
 type Q = { pickupBranchId: string | null; pickupAt: string; returnAt: string; driverAge: number };
@@ -261,9 +263,10 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
               <Text style={[type.titleMd, { color: color.onSurface }]}>{carModelText(o.exampleModel)}</Text>
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{carSpecLine(o, t)}</Text>
               <View style={s.rowBetween}>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('{count} gün ×', { count: o.chargeableDays })}{' '}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{hasSeasonLines(o.priceLines) ? t('Günlük ortalama') : t('{count} gün ×', { count: o.chargeableDays })}{' '}</Text>
                 <Price amount={o.dailyRate} currency={o.currency} size="sm" />
               </View>
+              <CarPriceLines lines={o.priceLines} currency={o.currency} withAverage={false} style={[type.bodyMd, { color: color.onSurfaceVariant }]} />
               <View style={s.rowBetween}>
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Toplam')}</Text>
                 <Price amount={o.totalAmount} currency={o.currency} />
@@ -277,6 +280,7 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
                 if (!user) { setReturnTo('/plan/car'); router.navigate('/(auth)/login'); return; }
                 const ok = cart.add({
                   vertical: 'CAR', label: carModelText(o.exampleModel), detail: rentalDetail(q.pickupAt, q.returnAt, o.branchName ?? null), amount: o.totalAmount, currency: o.currency,
+                  ...(hasSeasonLines(o.priceLines) ? { carPrice: { dailyRate: o.dailyRate, priceLines: [...o.priceLines] } } : {}),
                   request: { pickupBranchId: o.pickupBranchId, returnBranchId: o.returnBranchId, category: o.category, transmission: o.transmission, pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge },
                 });
                 if (!ok) { toast.show(ADD_FAILED_TEXT); return; }

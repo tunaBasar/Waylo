@@ -33,6 +33,8 @@ export interface DocItem {
   /** D120: resolved by the caller from GET /api/car-branches/{id}. */
   pickupBranch?: { name?: string | null; address?: string | null } | null;
   returnBranch?: { name?: string | null; address?: string | null } | null;
+  /** D125: the rental's price lines (GET /api/rentals/{fulfillmentRef}), resolved by the caller; shown only with more than one price. */
+  carPrice?: { dailyRate: number; priceLines?: { days: number; dailyRate: number }[] | null } | null;
   /** Bus booking id (fulfillmentRef) and, resolved by the caller from its e-ticket (`busDocOf`), every passenger with seat (PERSONA-FIXES 9.3). */
   fulfillmentRef?: string | null;
   bus?: { pnr?: string | null; passengers?: DocPassenger[] | null; /** DECISIONS-3112 3.1: "Koltuk 5: Ayşe Yılmaz" per minor */ guardians?: string[] | null } | null;
@@ -219,6 +221,11 @@ function itemRows(i: DocItem): string {
     out.push(row(T('Alış'), docDateTime(i.pickupAt)));
     out.push(row(T('Teslim yeri'), joinNonEmpty([i.returnBranch?.name, i.returnBranch?.address], ', ')));
     out.push(row(T('Teslim'), docDateTime(i.returnAt)));
+    const lines = i.carPrice?.priceLines;
+    if (i.carPrice && lines && lines.length > 1) {
+      out.push(row(T('Günlük ortalama'), docMoney(Number(i.carPrice.dailyRate), i.currency)));
+      out.push(row(T('Günlük fiyatlar'), lines.map((l) => T('{count} gün {price}', { count: l.days, price: docMoney(Number(l.dailyRate), i.currency) })).join(', ')));
+    }
   } else if (i.vertical === 'BUS') {
     out.push(row(T('Sefer'), text));
     out.push(row(T('Kalkış'), docDateTime(i.pickupAt)));

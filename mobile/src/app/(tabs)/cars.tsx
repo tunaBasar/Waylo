@@ -47,6 +47,8 @@ import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { carPrefill } from '@/features/trip/trip';
 import { TripHint } from '@/features/trip/TripHint';
 import { LegalNotice } from '@/features/legal/LegalUi';
+import { CarPriceLines } from '@/features/cars/CarPriceLines';
+import { hasSeasonLines } from '@/features/cars/carPriceLines';
 
 /** The form's own default return: 10 days after the pickup, at the pickup hour (8.8: whole 24-hour days). */
 const defaultReturn = (pickupAt: Date) => addDays(pickupAt, 10);
@@ -274,9 +276,10 @@ export default function Cars() {
                 <Text style={s.title}>{carModelText(o.exampleModel)}</Text>
                 <Text style={s.muted}>{carSpecLine(o, t)}</Text>
                 <View style={s.rowBetween}>
-                  <Text style={s.muted}>{t('{count} gün ×', { count: o.chargeableDays })}{' '}</Text>
+                  <Text style={s.muted}>{hasSeasonLines(o.priceLines) ? t('Günlük ortalama') : t('{count} gün ×', { count: o.chargeableDays })}{' '}</Text>
                   <Price amount={o.dailyRate} currency={o.currency} size="sm" />
                 </View>
+                <CarPriceLines lines={o.priceLines} currency={o.currency} withAverage={false} style={s.muted} />
                 <View style={s.rowBetween}>
                   <Text style={s.muted}>{t('Toplam')}</Text>
                   <Price amount={o.totalAmount} currency={o.currency} />
@@ -297,6 +300,7 @@ export default function Cars() {
                   if (!user) { setReturnTo(returnUrl(q)); router.navigate('/(auth)/login'); return; }
                   const ok = cart.add({
                     vertical: 'CAR', label: carModelText(o.exampleModel), detail: rentalDetail(q.pickupAt, q.returnAt, o.branchName), amount: o.totalAmount, currency: o.currency,
+                    ...(hasSeasonLines(o.priceLines) ? { carPrice: { dailyRate: o.dailyRate, priceLines: [...o.priceLines] } } : {}),
                     // City mode: the offer's own branch (pickupBranchId == returnBranchId), never the search's.
                     request: { pickupBranchId: o.pickupBranchId, returnBranchId: o.returnBranchId, category: o.category, transmission: o.transmission, pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge },
                   });
