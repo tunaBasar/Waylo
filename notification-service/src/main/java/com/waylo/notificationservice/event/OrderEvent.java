@@ -184,4 +184,9 @@ public class OrderEvent extends BaseEvent {
     private List<PayerRefund> payerRefunds;
     public List<PayerRefund> getPayerRefunds() { return payerRefunds; }
     public void setPayerRefunds(List<PayerRefund> v) { this.payerRefunds = v; }
+
+    /** COMPANY-CUSTOMERS-CONTRACT 3.4: ORDER_DOCUMENT_ACCOUNTING only, the customer's stored accounting address. */
+    private String recipientEmail;
+    public String getRecipientEmail() { return recipientEmail; }
+    public void setRecipientEmail(String v) { this.recipientEmail = v; }
 }

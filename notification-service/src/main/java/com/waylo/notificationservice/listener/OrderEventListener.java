@@ -124,6 +124,8 @@ public class OrderEventListener {
                     handle(e, t -> new String[]{t.t("Biletiniz kesilemedi"), ticketFailedBody(e, t)});
                 } else if (e.getEventType() != null && e.getEventType().startsWith("SPLIT_")) {
                     handleSplit(e);
+                } else if ("ORDER_DOCUMENT_ACCOUNTING".equals(e.getEventType())) {
+                    handleAccounting(e);
                 }
             }
         } catch (RuntimeException ex) {
@@ -172,6 +174,21 @@ public class OrderEventListener {
         String push = st.length > 2 && st[2] != null ? st[2] : body.split("\n", 2)[0];
         notificationService.send(new NotificationRequest(e.getCustomerId(), e.getOrderId(),
                 NotificationType.PUSH, e.getCustomerId().toString(), subject, push, t.stored()));
+        processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
+    }
+
+    /**
+     * COMPANY-CUSTOMERS-CONTRACT 3.4 "Muhasebeye gönder": the paid order's document to the stored accounting address only
+     * (package-booking checks owner, payment and the 5 a day limit). Mail only, no push; the text is fixed, no free text.
+     */
+    private void handleAccounting(OrderEvent e) {
+        String to = e.getRecipientEmail();
+        if (to == null || to.isBlank() || processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) return;
+        MailText t = RecipientLanguage.of(languages, e.getCustomerId());
+        String body = t.t("Bu e-posta, Waylo müşterisinin isteğiyle kayıtlı muhasebe adresine gönderildi. Belge bilgilendirme amaçlıdır, fatura yerine geçmez. Faturayı hizmeti satan firma keser.")
+                + "\n\n" + confirmationBody(e, null, sellerNames(e), t) + invoiceText(e, t);
+        notificationService.send(new NotificationRequest(e.getCustomerId(), e.getOrderId(), NotificationType.EMAIL, to.trim(),
+                t.t("Waylo sipariş belgesi"), body, t.stored()));
         processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
     }
 

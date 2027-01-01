@@ -116,4 +116,11 @@ public class Order {
 
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+
+    /** COMPANY-CUSTOMERS-CONTRACT 2.2 (V46): "Masraf ya da proje kodu", optional, at most 40 characters. */
+    @Column(name = "cost_code", length = 40)
+    private String costCode;
+
+    public String getCostCode() { return costCode; }
+    public void setCostCode(String costCode) { this.costCode = costCode; }
 }

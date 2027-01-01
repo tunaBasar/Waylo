@@ -47,6 +47,13 @@ public class OrderInvoiceController {
         return ResponseEntity.ok(ApiResponse.of(service.profile(userId).orElse(null)));
     }
 
+    /** "Şirket bilgilerim" (COMPANY-CUSTOMERS-CONTRACT 3.4): save or change the company data without an order. */
+    @PutMapping("/api/orders/invoice-profile")
+    public ResponseEntity<ApiResponse<ProfileResponse>> putProfile(@RequestHeader(value = "X-User-Id", required = false) UUID userId,
+                                                                  @RequestBody(required = false) com.waylo.packagebookingservice.dto.InvoiceDtos.ProfileRequest body) {
+        return ResponseEntity.ok(ApiResponse.of(service.putProfile(userId, body)));
+    }
+
     @DeleteMapping("/api/orders/invoice-profile")
     public ResponseEntity<Void> deleteProfile(@RequestHeader(value = "X-User-Id", required = false) UUID userId) {
         service.deleteProfile(userId);

@@ -1775,8 +1775,9 @@ public class OrderServiceImpl implements OrderService {
         orderRepository.saveAndFlush(order);
     }
 
-    /** Customer facing summary of the confirmed items. No voucher code or QR payload is ever put on the bus. */
-    private OrderPaidEvent paidEvent(Order order, List<OrderItem> confirmed) {
+    /** Customer facing summary of the confirmed items. No voucher code or QR payload is ever put on the bus.
+     *  Package-visible for AccountingSendService (COMPANY-CUSTOMERS-CONTRACT 3.4). */
+    OrderPaidEvent paidEvent(Order order, List<OrderItem> confirmed) {
         List<OrderPaidEvent.Item> list = confirmed.stream().map(OrderServiceImpl::eventItem).toList();
         if (specialRequestService != null) list = specialRequestService.decorate(confirmed, list);
         return new OrderPaidEvent(order.getId(), order.getCustomerId(), order.getCurrency(), paidTotal(confirmed), list);

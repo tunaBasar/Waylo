@@ -28,9 +28,15 @@ public final class InvoiceDtos {
         }
     }
 
-    public record ProfileResponse(String title, String taxOffice, String taxNumber, String address, String email) {
+    /** lastKind: the kind used last, the payment page starts with it (COMPANY-CUSTOMERS-CONTRACT 3.1). */
+    public record ProfileResponse(String title, String taxOffice, String taxNumber, String address, String email, String lastKind,
+                                  String accountingEmail) {
         public static ProfileResponse of(CustomerInvoiceProfile p) {
-            return new ProfileResponse(p.getTitle(), p.getTaxOffice(), p.getTaxNumber(), p.getAddress(), p.getEmail());
+            return new ProfileResponse(p.getTitle(), p.getTaxOffice(), p.getTaxNumber(), p.getAddress(), p.getEmail(),
+                    p.getLastKind() == null ? "COMPANY" : p.getLastKind(), p.getAccountingEmail());
         }
     }
+
+    /** "Şirket bilgilerim" (COMPANY-CUSTOMERS-CONTRACT 3.4): the saved company data and the optional accounting address. */
+    public record ProfileRequest(String title, String taxOffice, String taxNumber, String address, String email, String accountingEmail) {}
 }

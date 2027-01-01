@@ -112,4 +112,9 @@ public class OrderPaidEvent extends BaseEvent {
     public void setTotalAmount(BigDecimal v) { this.totalAmount = v; }
     public List<Item> getItems() { return items; }
     public void setItems(List<Item> v) { this.items = v; }
+
+    /** COMPANY-CUSTOMERS-CONTRACT 3.4: set only on ORDER_DOCUMENT_ACCOUNTING, the customer's stored accounting address. */
+    private String recipientEmail;
+    public String getRecipientEmail() { return recipientEmail; }
+    public void setRecipientEmail(String v) { this.recipientEmail = v; }
 }

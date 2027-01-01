@@ -45,6 +45,17 @@ public class CustomerInvoiceProfile {
     }
 
     public UUID getCustomerId() { return customerId; }
+
+    /** COMPANY-CUSTOMERS-CONTRACT 3.1 and 3.4 (V46): the kind used last and the "Muhasebeye gönder" address. */
+    @Column(name = "last_kind", length = 10)
+    private String lastKind;
+    @Column(name = "accounting_email", length = 254)
+    private String accountingEmail;
+
+    public String getLastKind() { return lastKind; }
+    public void setLastKind(String lastKind) { this.lastKind = lastKind; }
+    public String getAccountingEmail() { return accountingEmail; }
+    public void setAccountingEmail(String accountingEmail) { this.accountingEmail = accountingEmail; }
     public String getTitle() { return title; }
     public String getTaxOffice() { return taxOffice; }
     public String getTaxNumber() { return taxNumber; }

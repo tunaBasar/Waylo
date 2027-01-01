@@ -88,6 +88,8 @@ public class OrderInvoiceService {
             throw invalid("kind");
         }
         invoices.save(inv);
+        // COMPANY-CUSTOMERS-CONTRACT 3.1: the next order starts with the kind used last.
+        profiles.findById(userId).ifPresent(p -> { p.setLastKind(req.kind()); profiles.save(p); });
         return InvoiceResponse.of(inv, false);
     }
 
@@ -102,6 +104,29 @@ public class OrderInvoiceService {
     public void deleteProfile(UUID userId) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
         profiles.deleteById(userId);
+    }
+
+    /** "Şirket bilgilerim": set the saved company data without an order; accountingEmail is optional. */
+    @Transactional
+    public ProfileResponse putProfile(UUID userId, com.waylo.packagebookingservice.dto.InvoiceDtos.ProfileRequest req) {
+        if (userId == null) throw new AuthenticationRequiredException("Authentication required");
+        if (req == null) throw invalid("title");
+        String title = InvoiceRules.trim(req.title());
+        String office = InvoiceRules.trim(req.taxOffice());
+        String number = InvoiceRules.normalizeTaxNumber(req.taxNumber());
+        String address = InvoiceRules.trim(req.address());
+        String email = InvoiceRules.lowerEmail(req.email());
+        String wrong = InvoiceRules.firstInvalidField(title, office, number, address, email);
+        if (wrong != null) throw invalid(wrong);
+        String accounting = InvoiceRules.lowerEmail(req.accountingEmail());
+        if (accounting != null && !InvoiceRules.validEmail(accounting)) {
+            throw new BusinessRuleException("INVOICE_INVALID", "Muhasebe e-posta adresi geçerli değil.", Map.of("field", "accountingEmail"));
+        }
+        CustomerInvoiceProfile p = profiles.findById(userId).orElseGet(() -> new CustomerInvoiceProfile(userId));
+        p.update(title, office, number, address, email, clock.instant());
+        p.setAccountingEmail(accounting);
+        profiles.save(p);
+        return ProfileResponse.of(p);
     }
 
     /** Seller view: only through an own item of a paid order. Unknown, foreign and unpaid are the same 404. */

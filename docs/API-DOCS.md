@@ -3146,6 +3146,13 @@ title, taxOffice, taxNumber, address, email, locked}`; no stored row reads as PE
 PENDING only, else 422 `INVOICE_LOCKED`) body `{kind, title, taxOffice, taxNumber, address, email, saveForNext}`; taxNumber is 10 digits
 (VKN checksum, company) or 11 digits (TCKN checksum, sole trader); a wrong field is 422 `INVOICE_INVALID` with `details.field`. The row is
 a snapshot: later profile changes never touch it. `GET|DELETE /api/orders/invoice-profile`: the saved company data (data null if none).
+**Company customers (COMPANY-CUSTOMERS-CONTRACT 2 and 3, package-booking V46, V47).** `PUT /api/orders/invoice-profile`
+`{title, taxOffice, taxNumber, address, email, accountingEmail}` ("Şirket bilgilerim"); the profile response adds `lastKind`
+(PERSONAL|COMPANY, the kind used last, null read as COMPANY) and `accountingEmail`. `GET /api/orders/me/statement?from&to&by=PURCHASE|TRAVEL[&format=csv]`
+(own paid orders, a split order as the caller's paid shares, at most 366 days, CSV UTF-8 with BOM, semicolons, formula cells
+escaped). `GET|PUT /api/orders/{id}/cost-code` `{costCode}` (owner, at most 40, blank clears, before and after paying).
+`POST /api/orders/{id}/send-to-accounting` (no body; owner, paid order, stored accounting address, 5 per Istanbul day, 409
+`ACCOUNTING_SEND_LIMIT`): writes `order-events` ORDER_DOCUMENT_ACCOUNTING (OrderPaidEvent + recipientEmail), notification mails it.
 `GET /api/partner/organizations/{orgId}/order-items/{itemId}/invoice` (RESERVATION_READ, paid orders with the org's own item, else 404).
 `GET /internal/orders/{id}/invoice` (notification-service, order mail). The hosted payment billing endpoint is unchanged.
 **Group requests (crm-service, signed-in customers).** `POST|GET /api/me/group-requests`, `GET /api/me/group-requests/{id}`,
