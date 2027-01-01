@@ -7,6 +7,7 @@ import {
 } from '@/lib/bus';
 import { busPolicyText, type PlatformPolicy } from '@/lib/cancellation';
 import { useT } from '@/lib/i18n-context';
+import { TermHelp } from '@/components/TermHelp';
 
 export function BusETicketView({ bookingId, rule }: { bookingId: string; rule?: PlatformPolicy }) {
   const [ticket, setTicket] = useState<BusETicket | null>(null);
@@ -41,8 +42,9 @@ export function BusETicketView({ bookingId, rule }: { bookingId: string; rule?: 
           {t('İPTAL EDİLDİ')}
         </p>
       )}
-      <p className="font-semibold">{t('Otobüs e-bileti · PNR {pnr}', { pnr: ticket.pnr })}</p>
+      <p className="font-semibold">{t('Otobüs e-bileti · PNR {pnr}', { pnr: ticket.pnr })}<TermHelp term="PNR" /></p>
       {eTicketPartyLines(ticket, t).map(l => <p key={l}>{l}</p>)}
+      <p data-testid="eticket-terms"><TermHelp term="Taşıyıcı" showWord /><TermHelp term="Yetki belgesi" showWord /></p>
       <p>{t('Biniş: {place} {time}', { place: ticket.boardingStop ?? '?', time: formatTripTime(ticket.boardingAt, lang) })}</p>
       <p>{t('İniş: {place} {time}', { place: ticket.alightingStop ?? '?', time: formatTripTime(ticket.arrivalAt, lang) })}</p>
       <ul className="space-y-0.5">

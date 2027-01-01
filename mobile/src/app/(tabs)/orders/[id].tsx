@@ -65,6 +65,7 @@ import { eTicketText } from '@/features/orders/ticketNumbers';
 import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign, LiraPaymentNote } from '@/i18n/ForeignPrice';
 import { OrderSpecialRequests } from '@/features/specialRequests/OrderSpecialRequests';
+import { TermHelp } from '@/components/TermHelp';
 
 const VOUCHER_TONE: Record<string, Tone> = { ACTIVE: 'success', REDEEMED: 'neutral', VOID: 'error', NO_SHOW: 'warning' };
 const ORDER_TONE: Record<string, Tone> = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'neutral', EXPIRED: 'error' };
@@ -372,6 +373,7 @@ export default function OrderDetail() {
                 <View key={i.id} style={{ gap: 4 }}>
                   <Muted>{o.status === 'CANCELLED' || i.cancelOutcome ? displayItemText(i.description, t) : `${displayItemText(i.description, t)} · ${orderItemPolicyText(i, new Date(), t)}`}</Muted>
                   {taxLinesText(i.taxLines, i.currency) ? <Muted>{`${t('Vergiler dahil')}: ${taxLinesText(i.taxLines, i.currency, t, locale)}`}</Muted> : null}
+                  {i.taxLines?.some((x) => x.type === 'KONAKLAMA_VERGISI') ? <TermHelp term="Konaklama vergisi" /> : null}
                   <OrderItemSellerBox item={i} />
                   {i.taxNote ? <Muted>{i.taxNote}</Muted> : null}
                   {i.cancelOutcome ? <Muted>{`${cancelledItemPrefix(o.status, i.cancelOutcome, t)}${itemOutcomeText(i.cancelOutcome, money(i.refundAmount ?? 0, i.currency, locale), i.openTicketCode, t)}`}</Muted> : null}
@@ -393,6 +395,7 @@ export default function OrderDetail() {
                   {i.vertical === 'FLIGHT' && i.flight ? (
                     <>
                       <Muted>{`${t('Yolcu')}: ${i.flight.passengerFirstName} ${i.flight.passengerLastName}${i.flight.pnr ? ` · PNR ${i.flight.pnr}` : ''}`}</Muted>
+                      {i.flight.pnr ? <TermHelp term="PNR" /> : null}
                       {carrierAgentLines(i.flight.airline || airlineFromFlightNumber(i.flight.flightNumber), t, i.flight.supplier).map((l) => <Muted key={l}>{l}</Muted>)}
                       {i.serviceFeeAmount != null && i.serviceFeeAmount > 0 ? <Muted>{`${t('Hizmet bedeli')}: ${money(i.serviceFeeAmount, i.currency, locale)} (${t(FEE_ITEM_NOTE)})`}</Muted> : null}
                       {o.status === 'CONFIRMED' && !isDuffelItem(i) ? <FlightCheckin item={i} checkin={(checkins.data ?? []).find((c) => c.orderItemId === i.id)} onDone={checkins.reload} /> : null}

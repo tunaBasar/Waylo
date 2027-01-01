@@ -3,6 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { Stack } from 'expo-router';
 import { Screen } from '@/components/ui';
+import { TermHelp } from '@/components/TermHelp';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
@@ -44,6 +45,7 @@ export default function BusPrivacy() {
           {x.body}
         </Text>
       ))}
+      <TermHelp term="U-ETDS" showWord />
     </Screen>
   );
 }

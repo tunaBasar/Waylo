@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TermHelp } from '@/components/TermHelp';
 import { companyKnown, fillCompany, LEGAL_COMPANY } from '@/lib/legal-company';
 import { LEGAL_PAGES, legalPath, type LegalSection } from '@/lib/legal-texts';
 import { LegalLangNote, LegalT } from '@/components/legal/LegalLangNote';
@@ -38,7 +39,7 @@ export function LegalFooterLinks() {
       {LEGAL_PAGES.map((p) => (
         <Link key={p.slug} href={legalPath(p.slug)} className={footerLink}><LegalT text={p.title} /></Link>
       ))}
-      {company && <p className="basis-full pb-2 text-xs" data-testid="footer-company">{company}</p>}
+      {company && <p className="basis-full pb-2 text-xs" data-testid="footer-company">{company}{companyKnown('mersis') && <TermHelp term="MERSİS" />}</p>}
     </>
   );
 }

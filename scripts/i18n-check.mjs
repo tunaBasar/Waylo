@@ -53,6 +53,7 @@ const NO_HELPER_OK = {
     [/^components\/tours\/(TourEditor|DepartureEdit)\.tsx$/, 'tour and departure editors of the partner and admin panels (9.3)'],
     [/^lib\/auth\.tsx$/, 'fallback messages; every caller shows them through errorText(err, t, lang, ...)'],
     [/^components\/support\/DisputeCaseFile\.tsx$/, 'D134 dispute case file of the admin and partner support pages (Turkish panels)'],
+    [/^components\/bus\/BusEnds\.tsx$/, 'takes t from the caller: the customer plan passes the translator, the company plan stays Turkish'],
     [/^components\/legal\/LegalSections\.tsx$/, 'its texts go through LegalT; MERSİS is the name of the company register'],
   ],
   app: [],

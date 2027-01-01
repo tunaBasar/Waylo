@@ -1,4 +1,5 @@
 /** Bus passenger privacy notice (BUS-COMPLIANCE-CONTRACT.md section 3.2), linked from the KVKK consent checkbox. Turkish only (9.4). */
+import { TermHelp } from '@/components/TermHelp';
 import { TurkishBindingNote } from '@/components/bus/TurkishBindingNote';
 
 export default function BusPassengerPrivacyPage() {
@@ -19,7 +20,7 @@ export default function BusPassengerPrivacyPage() {
       <h2 className="text-base font-semibold">Neden ve kime aktarılır</h2>
       <p>
         Bilgiler biletin düzenlenmesi ve yolculuğun yapılması için seferi yapan otobüs firmasına aktarılır. Firma,
-        Karayolu Taşıma Yönetmeliği gereği yolcu listesini Ulaştırma ve Altyapı Bakanlığı&apos;nın U-ETDS sistemine
+        Karayolu Taşıma Yönetmeliği gereği yolcu listesini Ulaştırma ve Altyapı Bakanlığı&apos;nın U-ETDS<TermHelp term="U-ETDS" /> sistemine
         bildirmekle yükümlüdür. Bilgiler bu amaçlar dışında kullanılmaz ve pazarlama amacıyla paylaşılmaz.
       </p>
       <h2 className="text-base font-semibold">Ne kadar saklanır</h2>

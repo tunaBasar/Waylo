@@ -3131,5 +3131,17 @@
   "Ön": "Front",
   "Ön · Şoför · Kapı": "Front · Driver · Door",
   "ön sıra": "front row",
-  "Şoför": "Driver"
+  "Şoför": "Driver",
+  "Bu ne demek: {term}": "What does this mean: {term}",
+  "Hesabı bölüştür, tutarı yol arkadaşlarınızla paylaşmanızı sağlar. Herkes kendi payını kendi kartıyla öder.": "Split the bill lets you share the amount with your travel companions. Everyone pays their own share with their own card.",
+  "Konaklama vergisi, otel gecelerinden alınan yasal vergidir. Fiyata dahildir, ayrıca ödemezsiniz.": "Accommodation tax is the legal tax on hotel nights. It is included in the price, you do not pay it separately.",
+  "MERSİS": "MERSIS",
+  "MERSİS numarası, şirketin resmî kayıt numarasıdır. Şirketi bu numarayla devlet kayıtlarında bulabilirsiniz.": "The MERSIS number is the company's official registration number. You can find the company in public records with it.",
+  "PNR, rezervasyon kodunuzdur. Firmaya veya havayoluna bu kodu söylemeniz yeterlidir.": "The PNR is your booking code. Giving this code to the company or airline is enough.",
+  "Taşıyıcı": "Carrier",
+  "Taşıyıcı, yolculuğu yapan otobüs firmasıdır. Waylo bileti satar, yolculuğu firma yapar.": "The carrier is the bus company that runs the trip. Waylo sells the ticket, the company runs the trip.",
+  "U-ETDS": "U-ETDS",
+  "U-ETDS, Ulaştırma Bakanlığının yolcu listesi sistemidir. Otobüs firması yolcu adını ve kimlik numarasını yasa gereği buraya bildirir.": "U-ETDS is the passenger list system of the Turkish Ministry of Transport. By law, the bus company reports each passenger's name and ID number there.",
+  "Yetki belgesi": "Authorisation certificate",
+  "Yetki belgesi, firmaya yolcu taşıma izni veren resmî belgedir. D1 bu izin türünün adıdır.": "The authorisation certificate is the official permit to carry passengers. D1 is the name of this permit type."
 }

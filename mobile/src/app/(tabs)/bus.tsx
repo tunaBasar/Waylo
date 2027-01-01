@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
+import { TermHelp } from '@/components/TermHelp';
 import { Pressable } from '@/components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -324,6 +325,7 @@ function SeatPicker({ offer, search, onBar, register }: {
             <View style={s.infoBox}>
               <View style={s.infoText}>
                 {saleInfoLines(m.saleInfo, tx).map((l) => <Text key={l} style={s.label}>{l}</Text>)}
+                {m.saleInfo ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><TermHelp term="Taşıyıcı" showWord /><TermHelp term="Yetki belgesi" showWord /><TermHelp term="MERSİS" showWord /></View> : null}
                 <Text style={s.label}>{tx('Bilet fiyatlarına vergiler dahildir.')}</Text>
                 {platformPolicyText('BUS', rules.BUS, `${offer.departureAt}+03:00`, undefined, tx) ? <Text style={s.label}>{platformPolicyText('BUS', rules.BUS, `${offer.departureAt}+03:00`, undefined, tx)}</Text> : null}
                 <Text style={s.label}>{tx(NO_WITHDRAWAL_NOTE)}</Text>

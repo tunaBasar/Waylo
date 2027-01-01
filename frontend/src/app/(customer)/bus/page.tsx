@@ -48,6 +48,7 @@ import {
   type Gender, type SeatMap, type TripOffer,
 } from '@/lib/bus';
 import { BusFront, BusBack } from '@/components/bus/BusEnds';
+import { TermHelp } from '@/components/TermHelp';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
 import { FilterFold, SEARCH_BUTTON, SearchSummaryButton, useSearchFold } from '@/components/search/SearchFold';
 import { formatDmy } from '@/components/calendar/calendar-utils';
@@ -608,6 +609,7 @@ function BusContent() {
             {picked.length > 0 && (
               <div className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant space-y-1" data-testid="bus-pre-contract">
                 {saleInfoLines(seatMap.saleInfo, t).map(l => <p key={l}>{l}</p>)}
+                {seatMap.saleInfo && <p data-testid="sale-info-terms"><TermHelp term="Taşıyıcı" showWord /><TermHelp term="Yetki belgesi" showWord /><TermHelp term="MERSİS" showWord /></p>}
                 <p>{t('Bilet fiyatlarına vergiler dahildir.')}</p>
                 {platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`, new Date(), t) && <p>{platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`, new Date(), t)}</p>}
                 <p>{t(NO_WITHDRAWAL_NOTE)}</p>

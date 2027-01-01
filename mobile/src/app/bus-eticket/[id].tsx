@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { busApi } from '@/features/bus/api';
 import { useT } from '@/i18n/LanguageContext';
+import { TermHelp } from '@/components/TermHelp';
 import {
   boardingInstant, eTicketPartyLines, eTicketTime, ETICKET_CANCELLED_BAND, isETicketCancelled, type BusETicket,
 } from '@/features/bus/eticket';
@@ -65,6 +66,7 @@ export function BusETicketCard({ ticket, policy }: { ticket: BusETicket; policy?
       <Perforation />
       <View style={[s.body, cancelled && s.dim]}>
         <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>PNR</Text>
+        <TermHelp term="PNR" />
         <Text style={[s.pnr, { fontFamily: type.monoMd.fontFamily, fontVariant: type.monoMd.fontVariant, color: color.onSurface }, cancelled && s.struck]} accessibilityLabel={`PNR ${ticket.pnr}`} selectable>{ticket.pnr}</Text>
         {ticket.booking.tickets.map((st) => (
           <View key={st.id} style={s.seat} testID={`bus-eticket-seat-${st.seatNo}`}>
@@ -84,6 +86,7 @@ export function BusETicketCard({ ticket, policy }: { ticket: BusETicket; policy?
       {party.length > 0 || (!cancelled && policy) ? (
         <View style={[s.body, s.fine]}>
           {party.map((l) => <Text key={l} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{l}</Text>)}
+          {party.length > 0 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><TermHelp term="Taşıyıcı" showWord /><TermHelp term="Yetki belgesi" showWord /></View> : null}
           {!cancelled && policy ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{tx('İptal koşulları: {rule}', { rule: policy })}</Text> : null}
         </View>
       ) : null}

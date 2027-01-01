@@ -6,6 +6,7 @@ import type { Theme } from '@/theme/theme';
 import { space } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
+import { TermHelp } from '@/components/TermHelp';
 import { ApproxForeign, LiraPaymentNote } from '@/i18n/ForeignPrice';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useAsync } from '@/features/useAsync';
@@ -41,7 +42,7 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
 
   const blocked = splitBlockedText(order.items);
   if (blocked) return <Muted>{t(blocked)}</Muted>;
-  if (!open) return <RowButton tone="neutral" title={t('Hesabı bölüştür')} onPress={() => setOpen(true)} />;
+  if (!open) return <View><RowButton tone="neutral" title={t('Hesabı bölüştür')} onPress={() => setOpen(true)} /><TermHelp term="Hesabı bölüştür" /></View>;
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < 9 ? [...p, id] : p));
   async function confirm() {
     if (picked.length === 0) return;

@@ -67,6 +67,7 @@ import { TripPlanCard } from '@/components/trip/TripPlanEntry';
 import { CarLicenceWaitNote } from '@/components/CarLicenceWaitNote';
 import { eTicketText } from '@/lib/ticket-numbers';
 import { CarReturnPanel } from '@/components/car/CarReturnPanel';
+import { TermHelp } from '@/components/TermHelp';
 
 // ── Local types ───────────────────────────────────────────────────────────────
 
@@ -531,7 +532,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
   };
   return (
     <div className="mt-1 space-y-1" data-testid="duffel-item">
-      {f.pnr && <p>PNR: {f.pnr}</p>}
+      {f.pnr && <p>PNR: {f.pnr}<TermHelp term="PNR" /></p>}
       {ticketLine && <p data-testid="eticket-numbers">{ticketLine}</p>}
       {orderPassengerLines(f.passengers, t).map(l => <p key={l} data-testid="order-passenger">{l}</p>)}
       {f.segments && f.segments.length > 0 && (
@@ -790,7 +791,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
               {orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight') && (
                 <p data-testid="item-travel-time">{orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight', t)}</p>
               )}
-              {item.flight.pnr && item.flight.ticketNumber && !isDuffelItem(item) && <p>PNR: {item.flight.pnr} · {t('E-bilet')}: {item.flight.ticketNumber}</p>}
+              {item.flight.pnr && item.flight.ticketNumber && !isDuffelItem(item) && <p>PNR: {item.flight.pnr} · {t('E-bilet')}: {item.flight.ticketNumber}<TermHelp term="PNR" /></p>}
               {isDuffelItem(item) && item.testMode === true && <p data-testid="item-test-mode" className="font-semibold text-on-tertiary-container">{t(TEST_MODE_BADGE)}</p>}
               {isDuffelItem(item) && ticketingFailedText(item) && <p data-testid="item-ticketing-failed" className="font-medium text-error">{ticketingFailedText(item, t)}</p>}
               {isDuffelItem(item) && isTicketingPending(item) && <p data-testid="item-ticketing-pending" className="font-medium text-on-surface">{t(TICKETING_PENDING_TEXT)}</p>}

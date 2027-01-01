@@ -17,6 +17,7 @@ import { focusLegalBox, legalGate } from '@/lib/legal-pay-gate';
 import { legalAcceptTexts } from '@/lib/legal-texts';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { useT } from '@/lib/i18n-context';
+import { TermHelp } from '@/components/TermHelp';
 import { ApproxForeign, LiraPaymentNote } from '@/components/i18n/ForeignPrice';
 
 const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
@@ -59,7 +60,7 @@ export function SplitCreate({ orderId, total, currency, items, onCreated }: { or
 
   if (blocked) return <p className="mt-3 text-xs text-on-surface-variant" data-testid="split-blocked">{blocked}</p>;
   if (!open) {
-    return <button type="button" onClick={start} data-testid="split-open" className={`mt-3 ${btn2}`}>{t('Hesabı bölüştür')}</button>;
+    return <p className="mt-3"><button type="button" onClick={start} data-testid="split-open" className={btn2}>{t('Hesabı bölüştür')}</button><TermHelp term="Hesabı bölüştür" /></p>;
   }
   return (
     <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="split-create">
