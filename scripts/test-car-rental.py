@@ -22,6 +22,7 @@ import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
 import demo_tax  # noqa: E402  valid VKN for TAX_CERTIFICATE
+import test_plate  # noqa: E402
 
 BASE = 'http://localhost:8080'
 CAR = 'http://localhost:8084'
@@ -170,7 +171,7 @@ def main():
     A, B = ba['data']['id'], bb['data']['id']
 
     # vehicle
-    sv, bv, _ = call('POST', P + '/vehicles', {'homeBranchId': A, 'plateNumber': '34 tst ' + str(secrets.randbelow(900) + 100),
+    sv, bv, _ = call('POST', P + '/vehicles', {'homeBranchId': A, 'plateNumber': test_plate.random_plate('34'),
                                                'brand': 'Fiat', 'model': 'Egea', 'year': 2024, 'category': 'ECONOMY',
                                                'transmission': 'MANUAL', 'fuelType': 'DIESEL', 'seatCount': 5}, partner)
     check('vehicle created, not sellable, 3 docs missing', sv == 201 and bv['data']['sellable'] is False
@@ -302,7 +303,7 @@ def main():
     ind = org('Sahis Test ' + uuid.uuid4().hex[:5], 'INDIVIDUAL')
     PI = f'/api/partner/organizations/{ind}'
     ia = data(call('POST', PI + '/branches', {**br, 'name': 'Sahis Sube'}, partner))['id']
-    iv = data(call('POST', PI + '/vehicles', {'homeBranchId': ia, 'plateNumber': '35 sht ' + str(secrets.randbelow(900) + 100),
+    iv = data(call('POST', PI + '/vehicles', {'homeBranchId': ia, 'plateNumber': test_plate.random_plate('35'),
                                               'brand': 'Renault', 'model': 'Clio', 'year': 2022, 'category': 'ECONOMY',
                                               'transmission': 'MANUAL', 'fuelType': 'PETROL', 'seatCount': 5}, partner))['id']
     call('PUT', PI + '/rates', {'items': [{**rate, 'branchId': ia}]}, partner)

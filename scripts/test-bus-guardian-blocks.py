@@ -24,6 +24,7 @@ import money_check  # noqa: E402
 import split_helper  # noqa: E402
 import org_cleanup  # noqa: E402
 import keep_helper  # noqa: E402
+import test_plate  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('bus_base', HERE / 'test-bus.py')
 tb = importlib.util.module_from_spec(_spec)
@@ -95,7 +96,7 @@ def fixture():
     for c in (ca, cb, cc):
         s, b = call('POST', '/api/admin/bus-terminals', {'city': c, 'name': c + ' Otogar'}, admin)
         term[c] = b['data']['id'] if s == 201 else None
-    s, b = call('POST', P + '/buses', {'plateNumber': '06 vb ' + str(secrets.randbelow(900) + 100), 'brand': 'Mercedes',
+    s, b = call('POST', P + '/buses', {'plateNumber': test_plate.random_plate('06'), 'brand': 'Mercedes',
                                        'model': 'Travego', 'year': 2024, 'layout': 'TWO_PLUS_TWO', 'rowCount': 10}, partner)
     if s != 201:
         sys.exit(f'bus failed ({s} {b})')

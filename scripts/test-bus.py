@@ -27,6 +27,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402  shared purge of junk test terminals
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
 import demo_tax  # noqa: E402  valid VKN for TAX_CERTIFICATE
+import test_plate  # noqa: E402
 
 BASE = 'http://localhost:8080'
 BUS = 'http://localhost:8096'
@@ -241,7 +242,7 @@ def main():
         term[c] = b['data']['id'] if s == 201 else None
     check('admin creates 3 terminals', all(term.values()), term)
     check('partner cannot create terminals via admin API', call('POST', '/api/admin/bus-terminals', {'city': 'x', 'name': 'y'}, partner)[0] == 403)
-    s, b = call('POST', P + '/buses', {'plateNumber': '34 tst ' + str(secrets.randbelow(900) + 100), 'brand': 'Mercedes',
+    s, b = call('POST', P + '/buses', {'plateNumber': test_plate.random_plate('34'), 'brand': 'Mercedes',
                                        'model': 'Tourismo', 'year': 2023, 'layout': 'TWO_PLUS_TWO', 'rowCount': 10}, partner)
     check('bus created: 40 seats, not sellable, 4 docs missing', s == 201 and b['data']['seatCount'] == 40
           and b['data']['sellable'] is False and len(b['data']['missingDocuments']) == 4, b)
@@ -592,7 +593,7 @@ def main():
 
     # the coupon at another bus company: own docs, own bus, trip at 800 -> customer pays 300
     O = f'/api/bus-partner/organizations/{other}'
-    s, b = call('POST', O + '/buses', {'plateNumber': '06 tst ' + str(secrets.randbelow(900) + 100), 'brand': 'Neoplan',
+    s, b = call('POST', O + '/buses', {'plateNumber': test_plate.random_plate('06'), 'brand': 'Neoplan',
                                        'model': 'Tourliner', 'year': 2022, 'layout': 'TWO_PLUS_ONE', 'rowCount': 10}, partner)
     bus2 = b['data']['id'] if s == 201 else None
     odocs = []

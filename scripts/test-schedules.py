@@ -24,6 +24,7 @@ import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402
 import demo_tax  # noqa: E402  valid VKN for TAX_CERTIFICATE
+import test_plate  # noqa: E402
 
 BASE = 'http://localhost:8080'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -168,7 +169,7 @@ def bus_part():
         s, b = call('POST', '/api/admin/bus-terminals', {'city': c, 'name': c + ' Otogar'}, admin)
         term[c] = b['data']['id'] if s == 201 else None
     check('3 terminals created', all(term.values()), term)
-    s, b = call('POST', P + '/buses', {'plateNumber': '34 sch ' + str(secrets.randbelow(900) + 100), 'brand': 'Mercedes',
+    s, b = call('POST', P + '/buses', {'plateNumber': test_plate.random_plate('34'), 'brand': 'Mercedes',
                                        'model': 'Tourismo', 'year': 2023, 'layout': 'TWO_PLUS_TWO', 'rowCount': 10}, pa)
     check('bus created', s == 201, (s, b))
     bus = b['data']['id']

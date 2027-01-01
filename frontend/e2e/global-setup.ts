@@ -74,10 +74,12 @@ async function createFixture() {
   const branchB = (await must('POST', `${P}/branches`, { ...br, name: carBranchBName }, cp)).id;
   let vehicle = '';
   for (let attempt = 1; ; attempt++) {
-    const plateNumber = `34 E2E${1000 + Math.floor(Math.random() * 9000)}`;
+    // three plate letters (no Q, W, X) and three digits: ~11 million values, the old '34 E2E' + 4 digits had 9000
+    const letters = Array.from({ length: 3 }, () => 'ABCDEFGHIJKLMNOPRSTUVYZ'[Math.floor(Math.random() * 23)]).join('');
+    const plateNumber = `34 ${letters} ${100 + Math.floor(Math.random() * 900)}`;
     const r = await api('POST', `${P}/vehicles`, { homeBranchId: branchA, plateNumber, brand: 'Fiat', model: 'Egea', year: 2024, category: 'ECONOMY', transmission: 'MANUAL', fuelType: 'DIESEL', seatCount: 5 }, cp);
     if (r.status === 409 && attempt < 5) continue;
-    if (r.status < 200 || r.status >= 300) throw new Error(`vehicle create -> ${r.status} (attempt ${attempt})`);
+    if (r.status < 200 || r.status >= 300) throw new Error(`vehicle create ${plateNumber} -> ${r.status} ${JSON.stringify(r.data).slice(0, 300)} (attempt ${attempt})`);
     vehicle = r.data.id;
     break;
   }

@@ -27,6 +27,7 @@ import urllib.request
 import uuid
 import demo_tax
 import datetime
+import test_plate  # noqa: E402
 
 BASE = 'http://localhost:8080'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -301,12 +302,14 @@ def _setup_org(admin_token, partner_token, partner_email, pickup_days=1):
     BRANCH_A = ba['data']['id']
 
     # Vehicle
-    plate = '34 TST' + str(secrets.randbelow(900) + 100)
+    plate = test_plate.random_plate('34')
     sv, bv, _ = call('POST', P + '/vehicles', {
         'homeBranchId': BRANCH_A, 'plateNumber': plate,
         'brand': 'Fiat', 'model': 'Egea', 'year': 2024, 'category': 'ECONOMY',
         'transmission': 'MANUAL', 'fuelType': 'DIESEL', 'seatCount': 5},
                      token=partner_token)
+    if sv not in (200, 201) or not isinstance(bv, dict) or not bv.get('data'):
+        raise SystemExit(f'HATA: vehicle create {plate} -> {sv} {bv}')
     VEHICLE = bv['data']['id']
 
     # Rate
