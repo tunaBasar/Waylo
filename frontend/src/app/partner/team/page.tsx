@@ -6,6 +6,7 @@ import { ROLE_LABEL, partnerErrorMessage, sectionErrorMessage, partnerApi, teamI
 import { formatDate } from '@/lib/utils';
 import { canRevokeGrant, grantableRolesFor, hotelsForGrant } from '@/lib/partner-permissions';
 import { STAFF_ROLE, STAFF_ROLE_TEXT, isOrgOwner, type StaffBusiness } from '@/lib/business-staff';
+import { grantNotice } from '@/lib/team-grant';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, Card, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
 
@@ -57,7 +58,8 @@ export default function PartnerTeamPage() {
           ? { email: email.trim(), role: 'ORGANIZATION_STAFF' }
           : { email: email.trim(), role: effectiveRole, hotelId: targetHotel });
         setEmail('');
-        setNotice('Rol verildi');
+        setNotice(grantNotice(ROLE_LABEL[effectiveRole], staffOnly ? null : grantHotels.find(h => h.id === targetHotel)?.name ?? null,
+          members.filter(m => m.email.toLowerCase() === email.trim().toLowerCase() && (staffOnly || m.scopeId === targetHotel)).map(m => ROLE_LABEL[m.role])));
         await load();
       } catch (err) {
         setNotice(teamInviteErrorMessage(err));
