@@ -30,4 +30,7 @@ public class Ticket extends Audited {
     @Column(nullable = false) public BigDecimal price;
     @Enumerated(EnumType.STRING) @Column(nullable = false) public BookingStatus status;
     @Column(name = "hold_expires_at", nullable = false) public Instant holdExpiresAt;
+    /** BUS-BOARDING-CONTRACT 3: written only by the single UPDATE statements of TicketRepository, information only. */
+    @Column(name = "boarded_at", insertable = false, updatable = false) public Instant boardedAt;
+    @Column(name = "boarded_by", insertable = false, updatable = false) public UUID boardedBy;
 }

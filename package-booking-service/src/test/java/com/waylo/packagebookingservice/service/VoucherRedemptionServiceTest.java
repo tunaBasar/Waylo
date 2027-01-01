@@ -55,6 +55,8 @@ class VoucherRedemptionServiceTest {
     VoucherService vouchers;
     com.waylo.packagebookingservice.client.CarRentalPickupClient carPickup =
             mock(com.waylo.packagebookingservice.client.CarRentalPickupClient.class);
+    com.waylo.packagebookingservice.client.BusBoardingClient busBoarding =
+            mock(com.waylo.packagebookingservice.client.BusBoardingClient.class);
     VoucherRedemptionService service;
 
     final ReentrantLock rowLock = new ReentrantLock();
@@ -83,7 +85,7 @@ class VoucherRedemptionServiceTest {
     @BeforeEach
     void setUp() {
         vouchers = new VoucherService(voucherRepo, itemRepo, SECRET);
-        service = new VoucherRedemptionService(voucherRepo, itemRepo, payment, auth, limiter, txm, orderRepo, publisher, carPickup);
+        service = new VoucherRedemptionService(voucherRepo, itemRepo, payment, auth, limiter, txm, orderRepo, publisher, carPickup, busBoarding);
         item = new OrderItem();
         item.setId(UUID.randomUUID());
         item.setVertical(OrderItemVertical.HOTEL);
@@ -111,6 +113,54 @@ class VoucherRedemptionServiceTest {
         when(limiter.isBlocked(any())).thenReturn(false);
         when(payment.release(item.getId())).thenReturn(new PaymentEscrowClient.Envelope<>(true,
                 new PaymentEscrowClient.EscrowDto(item.getId(), new BigDecimal("90.00"), "USD", "RELEASED"), null));
+    }
+
+    // ---- BUS-BOARDING-CONTRACT 2: a BUS scan redeems as before and tells bus-service once per booking
+
+    private UUID asBus() {
+        item.setVertical(OrderItemVertical.BUS);
+        item.setFulfillmentRef(UUID.randomUUID());
+        return item.getFulfillmentRef();
+    }
+
+    @Test
+    void busScan_releasesMoneyAsBefore_andReportsTheBookingsPassengers() {
+        UUID booking = asBus();
+        UUID trip = UUID.randomUUID();
+        when(busBoarding.arrived(eq(booking), any())).thenReturn(new com.waylo.packagebookingservice.client.BusHoldClient.Envelope<>(true,
+                new com.waylo.packagebookingservice.client.BusBoardingClient.ArrivedDto(booking, trip, 3, 0), null));
+        var r = service.redeem(user, org, payload);
+        verify(payment).release(item.getId());
+        verify(busBoarding, times(1)).arrived(booking, new com.waylo.packagebookingservice.client.BusBoardingClient.ArrivedRequest(user));
+        assertThat(r.amountReleased()).isEqualByComparingTo("90.00");
+        assertThat(r.bus()).isEqualTo(new com.waylo.packagebookingservice.dto.RedeemResponse.BusBoarding(booking, trip, 3, 0, true));
+        assertThat(voucher.getStatus()).isEqualTo(VoucherStatus.REDEEMED);
+    }
+
+    @Test
+    void busScan_busServiceDown_redeemStands_recordedFalse() {
+        UUID booking = asBus();
+        when(busBoarding.arrived(any(), any())).thenThrow(new RuntimeException("Bus service returned HTTP 503"));
+        var r = service.redeem(user, org, payload);
+        assertThat(voucher.getStatus()).isEqualTo(VoucherStatus.REDEEMED);
+        assertThat(r.bus().recorded()).isFalse();
+        assertThat(r.bus().bookingId()).isEqualTo(booking);
+    }
+
+    @Test
+    void busScan_alreadyUsedCode_staysAlreadyRedeemed_andBusIsNotAsked() {
+        asBus();
+        voucher.setStatus(VoucherStatus.REDEEMED);
+        voucher.setRedeemedAt(Instant.now());
+        assertThatThrownBy(() -> service.redeem(user, org, payload)).hasMessageContaining("ALREADY_REDEEMED");
+        verify(busBoarding, never()).arrived(any(), any());
+    }
+
+    @Test
+    void hotelScan_neverAsksBus() {
+        var r = service.redeem(user, org, payload);
+        assertThat(r.bus()).isNull();
+        verify(busBoarding, never()).arrived(any(), any());
     }
 
     // ---- DECISIONS-3112 1.1: a CAR scan marks the pickup and keeps the money held

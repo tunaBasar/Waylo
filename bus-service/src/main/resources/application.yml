@@ -59,6 +59,9 @@ waylo:
     routes:
       - path: /internal/bus-holds
         callers: [package-booking-service]
+      # BUS-BOARDING-CONTRACT 2: the booking arrived at a voucher redeem
+      - path: /internal/bus-bookings
+        callers: [package-booking-service]
   bus:
     sales-enabled: ${BUS_SALES_ENABLED:false}
     hold-ttl-minutes: 15

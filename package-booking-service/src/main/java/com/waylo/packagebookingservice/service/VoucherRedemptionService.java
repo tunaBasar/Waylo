@@ -50,6 +50,7 @@ public class VoucherRedemptionService {
     private final OrderRepository orderRepository;
     private final OrderEventPublisher eventPublisher;
     private final com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient;
+    private final com.waylo.packagebookingservice.client.BusBoardingClient busBoardingClient;
 
     /** DECISIONS-3112 1.1: the scan answer of a CAR item, whose money opens with the return record. */
     public static final String CAR_PICKUP_NOTICE = "Araç teslim edildi. Ödemeniz, aracın dönüşü kaydedilince size aktarılır.";
@@ -58,8 +59,10 @@ public class VoucherRedemptionService {
                                     PaymentEscrowClient paymentEscrowClient, AuthAccessClient authAccessClient,
                                     RedemptionAttemptLimiter limiter, PlatformTransactionManager txManager,
                                     OrderRepository orderRepository, OrderEventPublisher eventPublisher,
-                                    com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient) {
+                                    com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient,
+                                    com.waylo.packagebookingservice.client.BusBoardingClient busBoardingClient) {
         this.carPickupClient = carPickupClient;
+        this.busBoardingClient = busBoardingClient;
         this.voucherRepository = voucherRepository;
         this.orderItemRepository = orderItemRepository;
         this.paymentEscrowClient = paymentEscrowClient;
@@ -141,9 +144,26 @@ public class VoucherRedemptionService {
         // Any failure here (503 payment unavailable, 422 escrow state) propagates and rolls the voucher back to ACTIVE.
         PaymentEscrowClient.EscrowDto escrow = paymentEscrowClient.release(item.getId()).data();
         log.info("Voucher {} redeemed by org {}", v.getId(), orgId);
+        RedeemResponse.BusBoarding bus = item.getVertical() == com.waylo.packagebookingservice.domain.OrderItemVertical.BUS
+                && item.getFulfillmentRef() != null ? busArrived(item.getFulfillmentRef(), userId) : null;
         return new RedeemResponse(v.getId(), item.getId(), item.getDescription(),
                 escrow == null ? null : escrow.supplierAmount(), escrow == null ? item.getCurrency() : escrow.currency(), now,
-                item.getPassengerFirstName(), item.getPassengerLastName(), item.getAdults(), item.getChildrenCount(), null);
+                item.getPassengerFirstName(), item.getPassengerLastName(), item.getAdults(), item.getChildrenCount(), null, null, bus);
+    }
+
+    /**
+     * BUS-BOARDING-CONTRACT.md 2: last step, after the money moved. Boarding is information only, so unlike the car pickup
+     * a failure never rolls the redeem back: the answer says recorded=false and the conductor ticks in the list.
+     */
+    RedeemResponse.BusBoarding busArrived(UUID bookingId, UUID userId) {
+        try {
+            var dto = busBoardingClient.arrived(bookingId, new com.waylo.packagebookingservice.client.BusBoardingClient.ArrivedRequest(userId)).data();
+            if (dto == null) return new RedeemResponse.BusBoarding(bookingId, null, 0, 0, false);
+            return new RedeemResponse.BusBoarding(bookingId, dto.tripId(), dto.passengers(), dto.boarded(), true);
+        } catch (RuntimeException e) {
+            log.warn("Bus boarding of booking {} not recorded at the scan: {}", bookingId, e.getMessage());
+            return new RedeemResponse.BusBoarding(bookingId, null, 0, 0, false);
+        }
     }
 
     /** Package visible for the return release (DECISIONS-3112 1.4): the loyalty event the scan sent before. */

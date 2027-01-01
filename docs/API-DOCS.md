@@ -2333,6 +2333,13 @@ required for U-ETDS reporting (the web partner panel offers a "U-ETDS CSV" downl
 
 Response `data`: `{sellable, missingOrgDocuments, salesEnabled}`.
 
+#### Boarding (BUS-BOARDING-CONTRACT.md, D126; BUS_MANAGE or RESERVATION_REDEEM)
+
+- `GET /api/bus-partner/organizations/{orgId}/boarding/trips`: `[{tripId, code, departureAt, route, passengers, boarded}]`, published trips from 6 hours ago to 36 hours ahead.
+- `GET /api/bus-partner/organizations/{orgId}/trips/{tripId}/boarding`: `{tripId, code, departureAt, tripStatus, passengers, boarded, rows[{ticketId, bookingId, seatNo, passengerName, boardingStop, alightingStop, boardingAt, boardedAt, open}]}`. Only CONFIRMED tickets, no identity or contact data.
+- `PUT /api/bus-partner/organizations/{orgId}/tickets/{ticketId}/boarding` body `{boarded}`: the row. `PUT .../bookings/{bookingId}/boarding` body `{boarded}` ("Hepsi bindi"): the booking's rows. Idempotent; 409 `BOARDING_CLOSED` 30 minutes after the passenger's boarding stop departed.
+- Internal `POST /internal/bus-bookings/{bookingId}/arrived` body `{userId}` (package-booking-service only): ticks a booking of one passenger, answers `{bookingId, tripId, passengers, boarded}`. The voucher redeem answer of a BUS item carries it as `bus {bookingId, tripId, passengers, boarded, recorded}`; `recorded=false` when bus-service could not be told, the redeem stands. Information only, no effect on money.
+
 ### Admin (ADMIN)
 
 #### `GET /api/admin/bus-documents?status=` - List documents (ADMIN)

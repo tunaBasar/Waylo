@@ -16,6 +16,19 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
 
     List<Ticket> findByBookingIdIn(Collection<UUID> bookingIds);
 
+    /**
+     * BUS-BOARDING-CONTRACT 3: one statement, so two conductors ticking at once end with one tick and the first time and
+     * person stay. 0 when already ticked or not a sold ticket.
+     */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE tickets SET boarded_at = :now, boarded_by = :userId WHERE id = :id AND boarded_at IS NULL"
+            + " AND status = 'CONFIRMED'", nativeQuery = true)
+    int board(@Param("id") UUID id, @Param("userId") UUID userId, @Param("now") Instant now);
+
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE tickets SET boarded_at = NULL, boarded_by = NULL WHERE id = :id AND status = 'CONFIRMED'", nativeQuery = true)
+    int unboard(@Param("id") UUID id);
+
     /** CONFIRMED and unexpired HELD tickets of the trip. */
     @Query("select t from Ticket t where t.tripId = :tripId and (t.status = 'CONFIRMED' "
             + "or (t.status = 'HELD' and t.holdExpiresAt > :now))")

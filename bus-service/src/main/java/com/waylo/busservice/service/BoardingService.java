@@ -1,0 +1,199 @@
+package com.waylo.busservice.service;
+
+import com.waylo.busservice.client.AuthGateway;
+import com.waylo.busservice.domain.*;
+import com.waylo.busservice.exception.ConflictException;
+import com.waylo.busservice.exception.ResourceNotFoundException;
+import com.waylo.busservice.repository.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * BUS-BOARDING-CONTRACT.md (D126): who really got on. Information only: nothing in money, refunds, earnings or loyalty
+ * reads boarded_at. Only CONFIRMED tickets are passengers. A tick is open until 30 minutes after the departure of the
+ * passenger's own boarding stop; the writes are single statements (TicketRepository.board/unboard).
+ */
+@Service
+public class BoardingService {
+
+    static final Duration GRACE = Duration.ofMinutes(30);
+    static final Duration LIST_BEFORE = Duration.ofHours(6);
+    static final Duration LIST_AHEAD = Duration.ofHours(36);
+
+    public record BoardingRow(UUID ticketId, UUID bookingId, int seatNo, String passengerName, String boardingStop,
+                              String alightingStop, LocalDateTime boardingAt, Instant boardedAt, boolean open) { }
+
+    public record BoardingList(UUID tripId, String code, LocalDateTime departureAt, TripStatus tripStatus,
+                               int passengers, int boarded, List<BoardingRow> rows) { }
+
+    public record BoardingTrip(UUID tripId, String code, LocalDateTime departureAt, String route, int passengers, int boarded) { }
+
+    public record ArrivedResult(UUID bookingId, UUID tripId, int passengers, int boarded) { }
+
+    private final AuthGateway auth;
+    private final TripRepository trips;
+    private final TripStopRepository stops;
+    private final TerminalRepository terminals;
+    private final BookingRepository bookings;
+    private final TicketRepository tickets;
+    private final Clock clock;
+
+    public BoardingService(AuthGateway auth, TripRepository trips, TripStopRepository stops, TerminalRepository terminals,
+                           BookingRepository bookings, TicketRepository tickets, Clock clock) {
+        this.auth = auth;
+        this.trips = trips;
+        this.stops = stops;
+        this.terminals = terminals;
+        this.bookings = bookings;
+        this.tickets = tickets;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BoardingTrip> trips(UUID userId, UUID orgId) {
+        auth.requireBoarding(userId, orgId);
+        Instant now = clock.instant();
+        List<Trip> list = trips.findByOrganizationIdOrderByDepartureAtDesc(orgId).stream()
+                .filter(t -> t.status == TripStatus.PUBLISHED)
+                .filter(t -> !t.departureAt.isBefore(now.minus(LIST_BEFORE)) && !t.departureAt.isAfter(now.plus(LIST_AHEAD)))
+                .sorted(Comparator.comparing((Trip t) -> t.departureAt)).toList();
+        List<BoardingTrip> out = new ArrayList<>();
+        for (Trip t : list) {
+            List<TripStop> ss = stops.findByTripIdOrderBySeq(t.id);
+            Map<Integer, String> names = stopNames(ss, false);
+            String route = ss.isEmpty() ? "" : names.getOrDefault(0, "") + " - " + names.getOrDefault(ss.size() - 1, "");
+            List<Ticket> sold = sold(t.id, orgId);
+            out.add(new BoardingTrip(t.id, t.code, com.waylo.busservice.dto.BusDtos.local(t.departureAt), route,
+                    sold.size(), (int) sold.stream().filter(k -> k.boardedAt != null).count()));
+        }
+        return out;
+    }
+
+    @Transactional(readOnly = true)
+    public BoardingList list(UUID userId, UUID orgId, UUID tripId) {
+        auth.requireBoarding(userId, orgId);
+        return build(own(orgId, tripId));
+    }
+
+    /** One passenger: boarded true ticks (kept when already ticked), false takes the tick back. */
+    @Transactional
+    public BoardingRow setTicket(UUID userId, UUID orgId, UUID ticketId, boolean boarded) {
+        auth.requireBoarding(userId, orgId);
+        Ticket t = tickets.findById(ticketId).filter(k -> k.status == BookingStatus.CONFIRMED)
+                .orElseThrow(() -> new ResourceNotFoundException("Ticket not found: " + ticketId));
+        Booking b = ownBooking(orgId, t.bookingId);
+        Trip trip = own(orgId, b.tripId);
+        List<TripStop> ss = stops.findByTripIdOrderBySeq(trip.id);
+        if (!open(ss, b.fromSeq, clock.instant())) throw closed();
+        write(t.id, userId, boarded);
+        return row(tickets.findById(t.id).orElseThrow(), b, ss, stopNames(ss, true));
+    }
+
+    /** "Hepsi bindi" (or all back): every sold ticket of one booking. */
+    @Transactional
+    public List<BoardingRow> setBooking(UUID userId, UUID orgId, UUID bookingId, boolean boarded) {
+        auth.requireBoarding(userId, orgId);
+        Booking b = ownBooking(orgId, bookingId);
+        Trip trip = own(orgId, b.tripId);
+        List<TripStop> ss = stops.findByTripIdOrderBySeq(trip.id);
+        if (!open(ss, b.fromSeq, clock.instant())) throw closed();
+        List<Ticket> mine = tickets.findByBookingId(b.id).stream().filter(k -> k.status == BookingStatus.CONFIRMED).toList();
+        for (Ticket t : mine) write(t.id, userId, boarded);
+        Map<Integer, String> names = stopNames(ss, true);
+        return tickets.findByBookingId(b.id).stream().filter(k -> k.status == BookingStatus.CONFIRMED)
+                .sorted(Comparator.comparingInt(k -> k.seatNo)).map(k -> row(k, b, ss, names)).toList();
+    }
+
+    /**
+     * Internal, after a BUS voucher redeem in package-booking (contract 2): one passenger is ticked, several are left to
+     * the conductor. Outside the boarding window nothing is written.
+     */
+    @Transactional
+    public ArrivedResult arrived(UUID bookingId, UUID userId) {
+        Booking b = bookings.findById(bookingId).orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
+        List<Ticket> mine = tickets.findByBookingId(b.id).stream().filter(k -> k.status == BookingStatus.CONFIRMED).toList();
+        if (mine.size() == 1 && userId != null && open(stops.findByTripIdOrderBySeq(b.tripId), b.fromSeq, clock.instant())) {
+            tickets.board(mine.get(0).id, userId, clock.instant());
+        }
+        int boarded = (int) tickets.findByBookingId(b.id).stream()
+                .filter(k -> k.status == BookingStatus.CONFIRMED && k.boardedAt != null).count();
+        return new ArrivedResult(b.id, b.tripId, mine.size(), boarded);
+    }
+
+    // ---- helpers
+
+    private void write(UUID ticketId, UUID userId, boolean boarded) {
+        if (boarded) tickets.board(ticketId, userId, clock.instant());
+        else tickets.unboard(ticketId);
+    }
+
+    private BoardingList build(Trip trip) {
+        List<TripStop> ss = stops.findByTripIdOrderBySeq(trip.id);
+        Map<Integer, String> names = stopNames(ss, true);
+        Map<UUID, Booking> byId = bookings.findByTripIdAndStatusIn(trip.id, List.of(BookingStatus.CONFIRMED)).stream()
+                .filter(b -> b.organizationId.equals(trip.organizationId))
+                .collect(Collectors.toMap(b -> b.id, Function.identity()));
+        List<BoardingRow> rows = byId.isEmpty() ? List.of() : tickets.findByBookingIdIn(byId.keySet()).stream()
+                .filter(t -> t.status == BookingStatus.CONFIRMED)
+                .sorted(Comparator.comparingInt(t -> t.seatNo))
+                .map(t -> row(t, byId.get(t.bookingId), ss, names)).toList();
+        int boarded = (int) rows.stream().filter(r -> r.boardedAt() != null).count();
+        return new BoardingList(trip.id, trip.code, com.waylo.busservice.dto.BusDtos.local(trip.departureAt), trip.status,
+                rows.size(), boarded, rows);
+    }
+
+    private List<Ticket> sold(UUID tripId, UUID orgId) {
+        Set<UUID> ids = bookings.findByTripIdAndStatusIn(tripId, List.of(BookingStatus.CONFIRMED)).stream()
+                .filter(b -> b.organizationId.equals(orgId)).map(b -> b.id).collect(Collectors.toSet());
+        return ids.isEmpty() ? List.of() : tickets.findByBookingIdIn(ids).stream().filter(t -> t.status == BookingStatus.CONFIRMED).toList();
+    }
+
+    private BoardingRow row(Ticket t, Booking b, List<TripStop> ss, Map<Integer, String> names) {
+        Instant at = boardingAt(ss, b.fromSeq);
+        return new BoardingRow(t.id, b.id, t.seatNo, t.passengerName, names.get(b.fromSeq), names.get(b.toSeq),
+                at == null ? null : com.waylo.busservice.dto.BusDtos.local(at), t.boardedAt, open(ss, b.fromSeq, clock.instant()));
+    }
+
+    static Instant boardingAt(List<TripStop> ss, int fromSeq) {
+        return ss.stream().filter(s -> s.seq == fromSeq).map(s -> s.departureAt).filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /** Open until 30 minutes after the departure of the passenger's boarding stop (no time known: open). */
+    static boolean open(List<TripStop> ss, int fromSeq, Instant now) {
+        Instant at = boardingAt(ss, fromSeq);
+        return at == null || now.isBefore(at.plus(GRACE));
+    }
+
+    private Trip own(UUID orgId, UUID tripId) {
+        return trips.findById(tripId).filter(t -> t.organizationId.equals(orgId))
+                .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
+    }
+
+    private Booking ownBooking(UUID orgId, UUID bookingId) {
+        return bookings.findById(bookingId).filter(b -> b.organizationId.equals(orgId) && b.status == BookingStatus.CONFIRMED)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
+    }
+
+    private static ConflictException closed() {
+        return new ConflictException("BOARDING_CLOSED", "Boarding of this passenger is closed");
+    }
+
+    private Map<Integer, String> stopNames(List<TripStop> ss, boolean withTerminal) {
+        Map<UUID, Terminal> byId = terminals.findAllById(ss.stream().map(s -> s.terminalId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(t -> t.id, Function.identity()));
+        Map<Integer, String> out = new HashMap<>();
+        for (TripStop s : ss) {
+            Terminal t = byId.get(s.terminalId);
+            if (t != null) out.put(s.seq, withTerminal ? t.city + " - " + t.name : t.city);
+        }
+        return out;
+    }
+}

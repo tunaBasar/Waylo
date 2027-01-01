@@ -43,6 +43,29 @@ public class AuthGateway {
         return org;
     }
 
+    /**
+     * BUS-BOARDING-CONTRACT 4: the boarding list and its ticks, for BUS_MANAGE (owner) or RESERVATION_REDEEM (the roles that
+     * scan, also the conductor's restricted account) on a BUS organization. Partner RLS mode like requireBusManager.
+     */
+    public OrgInfo requireBoarding(UUID userId, UUID organizationId) {
+        boolean allowed;
+        try {
+            AccessDecision manage = client.check(userId, organizationId, "BUS_MANAGE");
+            allowed = manage != null && manage.allowed();
+            if (!allowed) {
+                AccessDecision redeem = client.check(userId, organizationId, "RESERVATION_REDEEM");
+                allowed = redeem != null && redeem.allowed();
+            }
+        } catch (RuntimeException ex) {
+            throw unavailable(ex);
+        }
+        if (!allowed) throw new ForbiddenException("You are not allowed to see the boarding of this organization");
+        OrgInfo org = organization(organizationId);
+        if (!org.bus()) throw new ForbiddenException("Organization is not a bus company partner");
+        TenantContext.authorizePartner(organizationId);
+        return org;
+    }
+
     /** 404 when missing, 503 when auth is unreachable. */
     public OrgInfo organization(UUID organizationId) {
         try {
