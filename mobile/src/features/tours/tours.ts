@@ -27,6 +27,8 @@ export interface TourCard {
   priceFrom: number; currency: string; coverUrl: string | null; nextDeparture: string | null; agencyName: string;
   /** D127: the shown departure (the first of the date range) is certain, its minimum and confirmed places */
   guaranteed?: boolean; minPeople?: number | null; sold?: number | null;
+  /** s4: adult price of the next departure, absent on older servers */
+  nextDeparturePrice?: number | null;
 }
 
 export interface PublicTour {
@@ -348,4 +350,13 @@ export function tourOrderLines(i: TourOrderFacts, t: Translate = (text, values) 
   if (people) out.push(t('Katılımcılar: {people}', { people }));
   out.push(t(AGENCY_CANCEL_NOTE));
   return out;
+}
+
+/** s4: the card names the cheapest price and, when it differs, the price of the next departure. */
+export function cardPriceText(t: (key: string, params?: Record<string, string | number>) => string,
+  card: { priceFrom: number; nextDeparturePrice?: number | null }, money: (n: number) => string): string {
+  const next = card.nextDeparturePrice;
+  return next != null && Number(next) !== Number(card.priceFrom)
+    ? t('Kişi başı {price}\'den, en yakın kalkış {next}', { price: money(card.priceFrom), next: money(next) })
+    : t('Kişi başı {price}\'den başlayan', { price: money(card.priceFrom) });
 }

@@ -4189,5 +4189,6 @@
   "Son ödeme": "Pay by",
   "Türkiye saati": "Türkiye time",
   "sizin saatinizle {time}": "{time} for you",
-  "ücretsiz iptal artık yok": "no free cancellation any more"
+  "ücretsiz iptal artık yok": "no free cancellation any more",
+  "Kişi başı {price}'den, en yakın kalkış {next}": "From {price} per person, next departure {next}"
 }

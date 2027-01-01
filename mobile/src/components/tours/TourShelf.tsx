@@ -5,7 +5,7 @@ import { Pressable } from '@/components/Tap';
 import { useAsync } from '@/features/useAsync';
 import { useT } from '@/i18n/LanguageContext';
 import { tourApi } from '@/features/tours/api';
-import { formatDate, formatTry } from '@/features/tours/tours';
+import { cardPriceText, formatDate, formatTry } from '@/features/tours/tours';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -32,7 +32,7 @@ export function TourShelf() {
       </View>
       {items.map((x) => {
         const when = t('En yakın kalkış {date}', { date: formatDate(x.nextDeparture, locale) });
-        const price = t('Kişi başı {price}\'den başlayan', { price: formatTry(x.priceFrom, locale) });
+        const price = cardPriceText(t, x, n => formatTry(n, locale));
         return (
           <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${x.title}, ${when}, ${price}`}
             onPress={() => router.push(`/tur/${x.id}` as Href)} style={s.row}>

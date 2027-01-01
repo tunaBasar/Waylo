@@ -13,7 +13,7 @@ import { useAsync } from '@/features/useAsync';
 import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { tourApi, tourPhotoSrc } from '@/features/tours/api';
-import { durationLabel, formatDate, formatTry, type TourCard } from '@/features/tours/tours';
+import { cardPriceText, durationLabel, formatDate, formatTry, type TourCard } from '@/features/tours/tours';
 import {
   DAYS_OPTIONS, EMPTY_FILTERS, SORT_OPTIONS, activeFilterCount, emptyToursText, parseTourFilters, quickMonths, resultCountText,
   tourApiQuery, tourFiltersQuery, type TourFilters,
@@ -148,7 +148,7 @@ export default function ToursScreen() {
                     <View style={s.body}>
                       <Text style={s.title}>{tour.title}</Text>
                       <Muted>{where}</Muted>
-                      <Text style={s.price}>{t('Kişi başı {price}\'den başlayan', { price: formatTry(tour.priceFrom, locale) })}</Text>
+                      <Text style={s.price}>{cardPriceText(t, tour, n => formatTry(n, locale))}</Text>
                       {tour.currency === 'TRY' ? <ApproxForeign amount={tour.priceFrom} /> : null}
                       <Muted>{t('Kalkış: {city}. Oraya yolculuk fiyata dahil değil.', { city: tour.departureCity })}</Muted>
                       <Muted>{`${tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture, locale) }) : t('Şu anda satışta kalkış yok')}, ${tour.agencyName}`}</Muted>

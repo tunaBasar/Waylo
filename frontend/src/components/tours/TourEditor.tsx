@@ -17,7 +17,7 @@ import { usePartner } from '@/lib/partner-context';
 import { ApiError } from '@/lib/api';
 import {
   DEPARTURE_STATE_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, departureText, formatTry, lines,
-  formatDate, partnerTourApi, tourErrorText, validateTour, FREE_CANCEL_DAYS_HINT,
+  formatDate, meetingHourWarning, partnerTourApi, tourErrorText, validateTour, FREE_CANCEL_DAYS_HINT,
   type ManagedTour, type TourDeparture, type TourFormErrors, type TourPhoto, type TourRequest,
 } from '@/lib/tours';
 
@@ -141,6 +141,7 @@ function DepartureRow({ orgId, tour, d, onChanged }: { orgId: string; tour: Mana
         Kapasite {d.capacity}, satılan {d.sold}, boş {d.free}
         {d.minPeople ? `, en az ${d.minPeople} kişi` : ''}
         {d.priceAdult ? `, yetişkin ${formatTry(d.priceAdult)}` : ''}
+        {d.priceChild != null ? `, çocuk ${formatTry(d.priceChild)}` : ''}
       </p>
       {d.cancelReason && <p className="text-sm text-error">İptal gerekçesi: {d.cancelReason}</p>}
       {!cancelled && d.decisionDate && d.state === 'OPEN' && d.minPeople != null && d.sold < d.minPeople && (
@@ -247,6 +248,8 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
   const { organizationId, hasUnsavedChanges, setHasUnsavedChanges } = usePartner();
   const [tour, setTour] = useState<ManagedTour | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
+  // s4: the meeting hour and the hour named on day 1 of the programme must agree
+  const meetingWarning = meetingHourWarning(form.meetingPoint, form.plan[0] ? `${form.plan[0].title} ${form.plan[0].text}` : '');
   const [errors, setErrors] = useState<TourFormErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!tourId);
@@ -415,7 +418,10 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
 
       <Section title="Kurallar ve bilgiler">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">{text('meetingPoint', 'Buluşma noktası', { max: 300 })}</div>
+          <div className="sm:col-span-2">
+            {text('meetingPoint', 'Buluşma noktası', { max: 300 })}
+            {meetingWarning && <p role="status" className="mt-1 text-sm text-error" data-testid="meeting-hour-warning">{meetingWarning}</p>}
+          </div>
           {text('languages', 'Rehberlik dilleri', { max: 200 })}
           {text('freeCancelDays', 'Kalkıştan kaç gün öncesine kadar ücretsiz iptal edilebilir?', { mode: 'numeric', hint: FREE_CANCEL_DAYS_HINT })}
           {text('minAge', 'Alt yaş sınırı', { mode: 'numeric' })}

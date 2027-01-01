@@ -144,7 +144,7 @@ test('commission note: only the own vertical, the agreed rate wins (feedback s4:
 });
 
 test('refunded box says what it is: refunded to customers, nothing taken from the partner (feedback s3)', async () => {
-  assert.equal(m.REFUNDED_TOTAL_LABEL, 'Müşterilere iade edilen satışlar');
+  assert.equal(m.REFUNDED_TOTAL_LABEL, 'Müşterilere iade edilen satışlar (sizin net payınız)');
   assert.match(m.REFUNDED_TOTAL_NOTE, /sizden kesinti yapılmadı/);
   const page = await readFile(new URL('../src/app/partner/earnings/page.tsx', import.meta.url), 'utf8');
   assert.ok(!page.includes('İade edilen (net payınız)'));

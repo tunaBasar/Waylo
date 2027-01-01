@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useT } from '@/lib/i18n-context';
-import { formatDate, formatTry, tourApi, type TourCard } from '@/lib/tours';
+import { cardPriceText, formatDate, formatTry, tourApi, type TourCard } from '@/lib/tours';
 
 /**
  * Home page: a small "Turlar" row with the next departures of real tours (at most three) and the way to /turlar.
@@ -33,7 +33,7 @@ export function HomeTours() {
               className="block min-h-11 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 transition-colors hover:border-primary/60 active:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
               <span className="line-clamp-1 block text-sm font-semibold text-on-surface">{x.title}</span>
               <span className="block text-xs text-on-surface-variant">{t('En yakın kalkış {date}', { date: formatDate(x.nextDeparture, locale) })}</span>
-              <span className="block text-xs text-on-surface">{t('Kişi başı {price}\'den başlayan', { price: formatTry(x.priceFrom, locale) })}</span>
+              <span className="block text-xs text-on-surface">{cardPriceText(t, x, n => formatTry(n, locale))}</span>
             </Link>
           </li>
         ))}

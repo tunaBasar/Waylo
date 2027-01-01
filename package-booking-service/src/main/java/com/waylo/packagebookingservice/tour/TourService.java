@@ -112,7 +112,7 @@ public class TourService {
             cards.add(new PublicCard(t.id, t.title, t.summary, t.departureCity, list(t.placesJson), t.days, t.nights, h.priceFrom(),
                     t.currency, cover == null ? null : publicPhotoUrl(t.id, cover), d == null ? null : d.startDate, t.agencyName,
                     d != null && d.state == TourDeparture.State.GUARANTEED, d == null ? null : d.minPeople,
-                    d == null ? null : sold.getOrDefault(d.id, 0L).intValue()));
+                    d == null ? null : sold.getOrDefault(d.id, 0L).intValue(), d == null ? null : TourSearch.price(t, d)));
         }
         return new PublicPage(cards, p, s, hits.size());
     }

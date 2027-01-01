@@ -15,7 +15,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { FilterFold, SEARCH_BUTTON, SEARCH_FIELD, SEARCH_LABEL } from '@/components/search/SearchFold';
 import { foldPlace, type PlaceFetcher } from '@/lib/places';
-import { durationLabel, formatDate, formatTry, tourApi, tourPhotoSrc, type TourCard } from '@/lib/tours';
+import { cardPriceText, durationLabel, formatDate, formatTry, tourApi, tourPhotoSrc, type TourCard } from '@/lib/tours';
 import {
   DAYS_OPTIONS, EMPTY_FILTERS, SORT_OPTIONS, activeFilterCount, emptyToursText, parseTourFilters, quickMonths, resultCountText,
   tourApiQuery, tourFiltersQuery, type DaysBucket, type TourFilters, type TourSort,
@@ -61,7 +61,7 @@ function Card({ t: tour }: { t: TourCard }) {
         <p className="text-sm text-on-surface-variant">{t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) })}</p>
         {tour.places.length > 0 && <p className="line-clamp-1 text-sm text-on-surface-variant">{tour.places.join(', ')}</p>}
         <p className="pt-1 text-sm text-on-surface">
-          {t('Kişi başı {price}\'den başlayan', { price: formatTry(tour.priceFrom, locale) })} <ApproxForeign amount={tour.priceFrom} />
+          {cardPriceText(t, tour, n => formatTry(n, locale))} <ApproxForeign amount={tour.priceFrom} />
         </p>
         {/* z4: the price starts at the departure city; getting there is the buyer's own trip */}
         <p className="text-xs text-on-surface-variant">{t('Kalkış: {city}. Oraya yolculuk fiyata dahil değil.', { city: tour.departureCity })}</p>
