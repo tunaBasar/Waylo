@@ -111,6 +111,7 @@ ent
 equal
 error
 event
+event_available
 event_busy
 event_note
 event_repeat
@@ -260,6 +261,7 @@ save
 scale
 scan
 schedule
+schema
 score
 script
 search
