@@ -214,7 +214,7 @@ export function docRoomListHtml(rooms: DocRoomGuest[] | null | undefined): strin
     const who = partyLine(r.adults, (r.childrenAges ?? []).filter((n) => Number.isFinite(n)), T);
     return `<li>${escapeHtml(`${T('{number}. oda', { number: k + 1 })}: ${who}${names.length ? ` · ${names.join(', ')}` : ''}`)}</li>`;
   });
-  return `<ol class="rooms">${li.join('')}</ol>`;
+  return `<ul class="rooms">${li.join('')}</ul>`;
 }
 
 export function docRoomsText(rooms: DocRoomGuest[] | null | undefined): string | null {
@@ -309,7 +309,8 @@ function itemRows(i: DocItem): string {
     const lead = joinNonEmpty([i.guestFirstName, i.guestLastName], ' ');
     const others = (i.otherGuests ?? []).map((n) => n.trim()).filter(Boolean);
     const party = (i.adults ?? 0) + (i.childrenCount ?? 0);
-    const unnamed = party - (lead ? 1 : 0) - others.length;
+    const inRooms = (i.roomGuests ?? []).flatMap((r) => r.names ?? []).map((n) => n.trim()).filter((n) => n && n !== lead && !others.includes(n)).length;
+    const unnamed = party - (lead ? 1 : 0) - others.length - inRooms;
     out.push(row(T('Misafir adı||ad ve soyad'), joinNonEmpty([joinNonEmpty([lead, ...others], ', '),
       lead && unnamed > 0 ? T('{count} kişi daha (adı girilmedi)', { count: unnamed }) : ''], ', ')));
     // D142: only what the hotel stated and the order knows
@@ -352,7 +353,7 @@ function itemSection(i: DocItem, vouchers: DocVoucher[], qr: QrSvg | undefined):
 }
 
 export const BOOKING_DOC_CSS = `
-  ol.rooms { margin: 0; padding-left: 1.2em; } ol.rooms li { break-inside: avoid; margin: 0 0 2px; }
+  ul.rooms { margin: 0; padding: 0; list-style: none; } ul.rooms li { break-inside: avoid; margin: 0 0 3px; }
 .wd{color:#000;background:#fff;font-family:"Noto Sans","DejaVu Sans","Segoe UI",Roboto,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:180mm;margin:0 auto}
 .wd header{border-bottom:1.5pt solid #000;padding-bottom:8pt;margin-bottom:12pt}
 .wd .brand{font-weight:700;font-size:12pt;letter-spacing:.02em;margin:0}
