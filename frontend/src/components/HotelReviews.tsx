@@ -5,6 +5,8 @@ import { reviewApi, scoreLabel, type HotelReviewPage } from '@/lib/reviews';
 import { useT } from '@/lib/i18n-context';
 
 const PAGE = 10;
+/** D135 (y9): who may write a review, as ReviewEligibilityService decides (paid stay, check-in and check-out recorded). */
+const REVIEW_WHO_TEXT = 'Değerlendirmeleri yalnız bu otelde Waylo üzerinden konaklayıp çıkış yapan misafirler yazabilir.';
 
 /** Public review list of one hotel. Renders nothing while there is no data (no placeholder reviews). */
 export function HotelReviews({ hotelId }: { hotelId: string }) {
@@ -28,11 +30,12 @@ export function HotelReviews({ hotelId }: { hotelId: string }) {
       <p className="text-sm text-on-surface-variant" data-testid="review-summary">
         <span className="font-bold text-on-surface">{scoreLabel(data.averageScore)}</span> / 5 · {t('{count} değerlendirme', { count: data.reviewCount })}
       </p>
+      <p className="text-xs text-on-surface-variant" data-testid="review-who">{t(REVIEW_WHO_TEXT)}</p>
       {data.items.map(r => (
         <div key={r.id} className="border-t border-outline-variant/40 pt-3 space-y-1">
           <p className="text-sm text-warning">{'★'.repeat(r.score)}<span className="text-outline">{'★'.repeat(5 - r.score)}</span></p>
           {r.text && <p className="text-sm text-on-surface">{r.text}</p>}
-          <p className="text-xs text-on-surface-variant">{new Date(r.createdAt).toLocaleDateString(locale)} · {t('Doğrulanmış konaklama')}</p>
+          <p className="text-xs text-on-surface-variant">{new Date(r.createdAt).toLocaleDateString(locale)} · {r.reviewerName ? `${r.reviewerName} · ` : ''}{t('Doğrulanmış konaklama')}</p>
           {r.partnerResponse && (
             <div className="rounded-lg bg-surface-container p-2 text-xs text-on-surface">
               <p className="font-semibold">{t('İşletme yanıtı')}</p>

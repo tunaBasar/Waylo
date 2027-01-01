@@ -30,6 +30,7 @@ import { usePlatformPolicies } from '@/features/platformPolicies';
 import { loyaltyApi } from '@/features/loyalty/api';
 import { eligibleTotal, findOpenTicket, pointsFromQuote, pricingVertical, promoExcluded } from '@/features/loyalty/cartPoints';
 import { applyPoints, balanceText } from '@/features/loyalty/rules';
+import { MIN_SPEND_POINTS, earnLine, earnPoints, spendHiddenLine } from '@/features/loyalty/pointsEarn';
 import { space, MIN_TOUCH } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -251,6 +252,10 @@ export default function CartScreen() {
               <Muted>{`${t('Puanla siparişinizin en fazla yarısı ödenir; 100 puan = 1 TL.')}${promoCode ? ` ${t('Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.')}` : ''}`}</Muted>
             </View>
           </View>
+        ) : null}
+        {/* TOUR-TRUST-CONTRACT 7: what this order earns and why the points box may be hidden (y9) */}
+        {user && loyaltyState.data?.earningEnabled && tryFare > 0 ? (
+          <Muted>{`${earnLine(t, tryItems.reduce((n, i) => n + earnPoints(i.amount ?? 0), 0), locale) ?? ''}${pointsBalance < MIN_SPEND_POINTS ? ` ${spendHiddenLine(t, pointsBalance, locale)}` : ''}`}</Muted>
         ) : null}
         {fareSum != null && currency ? (
           <View style={{ gap: space.xs }}>

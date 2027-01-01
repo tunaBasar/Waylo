@@ -3710,5 +3710,9 @@
   "salı": "Tuesday",
   "{hour}.00": "{hour}:00",
   "çarşamba": "Wednesday",
-  "Şu an mesai dışındayız; ekibimiz {when} 09.00'da başlar ve yanıtı genellikle o gün {close} saatine kadar verir.": "We are outside working hours now; our team starts {when} at 09:00 and usually replies by {close} that day."
+  "Şu an mesai dışındayız; ekibimiz {when} 09.00'da başlar ve yanıtı genellikle o gün {close} saatine kadar verir.": "We are outside working hours now; our team starts {when} at 09:00 and usually replies by {close} that day.",
+  "Bekleyen puan: {count}. Hizmeti kullandığınızda hesabınıza eklenir.": "Pending points: {count}. They are added to your account once you use the service.",
+  "Bu siparişten {count} puan kazanırsınız ({amount} TL değerinde), hizmeti kullandığınızda hesabınıza eklenir.": "You earn {count} points with this order (worth {amount} TL); they are added to your account once you use the service.",
+  "Değerlendirmeleri yalnız bu otelde Waylo üzerinden konaklayıp çıkış yapan misafirler yazabilir.": "Only guests who stayed at this hotel through Waylo and checked out can write reviews.",
+  "Puanla ödeme, en az {min} puanınız olduğunda burada açılır. Şu anki bakiyeniz {count} puan.": "Paying with points opens here once you have at least {min} points. Your balance now is {count} points."
 }

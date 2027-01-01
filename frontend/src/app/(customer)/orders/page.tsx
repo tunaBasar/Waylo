@@ -770,7 +770,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       )}
       {orderBalance(order) && <p className="num text-xs text-on-surface-variant" data-testid="order-balance">{orderBalanceText(orderBalance(order)!, v => money(v, order.currency), t)}</p>}
       {(order.status === 'CONFIRMED' || order.status === 'CANCELLED' || order.items?.some(i => (i.loyaltyPoints ?? 0) > 0)) && order.currency === 'TRY' && (
-        <OrderLoyaltyLines orderId={order.id} />
+        <OrderLoyaltyLines orderId={order.id} order={order} />
       )}
       {order.items && order.items.map(item => (
         <div key={item.id} className="mt-1 text-xs text-on-surface-variant">

@@ -3,6 +3,8 @@ import { trT, type TFn } from '@/i18n/i18n';
 
 export interface HotelReview {
   id: string; hotelId: string; score: number; text: string | null; partnerResponse: string | null; createdAt: string;
+  /** D135: "Ayşe K." (first name and initial), absent on older reviews and servers. */
+  reviewerName?: string | null;
 }
 export interface HotelReviewPage { items: HotelReview[]; page: number; size: number; total: number; averageScore: number | null; reviewCount: number }
 export interface ReviewableItem { orderItemId: string; hotelId: string; hotelName: string; description: string; checkIn: string | null; checkOut: string | null }

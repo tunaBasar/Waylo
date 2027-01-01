@@ -384,7 +384,7 @@ export default function OrderDetail() {
               {o.currency === 'TRY' ? <ApproxForeign amount={o.totalAmount} /> : null}
               {perPersonText(o.totalAmount, orderPeople(o.items ?? []), o.currency, t, locale) ? <Muted>{perPersonText(o.totalAmount, orderPeople(o.items ?? []), o.currency, t, locale)}</Muted> : null}
               {orderBalance(o) ? <Muted>{orderBalanceText(orderBalance(o)!, (v) => money(v, o.currency, locale), t)}</Muted> : null}
-              {o.currency === 'TRY' && o.status !== 'PENDING' ? <OrderLoyaltyLines orderId={o.id} /> : null}
+              {o.currency === 'TRY' && o.status !== 'PENDING' ? <OrderLoyaltyLines orderId={o.id} order={o} /> : null}
               {(o.items ?? []).map((i) => (
                 <View key={i.id} style={{ gap: 4 }}>
                   <Muted>{o.status === 'CANCELLED' || i.cancelOutcome ? displayItemText(i.description, t) : `${displayItemText(i.description, t)} · ${orderItemPolicyText(i, new Date(), t)}`}</Muted>

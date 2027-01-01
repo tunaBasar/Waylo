@@ -24,6 +24,7 @@ import {
 import { normalizePromoCode, pricingApi, promoErrorMessage, serviceFeeApi, type PricingVertical } from '@/lib/pricing';
 import { eligibleTotal, findOpenTicket, pointsFromQuote, promoExcluded, pricingVertical, type OpenTicketCoupon, type PointsQuote } from '@/lib/cart-points';
 import { applyPoints, balanceText, loyaltyErrorMessage } from '@/lib/loyalty';
+import { MIN_SPEND_POINTS, earnLine, earnPoints, spendHiddenLine } from '@/lib/points-earn';
 import { cartFlightLegs, cartItemShownAmount, effectiveFee, FEE_IN_LINES_TEXT, joinSentences, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { cartItemPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
@@ -216,12 +217,14 @@ export default function CartPage() {
     setTag(null);
   }, []);
   const [pointsBalance, setPointsBalance] = useState(0);
+  // TOUR-TRUST-CONTRACT 7: what this order earns and why the points box may be hidden (y9)
+  const [earning, setEarning] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     let alive = true;
-    api.get<{ points: number }>('/api/customers/me/loyalty?size=1')
-      .then(r => { if (alive && r.data) setPointsBalance(r.data.points); })
+    api.get<{ points: number; earningEnabled?: boolean }>('/api/customers/me/loyalty?size=1')
+      .then(r => { if (alive && r.data) { setPointsBalance(r.data.points); setEarning(r.data.earningEnabled === true); } })
       .catch(() => { /* no points shown */ });
     return () => { alive = false; };
   }, [user]);
@@ -463,6 +466,12 @@ export default function CartPage() {
                 )}
                 <p className="mt-1 text-xs text-on-surface-variant">{t('Puanla siparişinizin en fazla yarısı ödenir; 100 puan = 1 TL.')}{promoCode ? ` ${t('Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.')}` : ''}</p>
               </div>
+            )}
+            {user && earning && tryFare > 0 && !mixed && (
+              <p className="text-sm text-on-surface-variant" data-testid="cart-points-earn">
+                {earnLine(t, items.filter(i => i.currency === 'TRY').reduce((n, i) => n + earnPoints(i.amount ?? 0), 0), locale)}
+                {pointsBalance < MIN_SPEND_POINTS ? ` ${spendHiddenLine(t, pointsBalance, locale)}` : ''}
+              </p>
             )}
             {totals.map(([cur, amt]) => (
               <p key={cur} className="text-sm text-on-surface">{fee > 0 && cur === 'TRY' ? `${t(SERVICE_FEE_TOTAL_LABEL)} ${t('(indirim öncesi)')}` : t('Toplam (indirim öncesi)')}: <span className="num-strong">{money(cur === 'TRY' ? amt + fee : amt, cur)}</span>{cur === 'TRY' && <> <ApproxForeign amount={amt + fee} /></>}</p>

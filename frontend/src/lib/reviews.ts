@@ -4,6 +4,8 @@ type TFn = (text: string, values?: Readonly<Record<string, string | number>>) =>
 const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 export interface HotelReview {
+  /** D135: "Ayşe K." (first name and initial), absent on older reviews and servers. */
+  reviewerName?: string | null;
   id: string;
   hotelId: string;
   score: number;

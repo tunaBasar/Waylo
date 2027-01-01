@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { balanceText, historyRows, type MyLoyalty } from '@/lib/loyalty';
 import { useT } from '@/lib/i18n-context';
+import { MIN_SPEND_POINTS, pendingLine, spendHiddenLine, type EarnOrder } from '@/lib/points-earn';
 
 const day = (iso: string, locale: string) => new Date(iso).toLocaleDateString(locale, { timeZone: 'Europe/Istanbul' });
 
@@ -13,12 +14,15 @@ export function LoyaltyCard() {
   const [data, setData] = useState<MyLoyalty | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
+  const [orders, setOrders] = useState<EarnOrder[]>([]);
 
   useEffect(() => {
     let alive = true;
     api.get<MyLoyalty>('/api/customers/me/loyalty?size=20')
       .then(r => { if (alive && r.success && r.data) setData(r.data); })
       .catch(() => { if (alive) setFailed(true); });
+    // TOUR-TRUST-CONTRACT 7: points of paid orders not credited yet (credited when the service is used)
+    api.get<EarnOrder[]>('/api/orders').then(r => { if (alive) setOrders(r.data ?? []); }).catch(() => { /* no pending line */ });
     return () => { alive = false; };
   }, []);
 
@@ -32,6 +36,12 @@ export function LoyaltyCard() {
       </div>
       {data.heldPoints > 0 && (
         <p className="text-xs text-on-surface-variant">{t('{count} puan ödemesi bekleyen siparişte ayrıldı.', { count: data.heldPoints.toLocaleString(locale) })}</p>
+      )}
+      {data.earningEnabled && pendingLine(t, orders, data.history, locale) && (
+        <p className="text-xs text-on-surface-variant" data-testid="loyalty-pending">{pendingLine(t, orders, data.history, locale)}</p>
+      )}
+      {data.points < MIN_SPEND_POINTS && (
+        <p className="text-xs text-on-surface-variant">{spendHiddenLine(t, data.points, locale)}</p>
       )}
       <button type="button" onClick={() => setOpen(o => !o)} className="inline-flex min-h-11 items-center text-xs font-medium text-primary" aria-expanded={open}>
         {t('Nasıl çalışır?')}

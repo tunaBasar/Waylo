@@ -223,6 +223,7 @@ export default function HotelDetail() {
               <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{`${(h.averageScore ?? 0).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 5`}</Text>
             ) : null}
           </View>
+          <Muted>{t('Değerlendirmeleri yalnız bu otelde Waylo üzerinden konaklayıp çıkış yapan misafirler yazabilir.')}</Muted>
           <AsyncView<HotelReviewPage> state={reviews} isEmpty={(r) => r.items.length === 0} emptyText={t('Henüz yorum yok.')}>
             {(r) => r.items.map((v) => (
               <View key={v.id} style={s.card}>
@@ -231,6 +232,7 @@ export default function HotelDetail() {
                   <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{fmtDate(new Date(v.createdAt))}</Text>
                 </View>
                 {v.text ? <Text style={[type.bodyLg, { color: color.onSurface }]}>{v.text}</Text> : null}
+                <Muted>{v.reviewerName ? `${v.reviewerName} · ${t('Doğrulanmış konaklama')}` : t('Doğrulanmış konaklama')}</Muted>
                 {v.partnerResponse ? (
                   <View style={s.reply}>
                     <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Otel yanıtı')}</Text>
