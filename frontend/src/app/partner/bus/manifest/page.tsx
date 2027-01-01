@@ -65,6 +65,10 @@ function ManifestContent() {
       {manifest.rows.length === 0 ? (
         <EmptyState icon="group" title="Henüz yolcu yok" description="Ödemesi tamamlanan biletler burada görünür." />
       ) : (
+        <>
+        {manifest.rows.some(r => r.identityNumber?.includes('*')) && (
+          <p className="text-sm text-on-surface-variant print:hidden" data-testid="staff-identity-note">Kimlik numaralarının yalnız son 4 hanesi görünür. Tam listeyi işletme sahibi yazdırabilir.</p>
+        )}
         <div className="md:overflow-x-auto md:[&_thead]:static print:overflow-visible print:text-[10px]">
           <DataTable<ManifestRow>
             caption={`Yolcu listesi: ${manifest.code}`}
@@ -98,10 +102,11 @@ function ManifestContent() {
                       {IDENTITY_TYPE_LABEL[r.identityType ?? 'TCKN']}:
                       <span className="num print:hidden">{shown.has(r.ticketId) ? r.identityNumber : maskNumber(r.identityNumber)}</span>
                       <span className="num hidden print:inline">{r.identityNumber}</span>
-                      <Button type="button" variant="ghost" className="min-h-11 print:hidden" aria-pressed={shown.has(r.ticketId)}
+                      {/* z1: staff get the number already masked by the server, nothing to open */}
+                      {!r.identityNumber.includes('*') && <Button type="button" variant="ghost" className="min-h-11 print:hidden" aria-pressed={shown.has(r.ticketId)}
                         onClick={() => setShown(x => { const n = new Set(x); if (n.has(r.ticketId)) n.delete(r.ticketId); else n.add(r.ticketId); return n; })}>
                         {shown.has(r.ticketId) ? 'Gizle' : 'Göster'}
-                      </Button>
+                      </Button>}
                     </span>
                   : <span className="text-on-surface-variant">Yok</span>,
               },
@@ -114,6 +119,7 @@ function ManifestContent() {
             ]}
           />
         </div>
+        </>
       )}
     </div>
   );

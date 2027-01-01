@@ -461,7 +461,8 @@ export interface PartnerOrderItem {
   orderStatus: PartnerOrderStatus;
   orderCreatedAt: string;
   description: string;
-  amount: Money;
+  /** null for staff without FINANCE_READ (z3 01.01.2027), also refundAmount */
+  amount: Money | null;
   currency: string;
   fulfillmentRef: string | null;
   pickupAt: string | null;

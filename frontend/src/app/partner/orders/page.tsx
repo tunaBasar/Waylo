@@ -163,11 +163,13 @@ export default function PartnerOrdersPage() {
                   </span>
                 ),
               },
-              { key: 'amount', header: 'Tutar', numeric: true, cell: i => <span className="num-strong">{formatMoney(i.amount, i.currency)}</span> },
+              // z3: the server sends no amounts to staff without FINANCE_READ, so both money columns go
+              ...(data.items.some(i => i.amount != null) ? [
+              { key: 'amount', header: 'Tutar', numeric: true, cell: (i: PartnerOrderItem) => <span className="num-strong">{i.amount == null ? '-' : formatMoney(i.amount, i.currency)}</span> },
               {
                 key: 'refund', header: 'İade', numeric: true,
-                cell: i => i.refundAmount != null && i.refundAmount > 0 ? <span className="num">{formatMoney(i.refundAmount, i.currency)}</span> : '-',
-              },
+                cell: (i: PartnerOrderItem) => i.refundAmount != null && i.refundAmount > 0 ? <span className="num">{formatMoney(i.refundAmount, i.currency)}</span> : '-',
+              }] : []),
               ...(isTourOrg ? [] : [{
                 key: 'checkout', header: isBusOrg ? 'Varış' : 'Check-out',
                 cell: (i: PartnerOrderItem) => i.vertical === 'HOTEL' && i.checkedOutAt ? <span className="num">{formatDate(i.checkedOutAt)}</span>
