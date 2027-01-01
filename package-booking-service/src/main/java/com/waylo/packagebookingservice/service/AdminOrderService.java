@@ -125,7 +125,8 @@ public class AdminOrderService {
                         i.getNetAmount() != null ? i.getNetAmount() : i.getSubtotal(), i.getPromoCode(),
                         i.getCancelOutcome(), i.getRefundAmount(), i.getFlightNumber(), i.getSeatNumber(),
                         i.getPassengerFirstName(), i.getPassengerLastName(), i.getPassengerIdentityType(),
-                        i.getPassengerIdentityNumber(), i.getPassengerNationality(), i.getSupplierOrganizationId())).toList());
+                        i.getPassengerIdentityNumber(), i.getPassengerNationality(), i.getSupplierOrganizationId(),
+                        i.getCancelledBy(), i.getCancelReason(), i.getCancelledAt())).toList());
     }
 
     static String paymentState(OrderStatus status, List<OrderItem> items) {

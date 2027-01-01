@@ -1,0 +1,40 @@
+/**
+ * COMPANY-CANCEL-HELP-CONTRACT.md 4 (D139): the support case view shows the order as it is now, with the time of the last
+ * change ("Otel 05:17'de müşteri tarafından iptal edildi"), and the reply is held back when the order changed while it was
+ * written. Admin screens stay Turkish (DECISIONS-3112 9.3).
+ */
+export interface NowItem { id: string; vertical: string; description: string; cancelOutcome?: string | null; cancelledBy?: string | null; cancelledAt?: string | null }
+export interface NowOrder { id: string; status: string; items: NowItem[] }
+
+const NAME: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', BUS: 'Otobüs bileti', FLIGHT: 'Uçuş', TOUR: 'Tur' };
+const BY: Record<string, string> = { CUSTOMER: 'müşteri', SELLER: 'firma', WAYLO: 'Waylo' };
+
+/** "05:17" in Istanbul time. */
+export function istanbulClock(iso: string): string {
+  return new Intl.DateTimeFormat('tr', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+}
+
+/** Turkish locative ending of a clock time: "05:17'de", "05:30'da", "12:00'de". */
+export function clockLocative(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  const n = m === 0 ? h : m;
+  const ones = ['da', 'de', 'de', 'te', 'te', 'te', 'da', 'de', 'de', 'da'];
+  const tens = ['da', 'da', 'de', 'da', 'ta', 'de'];
+  return `'${n % 10 !== 0 ? ones[n % 10] : n === 0 ? 'da' : tens[Math.floor(n / 10)]}`;
+}
+
+/** One line per item: "Otel geçerli" or "Otel 05:17'de müşteri tarafından iptal edildi". */
+export function itemNowLine(i: NowItem): string {
+  const name = NAME[i.vertical] ?? i.vertical;
+  if (!i.cancelOutcome) return `${name} geçerli: ${i.description}`;
+  const by = i.cancelledBy ? BY[i.cancelledBy] : null;
+  if (!i.cancelledAt) return `${name} iptal edildi${by ? ` (${by} tarafından)` : ''}: ${i.description}`;
+  const c = istanbulClock(i.cancelledAt);
+  return `${name} ${c}${clockLocative(c)} ${by ? `${by} tarafından ` : ''}iptal edildi: ${i.description}`;
+}
+
+/** What changes the answer: the order status and every item's outcome. */
+export function orderSignature(o: NowOrder | null | undefined): string {
+  if (!o) return '';
+  return [o.status, ...o.items.map((i) => `${i.id}:${i.cancelOutcome ?? ''}`).sort()].join('|');
+}
