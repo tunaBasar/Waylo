@@ -77,6 +77,8 @@ public class AccountingSendService {
         jdbc.update("INSERT INTO accounting_sends (id, customer_id, order_id, sent_at) VALUES (?, ?, ?, ?)",
                 UUID.randomUUID(), userId, orderId, Timestamp.from(now));
         OrderPaidEvent e = orderService.paidEvent(order, items.findByOrderId(orderId));
+        // D129 special requests can hold health data and guest names are the customer's own: never to the accounting address
+        if (e.getItems() != null) e.setItems(e.getItems().stream().map(i -> i.withSpecialRequest(null, null)).toList());
         e.setEventType(EVENT_TYPE);
         e.setRecipientEmail(to);
         publisher.publishOrderPaid(e);

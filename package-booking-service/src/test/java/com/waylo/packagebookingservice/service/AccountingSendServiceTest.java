@@ -72,6 +72,20 @@ class AccountingSendServiceTest {
     }
 
     @Test
+    void special_requests_and_guest_names_never_go_to_accounting() {
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(), any())).thenReturn(0);
+        OrderPaidEvent.Item hotel = new OrderPaidEvent.Item("HOTEL", "Otel", "2027-01-19", "2027-01-22", BigDecimal.TEN, null, null,
+                List.of(), null, null, null, null, List.of(), null, null, List.of(), null, null).withSpecialRequest("Tekerlekli sandalye", "Ada Yılmaz");
+        when(orderService.paidEvent(any(), any())).thenAnswer(a -> new OrderPaidEvent(order.getId(), me, "TRY", BigDecimal.TEN, List.of(hotel)));
+        service.send(me, order.getId());
+        ArgumentCaptor<OrderPaidEvent> ev = ArgumentCaptor.forClass(OrderPaidEvent.class);
+        verify(publisher).publishOrderPaid(ev.capture());
+        assertThat(ev.getValue().getItems()).hasSize(1);
+        assertThat(ev.getValue().getItems().get(0).specialRequest()).isNull();
+        assertThat(ev.getValue().getItems().get(0).otherGuests()).isNull();
+    }
+
+    @Test
     void five_a_day_owner_paid_and_address_needed() {
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(), any())).thenReturn(5);
         assertThatThrownBy(() -> service.send(me, order.getId())).isInstanceOf(BusinessRuleException.class);
