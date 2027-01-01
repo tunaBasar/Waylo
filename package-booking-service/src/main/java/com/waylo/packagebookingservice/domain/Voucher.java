@@ -27,6 +27,10 @@ public class Voucher {
     @Column(name = "code_hash", nullable = false, updatable = false, length = 64)
     private String codeHash;
 
+    /** SHORT-CODE-CONTRACT 1: keyed hash of the 8-sign short code (null until the backfill reached an old voucher). */
+    @Column(name = "short_code_hash", length = 64)
+    private String shortCodeHash;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 10)
     private VoucherStatus status = VoucherStatus.ACTIVE;
@@ -65,6 +69,8 @@ public class Voucher {
     public void setOrderItemId(UUID orderItemId) { this.orderItemId = orderItemId; }
     public String getCodeHash() { return codeHash; }
     public void setCodeHash(String codeHash) { this.codeHash = codeHash; }
+    public String getShortCodeHash() { return shortCodeHash; }
+    public void setShortCodeHash(String shortCodeHash) { this.shortCodeHash = shortCodeHash; }
     public VoucherStatus getStatus() { return status; }
     public void setStatus(VoucherStatus status) { this.status = status; }
     public Instant getValidFrom() { return validFrom; }

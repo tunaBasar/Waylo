@@ -85,7 +85,7 @@ class VoucherRedemptionServiceTest {
     @BeforeEach
     void setUp() {
         vouchers = new VoucherService(voucherRepo, itemRepo, SECRET);
-        service = new VoucherRedemptionService(voucherRepo, itemRepo, payment, auth, limiter, txm, orderRepo, publisher, carPickup, busBoarding);
+        service = new VoucherRedemptionService(voucherRepo, itemRepo, payment, auth, limiter, txm, orderRepo, publisher, carPickup, busBoarding, vouchers);
         item = new OrderItem();
         item.setId(UUID.randomUUID());
         item.setVertical(OrderItemVertical.HOTEL);
@@ -113,6 +113,63 @@ class VoucherRedemptionServiceTest {
         when(limiter.isBlocked(any())).thenReturn(false);
         when(payment.release(item.getId())).thenReturn(new PaymentEscrowClient.Envelope<>(true,
                 new PaymentEscrowClient.EscrowDto(item.getId(), new BigDecimal("90.00"), "USD", "RELEASED"), null));
+    }
+
+    // ---- SHORT-CODE-CONTRACT (D140)
+
+    private String shortOf(Voucher v) {
+        String code = vouchers.shortCode(v.getId());
+        when(voucherRepo.findByShortCodeInOrganization(eq(org), eq(vouchers.shortHash(code)))).thenReturn(List.of(v));
+        return code.substring(0, 4).toLowerCase() + "-" + code.substring(4);
+    }
+
+    @Test
+    void shortCode_typedLowerCaseWithDash_redeemsLikeTheQr_andTakesAShortTry() {
+        var r = service.redeem(user, org, shortOf(voucher));
+        assertThat(voucher.getStatus()).isEqualTo(VoucherStatus.REDEEMED);
+        assertThat(r).isNotNull();
+        verify(limiter).takeShortAttempt(org);
+    }
+
+    @Test
+    void shortCode_alreadyUsed_answersLikeTheQr() {
+        String code = shortOf(voucher);
+        service.redeem(user, org, code);
+        assertThatThrownBy(() -> service.redeem(user, org, code)).hasMessageContaining("ALREADY_REDEEMED");
+    }
+
+    @Test
+    void shortCode_otherCompanyOrUnknown_isInvalid_notWrongSupplier() {
+        String code = vouchers.shortCode(voucher.getId());
+        when(voucherRepo.findByShortCodeInOrganization(any(), any())).thenReturn(List.of());
+        assertThatThrownBy(() -> service.redeem(user, UUID.randomUUID(), code)).hasMessageContaining("INVALID");
+        verify(voucherRepo, never()).findByIdForUpdate(any());
+    }
+
+    @Test
+    void shortCode_twoHits_activeWins_twoActiveAreAmbiguous() {
+        Voucher used = new Voucher();
+        used.setId(UUID.randomUUID());
+        used.setStatus(VoucherStatus.REDEEMED);
+        String code = vouchers.shortCode(voucher.getId());
+        when(voucherRepo.findByShortCodeInOrganization(eq(org), eq(vouchers.shortHash(code)))).thenReturn(List.of(used, voucher));
+        service.redeem(user, org, code);
+        assertThat(voucher.getStatus()).isEqualTo(VoucherStatus.REDEEMED);
+
+        Voucher a = new Voucher(); a.setId(UUID.randomUUID()); a.setStatus(VoucherStatus.ACTIVE);
+        Voucher b = new Voucher(); b.setId(UUID.randomUUID()); b.setStatus(VoucherStatus.ACTIVE);
+        when(voucherRepo.findByShortCodeInOrganization(eq(org), eq(vouchers.shortHash(code)))).thenReturn(List.of(a, b));
+        assertThatThrownBy(() -> service.redeem(user, org, code)).hasMessageContaining("AMBIGUOUS_CODE");
+    }
+
+    @Test
+    void shortCode_isEightSignsOfTheAlphabet_andTheHashIsKeyed() {
+        String code = vouchers.shortCode(voucher.getId());
+        assertThat(code).hasSize(8).matches("[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}");
+        assertThat(VoucherService.normalizeShort(" " + code.toLowerCase() + " ")).isEqualTo(code);
+        assertThat(VoucherService.normalizeShort("ABCD-EFG0")).isNull();
+        assertThat(vouchers.shortHash(code)).isNotEqualTo(VoucherService.hash(code));
+        assertThat(new VoucherService(voucherRepo, itemRepo, SECRET + "x").shortHash(code)).isNotEqualTo(vouchers.shortHash(code));
     }
 
     // ---- BUS-BOARDING-CONTRACT 2: a BUS scan redeems as before and tells bus-service once per booking

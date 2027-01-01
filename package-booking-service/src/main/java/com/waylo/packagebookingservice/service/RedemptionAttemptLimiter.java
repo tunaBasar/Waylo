@@ -39,6 +39,30 @@ public class RedemptionAttemptLimiter {
         }
     }
 
+    /** SHORT-CODE-CONTRACT 2: short-code tries per organization and minute. */
+    public static final int MAX_SHORT_ATTEMPTS = 10;
+
+    /**
+     * Takes one short-code try before the lookup: one atomic INCR, so parallel requests can never pass the limit.
+     * Fails closed: the short code has about 39 bits, so without Redis it is refused (the QR still works).
+     */
+    public void takeShortAttempt(UUID orgId) {
+        Long n;
+        try {
+            String k = "voucher:redeem:short:" + orgId + ":" + (System.currentTimeMillis() / 60_000L);
+            n = redis.opsForValue().increment(k);
+            if (n != null && n == 1L) redis.expire(k, Duration.ofSeconds(90));
+        } catch (RuntimeException e) {
+            log.warn("Redemption limiter unavailable, short code refused (fail closed)");
+            throw new com.waylo.packagebookingservice.exception.VoucherException("SHORT_CODE_UNAVAILABLE",
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE);
+        }
+        if (n == null || n > MAX_SHORT_ATTEMPTS) {
+            throw new com.waylo.packagebookingservice.exception.VoucherException("TOO_MANY_ATTEMPTS",
+                    org.springframework.http.HttpStatus.TOO_MANY_REQUESTS);
+        }
+    }
+
     public void recordFailure(UUID orgId) {
         try {
             String k = key(orgId);

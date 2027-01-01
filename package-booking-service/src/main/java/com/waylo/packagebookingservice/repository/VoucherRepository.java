@@ -25,4 +25,11 @@ public interface VoucherRepository extends JpaRepository<Voucher, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from Voucher v where v.id = :id")
     Optional<Voucher> findByIdForUpdate(@Param("id") UUID id);
+
+    /** SHORT-CODE-CONTRACT 2: the short code only ever matches inside the calling supplier organization. */
+    @Query("select v from Voucher v, OrderItem i where i.id = v.orderItemId and i.supplierOrganizationId = :org"
+            + " and v.shortCodeHash = :hash")
+    java.util.List<Voucher> findByShortCodeInOrganization(@Param("org") UUID organizationId, @Param("hash") String hash);
+
+    java.util.List<Voucher> findByShortCodeHashIsNull(org.springframework.data.domain.Pageable page);
 }

@@ -70,6 +70,7 @@ public class VoucherService {
             v.setId(UUID.randomUUID());
             v.setOrderItemId(item.getId());
             v.setCodeHash(hash(deriveCode(v.getId())));
+            v.setShortCodeHash(shortHash(shortCode(v.getId())));
             v.setStatus(VoucherStatus.ACTIVE);
             Instant[] window = window(item);
             v.setValidFrom(window[0]);
@@ -134,7 +135,8 @@ public class VoucherService {
         return voucherRepository.findByOrderItemIdIn(byId.keySet()).stream()
                 .map(v -> new VoucherResponse(v.getId(), v.getOrderItemId(), byId.get(v.getOrderItemId()).getDescription(),
                         v.getStatus() == VoucherStatus.ACTIVE ? payload(v.getId()) : null, v.getStatus().name(),
-                        v.getValidFrom(), v.getValidUntil(), v.getRedeemedAt()))
+                        v.getValidFrom(), v.getValidUntil(), v.getRedeemedAt(),
+                        v.getStatus() == VoucherStatus.ACTIVE ? shortCode(v.getId()) : null))
                 .toList();
     }
 
@@ -143,11 +145,48 @@ public class VoucherService {
     }
 
     String deriveCode(UUID voucherId) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(Arrays.copyOf(hmac(voucherId.toString()), 16));
+    }
+
+    /** SHORT-CODE-CONTRACT 1: 31 signs without 0/O and 1/I/L. */
+    public static final String SHORT_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+    public static final int SHORT_LENGTH = 8;
+
+    /** The 8-sign short code of a voucher, re-derivable like the long code. */
+    public String shortCode(UUID voucherId) {
+        byte[] b = hmac("short:" + voucherId);
+        StringBuilder out = new StringBuilder(SHORT_LENGTH);
+        for (int i = 0; i < SHORT_LENGTH; i++) out.append(SHORT_ALPHABET.charAt((b[i] & 0xff) % SHORT_ALPHABET.length()));
+        return out.toString();
+    }
+
+    /** Keyed (not plain) hash: the table alone does not let anyone try the 31^8 codes. */
+    public String shortHash(String shortCode) {
+        return HexFormat.of().formatHex(hmac("short-hash:" + shortCode));
+    }
+
+    /** Upper case, spaces and dashes removed; null unless exactly 8 signs of the alphabet. */
+    public static String normalizeShort(String input) {
+        if (input == null) return null;
+        String s = input.replaceAll("[\\s-]", "").toUpperCase(java.util.Locale.ROOT);
+        if (s.length() != SHORT_LENGTH) return null;
+        for (int i = 0; i < s.length(); i++) if (SHORT_ALPHABET.indexOf(s.charAt(i)) < 0) return null;
+        return s;
+    }
+
+    /** SHORT-CODE-CONTRACT 1: fills the short hash of old vouchers (all statuses, so used ones answer as with the QR). */
+    @Transactional
+    public int backfillShortHashes(int batch) {
+        List<Voucher> todo = voucherRepository.findByShortCodeHashIsNull(org.springframework.data.domain.PageRequest.of(0, batch));
+        for (Voucher v : todo) v.setShortCodeHash(shortHash(shortCode(v.getId())));
+        return todo.size();
+    }
+
+    private byte[] hmac(String message) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret, "HmacSHA256"));
-            byte[] full = mac.doFinal(voucherId.toString().getBytes(StandardCharsets.UTF_8));
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(Arrays.copyOf(full, 16));
+            return mac.doFinal(message.getBytes(StandardCharsets.UTF_8));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("HMAC unavailable", e);
         }

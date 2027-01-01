@@ -26,6 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,6 +52,8 @@ public class VoucherRedemptionService {
     private final OrderEventPublisher eventPublisher;
     private final com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient;
     private final com.waylo.packagebookingservice.client.BusBoardingClient busBoardingClient;
+    /** SHORT-CODE-CONTRACT: hashes the typed short code (null in old test wiring: short codes are then INVALID). */
+    private final VoucherService voucherService;
 
     /** DECISIONS-3112 1.1: the scan answer of a CAR item, whose money opens with the return record. */
     public static final String CAR_PICKUP_NOTICE = "Araç teslim edildi. Ödemeniz, aracın dönüşü kaydedilince size aktarılır.";
@@ -61,6 +64,19 @@ public class VoucherRedemptionService {
                                     OrderRepository orderRepository, OrderEventPublisher eventPublisher,
                                     com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient,
                                     com.waylo.packagebookingservice.client.BusBoardingClient busBoardingClient) {
+        this(voucherRepository, orderItemRepository, paymentEscrowClient, authAccessClient, limiter, txManager, orderRepository,
+                eventPublisher, carPickupClient, busBoardingClient, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public VoucherRedemptionService(VoucherRepository voucherRepository, OrderItemRepository orderItemRepository,
+                                    PaymentEscrowClient paymentEscrowClient, AuthAccessClient authAccessClient,
+                                    RedemptionAttemptLimiter limiter, PlatformTransactionManager txManager,
+                                    OrderRepository orderRepository, OrderEventPublisher eventPublisher,
+                                    com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient,
+                                    com.waylo.packagebookingservice.client.BusBoardingClient busBoardingClient,
+                                    VoucherService voucherService) {
+        this.voucherService = voucherService;
         this.carPickupClient = carPickupClient;
         this.busBoardingClient = busBoardingClient;
         this.voucherRepository = voucherRepository;
@@ -84,6 +100,8 @@ public class VoucherRedemptionService {
         if (limiter.isBlocked(orgId)) {
             throw new VoucherException("TOO_MANY_ATTEMPTS", HttpStatus.TOO_MANY_REQUESTS);
         }
+        // SHORT-CODE-CONTRACT 2: a short code takes its own atomic, fail-closed try before any lookup
+        if (isShortCode(payload)) limiter.takeShortAttempt(orgId);
         try {
             return tx.execute(status -> doRedeem(userId, orgId, payload, pickupOdometer, pickupFuel));
         } catch (VoucherException e) {
@@ -93,17 +111,22 @@ public class VoucherRedemptionService {
     }
 
     private RedeemResponse doRedeem(UUID userId, UUID orgId, String payload, Integer pickupOdometer, Integer pickupFuel) {
-        Matcher m = payload == null ? null : PAYLOAD.matcher(payload.trim());
-        if (m == null || !m.matches()) throw invalid();
-        UUID voucherId;
-        try {
-            voucherId = UUID.fromString(m.group(1));
-        } catch (IllegalArgumentException e) {
-            throw invalid();
+        Voucher v;
+        if (isShortCode(payload)) {
+            v = voucherRepository.findByIdForUpdate(shortCodeVoucher(orgId, payload)).orElseThrow(VoucherRedemptionService::invalid);
+        } else {
+            Matcher m = payload == null ? null : PAYLOAD.matcher(payload.trim());
+            if (m == null || !m.matches()) throw invalid();
+            UUID voucherId;
+            try {
+                voucherId = UUID.fromString(m.group(1));
+            } catch (IllegalArgumentException e) {
+                throw invalid();
+            }
+            v = voucherRepository.findByIdForUpdate(voucherId).orElseThrow(VoucherRedemptionService::invalid);
+            byte[] given = VoucherService.hash(m.group(2)).getBytes(StandardCharsets.UTF_8);
+            if (!MessageDigest.isEqual(given, v.getCodeHash().getBytes(StandardCharsets.UTF_8))) throw invalid();
         }
-        Voucher v = voucherRepository.findByIdForUpdate(voucherId).orElseThrow(VoucherRedemptionService::invalid);
-        byte[] given = VoucherService.hash(m.group(2)).getBytes(StandardCharsets.UTF_8);
-        if (!MessageDigest.isEqual(given, v.getCodeHash().getBytes(StandardCharsets.UTF_8))) throw invalid();
 
         OrderItem item = orderItemRepository.findById(v.getOrderItemId()).orElseThrow(VoucherRedemptionService::invalid);
         if (!orgId.equals(item.getSupplierOrganizationId())) {
@@ -187,6 +210,27 @@ public class VoucherRedemptionService {
 
     private static VoucherException invalid() {
         return new VoucherException("INVALID_VOUCHER", HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    private boolean isShortCode(String payload) {
+        return voucherService != null && VoucherService.normalizeShort(payload) != null;
+    }
+
+    /**
+     * SHORT-CODE-CONTRACT 2: match inside the calling organization, any status (the normal checks answer used or void
+     * codes as with the QR). Two hits: the single ACTIVE one; two ACTIVE ones are AMBIGUOUS_CODE.
+     */
+    private UUID shortCodeVoucher(UUID orgId, String payload) {
+        String hash = voucherService.shortHash(VoucherService.normalizeShort(payload));
+        List<Voucher> hits = voucherRepository.findByShortCodeInOrganization(orgId, hash);
+        if (hits.isEmpty()) throw invalid();
+        if (hits.size() == 1) return hits.get(0).getId();
+        List<Voucher> active = hits.stream().filter(x -> x.getStatus() == VoucherStatus.ACTIVE).toList();
+        if (active.size() > 1) throw new VoucherException("AMBIGUOUS_CODE", HttpStatus.CONFLICT);
+        if (active.size() == 1) return active.get(0).getId();
+        // only used or void ones: the latest answers (its status says what happened)
+        return hits.stream().max(java.util.Comparator.comparing(x -> x.getRedeemedAt() == null ? Instant.EPOCH : x.getRedeemedAt()))
+                .orElseThrow().getId();
     }
 
     private void requireRedeemPermission(UUID userId, UUID orgId) {
