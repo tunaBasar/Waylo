@@ -61,14 +61,19 @@ const moneyText = (v: number, currency: string, locale = 'tr-TR') => new Intl.Nu
  * Leg total of an offer: one-type parties "N yolcu: X" (null for one passenger); a party with children or infants
  * shows the group total for everyone, "2 yetişkin, 1 çocuk, 1 bebek: X". The group total is the offer's own when it was
  * priced for the whole party, else adults x the per-seat price + children x the child fare (FLIGHT-CHILDREN-CONTRACT 8).
+ * `feePerPax` (TRY service fee per seated passenger, infants pay none) is added and named, so the number is the one of
+ * the offer page and the cart to the kuruş.
  */
 export function legTotalsText(o: { totalAmount: number; currency: string; adults?: number; groupTotal?: number; children?: number; infants?: number; childFare?: number | null },
-  q: { adults: number; childAges?: number[]; infantAges?: number[] }, t: TFn = trT, locale = 'tr-TR'): string | null {
+  q: { adults: number; childAges?: number[]; infantAges?: number[] }, t: TFn = trT, locale = 'tr-TR', feePerPax = 0): string | null {
   const children = q.childAges?.length ?? 0;
   const infants = q.infantAges?.length ?? 0;
-  const total = partyFareTotal(o, q.adults, children, infants);
-  if (children + infants === 0) return q.adults > 1 ? t('{count} yolcu: {amount}', { count: q.adults, amount: moneyText(total, o.currency, locale) }) : null;
-  return t('{party}: {amount}', { party: partyText({ adults: q.adults, children, infants }, t), amount: moneyText(total, o.currency, locale) });
+  const fee = o.currency === 'TRY' && feePerPax > 0 ? feePerPax : 0;
+  const total = (Math.round(partyFareTotal(o, q.adults, children, infants) * 100) + Math.round(fee * 100) * (q.adults + children)) / 100;
+  const text = children + infants === 0
+    ? (q.adults > 1 ? t('{count} yolcu: {amount}', { count: q.adults, amount: moneyText(total, o.currency, locale) }) : null)
+    : t('{party}: {amount}', { party: partyText({ adults: q.adults, children, infants }, t), amount: moneyText(total, o.currency, locale) });
+  return text && fee > 0 ? t('{text} (hizmet bedeli dahil)', { text }) : text;
 }
 
 /** Subtitle part of the plan party: "2 yetişkin, 1 çocuk". */

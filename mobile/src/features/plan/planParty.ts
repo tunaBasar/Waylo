@@ -5,7 +5,7 @@ import { trT, type TFn } from '@/i18n/i18n';
 const t: TFn = trT;
 import { money } from '@/features/format';
 import { partyFareTotal } from '@/features/flights/childFare';
-import { totalsText } from '@/features/flights/passengers';
+import { FEE_INCLUDED_TEXT, totalsText } from '@/features/flights/passengers';
 import { partyText } from '@/features/flights/party';
 import { tripFlightAges } from '@/features/trip/trip';
 import { effectiveRooms, parseRoomsParam, roomsForParty } from '@/features/hotels/roomsParty';
@@ -45,14 +45,18 @@ export const legSeated = (q: { adults: number; childAges?: number[] }): number =
 
 /**
  * Leg total under a flight card: one-type parties keep "N yolcu: X" (null for one passenger); a party with children or
- * infants shows the group total for everyone, "2 yetişkin, 1 çocuk, 1 bebek: X".
+ * infants shows the group total for everyone, "2 yetişkin, 1 çocuk, 1 bebek: X". `feePerPax` (TRY service fee per seated
+ * passenger, infants pay none) is added and named, so the number is the one of the offer page and the cart to the kuruş.
  */
 export function legTotalsText(o: { totalAmount: number; currency: string; adults?: number; groupTotal?: number; children?: number; infants?: number; childFare?: number | null },
-  q: { adults: number; childAges?: number[]; infantAges?: number[] }, t: TFn = trT): string | null {
+  q: { adults: number; childAges?: number[]; infantAges?: number[] }, t: TFn = trT, feePerPax = 0): string | null {
   const children = q.childAges?.length ?? 0;
   const infants = q.infantAges?.length ?? 0;
-  if (children + infants === 0) return totalsText(o, q.adults, 0, t);
-  return `${partyText({ adults: q.adults, children, infants }, t)}: ${money(partyFareTotal(o, q.adults, children, infants), o.currency)}`;
+  if (children + infants === 0) return totalsText(o, q.adults, feePerPax, t);
+  const fee = o.currency === 'TRY' && feePerPax > 0 ? feePerPax : 0;
+  const total = (Math.round(partyFareTotal(o, q.adults, children, infants) * 100) + Math.round(fee * 100) * (q.adults + children)) / 100;
+  const text = `${partyText({ adults: q.adults, children, infants }, t)}: ${money(total, o.currency)}`;
+  return fee > 0 ? `${text} (${t(FEE_INCLUDED_TEXT)})` : text;
 }
 
 /** Children and infants together: everybody who is not an adult (rooms are counted by people). */

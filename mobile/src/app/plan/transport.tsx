@@ -292,7 +292,7 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
       </View>
       <AsyncView<FlightOffer[]> state={flights} isEmpty={(d) => d.length === 0} emptyText={t('Bu tarihte uçuş bulunamadı.')}>
         {(list) => groupOffers(list).map((group) => (
-          <FlightGroupCard key={group[0].offerId} group={group} feePerPax={stripFee} optionNote={(g) => legTotalsText(g, query, t)} onSelect={(o) => { setLeg(leg); router.push(flightLegOfferHref(o.offerId, query) as Href); }}>
+          <FlightGroupCard key={group[0].offerId} group={group} feePerPax={stripFee} optionNote={(g) => legTotalsText(g, query, t, stripFee)} onSelect={(o) => { setLeg(leg); router.push(flightLegOfferHref(o.offerId, query) as Href); }}>
             {({ head: o, multi, open, press }) => {
           const here = group.some((g) => offerInCart(items, g));
           return (
@@ -300,11 +300,11 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
               accessibilityLabel={`${o.airline} ${o.flightNumber}${multi ? `, ${groupA11yText(group, t, null, stripFee)}` : o.cabin ? `, ${t(cabinLabel(o.cabin))}` : ''}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}, ${minutesText(travelMinutes(o.departureTime, o.arrivalTime), t)}${here ? `, ${t('sepette')}` : ''}`}
               onPress={press} style={s.flight}>
               <View style={{ flex: 1 }}>
-                <FlightCardBody o={o} multi={multi} feePerPax={stripFee} options={{ count: group.length, open }} footer={[seatsLeftText(o, t), here, legTotalsText(o, query, t) && !multi].some(Boolean) ? (
+                <FlightCardBody o={o} multi={multi} feePerPax={stripFee} options={{ count: group.length, open }} footer={[seatsLeftText(o, t), here, legTotalsText(o, query, t, stripFee) && !multi].some(Boolean) ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
                     {seatsLeftText(o, t) ? <Text style={[type.labelSm, { color: color.warning }]}>{seatsLeftText(o, t)}</Text> : null}
                     {here ? <Text style={[type.labelSm, { color: color.success }]}>{t('Sepette')}</Text> : null}
-                    {!multi && legTotalsText(o, query, t) ? <Text style={[type.labelSm, { color: color.onSurfaceVariant, fontVariant: ['tabular-nums'] }]}>{legTotalsText(o, query, t)}</Text> : null}
+                    {!multi && legTotalsText(o, query, t, stripFee) ? <Text style={[type.labelSm, { color: color.onSurfaceVariant, fontVariant: ['tabular-nums'] }]}>{legTotalsText(o, query, t, stripFee)}</Text> : null}
                   </View>
                 ) : null} />
               </View>

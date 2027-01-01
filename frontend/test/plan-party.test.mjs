@@ -69,6 +69,23 @@ test('legTotalsText counts every seated passenger', () => {
   assert.deepEqual(m.agesOf({ childAges: [3], infantAges: [] }), { childAges: [3] });
 });
 
+test('legTotalsText carries the service fee of every seated passenger (table over party mixes)', () => {
+  const nbsp = s => s.replace(/\u00a0/g, ' ');
+  // the persona case: 2 adults, 1 child, 1 infant priced 5.238,75, 3 seated x 49 = 5.385,75 as on the offer page
+  const o = { totalAmount: 1905, currency: 'TRY', adults: 2, children: 1, infants: 1, groupTotal: 5238.75 };
+  const rows = [
+    [{ adults: 2, childAges: [5], infantAges: [0] }, '2 yetişkin, 1 çocuk, 1 bebek: ₺5.385,75 (hizmet bedeli dahil)'],
+    [{ adults: 2, childAges: [5] }, '2 yetişkin, 1 çocuk: ₺5.862,00 (hizmet bedeli dahil)'],
+    [{ adults: 1, infantAges: [0] }, '1 yetişkin, 1 bebek: ₺1.954,00 (hizmet bedeli dahil)'],
+    [{ adults: 2, childAges: [3, 9], infantAges: [0, 1] }, '2 yetişkin, 2 çocuk, 2 bebek: ₺7.816,00 (hizmet bedeli dahil)'],
+  ];
+  for (const [q, want] of rows) assert.equal(nbsp(m.legTotalsText(o, q, undefined, 'tr-TR', 49)), want);
+  assert.equal(m.legTotalsText(o, { adults: 1 }, undefined, 'tr-TR', 49), null);
+  assert.equal(nbsp(m.legTotalsText({ totalAmount: 1905, currency: 'TRY', adults: 3, groupTotal: 5715 }, { adults: 3 }, undefined, 'tr-TR', 49)), '3 yolcu: ₺5.862,00 (hizmet bedeli dahil)');
+  // a foreign currency carries no TRY fee and no note
+  assert.equal(nbsp(m.legTotalsText({ ...o, currency: 'EUR' }, { adults: 2, childAges: [5], infantAges: [0] }, undefined, 'tr-TR', 49)), '2 yetişkin, 1 çocuk, 1 bebek: €5.238,75');
+});
+
 test('hotel queries carry the plan children and infants as childrenAges', () => {
   assert.deepEqual(plan.planChildrenAges({ childAges: [5, 9], infantAges: [0] }), [5, 9, 0]);
   assert.deepEqual(plan.planChildrenAges(null), []);

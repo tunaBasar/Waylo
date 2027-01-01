@@ -75,6 +75,15 @@ describe('APP2 helpers', () => {
     expect(legTotalsText({ ...o, adults: 1, children: 1, groupTotal: 2750 }, { adults: 1, childAges: [5] })).toMatch(/2\.750,00/);
     // D124: not priced for this party: the server's child fare, never the adult fare, for the child
     expect(legTotalsText({ ...o, childFare: 750 }, { adults: 2, childAges: [5], infantAges: [0] })).toMatch(/^2 yetişkin, 1 çocuk, 1 bebek: .*2\.750,00/);
+    // the service fee of every seated passenger is in (infants pay none), the number of the offer page
+    const p = { totalAmount: 1905, currency: 'TRY', adults: 2, children: 1, infants: 1, groupTotal: 5238.75 };
+    for (const [q, want] of [
+      [{ adults: 2, childAges: [5], infantAges: [0] }, /^2 yetişkin, 1 çocuk, 1 bebek: .*5\.385,75 \(hizmet bedeli dahil\)$/],
+      [{ adults: 2, childAges: [5] }, /^2 yetişkin, 1 çocuk: .*5\.862,00 \(hizmet bedeli dahil\)$/],
+      [{ adults: 1, infantAges: [0] }, /^1 yetişkin, 1 bebek: .*1\.954,00 \(hizmet bedeli dahil\)$/],
+    ] as const) expect(legTotalsText(p, q, undefined, 49)).toMatch(want);
+    expect(legTotalsText({ totalAmount: 1905, currency: 'TRY', adults: 3, groupTotal: 5715 }, { adults: 3 }, undefined, 49)).toMatch(/^3 yolcu: .*5\.862,00 \(hizmet bedeli dahil\)$/);
+    expect(legTotalsText({ ...p, currency: 'EUR' }, { adults: 2, childAges: [5], infantAges: [0] }, undefined, 49)).not.toMatch(/hizmet/);
     expect(planPartyText(2, { childAges: [4] })).toBe('2 yetişkin, 1 çocuk');
   });
 });

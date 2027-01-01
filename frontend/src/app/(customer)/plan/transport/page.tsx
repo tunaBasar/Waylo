@@ -135,7 +135,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">{tx('Bu tarihte uygun uçuş bulunamadı')}</p>}
       {cur && groupFlights(cur.offers).map(g => {
         const mixed = !!ages && (ages.childAges?.length ?? 0) + (ages.infantAges?.length ?? 0) > 0;
-        const legTotal = mixed && g.offers.length === 1 ? legTotalsText(g.offers[0], { adults, ...ages }, tx, locale) : null;
+        const legTotal = mixed && g.offers.length === 1 ? legTotalsText(g.offers[0], { adults, ...ages }, tx, locale, cardFee) : null;
         return (
           <div key={g.key}>
             <FlightGroupCard group={g} feePerPax={cardFee} inCart={o => flightInCart(cart, o.offerId) || inCart.includes(o)}
