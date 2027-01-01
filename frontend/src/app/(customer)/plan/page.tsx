@@ -142,10 +142,12 @@ function PlanResults() {
               <HotelPhotoCard href={`/plan/hotel/${encodeURIComponent(h.id)}${amenityParam(amenities) ? `?amenities=${encodeURIComponent(amenityParam(amenities))}` : ''}`} onClick={() => pick(h)} testId="plan-hotel-card"
                 name={h.name} town={h.city} coverUrl={hotelCoverUrl(API_BASE, h)} coverCredit={h.coverCredit}
                 averageScore={h.averageScore} reviewCount={h.reviewCount} starRating={h.starRating}
-                nightly={h.fromPrice ?? null} nightlyLabel={rooms >= 2 ? nightlyForText(rooms, t) : undefined} priceDecimals
+                nightly={h.fromPrice ?? null} nightlyLabel={rooms >= 2 ? nightlyForText(rooms, t) : t('En ucuz gece')} priceDecimals
                 detail={<>
                   {h.fromDate && <p>{t('En uygun gece:')} <span className="num">{ddMM(h.fromDate, locale)}</span></p>}
                   <p>{t('{count} müsait gece', { count: h.availableNights })}</p>
+                  {/* persona y9: the card is the cheapest single night of 30 days, the hotel page the average of the chosen stay */}
+                  <p data-testid="plan-night-meaning">{t('Önümüzdeki 30 günün en ucuz tek gecesi. Tarihleri seçince konaklamanın gecelik ortalaması gösterilir.')}</p>
                 </>}
                 action={<FavouriteHeart hotelId={h.id} favourite={favouriteIds.includes(h.id)} busy={busyIds.includes(h.id)} onToggle={toggleFavourite} />} />
             </li>

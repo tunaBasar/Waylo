@@ -284,6 +284,7 @@ function FieldRow({ icon, label, value, onPress }: { icon: React.ComponentProps<
   );
 }
 
+/** persona y9: the card shows the cheapest single night of 30 days, the hotel screen the average of the chosen stay; the detail says so. */
 function DiscoverCard({ h, onPress, rooms }: { h: HotelDiscoveryItem; onPress: () => void; rooms: number }) {
   const { t, locale } = useT();
   const from = locale === 'tr-TR' ? money(h.fromPrice.amount, h.fromPrice.currency)
@@ -295,7 +296,7 @@ function DiscoverCard({ h, onPress, rooms }: { h: HotelDiscoveryItem; onPress: (
   return (
     <HotelPhotoCard hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
       scoreText={scoreText(h.averageScore, h.reviewCount)} price={price}
-      detail={t('En uygun gece: {date} · {count} müsait gece', { date: ddMM(h.fromDate), count: h.availableNights })} detailMono
+      detail={`${t('En uygun gece: {date} · {count} müsait gece', { date: ddMM(h.fromDate), count: h.availableNights })}\n${t('Önümüzdeki 30 günün en ucuz tek gecesi. Tarihleri seçince konaklamanın gecelik ortalaması gösterilir.')}`} detailMono
       accessibilityLabel={label} onPress={onPress} returnTo="/plan" />
   );
 }
