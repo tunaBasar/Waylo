@@ -28,7 +28,21 @@ public class OrderPaidEvent extends BaseEvent {
     public record Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                        UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
                        Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
-                       BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText, String meetingPoint) {
+                       BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText, String meetingPoint,
+                       String specialRequest, String otherGuests) {
+        /** SPECIAL-REQUESTS-CONTRACT.md 3: the customer's request and further guest names ("Ada Yılmaz, Can Yılmaz"), else null. */
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                    Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
+                    BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText, String meetingPoint) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee,
+                    ticketingPending, pnr, ticketNumbers, testMode, seatRefundAmount, passengers, cancelRuleText, meetingPoint, null, null);
+        }
+        public Item withSpecialRequest(String text, String guests) {
+            return new Item(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline,
+                    serviceFee, ticketingPending, pnr, ticketNumbers, testMode, seatRefundAmount, passengers, cancelRuleText,
+                    meetingPoint, text, guests);
+        }
         /** meetingPoint: a TOUR item's meeting place for the confirmation mail (contract 9.3), null otherwise. */
         public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                     UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,

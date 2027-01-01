@@ -193,5 +193,12 @@
   "Son geçerlilik günü: {date}": "Valid until: {date}",
   "Teklif, sürüm {n}": "Offer, version {n}",
   "Toplam (vergiler dahil): {amount}": "Total (taxes included): {amount}",
-  "{count} adet": "quantity {count}"
+  "{count} adet": "quantity {count}",
+  "Diğer misafirler: {names}": "Other guests: {names}",
+  "Firma özel isteğinizi kabul etti.": "The company accepted your special request.",
+  "Firma özel isteğinizi karşılayamayacağını bildirdi.": "The company told us it cannot meet your special request.",
+  "Firmanın notu: {note}": "Note from the company: {note}",
+  "Özel istek: {text}": "Special request: {text}",
+  "Özel isteğiniz kabul edildi": "Your special request was accepted",
+  "Özel isteğinizi firma karşılayamıyor": "The company cannot meet your special request"
 }

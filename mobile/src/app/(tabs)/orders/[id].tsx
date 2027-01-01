@@ -63,6 +63,7 @@ import { tourOrderLines } from '@/features/tours/tours';
 import { eTicketText } from '@/features/orders/ticketNumbers';
 import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign, LiraPaymentNote } from '@/i18n/ForeignPrice';
+import { OrderSpecialRequests } from '@/features/specialRequests/OrderSpecialRequests';
 
 const VOUCHER_TONE: Record<string, Tone> = { ACTIVE: 'success', REDEEMED: 'neutral', VOID: 'error', NO_SHOW: 'warning' };
 const ORDER_TONE: Record<string, Tone> = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'neutral', EXPIRED: 'error' };
@@ -407,6 +408,7 @@ export default function OrderDetail() {
             {o.status === 'CONFIRMED' && split.data && splitMode.data?.testMode === true ? <TestBanner done /> : null}
             {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} testMode={splitMode.data?.testMode === true} onChanged={() => { state.reload(); split.reload(); }} /> : null}
             {o.status === 'PENDING' && !o.shared && !o.split && !split.data && !split.loading && !split.error ? <SplitGate order={o}><StartSplit order={o} onStarted={() => { state.reload(); split.reload(); }} /></SplitGate> : null}
+            {!o.shared ? <OrderSpecialRequests order={o} /> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && <OrderSummary order={o} />}
             {o.status === 'PENDING' && !split.data && !o.shared && <LegalAcceptBox orderId={o.id} verticals={(o.items ?? []).map((i) => i.vertical)} onChange={(a) => { setAccepted(a); if (a) setLegalMsg(null); }} />}
             {o.status === 'PENDING' && !split.data && !o.shared && legalMsg && !accepted ? <ErrorBanner message={legalMsg} /> : null}

@@ -1,0 +1,180 @@
+/**
+ * D129 special requests (docs/contracts/SPECIAL-REQUESTS-CONTRACT.md). Pure helpers, twin of the web's
+ * lib/special-requests.ts (same names and behaviour); the API calls are in ./api.ts.
+ */
+import { trT, type TFn } from '@/i18n/i18n';
+
+export type SpecialVertical = 'HOTEL' | 'CAR' | 'BUS';
+export const SPECIAL_REQUEST_MAX = 500;
+export const SPECIAL_NOTE_MAX = 200;
+
+/** What the customer entered for one booking line; kept in the cart line or the form, sent after the order exists. */
+export interface SpecialDraft {
+  text: string;
+  /** HOTEL: further guest names, one list per room (the clients use one list for all rooms) */
+  guestNames?: string[][];
+  /** cart line of a HOTEL only: how many further names the stay takes (client only, never sent) */
+  slots?: number;
+}
+
+export interface SpecialRequestView {
+  orderItemId: string;
+  orderId: string;
+  fulfillmentRef?: string | null;
+  vertical: SpecialVertical;
+  description?: string | null;
+  startsAt?: string | null;
+  text: string | null;
+  guestNames: string[][] | null;
+  status: 'OPEN' | 'ACCEPTED' | 'DECLINED' | null;
+  answerNote: string | null;
+  answeredAt: string | null;
+}
+
+export interface QuickChoice { key: string; label: string; sentence: string }
+
+/** Contract 2: neutral sentences; {saat} is the late arrival hour. */
+export const QUICK_CHOICES: Record<SpecialVertical, QuickChoice[]> = {
+  HOTEL: [
+    { key: 'baby-cot', label: 'Bebek yatağı', sentence: 'Bebek yatağı rica ediyoruz.' },
+    { key: 'late', label: 'Geç giriş', sentence: 'Geç giriş yapacağız, tahmini saat {saat}.' },
+    { key: 'adjacent', label: 'Yan yana odalar', sentence: 'Odaların yan yana olmasını rica ediyoruz.' },
+    { key: 'quiet', label: 'Sessiz oda', sentence: 'Sessiz bir oda rica ediyoruz.' },
+    { key: 'wheelchair', label: 'Tekerlekli sandalyeye uygun oda', sentence: 'Tekerlekli sandalyeye uygun oda rica ediyoruz.' },
+    { key: 'guide-dog', label: 'Rehber köpekle geliyorum', sentence: 'Rehber köpekle geliyorum.' },
+  ],
+  CAR: [
+    { key: 'baby-seat', label: 'Bebek koltuğu', sentence: 'Bebek koltuğu rica ediyoruz.' },
+    { key: 'child-seat', label: 'Çocuk koltuğu', sentence: 'Çocuk koltuğu rica ediyoruz.' },
+    { key: 'extra-driver', label: 'Ek sürücü', sentence: 'Ek sürücü eklemek istiyoruz.' },
+    { key: 'late', label: 'Geç saatte teslim', sentence: 'Aracı geç saatte teslim alacağız.' },
+  ],
+  BUS: [
+    { key: 'front', label: 'Ön sıra', sentence: 'Ön sıralarda yer rica ediyorum.' },
+    { key: 'boarding-help', label: 'Biniş sırasında yardım', sentence: 'Biniş sırasında yardım rica ediyorum.' },
+    { key: 'guide-dog', label: 'Rehber köpekle geliyorum', sentence: 'Rehber köpekle geliyorum.' },
+    { key: 'wheelchair', label: 'Tekerlekli sandalye', sentence: 'Tekerlekli sandalye kullanıyorum.' },
+  ],
+};
+
+export const LATE_HOURS = ['18:00', '19:00', '20:00', '21:00', '22:00', '23:00', '00:00', '01:00', '02:00', '03:00'];
+
+export const SPECIAL_REQUEST_LABEL = 'Özel istek (isteğe bağlı)';
+export const SPECIAL_REQUEST_NOTICE = 'İsteğiniz firmaya iletilir, garanti değildir. Ücretli ise firma size önceden söyler.';
+export const SPECIAL_REQUEST_HEALTH_HINT = 'Sağlık bilgisi yazmanız gerekmez.';
+export const OTHER_GUESTS_LABEL = 'Diğer misafirler, isteğe bağlı';
+export const OTHER_GUESTS_HINT = 'Yalnız ad ve soyad. Kimlik bilgilerini otel girişte alır.';
+export const WAITING_BADGE = 'İstek yanıt bekliyor';
+/** Contract 2: flights have no field; what a passenger with a need really has to do. */
+export const FLIGHT_NEED_TEXT = 'Özel bir ihtiyacınız varsa (yardım, tekerlekli sandalye, rehber köpek) rezervasyon kodunuzla havayoluna doğrudan bildirin, mümkün olduğunca erken ve en geç uçuştan 48 saat önce.';
+
+/** The quick choice's sentence in the reader's language; the late hotel arrival gets the hour. */
+export function choiceSentence(choice: QuickChoice, hour: string | null, t: TFn = trT): string {
+  return t(choice.sentence, { saat: hour ?? '22:00' });
+}
+
+/** Appends a sentence once (never twice), separated by a space, never over the limit. */
+export function appendSentence(text: string, sentence: string): string {
+  const cur = text.trim();
+  if (cur.includes(sentence)) return text;
+  const next = cur ? `${cur} ${sentence}` : sentence;
+  return next.length > SPECIAL_REQUEST_MAX ? text : next;
+}
+
+const LINK = /(https?|:\/\/|www\.|\b[\p{L}\d-]+\.(com|net|org|info|biz|io|co|me|tr|ru|xyz|app|link|ly|to|site|online|shop)\b)/iu;
+const NAME = /^[\p{L}][\p{L} .'’-]{1,99}$/u;
+
+/** Same rules as the server (contract 5); the message in the reader's language, null when fine. */
+export function specialTextProblem(text: string, max: number = SPECIAL_REQUEST_MAX, t: TFn = trT): string | null {
+  const s = text.trim();
+  if (!s) return null;
+  if (s.length > max) return t('En fazla {max} karakter yazabilirsiniz.', { max });
+  if (/[<>]/.test(s)) return t('Lütfen < ve > işaretlerini kullanmayın.');
+  if (LINK.test(s)) return t('Lütfen bağlantı veya web adresi yazmayın.');
+  return null;
+}
+
+export function guestNameProblem(name: string, t: TFn = trT): string | null {
+  const s = name.trim().replace(/\s+/g, ' ');
+  if (!s) return null;
+  return NAME.test(s) ? null : t('Ad yalnız harf, boşluk, nokta, tire ve kesme işareti içerebilir.');
+}
+
+/** How many further names a stay can carry: the party minus the lead guest. */
+export function otherGuestSlots(adults: number, children: number): number {
+  return Math.max(0, Math.min(19, (adults || 0) + (children || 0) - 1));
+}
+
+/** Draft without empty parts; null when there is nothing to send. */
+export function cleanDraft(d: SpecialDraft | null | undefined): SpecialDraft | null {
+  if (!d) return null;
+  const text = d.text.trim();
+  const names = (d.guestNames ?? []).map(r => r.map(n => n.trim().replace(/\s+/g, ' ')).filter(Boolean)).filter(r => r.length > 0);
+  if (!text && names.length === 0) return null;
+  return names.length > 0 ? { text, guestNames: names } : { text };
+}
+
+export function draftProblem(d: SpecialDraft | null | undefined, t: TFn = trT): string | null {
+  if (!d) return null;
+  return specialTextProblem(d.text, SPECIAL_REQUEST_MAX, t)
+    ?? (d.guestNames ?? []).flat().map(n => guestNameProblem(n, t)).find(Boolean) ?? null;
+}
+
+/**
+ * Contract 2: HOTEL/CAR/BUS items of the create response are in the order of the HOTEL/CAR/BUS request lines.
+ * Returns {itemId, draft} for the lines with something to send.
+ */
+export function specialTargets(lines: { vertical: string; special?: SpecialDraft | null }[],
+  items: { id: string; vertical: string }[] | null | undefined): { itemId: string; draft: SpecialDraft }[] {
+  const isSpecial = (v: string) => v === 'HOTEL' || v === 'CAR' || v === 'BUS';
+  const ls = lines.filter(l => isSpecial(l.vertical));
+  const its = (items ?? []).filter(i => isSpecial(i.vertical));
+  const out: { itemId: string; draft: SpecialDraft }[] = [];
+  ls.forEach((l, k) => {
+    const d = cleanDraft(l.special);
+    const it = its[k];
+    if (d && it && it.vertical === l.vertical) out.push({ itemId: it.id, draft: d });
+  });
+  return out;
+}
+
+export function specialStatusText(status: SpecialRequestView['status'], t: TFn = trT): string | null {
+  if (status === 'ACCEPTED') return t('Kabul edildi');
+  if (status === 'DECLINED') return t('Karşılayamıyoruz');
+  if (status === 'OPEN') return t('Firmanın yanıtı bekleniyor');
+  return null;
+}
+
+/** "Ayşe Yılmaz, Can Yılmaz" or null. */
+export function guestNamesLine(names: string[][] | null | undefined): string | null {
+  const all = (names ?? []).flat().filter(Boolean);
+  return all.length ? all.join(', ') : null;
+}
+
+/** HTML escape for the booking document (customer text is never markup and never a link). */
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/**
+ * Booking document section (contract 2): one line per item with further guests, the request and the company's answer,
+ * plus the airline note when the order has flights. Empty string when there is nothing to show.
+ */
+export function specialRequestsDocHtml(rows: SpecialRequestView[], items: { id: string; vertical: string; description: string }[],
+  t: TFn = trT): string {
+  const parts: string[] = [];
+  for (const it of items) {
+    const r = rows.find(x => x.orderItemId === it.id);
+    if (!r) continue;
+    const lines: string[] = [];
+    const names = guestNamesLine(r.guestNames);
+    if (names) lines.push(`${esc(t(OTHER_GUESTS_LABEL))}: ${esc(names)}`);
+    if (r.text) lines.push(`${esc(t('Özel istek'))}: ${esc(r.text)}`);
+    const st = specialStatusText(r.status, t);
+    if (st) lines.push(esc(r.answerNote ? `${st} · ${r.answerNote}` : st));
+    if (lines.length) parts.push(`<p><strong>${esc(it.description)}</strong><br>${lines.join('<br>')}</p>`);
+  }
+  const flight = items.some(i => i.vertical === 'FLIGHT');
+  if (!parts.length && !flight) return '';
+  return `<section class="doc-special"><h2>${esc(t('Özel istekler'))}</h2>${parts.join('')}${flight ? `<p>${esc(t(FLIGHT_NEED_TEXT))}</p>` : ''}</section>`;
+}

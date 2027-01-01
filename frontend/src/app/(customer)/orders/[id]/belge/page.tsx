@@ -14,6 +14,7 @@ import {
 import { customerBusApi } from '@/lib/bus';
 import { withPlaces, type PlacesFetchers } from '@/lib/booking-document-places';
 import { curatedPackagePaths, type CuratedPackage } from '@/lib/curated-packages';
+import { specialRequestsApi, specialRequestsDocHtml } from '@/lib/special-requests';
 
 const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorCorrectionLevel: 'M' }).modules);
 
@@ -61,7 +62,8 @@ export default function BookingDocumentPage() {
           : null;
         const items = await withPlaces(order.items ?? [], placeFetchers);
         const invoice = await api.get<OrderInvoice>(`/api/orders/${enc}/invoice`).then(x => x.data).catch(() => null);
-        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }) + invoiceDocHtml(invoice, t) });
+        const special = await specialRequestsApi.forOrder(id).then(x => x.data ?? []).catch(() => []);
+        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }) + specialRequestsDocHtml(special, order.items ?? [], t) + invoiceDocHtml(invoice, t) });
       })
       .catch((err: unknown) => {
         if (!alive) return;

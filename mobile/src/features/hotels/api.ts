@@ -107,5 +107,5 @@ export const hotelsApi = {
     api.get<CalendarDay[]>(`/api/hotels/${encodeURIComponent(id)}/calendar?${calendarQueryString(q)}`),
   getQuote: (id: string) => api.get<Quote>(`/api/quotes/${encodeURIComponent(id)}`),
   orderFromQuote: (quoteId: string, promoCode?: string) =>
-    api.post<{ id: string }>('/api/orders/hotel', { quoteId, notes: null, ...(promoCode ? { promoCode } : {}) }),
+    api.post<{ id: string; items?: { id: string; vertical: string }[] }>('/api/orders/hotel', { quoteId, notes: null, ...(promoCode ? { promoCode } : {}) }),
 };

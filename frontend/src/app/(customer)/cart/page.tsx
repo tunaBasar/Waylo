@@ -45,6 +45,8 @@ import { TOUR_ERROR_TEXT, tourErrorText } from '@/lib/tours';
 import { useT } from '@/lib/i18n-context';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { CarPriceLines } from '@/components/CarPriceLines';
+import { SpecialRequestField } from '@/components/SpecialRequestField';
+import { draftProblem, sendSpecialRequests, specialTargets } from '@/lib/special-requests';
 
 type TFn = ReturnType<typeof useT>['t'];
 
@@ -296,17 +298,21 @@ export default function CartPage() {
     if (authLoading) return; // F78: session not read yet, never bounce a member through /login
     if (!user) { router.push('/login'); return; }
     if (buyInFlight.current) return;
+    const specialErr = items.map(i => draftProblem(i.special, t)).find(Boolean);
+    if (specialErr) { setError(specialErr); return; }
     buyInFlight.current = true;
     setBusy(true);
     setError('');
     setLicenceErr(false);
     setLicencePending(false);
     try {
-      const res = await api.post<{ id: string }>('/api/orders/package', {
+      const res = await api.post<{ id: string; items?: { id: string; vertical: string }[] }>('/api/orders/package', {
         ...toPackageRequest(items, promo.trim() ? normalizePromoCode(promo) : undefined, { firstName: user.firstName, lastName: user.lastName }),
         ...(pointsUse.points > 0 ? { loyaltyPoints: pointsUse.points } : {}),
         ...checkoutPackageField(tag),
       });
+      // D129: special requests follow the order (contract 2); a failure leaves the order intact, the order page asks again
+      await sendSpecialRequests(res.data.id, specialTargets(items, res.data.items));
       dropPackage();
       saveCart([]);
       // D114: save / update / mark the saved travellers of the bought passengers; never blocks the order.
@@ -403,6 +409,12 @@ export default function CartPage() {
                 )}
                 {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'IDENTITY' && (
                   <CartIdentity item={i} onChange={inputs => saveCart(items.map(x => (x.id === i.id ? withIdentities(x, inputs) : x)))} />
+                )}
+                {(i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
+                  <div className="mt-2 w-full">
+                    <SpecialRequestField vertical={i.vertical} value={i.special ?? { text: '' }} otherGuests={i.special?.slots ?? 0} compact
+                      onChange={d => saveCart(items.map(x => (x.id === i.id ? { ...x, special: { ...d, slots: i.special?.slots } } : x)))} />
+                  </div>
                 )}
               </li>
             ))}

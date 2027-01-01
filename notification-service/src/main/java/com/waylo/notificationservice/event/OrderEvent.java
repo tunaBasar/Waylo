@@ -35,7 +35,16 @@ public class OrderEvent extends BaseEvent {
     public record Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                        UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
                        Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
-                       BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText, String meetingPoint) {
+                       BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText, String meetingPoint,
+                       String specialRequest, String otherGuests) {
+        /** SPECIAL-REQUESTS-CONTRACT.md 3: the customer's special request and further guest names, null when none. */
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                    Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
+                    BigDecimal seatRefundAmount, List<Passenger> passengers, String cancelRuleText, String meetingPoint) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee,
+                    ticketingPending, pnr, ticketNumbers, testMode, seatRefundAmount, passengers, cancelRuleText, meetingPoint, null, null);
+        }
         /** meetingPoint: a TOUR item's meeting place as the agency wrote it (contract 9.3), null otherwise. */
         public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                     UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,

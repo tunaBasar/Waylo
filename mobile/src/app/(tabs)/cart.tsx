@@ -49,6 +49,9 @@ import { CarLicenceOrderNote } from '@/features/licence/CarLicenceNotes';
 import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { CarPriceLines } from '@/features/cars/CarPriceLines';
+import { SpecialRequestField } from '@/components/SpecialRequestField';
+import { draftProblem, specialTargets } from '@/features/specialRequests/specialRequests';
+import { sendSpecialRequests } from '@/features/specialRequests/api';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
@@ -109,9 +112,13 @@ export default function CartScreen() {
     : applyPoints(pointsBalance, tryFare, pointsCurrency, true);
 
   async function buy() {
+    const specialErr = cart.items.map((i) => draftProblem(i.special, t)).find(Boolean);
+    if (specialErr) { setError(specialErr); return; }
     setBusy(true); setError(null); setLicenceError(false);
     try {
       const o = await ordersApi.createPackage(cart.items, promo.trim() || undefined, user, pointsUse.points, cart.packageTag);
+      // D129: special requests follow the order (SPECIAL-REQUESTS-CONTRACT 2); a failure leaves the order intact
+      await sendSpecialRequests(o.id, specialTargets(cart.items, o.items));
       // D114: save / update / mark the saved travellers of the bought passengers; never blocks the order.
       const after = takePending(cart.items);
       if (after.length > 0) void runAfterOrder(after).then((ok) => { if (!ok) toast.show(t(SAVE_FAILED_TEXT)); });
@@ -217,6 +224,10 @@ export default function CartScreen() {
             </View>
             {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'IDENTITY' ? <CartIdentity item={i} onChange={(inputs) => cart.setIdentities(i.id, inputs)} /> : null}
             {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' ? <CartPassport item={i} onChange={(numbers) => cart.setPassports(i.id, numbers)} /> : null}
+            {i.vertical === 'HOTEL' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
+              <SpecialRequestField vertical={i.vertical} value={i.special ?? { text: '' }} otherGuests={i.special?.slots ?? 0} compact
+                onChange={(d) => cart.replace(i.id, { ...i, special: { ...d, slots: i.special?.slots } })} />
+            ) : null}
           </Card>
         ))}
         <Field label={t('Promosyon kodu (isteğe bağlı)')} value={promo} onChangeText={setPromo} autoCapitalize="characters" />

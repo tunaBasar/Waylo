@@ -57,6 +57,7 @@ import {
 } from '@/lib/travellers';
 import { runAfterOrder } from '@/lib/travellers-api';
 import { LegalNotice } from '@/components/legal/LegalNotice';
+import { FLIGHT_NEED_TEXT } from '@/lib/special-requests';
 import { useT } from '@/lib/i18n-context';
 import { fareBreakdownLines, partyCounts } from '@/lib/flight-child-fare';
 
@@ -726,6 +727,7 @@ function OfferContent() {
                   onChange={next => { setBagPick(next); setBagNotice(null); }} />
               )}
               {duffel && <DuffelNotices offer={offer} />}
+              <p className="text-xs text-on-surface-variant" data-testid="flight-need-note">{t(FLIGHT_NEED_TEXT)}</p>
               <div>
                 <PromoCodeField vertical="UÇUŞ" grossAmount={offer.groupTotal} currency={offer.currency} code={promoCode} onCodeChange={setPromoCode} />
               </div>

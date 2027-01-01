@@ -16,6 +16,7 @@ import {
   type BoardingList, type BoardingRow, type BoardingTrip, type Pending,
 } from '@/lib/bus-boarding-rules';
 import { Button, EmptyState, LoadingRows, PageHeader } from '@/components/partner/ui';
+import { PartnerSpecialRequestNote } from '@/components/partner/PartnerSpecialRequest';
 
 function TripPicker({ orgId }: { orgId: string }) {
   const [trips, setTrips] = useState<BoardingTrip[] | null>(null);
@@ -60,6 +61,7 @@ function Row({ row, pending, onTap }: { row: BoardingRow; pending: Pending; onTa
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-on-surface">{row.passengerName}</span>
           <span className="block text-xs text-on-surface-variant">{[row.boardingStop, row.alightingStop].filter(Boolean).join(' > ')}</span>
+          <PartnerSpecialRequestNote refId={row.bookingId} />
         </span>
         {s.canTap ? (
           <button type="button" disabled={s.saving} aria-pressed={s.boarded} onClick={() => onTap(!s.boarded)}

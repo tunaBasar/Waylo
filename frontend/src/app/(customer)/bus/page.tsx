@@ -32,6 +32,8 @@ import { PriceAlertButton } from '@/components/PriceAlertButton';
 import { alertRequestFromBusSearch } from '@/lib/price-alerts';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
 import { PromoCodeField } from '@/components/PromoCodeField';
+import { SpecialRequestField } from '@/components/SpecialRequestField';
+import { cleanDraft, draftProblem, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { noBusLinks, noBusText } from '@/lib/no-bus';
 import { busEmptyDecision, busPrefill, hasPrefill, istanbulToday, nearestBusText } from '@/lib/trip-context';
@@ -112,6 +114,7 @@ function BusContent() {
   const [missing, setMissing] = useState<{ from?: boolean; to?: boolean; date?: boolean }>({});
   const searchFormRef = useRef<HTMLFormElement>(null);
   const [promoCode, setPromoCode] = useState('');
+  const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
   const [selected, setSelected] = useState<TripOffer | null>(null);
   const [seatMap, setSeatMap] = useState<SeatMap | null>(null);
   const [picked, setPicked] = useState<Picked[]>([]);
@@ -356,6 +359,7 @@ function BusContent() {
     if (!selected || !ready) return;
     if (authLoading) return; // F78: session not read yet, never bounce a member through /login
     if (!user) { keepDraft(); router.push(currentLoginUrl()); return; }
+    if (draftProblem(special, t)) { setError(draftProblem(special, t)!); return; }
     setBuying(true); setError('');
     try {
       const res = await customerBusApi.order({
@@ -363,6 +367,8 @@ function BusContent() {
         passengers: passengersPayload(), ...contactPayload(),
         ...(promoCode.trim() ? { promoCode: normalizePromoCode(promoCode) } : {}),
       });
+      // D129: the special request follows the order (SPECIAL-REQUESTS-CONTRACT 2), a failure never blocks it
+      await sendSpecialRequests(res.data.id, specialTargets([{ vertical: 'BUS', special }], (res.data as { items?: { id: string; vertical: string }[] }).items));
       // D114: save / update / mark the saved travellers after the order (201); a failure never blocks the order.
       const actions = afterOrderActions();
       void runAfterOrder(actions).then(ok => { if (!ok) toast.info(t(SAVE_FAILED_TEXT)); });
@@ -594,6 +600,7 @@ function BusContent() {
             )}
             <PromoCodeField vertical="OTOBÜS" supplierOrganizationId={selected.organizationId} grossAmount={total}
               currency={selected.currency} code={promoCode} onCodeChange={setPromoCode} />
+            <SpecialRequestField vertical="BUS" value={special} onChange={setSpecial} compact />
             {picked.length > 0 && (
               <div className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant space-y-1" data-testid="bus-pre-contract">
                 {saleInfoLines(seatMap.saleInfo, t).map(l => <p key={l}>{l}</p>)}
@@ -621,6 +628,7 @@ function BusContent() {
                 amount: total, currency: selected.currency,
                 ...(selected.companyName ? { place: selected.companyName } : {}),
                 when: cartWhen(selected.departureAt, selected.arrivalAt, selected.fromCity, selected.toCity),
+                ...(cleanDraft(special) ? { special: cleanDraft(special)! } : {}),
                 request: {
                   tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq,
                   passengers: passengersPayload(), ...contactPayload(),

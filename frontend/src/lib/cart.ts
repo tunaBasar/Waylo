@@ -16,6 +16,8 @@ export interface CartItem {
   expiresAt?: string | null;
   /** bus item restored from storage without identity numbers: the cart asks for them again (memory only) */
   identityPending?: boolean;
+  /** D129 HOTEL/CAR/BUS: special request and further guest names, sent after the order exists (never in `request`) */
+  special?: import('./special-requests').SpecialDraft;
   /** flight items: display-only trip identity for the planner ("Sepette"), never part of `request`, never sent */
   trip?: { flightNumber: string; departureDate: string; cabin?: string; /** passenger count, missing in old items = 1 */ passengers?: number;
     /** mixed party (web flight offer): the cart builds "2 adults, 1 child" when shown, in the reader's language */

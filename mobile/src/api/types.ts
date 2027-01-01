@@ -375,6 +375,8 @@ export interface CartItem {
   amount: number | null;
   currency: string | null;
   request: Record<string, unknown>;
+  /** D129 HOTEL/CAR/BUS: special request and further guest names, sent after the order exists (never in `request`). */
+  special?: import('@/features/specialRequests/specialRequests').SpecialDraft;
   /** Flight items added from an offer: lets the planner show the leg as in the cart. Old items lack it. */
   trip?: CartTrip;
   /** Display-only: Duffel seats chosen with their prices (SEAT-MAP-CONTRACT 6.4); the request carries `seats`, the hold total is the truth. */

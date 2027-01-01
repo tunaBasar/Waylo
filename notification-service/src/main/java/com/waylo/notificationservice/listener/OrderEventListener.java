@@ -378,6 +378,7 @@ public class OrderEventListener {
                 if (!taxes.isEmpty()) sb.append("  ").append(t.t("Vergiler dahil: {taxes}", "taxes", taxes)).append("\n");
                 String people = passengerLine(i, t);
                 if (people != null) sb.append("  ").append(people).append("\n");
+                sb.append(SpecialRequestMailLines.of(i, t));
                 if ("TOUR".equals(i.vertical())) {
                     // contract 9.3: departure, return and meeting place in the reader's language (the place as the agency wrote it)
                     if (i.startsAt() != null) sb.append("  ").append(t.t("Hareket: {when}", "when", when(i.startsAt(), t))).append("\n");

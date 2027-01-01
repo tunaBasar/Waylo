@@ -17,7 +17,7 @@ export const ordersApi = {
   itemCancelQuote: (id: string, itemId: string) => api.get<{ quoteId: string | null; refundTry: number; refundTo: string; payerRefunds?: { userId: string; displayName?: string | null; amount: number }[] | null }>(`/api/orders/${e(id)}/items/${e(itemId)}/cancel-quote`),
   itemCancel: (id: string, itemId: string) => api.post(`/api/orders/${e(id)}/items/${e(itemId)}/cancel`, {}),
   createPackage: (items: CartItem[], promo?: string, guest?: { firstName?: string | null; lastName?: string | null } | null, loyaltyPoints = 0, tag: PackageTag | null = null) =>
-    api.post<{ id: string }>('/api/orders/package', {
+    api.post<{ id: string; items?: { id: string; vertical: string }[] }>('/api/orders/package', {
       ...toPackageRequest(items, promo, guest ?? undefined, tag),
       ...(loyaltyPoints > 0 ? { loyaltyPoints } : {}), // LOYALTY 3.2 "Puanlarımı kullan"
     }),

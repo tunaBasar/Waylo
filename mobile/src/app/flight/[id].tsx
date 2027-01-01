@@ -39,6 +39,7 @@ import { fmtLocal, money, platformPolicyText } from '@/features/format';
 import { fareBreakdownLines, partyCounts } from '@/features/flights/childFare';
 import { joinSentences } from '@/features/cart/display';
 import { useT } from '@/i18n/LanguageContext';
+import { FLIGHT_NEED_TEXT } from '@/features/specialRequests/specialRequests';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { minutesText } from '@/features/flights/duffel';
 import { usePlatformPolicies } from '@/features/platformPolicies';
@@ -466,6 +467,7 @@ export default function FlightOfferScreen() {
               {isDuffelOffer(o) && duffelProblem(o) ? <Muted>{duffelProblem(o)}</Muted> : null}
               {!isDuffelOffer(o) && internalBirthProblem() ? <Muted>{internalBirthProblem()}</Muted> : null}
               {msg ? <Muted>{msg}</Muted> : null}
+              <Muted>{t(FLIGHT_NEED_TEXT)}</Muted>
             </Card>
           </>
         )}

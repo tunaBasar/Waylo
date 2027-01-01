@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { MONEY_LABEL, type CarMoney, type RentalState, type ReturnPhase } from '@/lib/car-return';
 import { carReturnApi } from '@/lib/car-return-api';
 import { ReturnTabs } from '@/components/partner/car/ReturnTabs';
+import { PartnerSpecialRequestNote } from '@/components/partner/PartnerSpecialRequest';
 
 export default function RentalsPage() {
   const { organizationId, loading: workspaceLoading } = usePartner();
@@ -106,6 +107,7 @@ export default function RentalsPage() {
                       {formatDriverLicence(r.driverLicence)}
                     </p>
                   )}
+                  <PartnerSpecialRequestNote refId={r.id} />
                 </div>
               ),
             },

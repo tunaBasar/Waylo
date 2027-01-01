@@ -12,7 +12,10 @@ export interface LegalSection { title: string; body: string[] }
 export interface LegalPage { slug: LegalSlug; title: string; sections: LegalSection[] }
 
 /** Stored with every acceptance (V34 document_version). Change it whenever a contract text changes. */
-export const LEGAL_DOC_VERSION = 'taslak-2027-01-01-1';
+export const LEGAL_DOC_VERSION = 'taslak-2027-01-01-2';
+
+/** D129 (SPECIAL-REQUESTS-CONTRACT.md 5): the special request may contain health data (KVKK m.6). */
+export const SPECIAL_REQUEST_PRIVACY_TEXT = 'Özel istek ve diğer misafirler: otel, araç ve otobüs rezervasyonunda isterseniz yazdığınız özel istek (örneğin bebek yatağı, rehber köpek, tekerlekli sandalye) ve otelde diğer misafirlerin adı ve soyadı. Bu metin yalnız o rezervasyonun firmasına iletilir. Hiçbir alan hastalık veya tanı sormaz, sağlık bilgisi yazmanız gerekmez. Yine de yazdığınız bir bilgi sağlıkla ilgiliyse özel nitelikli kişisel veridir (KVKK m.6) ve yalnız isteğinizin firmaya iletilmesi için işlenir. Metin kayıt dosyalarına yazılmaz.';
 export const LEGAL_DRAFT_NOTE = 'Taslak metin. Avukat onayından geçmedi.';
 export const RETENTION_TBD = '[Süre belirlenecek]';
 /** 9.4: shown above Turkish-only legal texts to visitors in another language (translated through t). */
@@ -139,6 +142,7 @@ export const LEGAL_PAGES: LegalPage[] = [
           'Hesap: ad, soyad, e-posta adresi ve şifrenizin geri çevrilemeyen özeti. Google ile girişi seçerseniz Google hesabınızın kimliği ve e-posta adresi. Amaç hesabınızı açmak, girişinizi doğrulamak ve size sipariş bildirimleri göndermektir.',
           'Rezervasyon: otelde misafir adı ve kişi sayısı; uçuşta yolcuların adı, soyadı, doğum tarihi, cinsiyeti, iletişim bilgileri ve gerektiğinde pasaport bilgileri; otobüste yolcuların adı, soyadı, cinsiyeti, doğum tarihi, koltuğu, T.C. kimlik numarası (yabancı yolcularda pasaport numarası ve uyruk), 18 yaşından küçük yolcularda velinin veya vasinin adı ve telefonu, iletişim bilgileri; turda katılımcıların kimlik bilgileri ve doğum tarihi (18 yaşından küçüklerde veli veya vasi bilgisi); araç kiralamada sürücü bilgileri ve profilinizde varsa telefon numaranız (kiralama firması bunu yalnız kiralama süresince ve dönüşten sonraki 3 gün görür). Kurumsal faturada şirket unvanı, vergi dairesi, vergi numarası, adres ve e-posta. Amaç rezervasyonu yapmak, faturayı düzenleyecek tarafa iletmek ve hizmeti sağlayan firmaya iletmektir.',
           'Araç dönüşü: firmanın kaydettiği dönüş kaydı (dönüş zamanı, kilometre, yakıt, hasar durumu, not, fotoğraflar, ek bedeller) ve sizin itirazınız. Amaç kiralamanın kapatılması ve olası uyuşmazlığın kaydıdır.',
+          SPECIAL_REQUEST_PRIVACY_TEXT,
           'Grup talepleri: talep bilgileri ve yüklenen yolcu listesi. Yolcu listesi şifreli saklanır, ekranlarda maskeli gösterilir ve son seyahat gününden 30 gün sonra silinir.',
           'Yasal onay: ödeme öncesi ön bilgilendirme formu ve mesafeli satış sözleşmesi onayınız, metnin sürümü, zamanı ve kanalı (web veya uygulama) ile kaydedilir. Amaç sözleşmenin kurulduğunu ispat edebilmektir.',
           'Ehliyet: ehliyetin ön ve arka yüzünün fotoğrafı, ehliyeti veren ülke, yabancı ehliyette isteğe bağlı üçüncü dosya (tercüme veya uluslararası sürücü belgesi) ve ehliyet bilgileri. Amaç araç kiralamadan önce ehliyetin geçerliliğini kontrol etmektir. Fotoğrafları yalnız siz ve Waylo yetkilileri görür, ehliyet kaydınızı hesabınızdan silebilirsiniz.',
@@ -168,6 +172,7 @@ export const LEGAL_PAGES: LegalPage[] = [
         title: 'Ne kadar saklıyoruz',
         body: [
           'Süresi dolan veya kapatılan oturum anahtarları 7 gün sonra silinir.',
+          'Özel istek metni, diğer misafir adları ve firmanın notu hizmet bittikten 30 gün sonra silinir. Sipariş iptal edilir veya ödeme süresi dolarsa en geç ertesi gün silinir.',
           'Hesabınızı sildiğinizde adınız ve e-posta adresiniz hesaptan kaldırılır, giriş yapılamaz. Siparişler ve ödeme kayıtları yasal saklama yükümlülükleri için kalır: [Süre belirlenecek].',
           `Hesap, rezervasyon, yolcu, ödeme, destek ve diğer kayıtlar: ${RETENTION_TBD}. Süre dolduğunda veriler silinir, yok edilir veya anonim hale getirilir.`,
         ],

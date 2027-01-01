@@ -97,6 +97,14 @@ public class OrderServiceImpl implements OrderService {
         if (openOrderLimit != null) openOrderLimit.check(customerId);
     }
 
+    /** D129 special requests in the paid mails; setter-injected so the constructor (and its tests) stay unchanged. */
+    private com.waylo.packagebookingservice.specialrequest.SpecialRequestService specialRequestService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSpecialRequestService(com.waylo.packagebookingservice.specialrequest.SpecialRequestService s) {
+        this.specialRequestService = s;
+    }
+
     private com.waylo.packagebookingservice.tour.TourHoldService tours() {
         if (tourHoldService == null) throw new BusinessRuleException("TOUR_NOT_AVAILABLE", "Tours are not available");
         return tourHoldService;
@@ -1770,6 +1778,7 @@ public class OrderServiceImpl implements OrderService {
     /** Customer facing summary of the confirmed items. No voucher code or QR payload is ever put on the bus. */
     private OrderPaidEvent paidEvent(Order order, List<OrderItem> confirmed) {
         List<OrderPaidEvent.Item> list = confirmed.stream().map(OrderServiceImpl::eventItem).toList();
+        if (specialRequestService != null) list = specialRequestService.decorate(confirmed, list);
         return new OrderPaidEvent(order.getId(), order.getCustomerId(), order.getCurrency(), paidTotal(confirmed), list);
     }
 

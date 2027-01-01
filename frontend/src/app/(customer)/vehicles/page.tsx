@@ -26,6 +26,8 @@ import { licenceOrderNote } from '@/lib/licence-wait';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { CarRecent } from '@/lib/recent-searches';
 import { PromoCodeField } from '@/components/PromoCodeField';
+import { SpecialRequestField } from '@/components/SpecialRequestField';
+import { draftProblem, sendSpecialRequests, specialTargets, type SpecialDraft } from '@/lib/special-requests';
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { clampToWindow, closedReasonText, hoursNote, hoursWindow, promoForOffer, slotsWithin, type HoursWindow } from '@/lib/car-form';
@@ -118,6 +120,7 @@ function VehiclesContent() {
   const licenceNote = user ? licenceOrderNote(licence, toLocalDateTime(pickupDate, pickupTime), undefined, t) : null;
   const licenceBlocked = blocked || !!licenceNote?.blocked;
   const [promoCode, setPromoCode] = useState('');
+  const [special, setSpecial] = useState<{ key: string; d: SpecialDraft } | null>(null);
   const [renting, setRenting] = useState<string | null>(null);
   const recent = useRecentSearches('car');
   const fid = useId();
@@ -353,6 +356,8 @@ function VehiclesContent() {
     const age = Number(driverAge);
 
     setRenting(offerKey(offer));
+    const draft = special?.key === offerKey(offer) ? special.d : null;
+    if (draftProblem(draft, t)) { setRenting(null); setCardError({ key: offerKey(offer), licence: false, text: draftProblem(draft, t)! }); return; }
     setError('');
     setLicenceErr(false);
     setCardError(null);
@@ -369,6 +374,8 @@ function VehiclesContent() {
         driverAge: age,
         ...(promoForOffer(promoCode, promoOpenKey, offerKey(offer)) ? { promoCode: normalizePromoCode(promoCode) } : {}),
       });
+      // D129: the special request follows the order (SPECIAL-REQUESTS-CONTRACT 2), a failure never blocks it
+      await sendSpecialRequests(res.data.id, specialTargets([{ vertical: 'CAR', special: draft }], res.data.items));
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (cause) {
       const apiError = cause as ApiError;
@@ -544,6 +551,10 @@ function VehiclesContent() {
                     className="min-h-11 text-xs font-medium text-primary underline">{t('Promosyon kodunuz var mı?')}</button>
                 )}
               </div>
+              <div className="mt-3">
+                <SpecialRequestField vertical="CAR" compact value={special?.key === offerKey(offer) ? special.d : { text: '' }}
+                  onChange={d => setSpecial({ key: offerKey(offer), d })} />
+              </div>
 
               <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-on-surface-variant">
                 <p>{t(hasSeasonLines(offer.priceLines) ? 'Günlük ortalama:' : 'Günlük:')} <span className="font-medium text-on-surface">{money(offer.dailyRate, offer.currency)}</span>{offer.currency === 'TRY' && <> <ApproxForeign amount={offer.dailyRate} /></>}</p>
@@ -582,6 +593,7 @@ function VehiclesContent() {
                   vertical: 'CAR', label: `${carModelText(offer.exampleModel)}, ${formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))} - ${formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}`, amount: offer.totalAmount,
                   ...(offerPlaceName(offer, branches) ? { place: offerPlaceName(offer, branches) as string } : {}),
                   ...(hasSeasonLines(offer.priceLines) ? { carPrice: { dailyRate: offer.dailyRate, priceLines: [...offer.priceLines] } } : {}),
+                  ...(special?.key === offerKey(offer) && special.d.text.trim() ? { special: { text: special.d.text.trim() } } : {}),
                   currency: offer.currency, request: {
                     pickupBranchId: offer.pickupBranchId, returnBranchId: offer.returnBranchId, category: offer.category,
                     transmission: offer.transmission, pickupAt: toLocalDateTime(pickupDate, pickupTime),

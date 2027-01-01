@@ -69,6 +69,8 @@ export interface CarOrderResponse {
   totalAmount: number;
   currency: string;
   holdExpiresAt: string | null;
+  /** D129: the order's items (the special request goes to the CAR item) */
+  items?: { id: string; vertical: string }[];
 }
 
 export type CarRental = PartnerRental;

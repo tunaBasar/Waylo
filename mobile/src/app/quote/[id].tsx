@@ -24,6 +24,9 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
+import { SpecialRequestField } from '@/components/SpecialRequestField';
+import { cleanDraft, draftProblem, otherGuestSlots, specialTargets, type SpecialDraft } from '@/features/specialRequests/specialRequests';
+import { sendSpecialRequests } from '@/features/specialRequests/api';
 
 const day = (iso: string) => { const d = parseIsoDate(iso); return d ? fmtDate(d) : iso; };
 
@@ -42,6 +45,7 @@ export default function QuoteScreen() {
   const [going, setGoing] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [promo, setPromo] = useState('');
+  const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const q = state.data;
@@ -62,7 +66,9 @@ export default function QuoteScreen() {
           return;
         }
       }
-      const r = addHotelOnce(cart.items, quote, hotel.name, cart.add, cart.replace);
+      const slots = otherGuestSlots(quote.adults, (quote.roomGuests ?? []).reduce((n, r) => n + r.children, 0));
+      const withSpecial = <T extends object>(item: T) => ({ ...item, special: { ...(cleanDraft(special) ?? { text: '' }), slots } });
+      const r = addHotelOnce(cart.items, quote, hotel.name, item => cart.add(withSpecial(item)), (rid, item) => cart.replace(rid, withSpecial(item)));
       if (!r.ok) { toast.show(t(HOTEL_CART_FULL_TEXT), { actionLabel: t('Sepete git'), onAction: () => router.push('/cart') }); return; }
       setStay(stayFromQuote(quote, hotel));
       if (r.added) toast.show(addedToast(hotel.name, t));
@@ -73,9 +79,12 @@ export default function QuoteScreen() {
   }
 
   async function book() {
+    const specialErr = draftProblem(special, t);
+    if (specialErr) { setError(specialErr); return; }
     setBusy(true); setError(null);
     try {
       const o = await hotelsApi.orderFromQuote(id, promo.trim() ? promo.trim().toUpperCase() : undefined);
+      await sendSpecialRequests(o.id, specialTargets([{ vertical: 'HOTEL', special }], o.items));
       setSheet(false);
       if (router.canDismiss()) router.dismissAll();
       router.navigate(`/orders/${o.id}?yeni=1` as Href);
@@ -107,6 +116,10 @@ export default function QuoteScreen() {
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{offerPolicyText(qq.cancellationPolicy, qq.freeCancellationDaysBefore, qq.checkIn, undefined, t)}</Text>
                 <Price amount={qq.totalAmount} currency={qq.currency} />
               </View>
+              {qq.expired ? null : (
+                <SpecialRequestField vertical="HOTEL" value={special} onChange={setSpecial} compact
+                  otherGuests={otherGuestSlots(qq.adults, (qq.roomGuests ?? []).reduce((n, r) => n + r.children, 0))} />
+              )}
               {qq.expired ? (
                 <>
                   <ErrorBanner message={t('Teklifin süresi doldu. Lütfen yeniden arayın.')} />
@@ -151,7 +164,7 @@ export default function QuoteScreen() {
             ) : null}
             <Field label={t('Promosyon kodu (isteğe bağlı)')} value={promo} onChangeText={setPromo} autoCapitalize="characters" />
             <ErrorBanner message={error} />
-            <Button title={busy ? t('Oluşturuluyor...') : t('Rezervasyonu tamamla')} onPress={book} disabled={busy} />
+            <Button title={busy ? t('Oluşturuluyor...') : t('Ödemeye geç')} onPress={book} disabled={busy} />
             <Button kind="secondary" title={t('Vazgeç')} onPress={() => setSheet(false)} />
           </View>
         </KeyboardAvoidingView>

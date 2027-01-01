@@ -18,6 +18,7 @@ import { packageSaleText } from '@/lib/partner-package-sales';
 import { PartnerOrderInvoice } from '@/components/partner/PartnerOrderInvoice';
 import { OwnSalesInOrders } from '@/components/partner/OwnSalesInOrders';
 import { voucherChipText } from '@/lib/partner-voucher-label';
+import { PartnerOpenRequests, PartnerSpecialRequest, findSpecialRequest, usePartnerSpecialRequests } from '@/components/partner/PartnerSpecialRequest';
 
 const PAGE_SIZE = 20;
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs', TOUR: 'Tur' };
@@ -44,6 +45,7 @@ export default function PartnerOrdersPage() {
   const [to, setTo] = useState('');
   const [page, setPage] = useState(0);
   const [reloadTick, setReloadTick] = useState(0);
+  const special = usePartnerSpecialRequests(organizationId);
   const key = `${organizationId}|${status}|${from}|${to}|${page}|${reloadTick}`;
   const [result, setResult] = useState<{ key: string; data: PartnerOrderPage | null; error: string | null } | null>(null);
 
@@ -107,6 +109,7 @@ export default function PartnerOrdersPage() {
       </Toolbar>
 
       {actionError && <p role="alert" className="text-sm text-error">{actionError}</p>}
+      {organizationId && <PartnerOpenRequests organizationId={organizationId} rows={special.rows} onAnswered={special.reload} />}
 
       {hotelId && !isBusOrg && !isTourOrg && !isCarRentalOrg && <OwnSalesInOrders hotelId={hotelId} from={from} to={to} today={today} />}
 
@@ -140,6 +143,7 @@ export default function PartnerOrdersPage() {
                         ? hotelGuest && <p className="text-sm font-normal text-on-surface-variant">{hotelGuest}</p>
                         : guest && <p className="text-sm font-normal text-on-surface-variant">Misafir/yolcu: {guest}</p>}
                       {i.vertical === 'HOTEL' && docRoomsText(i.roomGuests) && <p className="text-sm font-normal text-on-surface-variant" data-testid="partner-room-guests">{docRoomsText(i.roomGuests)}</p>}
+                      {organizationId && <PartnerSpecialRequest organizationId={organizationId} row={findSpecialRequest(special.rows, i.orderItemId)} onAnswered={special.reload} />}
                       {i.orderStatus === 'CONFIRMED' && organizationId && <PartnerOrderInvoice organizationId={organizationId} orderItemId={i.orderItemId} />}
                     </div>
                   );

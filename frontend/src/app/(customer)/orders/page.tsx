@@ -57,6 +57,7 @@ import { focusLegalBox, legalGate } from '@/lib/legal-pay-gate';
 import { legalAcceptTexts } from '@/lib/legal-texts';
 import { OrderItemSeller } from '@/components/legal/OrderItemSeller';
 import { OrderInvoiceBlock } from '@/components/OrderInvoiceBlock';
+import { OrderSpecialRequests } from '@/components/OrderSpecialRequests';
 import { InvoicePayLabel } from '@/components/InvoicePayLabel';
 import { ensureInvoiceSaved } from '@/lib/invoice-gate';
 import { hostedPayApi, type CheckoutMode } from '@/lib/hosted-pay';
@@ -832,6 +833,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (
         <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} items={order.items} onCreated={refreshAll} />
       )}
+      {isOwner && <OrderSpecialRequests order={order} />}
       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <OrderInvoiceBlock orderId={order.id} owner={isOwner} status={order.status} />}
       {order.status === 'PENDING' && isOwner && split === null && <PayPanel order={order} onPaid={onChanged} />}
       {isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins) && (

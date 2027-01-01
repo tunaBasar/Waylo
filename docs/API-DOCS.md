@@ -1370,6 +1370,17 @@ granted to ORGANIZATION_OWNER, HOTEL_OWNER, HOTEL_MANAGER, HOTEL_STAFF). Status 
 ```
 No guest name, email, phone, payment data or other items are returned (no CRM lookup is done).
 
+### Special requests (D129, SPECIAL-REQUESTS-CONTRACT.md)
+
+| Method | Path | Who | Result |
+|---|---|---|---|
+| PUT | `/api/orders/{orderId}/items/{itemId}/special-request` `{ text?, guestNames?: string[][] }` | order owner, order PENDING, HOTEL/CAR/BUS item | 200 `{ orderItemId, orderId, vertical, text, guestNames, status: OPEN\|null, answerNote, answeredAt }`; both empty deletes (data null). 422 `SPECIAL_REQUEST_INVALID` (over 500, `<`/`>`, a link, bad guest name, more names than guests), `SPECIAL_REQUEST_CLOSED` (order not PENDING), `SPECIAL_REQUEST_NOT_SUPPORTED` (FLIGHT, TOUR), `SPECIAL_REQUEST_LIMIT` (10 writes); 404 not the owner |
+| GET | `/api/orders/{orderId}/special-requests` | order owner | 200 list as above (erased rows left out) |
+| GET | `/api/partner/organizations/{orgId}/special-requests?status=OPEN\|ALL` | RESERVATION_READ | 200 rows of CONFIRMED orders, newest first, with `fulfillmentRef`, `description`, `startsAt` |
+| POST | `/api/partner/organizations/{orgId}/special-requests/{orderItemId}/answer` `{ decision: ACCEPTED\|DECLINED, note? }` | RESERVATION_REDEEM | 200 the row; 422 `SPECIAL_REQUEST_NOT_OPEN` (answered, erased or order not CONFIRMED), `SPECIAL_REQUEST_INVALID` (note over 200, HTML, link); event `SPECIAL_REQUEST_ANSWERED` (partner-events, token `specialRequestAnswered`) |
+
+`ORDER_PAID` items carry `specialRequest` and `otherGuests` (names joined) for the confirmation and the new-order mail.
+
 ### Added endpoints (orders, vouchers, admin orders, bookings)
 
 #### `POST /api/orders/flight` - Create flight order (customer, 201)

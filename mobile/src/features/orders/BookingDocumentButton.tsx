@@ -17,6 +17,8 @@ import {
 import { busApi } from '@/features/bus/api';
 import { invoiceApi } from '@/features/orders/OrderInvoiceBlock';
 import { invoiceDocHtml } from '@/features/orders/invoice';
+import { specialRequestsDocHtml } from '@/features/specialRequests/specialRequests';
+import { specialRequestsApi } from '@/features/specialRequests/api';
 import { useT } from '@/i18n/LanguageContext';
 
 const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorCorrectionLevel: 'M' }).modules);
@@ -77,7 +79,8 @@ export function BookingDocumentButton({ order }: { order: Order }) {
       const packageTitle = pkgId ? await loadPackageTitle(pkgId) : null;
       const items = await withPlaces(order.items ?? []);
       const invoice = await invoiceApi.get(order.id).catch(() => null); // DECISIONS-3112 7.1
-      const html = bookingDocumentHtml({ ...order, ...owner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }).replace('</body>', `${invoiceDocHtml(invoice, t)}</body>`);
+      const special = await specialRequestsApi.forOrder(order.id).catch(() => []);
+      const html = bookingDocumentHtml({ ...order, ...owner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }).replace('</body>', `${specialRequestsDocHtml(special ?? [], order.items ?? [], t)}${invoiceDocHtml(invoice, t)}</body>`);
       if (Platform.OS === 'web') {
         if (!win) throw new Error('popup blocked');
         win.document.open(); win.document.write(html); win.document.close();

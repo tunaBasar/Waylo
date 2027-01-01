@@ -173,6 +173,7 @@ public class PartnerEventListener {
                 sb.append(")");
             }
             sb.append(": ").append(OrderEventListener.money(i.amount(), e.getCurrency())).append("\n");
+            if (paid) sb.append(SpecialRequestMailLines.of(i, com.waylo.notificationservice.text.MailText.TR));
             if (i.refundAmount() != null) refund = refund.add(i.refundAmount());
         }
         if (!paid) {

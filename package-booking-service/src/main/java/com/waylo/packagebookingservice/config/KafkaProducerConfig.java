@@ -41,7 +41,8 @@ public class KafkaProducerConfig {
           + "splitCompleted:com.waylo.packagebookingservice.event.SplitCompletedEvent,"
           + "splitExpired:com.waylo.packagebookingservice.event.SplitExpiredEvent,"
           + "curatedPackageReviewed:com.waylo.packagebookingservice.event.CuratedPackageReviewedEvent,"
-          + "partnerDecision:com.waylo.packagebookingservice.event.PartnerDecisionEvent";
+          + "partnerDecision:com.waylo.packagebookingservice.event.PartnerDecisionEvent,"
+          + "specialRequestAnswered:com.waylo.packagebookingservice.specialrequest.SpecialRequestAnsweredEvent";
 
     @Bean
     public ProducerFactory<String, Object> producerFactory() {
