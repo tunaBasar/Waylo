@@ -13,6 +13,7 @@ import { PassengerListPanel } from '@/components/group/PassengerListPanel';
 import {
   FLEX_LABEL, GROUP_PAYMENT_NOTE, GROUP_SENT_TEXT, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, shownStatus, STATUS_TONE, canAnswerOffer,
   canUploadPassengers, formatDay, formatTry, groupPaths, peopleText, type GroupOffer, type GroupRequest,
+  MONEY_MISMATCH_QUESTION, MONEY_MISMATCH_TEXT, peopleMismatch, requestCode,
 } from '@/lib/group-request';
 
 /** DECISIONS-3112-CONTRACT 7.3/7.4: one group request of the customer, the printable offer, the answer and the passenger list. */
@@ -29,7 +30,7 @@ function GroupRequestView() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmDecline, setConfirmDecline] = useState(false);
-  const [ask, setAsk] = useState<{ kind: 'QUESTION' | 'CHANGE'; n: number }>({ kind: 'QUESTION', n: 0 });
+  const [ask, setAsk] = useState<{ kind: 'QUESTION' | 'CHANGE'; n: number; body?: string }>({ kind: 'QUESTION', n: 0 });
 
   const load = useCallback(() =>
     api.get<GroupRequest>(groupPaths.one(id)).then(x => setR(x.data))
@@ -62,12 +63,14 @@ function GroupRequestView() {
         {t('Grup taleplerime dön')}
       </Link>
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight text-on-surface">{r.organizationName}</h2>
+        <h2 className="break-words text-2xl font-semibold tracking-tight text-on-surface">
+          {r.organizationName} <span className="font-mono text-base font-normal text-on-surface-variant" data-testid="request-code">{requestCode(r.id)}</span>
+        </h2>
         <StatusChip tone={STATUS_TONE[shownStatus(r)]}>{t(STATUS_LABEL[shownStatus(r)])}</StatusChip>
       </header>
       {sent && r.status === 'NEW' && <p role="status" className="rounded-xl bg-surface-container p-3 text-sm text-on-surface" data-testid="group-sent">{t(GROUP_SENT_TEXT)}</p>}
 
-      <dl className="grid grid-cols-1 gap-x-4 gap-y-2 rounded-xl border border-outline-variant/40 p-4 text-sm sm:grid-cols-[auto_1fr]">
+      <dl className="grid grid-cols-1 gap-x-4 break-words [&_dd]:min-w-0 [&_dd]:whitespace-normal gap-y-2 rounded-xl border border-outline-variant/40 p-4 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-on-surface-variant">{t('Kurum türü')}</dt><dd>{t(ORG_KIND_LABEL[r.organizationKind])}</dd>
         <dt className="text-on-surface-variant">{t('İhtiyaç')}</dt><dd>{r.needs.map(n => t(NEED_LABEL[n])).join(', ')}</dd>
         <dt className="text-on-surface-variant">{t('Güzergâh')}</dt><dd>{r.origin ? `${r.origin} - ${r.destination}` : r.destination}</dd>
@@ -141,16 +144,31 @@ function GroupRequestView() {
       )}
 
       {r.status !== 'CLOSED' && (
-        <GroupMessages key={ask.n} initialKind={ask.kind} autoFocus={ask.n > 0} messages={r.messages ?? []} path={groupOfferPaths.message(id)} offerId={r.offer?.id ?? null} onSaved={setR}
+        <GroupMessages key={ask.n} initialKind={ask.kind} initialBody={ask.body} autoFocus={ask.n > 0} messages={r.messages ?? []} path={groupOfferPaths.message(id)} offerId={r.offer?.id ?? null} onSaved={setR}
           kinds={canAnswerOffer(r) ? ['QUESTION', 'CHANGE', 'ANSWER'] : ['QUESTION', 'ANSWER']} hint={ASK_HINT} />
       )}
       {!canUploadPassengers(r) && r.status !== 'CLOSED' && r.status !== 'DECLINED' && (
         <p className="text-sm text-on-surface-variant" data-testid="passenger-when">{t(PASSENGER_LIST_WHEN)}</p>
       )}
 
+      {canUploadPassengers(r) && (() => {
+        const diff = peopleMismatch(r.people, r.passengerCount);
+        return diff && (
+          <div role="status" className="space-y-2 rounded-xl bg-surface-container p-3 text-sm text-on-surface" data-testid="people-mismatch">
+            <p>{t(MONEY_MISMATCH_TEXT, diff)}</p>
+            <button type="button" onClick={() => setAsk(a => ({ kind: 'QUESTION', n: a.n + 1, body: t(MONEY_MISMATCH_QUESTION, diff) }))}
+              className="min-h-11 rounded-xl border border-outline px-4 text-sm font-semibold text-on-surface hover:bg-surface-container-high">
+              {t("Waylo'ya yazın")}
+            </button>
+          </div>
+        );
+      })()}
+
       {canUploadPassengers(r) && (
         <PassengerListPanel path={groupPaths.passengers(id)} canUpload templatePath={groupPaths.template}
-          importPath={groupPaths.travellerImport} onSaved={load} />
+          importPath={groupPaths.travellerImport} onSaved={load}
+          one={{ add: groupPaths.passengerOne(id), at: n => groupPaths.passengerAt(id, n), room: n => groupPaths.passengerRoom(id, n) }}
+          printHref={kind => `/kurumsal/talepler/${encodeURIComponent(id)}/yazdir?tur=${kind === 'ROOMS' ? 'oda' : 'yolcu'}`} />
       )}
     </div>
   );

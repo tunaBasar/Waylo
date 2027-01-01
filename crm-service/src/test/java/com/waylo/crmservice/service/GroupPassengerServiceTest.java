@@ -2,6 +2,7 @@ package com.waylo.crmservice.service;
 
 import com.waylo.crmservice.domain.GroupPassenger;
 import com.waylo.crmservice.domain.GroupRequest;
+import com.waylo.crmservice.dto.GroupDtos;
 import com.waylo.crmservice.dto.GroupDtos.PassengerCheck;
 import com.waylo.crmservice.dto.GroupDtos.PassengerUpload;
 import com.waylo.crmservice.dto.GroupDtos.PassengerView;
@@ -145,5 +146,58 @@ class GroupPassengerServiceTest {
         verify(passengers).deleteDue(LocalDate.parse("2027-04-05"));
         service(KEY, Instant.parse("2027-04-04T20:30:00Z")).purgeDue();
         verify(passengers).deleteDue(LocalDate.parse("2027-04-04"));
+    }
+
+    private static final String TCKN2 = "10000000078";
+
+    @Test
+    void d151_room_column_is_optional_checked_against_the_rooms_and_stored_encrypted() {
+        ReflectionTestUtils.setField(request, "rooms", 2);
+        GroupPassengerService s = service(KEY, Instant.parse("2026-12-31T10:00:00Z"));
+        String head = "Ad;Soyad;Doğum tarihi;Cinsiyet;T.C. kimlik no;Oda\n";
+        PassengerCheck bad = s.upload(customer, request.getId(), new PassengerUpload(null, head
+                + "Ali;Veli;14.05.1990;E;" + TCKN + ";1\nAyşe;Kaya;14.05.1991;K;" + TCKN + ";3\nCan;Er;14.05.1992;E;" + TCKN + ";Mavi\n"
+                + "Deniz;Su;14.05.1992;K;" + TCKN + ";Yeşil\n", false));
+        assertThat(bad.saved()).isFalse();
+        assertThat(bad.rows().get(1).errors()).containsExactly("Oda numarası 1 ile 2 arasında olmalı (teklif 2 oda için).");
+        assertThat(bad.rows().get(2).ok()).isTrue();
+        assertThat(bad.rows().get(3).errors().get(0)).startsWith("Teklif 2 oda için");
+        assertThat(stored).isEmpty();
+        PassengerCheck ok = s.upload(customer, request.getId(), new PassengerUpload(null, head
+                + "Ali;Veli;14.05.1990;E;" + TCKN + ";01\nAyşe;Kaya;14.05.1991;K;" + TCKN + ";\n", false));
+        assertThat(ok.saved()).isTrue();
+        assertThat(stored.get(0).getPayloadEnc()).doesNotContain("Veli");
+        List<PassengerView> list = s.list(customer, request.getId());
+        assertThat(list.get(0).room()).isEqualTo("1");
+        assertThat(list.get(1).room()).isNull();
+        // old v1 rows stay readable
+        assertThat(GroupPassengerService.deserialize(String.join("\u001F", "v1", "A", "B", "1990-01-01", "MALE", "TCKN", TCKN, "TR")).room()).isNull();
+    }
+
+    @Test
+    void d151_add_remove_and_room_change_of_one_person() {
+        ReflectionTestUtils.setField(request, "rooms", 2);
+        doAnswer(a -> { stored.remove((GroupPassenger) a.getArgument(0)); return null; }).when(passengers).delete(any(GroupPassenger.class));
+        GroupPassengerService s = service(KEY, Instant.parse("2026-12-31T10:00:00Z"));
+        s.upload(customer, request.getId(), new PassengerUpload(null, "Ad;Soyad;Doğum tarihi;Cinsiyet;T.C. kimlik no;Oda\n"
+                + "Ali;Veli;14.05.1990;E;" + TCKN + ";1\nAyşe;Kaya;14.05.1991;K;" + TCKN + ";2\n", false));
+        PassengerCheck wrong = s.addOne(customer, request.getId(),
+                new GroupDtos.PassengerOne("Can", "Er", "31.02.2000", "E", TCKN2, null, null, "3"));
+        assertThat(wrong.saved()).isFalse();
+        assertThat(wrong.rows().get(0).errors()).isNotEmpty();
+        PassengerCheck added = s.addOne(customer, request.getId(),
+                new GroupDtos.PassengerOne("Can", "Er", "01.02.2000", "E", TCKN2, null, null, "2"));
+        assertThat(added.saved()).isTrue();
+        assertThat(stored).hasSize(3);
+        assertThat(stored.get(2).getPosition()).isEqualTo(3);
+        assertThat(stored.get(2).getDeleteAfter()).isEqualTo(LocalDate.parse("2027-04-04"));
+        s.removeOne(customer, request.getId(), 1);
+        assertThat(stored).extracting(GroupPassenger::getPosition).containsExactly(1, 2);
+        assertThat(s.changeRoom(customer, request.getId(), 2, "1").room()).isEqualTo("1");
+        assertThatThrownBy(() -> s.changeRoom(customer, request.getId(), 2, "3")).isInstanceOf(GroupRequestException.class);
+        assertThat(s.changeRoom(customer, request.getId(), 1, "").room()).isNull();
+        GroupDtos.PrintList print = s.printList(customer, request.getId(), "ROOMS");
+        assertThat(print.passengers()).extracting(GroupDtos.PrintPassenger::lastName).containsExactly("Kaya", "Er");
+        assertThatThrownBy(() -> s.printList(UUID.randomUUID(), request.getId(), "ROOMS")).isNotInstanceOf(GroupRequestException.class);
     }
 }

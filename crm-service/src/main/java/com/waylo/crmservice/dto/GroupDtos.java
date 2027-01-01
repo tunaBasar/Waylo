@@ -144,7 +144,19 @@ public final class GroupDtos {
 
     /** Masked passenger for screens: identity tail only, birth year only. */
     public record PassengerView(int position, String firstName, String lastInitial, Integer birthYear, String gender,
-                                String identityType, String maskedIdentity, String nationality) {}
+                                String identityType, String maskedIdentity, String nationality, String room) {}
+
+    /** D151 one person added by hand: the same checks as a CSV row. birthDate as gg.aa.yyyy or yyyy-aa-gg. */
+    public record PassengerOne(String firstName, String lastName, String birthDate, String gender, String tckn, String passport,
+                               String nationality, String room) {}
+
+    public record RoomChange(String room) {}
+
+    /** D151 print list: full names and the room only, no identity number, no birth date, no price. */
+    public record PrintPassenger(int position, String firstName, String lastName, String room) {}
+
+    public record PrintList(UUID requestId, String organizationName, String destination, LocalDate startDate, LocalDate endDate,
+                            Integer rooms, int people, List<PrintPassenger> passengers) {}
 
     public record CheckedRow(int line, boolean ok, List<String> errors, PassengerView passenger) {}
 

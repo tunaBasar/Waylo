@@ -16,13 +16,14 @@ import java.util.Locale;
  * DECISIONS-3112-CONTRACT 7.4 passenger list reader, pure. Input: the bytes of a CSV file or pasted text, UTF-8 (with or
  * without BOM) or Windows-1254; separator comma, semicolon or tab (taken from the header row); double quotes allowed.
  * Columns of the template (header names, any order, case and Turkish letters tolerated):
- * Ad, Soyad, Doğum tarihi, Cinsiyet, T.C. kimlik no, Pasaport no, Uyruk. Each row is checked: name, birth date in the
+ * Ad, Soyad, Doğum tarihi, Cinsiyet, T.C. kimlik no, Pasaport no, Uyruk and the optional Oda (D151, a number or a short
+ * name of at most 12 characters, empty = no room yet). Each row is checked: name, birth date in the
  * past, gender, T.C. number with checksum or a passport number with nationality. Error texts never repeat the value.
  */
 public final class PassengerListReader {
 
-    public static final String TEMPLATE = "Ad;Soyad;Doğum tarihi;Cinsiyet;T.C. kimlik no;Pasaport no;Uyruk\r\n"
-            + "Ayşe;Yılmaz;14.05.1990;K;;;TR\r\n";
+    public static final String TEMPLATE = "Ad;Soyad;Doğum tarihi;Cinsiyet;T.C. kimlik no;Pasaport no;Uyruk;Oda\r\n"
+            + "Ayşe;Yılmaz;14.05.1990;K;;;TR;1\r\n";
     public static final int MAX_ROWS = 500;
 
     private static final Charset CP1254 = Charset.forName("windows-1254");
@@ -33,7 +34,16 @@ public final class PassengerListReader {
 
     /** One read passenger. identityType TCKN or PASSPORT. */
     public record Passenger(String firstName, String lastName, LocalDate birthDate, String gender, String identityType,
-                            String identityNumber, String nationality) {}
+                            String identityNumber, String nationality, String room) {
+        public Passenger(String firstName, String lastName, LocalDate birthDate, String gender, String identityType,
+                         String identityNumber, String nationality) {
+            this(firstName, lastName, birthDate, gender, identityType, identityNumber, nationality, null);
+        }
+
+        public Passenger withRoom(String r) {
+            return new Passenger(firstName, lastName, birthDate, gender, identityType, identityNumber, nationality, r);
+        }
+    }
 
     /** line: 1-based line in the file (the header is line 1). passenger is null when errors is not empty. */
     public record Row(int line, Passenger passenger, List<String> errors) {}
@@ -77,7 +87,7 @@ public final class PassengerListReader {
         }
         char sep = separator(lines[headerIdx]);
         List<String> header = split(lines[headerIdx], sep);
-        int cFirst = -1, cLast = -1, cBirth = -1, cGender = -1, cTckn = -1, cPassport = -1, cNat = -1;
+        int cFirst = -1, cLast = -1, cBirth = -1, cGender = -1, cTckn = -1, cPassport = -1, cNat = -1, cRoom = -1;
         for (int i = 0; i < header.size(); i++) {
             String h = key(header.get(i));
             if (h.equals("ad") || h.equals("adi")) cFirst = i;
@@ -87,6 +97,7 @@ public final class PassengerListReader {
             else if (h.startsWith("tc") || h.contains("kimlik")) cTckn = i;
             else if (h.startsWith("pasaport")) cPassport = i;
             else if (h.startsWith("uyruk")) cNat = i;
+            else if (h.equals("oda") || h.startsWith("odano") || h.startsWith("odaad")) cRoom = i;
         }
         if (cFirst < 0 || cLast < 0 || cBirth < 0 || cGender < 0 || (cTckn < 0 && cPassport < 0)) {
             fileErrors.add("Başlık satırı şablona uymuyor. Gerekli sütunlar: Ad, Soyad, Doğum tarihi, Cinsiyet ve T.C. kimlik no ya da Pasaport no.");
@@ -99,14 +110,14 @@ public final class PassengerListReader {
                 break;
             }
             List<String> cells = split(lines[i], sep);
-            rows.add(row(i + 1, cells, cFirst, cLast, cBirth, cGender, cTckn, cPassport, cNat, today));
+            rows.add(row(i + 1, cells, cFirst, cLast, cBirth, cGender, cTckn, cPassport, cNat, cRoom, today));
         }
         if (rows.isEmpty() && fileErrors.isEmpty()) fileErrors.add("Listede yolcu satırı yok.");
         return new Result(rows, fileErrors);
     }
 
     private static Row row(int line, List<String> c, int cFirst, int cLast, int cBirth, int cGender, int cTckn, int cPassport,
-                           int cNat, LocalDate today) {
+                           int cNat, int cRoom, LocalDate today) {
         List<String> errors = new ArrayList<>();
         String first = squash(cell(c, cFirst));
         String last = squash(cell(c, cLast));
@@ -134,8 +145,25 @@ public final class PassengerListReader {
         }
         if (nat.isEmpty()) nat = "TR";
         if (!nat.matches("[A-Z]{2}") && errors.isEmpty()) errors.add("Uyruk iki harfli ülke kodu olmalı.");
-        Passenger p = errors.isEmpty() ? new Passenger(first, last, birth, gender, type, number, nat) : null;
+        String room = room(cell(c, cRoom));
+        if (room != null && !validRoom(room)) errors.add(ROOM_ERROR);
+        Passenger p = errors.isEmpty() ? new Passenger(first, last, birth, gender, type, number, nat, room) : null;
         return new Row(line, p, List.copyOf(errors));
+    }
+
+    public static final String ROOM_ERROR = "Oda bir numara ya da en fazla 12 karakterlik kısa bir ad olmalı.";
+
+    /** Trimmed, spaces squashed, a leading zero of a number removed ("01" is room "1"); empty gives null. */
+    public static String room(String s) {
+        if (s == null) return null;
+        String v = squash(s);
+        if (v.isEmpty()) return null;
+        if (v.matches("\\d{1,6}")) v = String.valueOf(Integer.parseInt(v));
+        return v;
+    }
+
+    public static boolean validRoom(String room) {
+        return room != null && room.length() <= 12 && room.matches("[\\p{L}0-9 .\\-]+");
     }
 
     static char separator(String header) {

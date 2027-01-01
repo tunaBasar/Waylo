@@ -70,3 +70,16 @@ test('an offer past its validity reads as expired before the job flips it', asyn
   assert.equal(shownStatus({ status: 'ACCEPTED', offer: { expired: true } }), 'ACCEPTED');
   assert.equal(shownStatus({ status: 'NEW', offer: null }), 'NEW');
 });
+
+test('D151 rooms, request number and the people line', async () => {
+  const g = await load('../src/lib/group-request.ts');
+  const list = [{ room: '1', n: 'a' }, { room: null, n: 'b' }, { room: 'Mavi', n: 'c' }, { room: 'mavi', n: 'd' }, { room: '1', n: 'e' }];
+  const { rooms, noRoom } = g.roomGroups(list);
+  assert.deepEqual(rooms.map(r => [r.room, r.people.map(p => p.n)]), [['1', ['a', 'e']], ['Mavi', ['c', 'd']]]);
+  assert.deepEqual(noRoom.map(p => p.n), ['b']);
+  assert.equal(g.requestCode('2864840b-1111-2222-3333-444455556666'), '#2864840b');
+  assert.deepEqual(g.peopleMismatch(44, 43), { offered: 44, listed: 43 });
+  assert.equal(g.peopleMismatch(44, 44), null);
+  assert.equal(g.peopleMismatch(44, 0), null);
+  assert.ok(g.MONEY_MISMATCH_TEXT.includes('Tutar kendiliğinden değişmez'));
+});

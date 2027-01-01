@@ -3143,7 +3143,6 @@
   "Sürücü yaşı en az 18 olmalı.": "The driver must be at least 18.",
   "sürüm {n}": "version {n}",
   "Sürüm {n}": "Version {n}",
-  "Sütunlar: Ad, Soyad, Doğum tarihi (gg.aa.yyyy), Cinsiyet (K/E), T.C. kimlik no ya da Pasaport no ve Uyruk. Virgül, noktalı virgül ya da sekmeyle ayrılmış olabilir.": "Columns: first name, last name, date of birth (dd.mm.yyyy), gender (K for female, E for male), Turkish ID number or passport number, and nationality. Separate them with commas, semicolons or tabs.",
   "Şablonu indir": "Download the template",
   "Şehir": "City",
   "Şehir seçin": "Choose a city",
@@ -3711,5 +3710,6 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Sütunlar: Ad, Soyad, Doğum tarihi (gg.aa.yyyy), Cinsiyet (K/E), T.C. kimlik no ya da Pasaport no ve Uyruk, isterseniz Oda (numara ya da kısa ad). Virgül, noktalı virgül ya da sekmeyle ayrılmış olabilir.": "Columns: first name, last name, date of birth (dd.mm.yyyy), gender (K for female, E for male), Turkish ID number or passport number, and nationality, optionally the room (a number or a short name). Separate them with commas, semicolons or tabs."
 }

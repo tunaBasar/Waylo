@@ -2425,7 +2425,6 @@
   "Satırları başlık satırıyla birlikte yapıştırın.": "Paste the rows together with the header row.",
   "Satırları yapıştırın": "Paste the rows",
   "Spor kulübü": "Sports club",
-  "Sütunlar: Ad, Soyad, Doğum tarihi (gg.aa.yyyy), Cinsiyet (K/E), T.C. kimlik no ya da Pasaport no ve Uyruk. Virgül, noktalı virgül ya da sekmeyle ayrılmış olabilir.": "Columns: first name, last name, date of birth (dd.mm.yyyy), gender (K for female, E for male), Turkish ID number or passport number, and nationality. Separate them with commas, semicolons or tabs.",
   "T.C.": "Turkish ID",
   "Talebiniz alındı. Teklif hazır olduğunda size e-posta göndereceğiz.": "Your request has been received. We will email you when the offer is ready.",
   "Talep bulunamadı.": "Request not found.",
@@ -4075,5 +4074,44 @@
   "Tarihler belli": "I know my dates",
   "{from} - {to}, {n} gece": "{from} - {to}, {n} nights",
   "Çıkış, girişten sonra olmalı.": "Check-out must be after check-in.",
-  "Sipariş iptal edildi.": "The order was cancelled."
+  "Sipariş iptal edildi.": "The order was cancelled.",
+  "Bir kişi ekle": "Add one person",
+  "Bu kâğıt kişisel veri içerir. İşiniz bitince saklamayın, güvenli biçimde imha edin.": "This paper holds personal data. Do not keep it when you are done, destroy it safely.",
+  "Değişiklik kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.": "The change could not be saved. Check your connection and try again.",
+  "Doğum tarihi (gg.aa.yyyy)": "Date of birth (dd.mm.yyyy)",
+  "Evet, çıkar": "Yes, remove",
+  "Henüz odası olmayan {count} kişi: {names}": {
+    "one": "{count} person without a room yet: {names}",
+    "other": "{count} people without a room yet: {names}"
+  },
+  "Henüz odası olmayanlar ({count} kişi)": {
+    "one": "No room yet ({count} person)",
+    "other": "No room yet ({count} people)"
+  },
+  "Kişi eklenemedi. Bağlantınızı kontrol edip tekrar deneyin.": "The person could not be added. Check your connection and try again.",
+  "Kişi listeye eklendi.": "The person was added to the list.",
+  "Kişiyi ekle": "Add the person",
+  "Liste yüklenemedi. Sayfayı yenileyin.": "The list could not be loaded. Refresh the page.",
+  "Listeden çıkar": "Remove from the list",
+  "Listeyi yazdır": "Print the list",
+  "Oda (isteğe bağlı)": "Room (optional)",
+  "Oda bir numara ya da en fazla 12 karakterlik kısa bir ad olmalı.": "The room must be a number or a short name of at most 12 characters.",
+  "Oda listesini yazdır": "Print the room list",
+  "Oda {room}": "Room {room}",
+  "Odalar ({count})": "Rooms ({count})",
+  "Odayı kaydet": "Save the room",
+  "Sütunlar: Ad, Soyad, Doğum tarihi (gg.aa.yyyy), Cinsiyet (K/E), T.C. kimlik no ya da Pasaport no ve Uyruk, isterseniz Oda (numara ya da kısa ad). Virgül, noktalı virgül ya da sekmeyle ayrılmış olabilir.": "Columns: first name, last name, date of birth (dd.mm.yyyy), gender (K for female, E for male), Turkish ID number or passport number, and nationality, optionally the room (a number or a short name). Separate them with commas, semicolons or tabs.",
+  "Teklif {offered} kişi içindi, listemizde şimdi {listed} kişi var. Yeni teklif gönderebilir misiniz?": "The offer was for {offered} people, our list now has {listed}. Could you send a new offer?",
+  "Teklif {offered} kişi içindi, listenizde {listed} kişi var. Tutar kendiliğinden değişmez, Waylo'ya yazın, yeni teklif gönderilir.": "The offer was for {offered} people, your list has {listed}. The amount does not change by itself. Write to Waylo and a new offer will be sent.",
+  "Uyruk (pasaportta iki harf, ör. DE)": "Nationality (two letters for a passport, e.g. DE)",
+  "Yazdır": "Print",
+  "Yolcu bilgileri eksik.": "The passenger details are missing.",
+  "Yolcu listesini yazdır": "Print the passenger list",
+  "teklifte {count} oda": {
+    "one": "{count} room in the offer",
+    "other": "{count} rooms in the offer"
+  },
+  "ya da Pasaport no": "or passport number",
+  "{name} için oda": "Room for {name}",
+  "{name} listeden çıkarılsın mı?": "Remove {name} from the list?"
 }

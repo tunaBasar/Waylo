@@ -92,6 +92,32 @@ public class GroupRequestController {
         return ResponseEntity.noContent().build();
     }
 
+    /** D151 one person added with the same checks as a CSV row. */
+    @PostMapping("/api/me/group-requests/{id}/passengers/one")
+    public ResponseEntity<ApiResponse<PassengerCheck>> myAddOne(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID id,
+                                                                @RequestBody PassengerOne body) {
+        return ResponseEntity.ok(ApiResponse.of(passengers.addOne(userId, id, body)));
+    }
+
+    @DeleteMapping("/api/me/group-requests/{id}/passengers/{position}")
+    public ResponseEntity<Void> myRemoveOne(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID id, @PathVariable int position) {
+        passengers.removeOne(userId, id, position);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/api/me/group-requests/{id}/passengers/{position}/room")
+    public ResponseEntity<ApiResponse<PassengerView>> myRoom(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID id,
+                                                             @PathVariable int position, @RequestBody RoomChange body) {
+        return ResponseEntity.ok(ApiResponse.of(passengers.changeRoom(userId, id, position, body == null ? null : body.room())));
+    }
+
+    /** D151 print pages: full names and rooms, owner only. kind ROOMS or PASSENGERS (for the access log). */
+    @GetMapping("/api/me/group-requests/{id}/passengers/print")
+    public ResponseEntity<ApiResponse<PrintList>> myPrint(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID id,
+                                                          @RequestParam(defaultValue = "PASSENGERS") String kind) {
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").body(ApiResponse.of(passengers.printList(userId, id, kind)));
+    }
+
     /** "Yolcularım" filled from the same list reader, up to its limit. */
     @PostMapping("/api/customers/me/travellers/import")
     public ResponseEntity<ApiResponse<TravellerImport>> importTravellers(@RequestHeader("X-User-Id") UUID userId,
@@ -175,6 +201,13 @@ public class GroupRequestController {
                                                                   @PathVariable UUID id, @RequestBody PassengerUpload body) {
         SupportCaseController.requireAdmin(role);
         return ResponseEntity.ok(ApiResponse.of(passengers.upload(null, id, body)));
+    }
+
+    @GetMapping("/api/admin/group-requests/{id}/passengers/print")
+    public ResponseEntity<ApiResponse<PrintList>> adminPrint(@RequestHeader(value = "X-User-Role", required = false) String role,
+                                                             @PathVariable UUID id, @RequestParam(defaultValue = "PASSENGERS") String kind) {
+        SupportCaseController.requireAdmin(role);
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").body(ApiResponse.of(passengers.printList(null, id, kind)));
     }
 
     /** Full list for operations only; cells that a spreadsheet would run as a formula are escaped. */

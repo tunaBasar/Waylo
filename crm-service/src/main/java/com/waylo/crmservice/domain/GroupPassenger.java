@@ -40,4 +40,8 @@ public class GroupPassenger {
     public int getPosition() { return position; }
     public String getPayloadEnc() { return payloadEnc; }
     public LocalDate getDeleteAfter() { return deleteAfter; }
+
+    /** D151 one changed line (room or renumbering after a removal); the erase date stays the one of the list. */
+    public void setPayloadEnc(String payloadEnc) { this.payloadEnc = payloadEnc; }
+    public void setPosition(int position) { this.position = position; }
 }

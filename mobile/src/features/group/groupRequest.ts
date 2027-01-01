@@ -44,7 +44,7 @@ export const GROUP_SENT_TEXT = 'Talebiniz alındı. Teklif hazır olduğunda siz
 export const PASSENGER_LIST_NOTE = 'Yolcu bilgileri şifreli saklanır, ekranda kısaltılmış görünür ve son seyahat gününden 30 gün sonra silinir.';
 /** What the code does today with the participant list (COMPANY-CUSTOMERS 1.6): who sees which fields, when it is deleted. */
 export const PASSENGER_DATA_WHO = 'Katılımcı listesinde ad, soyad, doğum tarihi, cinsiyet, T.C. kimlik ya da pasaport numarası ve uyruk bulunur. Listeyi siz kısaltılmış olarak (soyadının baş harfi, doğum yılı, kimlik numarasının son haneleri), Waylo operasyon ekibi tam olarak görür. Otel ve otobüs firması listeyi sistemden görmez, rezervasyon için gereken bilgileri operasyon ekibi iletir. Liste son seyahat gününden 30 gün sonra silinir.';
-export const PASSENGER_COLUMNS_TEXT = 'Sütunlar: Ad, Soyad, Doğum tarihi (gg.aa.yyyy), Cinsiyet (K/E), T.C. kimlik no ya da Pasaport no ve Uyruk. Virgül, noktalı virgül ya da sekmeyle ayrılmış olabilir.';
+export const PASSENGER_COLUMNS_TEXT = 'Sütunlar: Ad, Soyad, Doğum tarihi (gg.aa.yyyy), Cinsiyet (K/E), T.C. kimlik no ya da Pasaport no ve Uyruk, isterseniz Oda (numara ya da kısa ad). Virgül, noktalı virgül ya da sekmeyle ayrılmış olabilir.';
 
 export const ORG_KIND_LABEL: Record<OrganizationKind, string> = {
   COMPANY: 'Şirket', SCHOOL: 'Okul', ASSOCIATION: 'Dernek ya da vakıf', PUBLIC: 'Kamu kurumu', SPORTS: 'Spor kulübü',

@@ -223,7 +223,8 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
       {info && <p role="status" className="text-sm text-on-surface-variant">{info}</p>}
 
       {(canUploadPassengers(r) || r.passengerCount > 0) && (
-        <PassengerListPanel path={groupPaths.adminPassengers(id)} canUpload={canUploadPassengers(r)} exportPath={groupPaths.adminExport(id)} />
+        <PassengerListPanel path={groupPaths.adminPassengers(id)} canUpload={canUploadPassengers(r)} exportPath={groupPaths.adminExport(id)}
+          printHref={kind => `/admin/group-requests/yazdir?id=${encodeURIComponent(id)}&tur=${kind === 'ROOMS' ? 'oda' : 'yolcu'}`} />
       )}
     </section>
   );

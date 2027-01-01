@@ -11,13 +11,15 @@ import { formatDay, type GroupRequest } from '@/lib/group-request';
  * COMPANY-CUSTOMERS-CONTRACT 1.4: questions, change wishes, answers and "Teyit istenen" points of one group request, and the
  * box to write one. Customer page and operations page use it with their own kinds and path; the answer is the new request.
  */
-export function GroupMessages({ messages, kinds, path, offerId, onSaved, operations = false, hint, initialKind, autoFocus = false }: {
+export function GroupMessages({ messages, kinds, path, offerId, onSaved, operations = false, hint, initialKind, initialBody = '', autoFocus = false }: {
   messages: GroupMessage[]; kinds: MessageKind[]; path: string; offerId?: string | null;
   onSaved: (r: GroupRequest) => void; operations?: boolean; hint?: string; initialKind?: MessageKind; autoFocus?: boolean;
+  /** D151 prefilled text (the people count changed), the customer can change it before sending. */
+  initialBody?: string;
 }) {
   const { t, lang } = useT();
   const [kind, setKind] = useState<MessageKind>(initialKind && kinds.includes(initialKind) ? initialKind : kinds[0]);
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(initialBody);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);

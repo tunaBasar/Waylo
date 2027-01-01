@@ -66,3 +66,31 @@ or guest names). 3.5 One sentence on a paid order: "Faturayı hizmeti satan firm
 
 Proposal only, no build: docs/proposals/okul-gezisi-veli-odemesi.md (parents paying by link, who paid, refund of one, consent form,
 children's data).
+
+## 5. Rooms, one person in or out, honest money line (D151, o1 third try, 01.01.2027)
+
+No migration: the room is part of the encrypted row (payload "v2" with the room at the end, "v1" rows stay readable, room empty).
+
+5.1 Room list. The CSV template gets the optional column "Oda" (a number or a short name, at most 12 letters, digits, space, dot or
+dash; "01" is room "1"; empty = no room yet). Checked against the rooms of the request the accepted offer was made for (`rooms`,
+no check when it is empty): a number room lies between 1 and that count, and the list holds at most that many different rooms. A
+wrong room is a readable error on its line, like every other check. Masked views (`PassengerView.room`) and the operations CSV
+(column "Oda") carry it. The request page shows "Odalar (n)": each room with its count and the shortened names, and who has no
+room yet.
+
+5.2 Print. `GET /api/me/group-requests/{id}/passengers/print?kind=ROOMS|PASSENGERS` (owner only) and the same under
+`/api/admin/...` for operations (who may see the full list today) return full first and last names and the room only: no T.C. or
+passport number, no birth date, no price. Web pages `/kurumsal/talepler/{id}/yazdir?tur=oda|yolcu` and
+`/admin/group-requests/yazdir?id=..&tur=..`: one room per block, a line "Bu kâğıt kişisel veri içerir...". Every open of a full
+list (print and CSV export) writes one log line with request, owner or operations, kind and the number of lines, never a name.
+
+5.3 One person. `POST .../passengers/one` (same checks as a CSV row, added at the end), `DELETE .../passengers/{position}` (the lines
+after move up), `PUT .../passengers/{position}/room` (empty clears). Only while the request is ACCEPTED, owner only (operations
+replace the whole file as today). The whole file stays replaceable. Every row keeps "last travel day + 30 days" as erase date.
+
+5.4 Money. When the list holds a different number of people than the offer was made for (`people`), the page says "Teklif 44 kişi
+içindi, listenizde 43 kişi var. Tutar kendiliğinden değişmez, Waylo'ya yazın, yeni teklif gönderilir." and "Waylo'ya yazın" opens
+the question box of 1.4 prefilled. No price is calculated.
+
+5.5 Request number "#" and the first 8 characters of the id (like orders) on the request page and in "Grup taleplerim"; the request
+summary wraps long words instead of cutting.
