@@ -150,6 +150,8 @@ export default function PlanHotelPage() {
     setQuoteError(null);
     setPlan({ city: plan?.city ?? hotel.city, adults, ...(plan?.rooms ? { rooms: plan.rooms } : {}), from, transport: plan?.transport, ...agesOf(plan),
       ...(plan?.curatedPackage && plan.hotel?.id === hotel.id ? { curatedPackage: plan.curatedPackage } : {}),
+      // hog 01.01 (finding 151 promise): the total budget of 'Nereye gidebilirim?' stays with the plan up to the cart
+      ...(plan?.budget ? { budget: plan.budget } : {}),
       hotel: { id: hotel.id, name: hotel.name, city: hotel.city }, checkIn: stay.checkIn, checkOut: stay.checkOut });
     hotelStayApi.createQuote({ hotelId: hotel.id, roomTypeId: offer.roomTypeId, ratePlanId: offer.ratePlanId, ...stay })
       .then(res => router.push(`/quotes/${res.data.quoteId}`))
