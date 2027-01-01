@@ -20,14 +20,14 @@ test.describe.serial('partner hotel', () => {
     await expect(page.getByRole('button', { name: 'Kaydet' })).toBeVisible();
     await expectNoRawIcons(page);
     const day = isoDate(3);
-    const cell = page.getByLabel(`Kontenjan ${day}`);
+    const cell = page.getByLabel(`Satışa açık oda ${day}`);
     await expect(cell).toBeEnabled();
     const next = (await cell.inputValue()) === '7' ? '8' : '7';
     await cell.fill(next);
     await page.getByRole('button', { name: 'Kaydet' }).click();
     await expect.poll(() => psql('hotel_db', `SELECT allotment FROM daily_inventory WHERE hotel_id='${s.hotelId}' AND stay_date='${day}'`)).toBe(next);
     await page.reload();
-    await expect(page.getByLabel(`Kontenjan ${day}`)).toHaveValue(next);
+    await expect(page.getByLabel(`Satışa açık oda ${day}`)).toHaveValue(next);
   });
 
   test('orders, earnings, team, redeem', async ({ page }) => {

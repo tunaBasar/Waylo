@@ -96,8 +96,8 @@ export function ownSaleErrorText(code: string | undefined, message: string | und
   if (code === 'INVENTORY_BELOW_COMMITTED') {
     const d = /on (\d{4})-(\d{2})-(\d{2})/.exec(message ?? '');
     return d
-      ? `${d[3]}.${d[2]}.${d[1]} için kontenjan, satılmış ve tutulan odaların altına inemez.`
-      : 'Kontenjan, satılmış ve tutulan odaların altına inemez.';
+      ? `${d[3]}.${d[2]}.${d[1]} için satışa açık oda sayısı, satılmış ve tutulan odaların altına inemez.`
+      : 'Satışa açık oda sayısı, satılmış ve tutulan odaların altına inemez.';
   }
   return null;
 }
@@ -113,7 +113,7 @@ export const OWN_SALE_BUTTON = 'Telefonla gelen rezervasyonu ekle';
 /** Anchor of the own sales card in the calendar: /partner/calendar#telefon-rezervasyonu opens the form. */
 export const OWN_SALE_ANCHOR = 'telefon-rezervasyonu';
 export const OWN_SALE_LOWERED_HINT =
-  'Telefonla veya resepsiyonda sattığınız bir oda mı? Kontenjanı düşürmek yerine değişikliği geri alın ve "Telefonla gelen rezervasyonu ekle" ile misafir adıyla kaydedin, gelen misafirlerin listesinde görünür.';
+  'Telefonla veya resepsiyonda sattığınız bir oda mı? Satışa açık oda sayısını düşürmek yerine değişikliği geri alın ve "Telefonla gelen rezervasyonu ekle" ile misafir adıyla kaydedin, gelen misafirlerin listesinde görünür.';
 
 /** True when an edit sets a night's room count below what is saved (a hand-made sale, usually). */
 export function allotmentLowered(edited: Record<string, string>, saved: (date: string) => number | undefined): boolean {

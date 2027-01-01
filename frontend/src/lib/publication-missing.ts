@@ -1,8 +1,8 @@
 /** The things the server lists in 409 HOTEL_INCOMPLETE (body.details.missing) when a hotel is sent for review too early. */
 export const MISSING_LABEL: Record<string, string> = {
   ROOM_TYPE: 'Aktif bir oda tipi ekleyin',
-  RATE_PLAN: 'Aktif bir fiyat planı ekleyin',
-  INVENTORY: 'Kontenjan ve fiyat girin',
+  RATE_PLAN: 'Aktif bir fiyat seçeneği ekleyin',
+  INVENTORY: 'Satışa açık oda sayısı ve fiyat girin',
 };
 
 export const HOTEL_INCOMPLETE_MESSAGE = 'Otel henüz incelemeye gönderilemez, aşağıdaki eksikleri tamamlayın.';

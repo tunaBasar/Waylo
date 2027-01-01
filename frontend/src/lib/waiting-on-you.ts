@@ -54,7 +54,7 @@ export function rejectedPublication(hotel: { id: string; name: string },
   const newest = [...requests].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0];
   if (!newest || newest.status !== 'REJECTED') return null;
   return {
-    key: `pub:${newest.id}`, text: `${hotel.name} yayın talebi reddedildi. Düzeltip yeniden gönderin.`,
+    key: `pub:${newest.id}`, text: `${hotel.name} için siteye koyma isteği reddedildi. Düzeltip yeniden gönderin.`,
     reason: newest.decision?.reason ?? null, href: '/partner', action: 'Oteli düzeltin',
   };
 }

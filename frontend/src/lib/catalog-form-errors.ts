@@ -17,7 +17,7 @@ const FIELD_TEXT: Record<Exclude<CatalogField, 'name'>, string> = {
   maxChildren: 'Çocuk sayısı 0 ile 10 arasında olmalı.',
   maxOccupancy: 'Maksimum kapasite 1 ile 30 arasında olmalı.',
   sizeSqm: 'Boyut 1 ile 2000 m2 arasında olmalı.',
-  mealPlan: 'Pansiyon tipini seçin.',
+  mealPlan: 'Yemek düzenini seçin.',
   cancellationPolicy: 'İptal koşulunu seçin.',
   freeCancellationDaysBefore: DAYS_TEXT,
 };
@@ -47,7 +47,7 @@ export function catalogFormError(kind: CatalogKind, err: unknown, fallback: stri
   }
   if (e.code === 'LIMIT_REACHED') {
     const n = /(\d+)/.exec(message)?.[1] ?? '50';
-    return { text: `Bir otelde en fazla ${n} ${kind === 'room' ? 'oda tipi' : 'fiyat planı'} tanımlanabilir.`, field: null };
+    return { text: `Bir otelde en fazla ${n} ${kind === 'room' ? 'oda tipi' : 'fiyat seçeneği'} tanımlanabilir.`, field: null };
   }
   // "maxAdults: Max adults must be at least 1" (first wrong field of a validation answer)
   const v = /^\s*([A-Za-z]\w*)\s*:\s*([\s\S]+)$/.exec(message);

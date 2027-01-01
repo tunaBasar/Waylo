@@ -32,7 +32,7 @@ const money = (list: ReportMoney[]) => list.length === 0 ? '0'
 /** The lines of the report, in the order shown, each with its formula. */
 export function reportLines(r: MonthReport): ReportLine[] {
   return [
-    { key: 'available', label: 'Satılabilir oda gecesi', value: num(r.availableNights), formula: 'Her gece için kontenjan - kullanım dışı, ay boyunca toplam' },
+    { key: 'available', label: 'Satılabilir oda gecesi', value: num(r.availableNights), formula: 'Her gece için satışa açık oda - kullanım dışı, ay boyunca toplam' },
     { key: 'waylo', label: 'Waylo ile satılan oda gecesi', value: num(r.wayloSoldNights), formula: 'Onaylı Waylo rezervasyonlarında oda sayısı x gece' },
     { key: 'own', label: 'Sizin sattığınız oda gecesi', value: num(r.ownSoldNights), formula: 'Takvimde girdiğiniz kendi satışlarınızın bu aydaki oda geceleri' },
     { key: 'sold', label: 'Toplam satılan oda gecesi', value: num(r.soldNights), formula: 'Waylo + sizin satışınız' },

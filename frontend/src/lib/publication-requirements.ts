@@ -20,13 +20,13 @@ export function publicationRequirements(p: {
     { key: 'description', label: 'Otel açıklaması', ok: !!p.description?.trim(), missing: 'açıklama' },
     { key: 'photos', label: `En az ${MIN_PUBLICATION_PHOTOS} fotoğraf (${photos} var)`, ok: need === 0, missing: `${need} fotoğraf daha` },
     { key: 'room', label: 'Aktif bir oda tipi', ok: (p.roomTypes ?? 0) > 0, missing: 'oda tipi' },
-    { key: 'price', label: 'Aktif bir fiyat planı', ok: (p.ratePlans ?? 0) > 0, missing: 'fiyat planı' },
+    { key: 'price', label: 'Aktif bir fiyat seçeneği', ok: (p.ratePlans ?? 0) > 0, missing: 'fiyat seçeneği' },
     { key: 'tourism', label: 'Turizm işletmesi belgesi yüklendi', ok: p.tourismState === 'APPROVED' || p.tourismState === 'PENDING', missing: 'turizm belgesi' },
   ];
 }
 
-/** "Yayın için gönder" or "Önce tamamlayın: açıklama, 2 fotoğraf daha". */
+/** "Siteye koy" (D137 words) or "Önce tamamlayın: açıklama, 2 fotoğraf daha". */
 export function submitLabel(reqs: Requirement[]): string {
   const open = reqs.filter(r => !r.ok).map(r => r.missing);
-  return open.length ? `Önce tamamlayın: ${open.join(', ')}` : 'Yayın için gönder';
+  return open.length ? `Önce tamamlayın: ${open.join(', ')}` : 'Siteye koy';
 }

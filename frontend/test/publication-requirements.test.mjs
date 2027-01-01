@@ -13,7 +13,7 @@ test('empty description and one photo are listed before sending, the button says
   assert.equal(m.submitLabel(r), 'Önce tamamlayın: açıklama, 2 fotoğraf daha');
   const ok = m.publicationRequirements({ description: 'Deniz kenarı', photos: [1, 2, 3].map(() => ({ reviewStatus: 'APPROVED' })),
     roomTypes: 2, ratePlans: 1, tourismState: 'APPROVED' });
-  assert.equal(m.submitLabel(ok), 'Yayın için gönder');
+  assert.equal(m.submitLabel(ok), 'Siteye koy');
   const rejected = m.publicationRequirements({ description: 'x', photos: [{ reviewStatus: 'REJECTED' }, { reviewStatus: 'APPROVED', deleted: true }],
     roomTypes: 0, ratePlans: 0, tourismState: 'MISSING' });
   assert.equal(rejected.filter(x => !x.ok).length, 4);

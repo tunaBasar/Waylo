@@ -193,7 +193,7 @@ export default function BulkPricesPage() {
           )}
           {chosenPlans.length > 0 && (
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium text-on-surface">Fiyat planları <span className="font-normal text-on-surface-variant">(hiçbiri seçilmezse hepsi)</span></legend>
+              <legend className="text-sm font-medium text-on-surface">Fiyat seçenekleri <span className="font-normal text-on-surface-variant">(hiçbiri seçilmezse hepsi)</span></legend>
               <div className="flex flex-wrap gap-2">
                 {chosenPlans.map(({ hotelId, item }) => (
                   <label key={item.id} className="min-h-11 inline-flex items-center gap-2 rounded-lg border border-outline-variant px-3 text-sm cursor-pointer active:bg-surface-container">

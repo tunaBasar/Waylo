@@ -34,6 +34,9 @@ import { bulkDoneText, bulkPreviewText, bulkRangeDays, bulkRangeError, dateRange
 import { committedRooms, ownSoldText } from '@/lib/own-sales';
 import { OwnSalesCard } from '@/components/partner/OwnSalesCard';
 import { OWN_SALE_ANCHOR, OWN_SALE_BUTTON, OWN_SALE_LOWERED_HINT, allotmentLowered } from '@/lib/own-sales';
+import { CalendarRangeFill } from '@/components/partner/CalendarRangeFill';
+import { unsavedDays, unsavedText } from '@/lib/calendar-fill';
+import { WORDS } from '@/lib/hotel-words';
 
 const WINDOW_DAYS = 14;
 const MAX_AHEAD_DAYS = 730;
@@ -430,18 +433,6 @@ export default function CalendarPage() {
     }
   }
 
-  // ---- bulk fill helper ----
-
-  const [bulkAllotment, setBulkAllotment] = useState('');
-  const applyBulk = () => {
-    if (bulkAllotment === '' || inFlight.current || gridLoading) return;
-    setEdits(e => {
-      const allotment = { ...e.allotment };
-      for (const d of dates) if (editable(d)) allotment[d] = bulkAllotment;
-      return { ...e, allotment };
-    });
-  };
-
   // ---- render ----
 
   if (workspaceLoading) return <LoadingRows />;
@@ -463,7 +454,7 @@ export default function CalendarPage() {
         subtitle={`Takvim odanın tam kapasitesi (${roomType?.maxOccupancy ?? ''} kişi) için fiyatı gösterir. Daha az kişinin fiyatı varsa o uygulanır; yoksa bu fiyat geçerlidir (kişi başı fiyatlar: Otomatik takvim). Para birimi ${currency}`}
         actions={
           <>
-            {changeCount > 0 && <StatusPill tone="warning">{changeCount} kaydedilmemiş değişiklik</StatusPill>}
+            {changeCount > 0 && <StatusPill tone="warning">{unsavedText(unsavedDays(edits))}</StatusPill>}
             <Button variant="secondary" icon="call" disabled={changeCount > 0 || saving || gridBlocked}
               onClick={() => {
                 if (window.location.hash === `#${OWN_SALE_ANCHOR}`) window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -505,12 +496,11 @@ export default function CalendarPage() {
               </select>
             </label>
           )}
-          <label className="space-y-1">
-            <span className="text-[11px] font-medium text-on-surface-variant">Tüm günlere kontenjan</span>
-            <input className={cn(inputClass, 'w-24')} inputMode="numeric" value={bulkAllotment} disabled={saving || gridLoading}
-              onChange={e => setBulkAllotment(e.target.value.replace(/\D/g, ''))} placeholder="Örn. 10" />
-          </label>
-          <Button variant="secondary" disabled={bulkAllotment === '' || saving || gridBlocked} onClick={applyBulk}>Uygula</Button>
+          {roomType && hotelId && (
+            <CalendarRangeFill hotelId={hotelId} roomType={roomType} plans={activePlans} currency={currency} today={today}
+              disabled={changeCount > 0 || saving || gridBlocked}
+              onDone={rated => { if (rated && !hotelCurrency) setHotelCurrency(currency); if (roomTypeId) void loadGrid(hotelId, roomTypeId, from); }} />
+          )}
         </div>
         {changeCount > 0 && (
           <p className="w-full text-xs text-on-surface-variant">Oda tipi veya tarih değiştirmeden önce değişiklikleri kaydedin ya da geri alın.</p>
@@ -561,7 +551,7 @@ export default function CalendarPage() {
           <tbody>
             <tr className="border-t border-outline-variant/50">
               <td className="sticky left-0 z-10 bg-surface-container-lowest px-3 py-2">
-                <div className="font-medium text-on-surface">Kontenjan</div>
+                <div className="font-medium text-on-surface">{WORDS.allotment}</div>
                 <div className="text-[11px] text-on-surface-variant">Satılabilir oda sayısı</div>
               </td>
               {dates.map(d => {
@@ -571,7 +561,7 @@ export default function CalendarPage() {
                 return (
                   <td key={d} className="px-1 py-1.5 align-top">
                     <input
-                      aria-label={`Kontenjan ${d}`}
+                      aria-label={`${WORDS.allotment} ${d}`}
                       className={cn(inputClass, 'px-1.5 text-center', changed && 'border-2 border-primary bg-primary-fixed font-semibold', err && 'border-error')}
                       inputMode="numeric" disabled={!editable(d) || saving || gridBlocked} placeholder="-"
                       value={allotmentValue(d)}
@@ -611,7 +601,7 @@ export default function CalendarPage() {
                       )}>
                       <span className="text-[11px] font-medium">{closed ? 'Aç' : 'Kapat'}</span>
                     </button>
-                    {needsAllot && <div className="text-[10px] text-error mt-0.5 leading-tight">Önce kontenjan</div>}
+                    {needsAllot && <div className="text-[10px] text-error mt-0.5 leading-tight">Önce oda sayısı</div>}
                   </td>
                 );
               })}
@@ -619,7 +609,7 @@ export default function CalendarPage() {
             {activePlans.length === 0 ? (
               <tr className="border-t border-outline-variant/50">
                 <td colSpan={WINDOW_DAYS + 1} className="px-3 py-4 text-sm text-on-surface-variant">
-                  Fiyat girmek için Fiyat planları sayfasından aktif bir plan ekleyin.
+                  Fiyat girmek için {WORDS.ratePlans} sayfasından aktif bir seçenek ekleyin.
                 </td>
               </tr>
             ) : activePlans.map(plan => (
@@ -662,7 +652,7 @@ export default function CalendarPage() {
       )}
 
       <p className="text-xs text-on-surface-variant">
-        Boş hücreler henüz tanımlanmamış günlerdir. Bir günü satışa açmak için kontenjan ve en az bir fiyat girin.
+        Boş hücreler henüz tanımlanmamış günlerdir. Bir günü satışa açmak için satışa açık oda sayısı ve en az bir fiyat girin.
         Fiyat silme bu ekranda henüz yok. Fiyatlar 1.250 veya 1250,50 şeklinde yazılabilir.
       </p>
       <p className="text-xs text-on-surface-variant" data-testid="calendar-manual-legend">

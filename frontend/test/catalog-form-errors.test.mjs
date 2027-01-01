@@ -38,7 +38,7 @@ test('rate plan cancellation rule and the limits', () => {
   assert.deepEqual(m.catalogFormError('rate', err(422, 'CANCELLATION_RULE', 'Free cancellation requires freeCancellationDaysBefore between 0 and 365'), 'x'), { text: 'Ücretsiz iptal günü 0 ile 365 arasında olmalı.', field: 'freeCancellationDaysBefore' });
   assert.equal(m.catalogFormError('rate', err(422, 'CANCELLATION_RULE', 'NON_REFUNDABLE cancellation policy requires freeCancellationDaysBefore to be null'), 'x').text, 'İade edilmez planda ücretsiz iptal günü boş olmalı.');
   assert.equal(m.catalogFormError('room', err(422, 'LIMIT_REACHED', 'Maximum of 50 room types per hotel reached'), 'x').text, 'Bir otelde en fazla 50 oda tipi tanımlanabilir.');
-  assert.equal(m.catalogFormError('rate', err(422, 'LIMIT_REACHED', 'Maximum of 50 rate plans per hotel reached'), 'x').text, 'Bir otelde en fazla 50 fiyat planı tanımlanabilir.');
+  assert.equal(m.catalogFormError('rate', err(422, 'LIMIT_REACHED', 'Maximum of 50 rate plans per hotel reached'), 'x').text, 'Bir otelde en fazla 50 fiyat seçeneği tanımlanabilir.');
 });
 
 test('permission and unknown errors: never the English server text', () => {

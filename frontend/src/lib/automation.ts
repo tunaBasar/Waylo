@@ -43,12 +43,12 @@ export function deriveOccupancyPrices(input: DeriveInput, weekend = false): Deri
 
 /** Turkish text per backend error code of the automation endpoints. */
 export const AUTOMATION_ERROR_TEXT: Record<string, string> = {
-  RULE_OVERLAP: 'Bu oda tipi ve fiyat planı için tarih aralığı başka bir kuralla çakışıyor. Her zaman geçerli kural en fazla bir tane olabilir.',
+  RULE_OVERLAP: 'Bu oda tipi ve fiyat seçeneği için tarih aralığı başka bir kuralla çakışıyor. Her zaman geçerli kural en fazla bir tane olabilir.',
   INVALID_DATE_RANGE: 'Tarih aralığı geçersiz. Bitiş tarihi başlangıçtan önce olamaz, başlangıç bugünden önce olamaz ve aralık en fazla 730 gün olabilir.',
   OCCUPANCY_RULE: 'Temel kişi sayısı odanın azami kişi sayısından büyük olamaz.',
   CURRENCY_MISMATCH: 'Para birimi otelin mevcut para birimiyle aynı olmalı.',
   ROOM_TYPE_INACTIVE: 'Bu oda tipi aktif değil.',
-  RATE_PLAN_INACTIVE: 'Bu fiyat planı aktif değil.',
+  RATE_PLAN_INACTIVE: 'Bu fiyat seçeneği aktif değil.',
   CONCURRENT_MODIFICATION: 'Bu kayıt siz düzenlerken başka biri tarafından değiştirildi. Güncel bilgiler yüklendi, tekrar deneyin.',
 };
 

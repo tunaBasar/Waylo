@@ -77,10 +77,10 @@ export default function PartnerHotelDocumentsPage() {
   return (
     <div className="space-y-space-lg">
       <PageHeader title="Belgeler"
-        subtitle="Yayın talebi için vergi levhanız ve her tesisinizin turizm işletmesi belgesi onaylanmış olmalı." />
+        subtitle="Siteye koymak için vergi levhanız ve her tesisinizin turizm işletmesi belgesi onaylanmış olmalı." />
       <Section title="Gerekli belgeler"
         description={<><span className="num">{approvedCount(status.requirements)} / {total}</span> belge onaylandı
-          {status.complete && ' (tamamı onaylı, yayın talebi gönderebilirsiniz)'}</>}>
+          {status.complete && ' (tamamı onaylı, "Siteye koy" ile gönderebilirsiniz)'}</>}>
         <ul className="space-y-3" data-testid="hotel-document-requirements">
           {status.requirements.map(r => (
             <DocumentUploadTile key={`${r.type}:${r.hotelId ?? ''}`} docType={r.type} title={requirementTitle(r)}

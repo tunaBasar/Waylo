@@ -8,7 +8,7 @@ export function readinessLines(
   const pending = live.filter(p => p.reviewStatus === 'PENDING').length;
   const lines: string[] = [];
   if (roomTypes != null) lines.push(`Oda tipi: ${roomTypes}`);
-  if (ratePlans != null) lines.push(`Fiyat planı: ${ratePlans}`);
+  if (ratePlans != null) lines.push(`Fiyat seçeneği: ${ratePlans}`);
   lines.push(`Fotoğraf: ${live.length} (incelemede ${pending})`);
   return lines;
 }

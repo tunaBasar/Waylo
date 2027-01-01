@@ -123,7 +123,7 @@ function RatePlanForm({
           freeCancellationDaysBefore: form.cancellationPolicy === 'NON_REFUNDABLE' ? null : form.freeCancellationDaysBefore,
           expectedVersion: initial.version,
         });
-        toast.success('Fiyat planı güncellendi');
+        toast.success('Fiyat seçeneği güncellendi');
       } else {
         const createBody = {
           code: normalizeCode(form.code),
@@ -134,7 +134,7 @@ function RatePlanForm({
           freeCancellationDaysBefore: form.cancellationPolicy === 'NON_REFUNDABLE' ? null : form.freeCancellationDaysBefore,
         };
         await partnerApi.createRatePlan(hotelId, createBody);
-        toast.success('Fiyat planı eklendi');
+        toast.success('Fiyat seçeneği eklendi');
       }
       onDone(true);
     } catch (err) {
@@ -157,7 +157,7 @@ function RatePlanForm({
   const codeValid = /^[A-Z0-9_]{2,30}$/.test(normalizeCode(form.code));
 
   return (
-    <Section title={isEdit ? 'Fiyat planını düzenle' : 'Yeni fiyat planı'}>
+    <Section title={isEdit ? 'Fiyat seçeneğini düzenle' : 'Yeni fiyat seçeneği'}>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Kod" error={codeError} hint={isEdit ? undefined : (codeHint(form.code) ?? 'Sadece harf ve rakam (ve _)')}>
           <input
@@ -175,7 +175,7 @@ function RatePlanForm({
         <Field label="Ad" error={nameError}>
           <input {...fieldProps('name', nameError)} className={inputClass} value={form.name} onChange={set('name')} maxLength={120} />
         </Field>
-        <Field label="Pansiyon tipi">
+        <Field label="Yemek düzeni">
           <select className={inputClass} value={form.mealPlan} onChange={set('mealPlan')}>
             {(Object.keys(MEAL_PLAN_LABEL) as MealPlan[]).map(k => (
               <option key={k} value={k}>{MEAL_PLAN_LABEL[k]}</option>
@@ -259,7 +259,7 @@ export default function RatePlansPage() {
         status: newStatus,
         expectedVersion: plan.version,
       });
-      toast.success(newStatus === 'ACTIVE' ? 'Fiyat planı aktif' : 'Fiyat planı pasif');
+      toast.success(newStatus === 'ACTIVE' ? 'Fiyat seçeneği aktif' : 'Fiyat seçeneği pasif');
     } catch (err) {
       toast.error(partnerErrorMessage(err, 'İşlem başarısız'));
     } finally {
@@ -287,10 +287,10 @@ export default function RatePlansPage() {
   return (
     <div className="space-y-space-lg">
       <PageHeader
-        title="Fiyat planları"
-        subtitle="Pansiyon tipi ve iptal koşulları"
+        title="Fiyat seçenekleri"
+        subtitle="Yemek düzeni ve iptal koşulları"
         actions={!showForm && !editing && (
-          <Button icon="add" onClick={() => setShowForm(true)}>Yeni fiyat planı</Button>
+          <Button icon="add" onClick={() => setShowForm(true)}>Yeni fiyat seçeneği</Button>
         )}
       />
       {showForm && (
@@ -304,19 +304,19 @@ export default function RatePlansPage() {
         !showForm && !editing && (
           <EmptyState
             icon="sell"
-            title="Bu otelde fiyat planı yok"
+            title="Bu otelde fiyat seçeneği yok"
             description="Örnek: Kahvaltı dahil, ücretsiz iptal."
-            action={<Button icon="add" onClick={() => setShowForm(true)}>Fiyat planı ekle</Button>}
+            action={<Button icon="add" onClick={() => setShowForm(true)}>Fiyat seçeneği ekle</Button>}
           />
         )
       ) : (
         <DataTable<RatePlan>
-          caption="Fiyat planları"
+          caption="Fiyat seçenekleri"
           rows={plans}
           rowKey={plan => plan.id}
           columns={[
             {
-              key: 'name', header: 'Fiyat planı', primary: true,
+              key: 'name', header: 'Fiyat seçeneği', primary: true,
               cell: plan => (
                 <div className="min-w-0">
                   <p className="font-semibold text-on-surface">{plan.name}</p>
@@ -325,7 +325,7 @@ export default function RatePlansPage() {
                 </div>
               ),
             },
-            { key: 'meal', header: 'Pansiyon tipi', cell: plan => <StatusChip tone="neutral" icon="restaurant">{MEAL_PLAN_LABEL[plan.mealPlan]}</StatusChip> },
+            { key: 'meal', header: 'Yemek düzeni', cell: plan => <StatusChip tone="neutral" icon="restaurant">{MEAL_PLAN_LABEL[plan.mealPlan]}</StatusChip> },
             { key: 'cancel', header: 'İptal koşulu', cell: plan => <span className="text-sm">{cancellationText(plan)}</span> },
             {
               key: 'status', header: 'Durum',

@@ -287,7 +287,7 @@ export default function AutomationPage() {
       return;
     }
     const scope = resetRoomType ? roomTypes.find(r => r.id === resetRoomType)?.name ?? 'seçili oda tipi' : 'tüm oda tipleri';
-    if (!window.confirm(`${trDate(resetFrom)} - ${trDate(resetTo)} aralığındaki (${scope}) elle girilen kontenjan, satış kapatma ve fiyatlar kurallara göre yeniden yazılacak. Emin misiniz?`)) return;
+    if (!window.confirm(`${trDate(resetFrom)} - ${trDate(resetTo)} aralığındaki (${scope}) elle girilen satışa açık oda sayısı, satış kapatma ve fiyatlar kurallara göre yeniden yazılacak. Emin misiniz?`)) return;
     await run('reset', async () => {
       try {
         const res = await partnerApi.resetAutomation(hotelId, { roomTypeId: resetRoomType || null, from: resetFrom, to: resetTo });
@@ -324,7 +324,7 @@ export default function AutomationPage() {
       />
 
       {resetOpen && (
-        <Section title="Kurala döndür" description="Seçilen günlerde elle girilen kontenjan ve fiyatlar kurala göre yeniden yazılır. Odalar servis dışı sayısı korunur. En fazla 730 gün."
+        <Section title="Kurala döndür" description="Seçilen günlerde elle girilen satışa açık oda sayısı ve fiyatlar kurala göre yeniden yazılır. Odalar servis dışı sayısı korunur. En fazla 730 gün."
           bodyClassName="flex flex-wrap items-end gap-3">
           <Field label="Oda tipi">
             <select className={inputClass} value={resetRoomType} onChange={e => setResetRoomType(e.target.value)}>
@@ -380,7 +380,7 @@ export default function AutomationPage() {
                 <Button variant="secondary" icon="add" disabled={ratePlans.length === 0}
                   onClick={() => setForm(emptyForm(rt, ratePlans[0]?.id ?? ''))}>Kural ekle</Button>
               </div>
-              {ratePlans.length === 0 && <p className="text-xs text-on-surface-variant">Fiyat kuralı için Fiyat planları sayfasından aktif bir plan ekleyin.</p>}
+              {ratePlans.length === 0 && <p className="text-xs text-on-surface-variant">Fiyat kuralı için Fiyat seçenekleri sayfasından aktif bir seçenek ekleyin.</p>}
               {rules.length === 0 ? (
                 <p className="text-sm text-on-surface-variant">Bu oda tipi için fiyat kuralı yok.</p>
               ) : (
@@ -414,7 +414,7 @@ export default function AutomationPage() {
                     <Field label="Kural adı" error={shownErrors.name}>
                       <input className={inputClass} maxLength={80} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
                     </Field>
-                    <Field label="Fiyat planı">
+                    <Field label="Fiyat seçeneği">
                       <select className={inputClass} value={form.ratePlanId} disabled={form.id != null}
                         onChange={e => setForm({ ...form, ratePlanId: e.target.value })}>
                         {ratePlans.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}

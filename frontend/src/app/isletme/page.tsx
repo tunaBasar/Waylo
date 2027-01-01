@@ -80,7 +80,7 @@ export default function BusinessLandingPage() {
         </ol>
         <p className="mt-10 flex max-w-prose gap-3 rounded-xl bg-secondary-container px-5 py-4 text-sm text-on-secondary-container">
           <span className="material-symbols-outlined shrink-0" aria-hidden="true">info</span>
-          <span>İşletme onayı oteli yayınlamaz, otel yayın onayı ayrı verilir. Oteller için vergi levhası ve her tesisin turizm işletmesi belgesi onaylanmadan yayın talebi gönderilemez.</span>
+          <span>İşletme onayı oteli yayınlamaz, otel yayın onayı ayrı verilir. Oteller için vergi levhası ve her tesisin turizm işletmesi belgesi onaylanmadan &quot;Siteye koy&quot; isteği gönderilemez.</span>
         </p>
       </section>
 

@@ -30,7 +30,7 @@ test('publication request carries a photo, admin approves request and photo in t
   await expect(list).toContainText('Bu talebe eklenecek fotoğraflar');
   await expect(list.getByTestId('publication-media-check')).toHaveCount(1);
   await expect(list.getByTestId('publication-media-check')).toBeChecked();
-  await page.getByRole('button', { name: /Yayın için gönder$/ }).click();
+  await page.getByRole('button', { name: /Siteye koy$/ }).click();
   await expect(page.getByText('Otel incelemeye gönderildi')).toBeVisible();
 
   const hist = await api<{ id: string; mediaCount: number }[]>('GET', `/api/hotels/${hotel.id}/publication-requests`, undefined, hp);
