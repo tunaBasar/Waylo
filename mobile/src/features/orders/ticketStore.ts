@@ -12,6 +12,11 @@ import { chunks, stillKept, ticketFor, tripEndMs, tripStartMs, type BusPlate, ty
  * removed at sign-out and 7 days after the trip.
  * y10-3 (01.01.2027): the web build had no store at all (Platform web = nothing kept), so the ticket never opened offline
  * there; it now keeps them in the browser storage like the saved orders list. The native app keeps the OS keystore.
+ *
+ * Contract (hog 01.01.2027 13:10): saved from the orders list (confirmed orders of the next 30 days, with vouchers and
+ * the plate once shown), opened offline from the list, a notification and, in the phone app, after a restart (the app
+ * keeps the session in the keystore). The web build keeps the session in memory only: after a restart it asks for the
+ * login first and the saved tickets stay until sign-out (accepted). Sign-out and account closing erase them all.
  */
 const SecureStore = Platform.OS === 'web'
   ? {
