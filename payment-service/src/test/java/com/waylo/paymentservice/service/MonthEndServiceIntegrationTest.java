@@ -67,6 +67,7 @@ class MonthEndServiceIntegrationTest {
             profile(s, KAYA, "Kaya Oto Kiralama Ltd.");
             item(s, NO_PROFILE, "2026-12-05T10:00:00Z", "1000.00", "100.00", "0", "900.00");
             for (int i = 0; i < 20; i++) item(s, UUID.randomUUID(), "2026-10-05T10:00:00Z", "100.00", "10.00", "0", "90.00");
+            okansRows(s);
         }
         LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
         factory.setDataSource(dataSource);
@@ -87,6 +88,93 @@ class MonthEndServiceIntegrationTest {
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
             realShapes(s);
         }
+    }
+
+    static final UUID BUS_TEST = UUID.randomUUID(), BUS_OTHER = UUID.randomUUID(), FLEET = UUID.randomUUID(), FLIGHTS = UUID.randomUUID();
+
+    /**
+     * D136 (Okan 01.01.2027), December in the shapes of the live rows that did not add up: Bus Test (a used ticket and one
+     * cancelled into an open ticket, no credit), Bus Other (Waylo paid a 50,00 discount: sales at the share price 600,00),
+     * Bereket Filo (no-show the provider transferred to the company itself) and the flight seller (a ticketed DUFFEL item,
+     * airline money on SUPPLIER_SETTLEMENT).
+     */
+    static void okansRows(Statement s) throws Exception {
+        item(s, BUS_TEST, "2026-12-31T10:00:00Z", "1000.00", "80.00", "8.33", "911.67");
+        // the ledger is append only: the open-ticket item never had a SUPPLIER_PAYABLE credit (net null)
+        UUID open = item(s, BUS_TEST, UUID.randomUUID(), "BUS", "RELEASED", "2026-12-31T11:00:00Z", "500.00", "40.00", "4.17", null);
+        s.execute("UPDATE escrow_items SET settlement_reason = 'CANCEL_OPEN_TICKET', withholding_reversed_at = '2026-12-31T11:00:00Z' WHERE order_item_id = '" + open + "'");
+        item(s, BUS_OTHER, "2026-12-31T10:00:00Z", "400.00", "32.00", "3.33", "364.67");
+        UUID disc = item(s, BUS_OTHER, UUID.randomUUID(), "BUS", "RELEASED", "2026-12-31T10:00:00Z", "600.00", "48.00", "5.00", "547.00");
+        s.execute("UPDATE escrow_items SET charged_amount = 550.00, discount_amount = 50.00, discount_funded_by = 'PLATFORM' WHERE order_item_id = '" + disc + "'");
+        UUID noShow = item(s, FLEET, UUID.randomUUID(), "CAR", "RELEASED", "2026-12-31T10:00:00Z", "2600.00", "260.00", "21.67", "2318.33");
+        s.execute("UPDATE escrow_items SET settlement_reason = 'NO_SHOW', provider_settled_amount = 2318.33 WHERE order_item_id = '" + noShow + "'");
+        s.execute("WITH g AS (SELECT gen_random_uuid() id) INSERT INTO ledger_entries (entry_id, group_id, occurred_at, order_id, order_item_id, account, debit_amount, credit_amount, currency, correlation_id)"
+                + " SELECT gen_random_uuid(), g.id, '2026-12-31T10:00:01Z', e.order_id, e.order_item_id, a.acc, a.d, a.c, 'TRY', gen_random_uuid()"
+                + " FROM escrow_items e, g, (VALUES ('SUPPLIER_PAYABLE', 2318.33, 0), ('SUPPLIER_PAID', 0, 2318.33)) a(acc, d, c) WHERE e.order_item_id = '" + noShow + "'");
+        item(s, FLIGHTS, "2026-12-15T10:00:00Z", "12530.00", "0", "0", "12530.00");
+        UUID duffel = item(s, FLIGHTS, UUID.randomUUID(), "FLIGHT", "RELEASED", "2026-12-15T10:00:00Z", "30000.00", "0", "0", null);
+        s.execute("UPDATE escrow_items SET settlement_reason = 'TICKETING' WHERE order_item_id = '" + duffel + "'");
+        s.execute("INSERT INTO ledger_entries (entry_id, group_id, occurred_at, order_id, order_item_id, account, credit_amount, currency, correlation_id)"
+                + " SELECT gen_random_uuid(), gen_random_uuid(), '2026-12-15T10:00:00Z', order_id, order_item_id, 'SUPPLIER_SETTLEMENT', 30000.00, 'TRY', gen_random_uuid()"
+                + " FROM escrow_items WHERE order_item_id = '" + duffel + "'");
+    }
+
+    @Test
+    void okansRows_salesMinusCommissionMinusWithholdingIsReleased_andWhatIsNotIncomeIsShownApart() {
+        MonthEndService.Statement dec = tx.execute(x -> service.statement(YearMonth.of(2026, 12)));
+        java.util.function.Function<UUID, MonthEndService.Row> row = id -> dec.rows().stream().filter(r -> r.organizationId().equals(id)).findFirst().orElseThrow();
+        assertThat(dec.rows()).allSatisfy(r -> assertThat(r.salesAddUp()).as("%s", r.organizationId()).isTrue());
+        MonthEndService.Row bus = row.apply(BUS_TEST);
+        assertThat(bus.sales()).isEqualByComparingTo("1000.00");
+        assertThat(bus.released()).isEqualByComparingTo("911.67");
+        assertThat(bus.cancelledSales()).isEqualByComparingTo("500.00");
+        MonthEndService.Row other = row.apply(BUS_OTHER);
+        assertThat(other.sales()).isEqualByComparingTo("1000.00");
+        assertThat(other.wayloDiscount()).isEqualByComparingTo("50.00");
+        assertThat(other.released()).isEqualByComparingTo("911.67");
+        MonthEndService.Row fleet = row.apply(FLEET);
+        assertThat(fleet.providerTransferred()).isEqualByComparingTo("2318.33");
+        assertThat(fleet.ledgerDebits()).isEqualByComparingTo("2318.33");
+        assertThat(fleet.closing()).isEqualByComparingTo("0.00");
+        MonthEndService.Row flights = row.apply(FLIGHTS);
+        assertThat(flights.sales()).isEqualByComparingTo("12530.00");
+        assertThat(flights.airlineSettled()).isEqualByComparingTo("30000.00");
+        assertThat(flights.closing()).isEqualByComparingTo("12530.00");
+        assertThat(tx.execute(x -> service.detail(YearMonth.of(2026, 12), BUS_TEST)).items())
+                .anySatisfy(i -> assertThat(i.settlementReason()).isEqualTo("CANCEL_OPEN_TICKET"));
+    }
+
+    /** D136 4: the downloaded file read back the way Excel reads it (BOM, ';', decimal comma) adds up to the page. */
+    @Test
+    void theCsvReadBackAddsUpToThePage() {
+        MonthEndService.Statement dec = tx.execute(x -> service.statement(YearMonth.of(2026, 12)));
+        String csv = new String(MonthEndService.csv(dec), java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).startsWith("\uFEFF");
+        String[] lines = csv.substring(1).split("\r\n");
+        List<String> header = List.of(lines[0].split(";", -1));
+        java.util.function.BiFunction<String[], String, BigDecimal> col = (cells, name) -> new BigDecimal(cells[header.indexOf(name)].replace(',', '.'));
+        assertThat(lines).hasSize(dec.rows().size() + 1);
+        BigDecimal closing = BigDecimal.ZERO, released = BigDecimal.ZERO, opening = BigDecimal.ZERO;
+        for (int i = 1; i < lines.length; i++) {
+            String[] c = lines[i].split(";", -1);
+            assertThat(c).hasSize(header.size());
+            MonthEndService.Row r = dec.rows().get(i - 1);
+            assertThat(c[header.indexOf("Firma kimliği")]).isEqualTo(r.organizationId().toString());
+            // the two statement rules, in the file itself
+            assertThat(col.apply(c, "Satış").subtract(col.apply(c, "Komisyon")).subtract(col.apply(c, "Stopaj")))
+                    .isEqualByComparingTo(col.apply(c, "Serbest kalan hakediş"));
+            assertThat(col.apply(c, "Açılış").add(col.apply(c, "Serbest kalan hakediş")).subtract(col.apply(c, "Hesaptan düşülen"))
+                    .add(col.apply(c, "Düzeltme")).subtract(col.apply(c, "Ödemeye ayrılan"))).isEqualByComparingTo(col.apply(c, "Kapanış"));
+            assertThat(col.apply(c, "Ödenecek")).isEqualByComparingTo(r.toPay());
+            assertThat(col.apply(c, "Borç")).isEqualByComparingTo(r.debt());
+            closing = closing.add(col.apply(c, "Kapanış"));
+            released = released.add(col.apply(c, "Serbest kalan hakediş"));
+            opening = opening.add(col.apply(c, "Açılış"));
+        }
+        MonthEndService.Total t = dec.totals().get(0);
+        assertThat(closing).isEqualByComparingTo(t.closing());
+        assertThat(released).isEqualByComparingTo(t.released());
+        assertThat(opening).isEqualByComparingTo(t.opening());
     }
 
     static final UUID SHAPES = UUID.randomUUID();
@@ -132,8 +220,10 @@ class MonthEndServiceIntegrationTest {
                 + " held_at, released_at) VALUES (gen_random_uuid(), '" + intent + "', '" + order + "', '" + item + "', '" + vertical + "', '" + org + "', "
                 + gross + ", " + gross + ", 0.1, " + commission + ", " + supplier + ", " + withholding + ", 'TRY', '" + status + "', '"
                 + ("FLIGHT".equals(vertical) ? "TICKETING" : "REDEMPTION") + "', '" + at + "', " + ("HELD".equals(status) ? "null" : "'" + at + "'") + ")");
-        s.execute("INSERT INTO ledger_entries (entry_id, group_id, occurred_at, order_id, order_item_id, account, credit_amount, currency, correlation_id)"
-                + " VALUES (gen_random_uuid(), gen_random_uuid(), '" + at + "', '" + order + "', '" + item + "', 'SUPPLIER_PAYABLE', " + net + ", 'TRY', gen_random_uuid())");
+        if (net != null) {
+            s.execute("INSERT INTO ledger_entries (entry_id, group_id, occurred_at, order_id, order_item_id, account, credit_amount, currency, correlation_id)"
+                    + " VALUES (gen_random_uuid(), gen_random_uuid(), '" + at + "', '" + order + "', '" + item + "', 'SUPPLIER_PAYABLE', " + net + ", 'TRY', gen_random_uuid())");
+        }
         return item;
     }
 

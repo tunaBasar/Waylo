@@ -57,7 +57,23 @@ public class MonthEndService {
                       /** running month only: what the company sees on "Kazançlar" (PayoutBalanceService: payable + still in holdback) */
                       BigDecimal partnerBalance,
                       /** running month only: closing equals partnerBalance; null for a closed month (the balance is of today) */
-                      Boolean balanced) {}
+                      Boolean balanced,
+                      /** D136 2/3: released in the month but not the company's sale: cancelled into an open ticket (not in sales) */
+                      BigDecimal cancelledSales,
+                      /** D136 1: ticketed DUFFEL items, airline money via SUPPLIER_SETTLEMENT (not in sales, never payable) */
+                      BigDecimal airlineSettled,
+                      /** D136 2: discount Waylo paid on the company's sales (sales are the price the company's share is computed on) */
+                      BigDecimal wayloDiscount,
+                      /** D136 3: part of ledgerDebits the payment provider transferred to the company itself (iyzico sub-merchant) */
+                      BigDecimal providerTransferred,
+                      /** D136 2: sales - commission - withholding = released, to the kuruş */
+                      boolean salesAddUp) {
+        Row withPartner(BigDecimal partner) {
+            return new Row(organizationId, currency, legalTitle, taxIdMissing, opening, sales, commission, withholding, released, ledgerDebits,
+                    adjustments, reservedForPayout, paidOut, closing, toPay, debt, itemCount, partner, closing.compareTo(partner) == 0,
+                    cancelledSales, airlineSettled, wayloDiscount, providerTransferred, salesAddUp);
+        }
+    }
 
     public record Total(String currency, BigDecimal opening, BigDecimal released, BigDecimal closing, BigDecimal ledger,
                         boolean matchesLedger) {}
@@ -65,7 +81,9 @@ public class MonthEndService {
     public record Statement(String month, boolean monthOpen, Instant from, Instant to, List<Row> rows, List<Total> totals) {}
 
     public record ItemLine(UUID orderId, UUID orderItemId, String vertical, String currency, Instant releasedAt,
-                           BigDecimal sales, BigDecimal commission, BigDecimal withholding, BigDecimal net, String status) {}
+                           BigDecimal sales, BigDecimal commission, BigDecimal withholding, BigDecimal net, String status,
+                           /** D136: settlement reason (CANCEL_OPEN_TICKET, TICKETING, NO_SHOW, ...) so a line says why it is not income */
+                           String settlementReason) {}
 
     public record PayoutLine(Instant at, String type, String currency, BigDecimal delta, String reference) {}
 
@@ -117,10 +135,13 @@ public class MonthEndService {
         for (Object[] r : rows("select e.supplier_organization_id, l.currency,"
                 + " coalesce(sum(case when l.occurred_at < :f then l.credit_amount - l.debit_amount end), 0),"
                 + " coalesce(sum(case when l.occurred_at >= :f then l.credit_amount end), 0),"
-                + " coalesce(sum(case when l.occurred_at >= :f then l.debit_amount end), 0)"
+                + " coalesce(sum(case when l.occurred_at >= :f then l.debit_amount end), 0),"
+                // the provider's own transfer to the sub-merchant: SUPPLIER_PAYABLE -> SUPPLIER_PAID in one entry (IYZICO-CONTRACT 4.2)
+                + " coalesce(sum(case when l.occurred_at >= :f and exists (select 1 from ledger_entries x where x.group_id = l.group_id"
+                + " and x.account = 'SUPPLIER_PAID') then l.debit_amount end), 0)"
                 + " from ledger_entries l join escrow_items e on e.order_item_id = l.order_item_id"
                 + " where l.account = 'SUPPLIER_PAYABLE' and l.occurred_at < :t group by 1, 2", p)) {
-            ledger.put(new Key(uuid(r[0]), (String) r[1]), new BigDecimal[] {dec(r[2]), dec(r[3]), dec(r[4])});
+            ledger.put(new Key(uuid(r[0]), (String) r[1]), new BigDecimal[] {dec(r[2]), dec(r[3]), dec(r[4]), dec(r[5])});
         }
         Map<String, BigDecimal> wholeLedger = new HashMap<>();
         for (Object[] r : rows("select l.currency, coalesce(sum(l.credit_amount - l.debit_amount), 0) from ledger_entries l"
@@ -136,8 +157,18 @@ public class MonthEndService {
             payout.put(new Key(uuid(r[0]), (String) r[1]), new BigDecimal[] {dec(r[2]), dec(r[3]), dec(r[4])});
         }
         Map<Key, Object[]> sales = new HashMap<>();
-        for (Object[] r : rows("select e.supplier_organization_id, e.currency, coalesce(sum(coalesce(e.charged_amount, e.gross_amount)), 0),"
-                + " coalesce(sum(e.commission_amount), 0), coalesce(sum(e.withholding_tax_amount), 0), count(*)"
+        // D136 2/3 (Okan 01.01.2027): sales are only the company's own sales, at the price its share is computed on (gross, or
+        // charged when the company funded the discount), so sales - commission - withholding = released. Open-ticket and
+        // items (the company got nothing) and ticketed DUFFEL items (airline money) are shown apart, never as income. A sale
+        // refunded after its release stays in (it was released, withholding as booked then); its debit is in "düşülen".
+        String income = "(coalesce(e.settlement_reason, '') not in ('CANCEL_OPEN_TICKET', 'TICKETING'))";
+        for (Object[] r : rows("select e.supplier_organization_id, e.currency,"
+                + " coalesce(sum(case when " + income + " then case when e.discount_funded_by = 'PARTNER' then e.charged_amount else e.gross_amount end end), 0),"
+                + " coalesce(sum(case when " + income + " then e.commission_amount end), 0),"
+                + " coalesce(sum(case when " + income + " then e.withholding_tax_amount end), 0), count(*),"
+                + " coalesce(sum(case when e.settlement_reason = 'CANCEL_OPEN_TICKET' then coalesce(e.charged_amount, e.gross_amount) end), 0),"
+                + " coalesce(sum(case when e.settlement_reason = 'TICKETING' then coalesce(e.charged_amount, e.gross_amount) end), 0),"
+                + " coalesce(sum(case when " + income + " and coalesce(e.discount_funded_by, '') <> 'PARTNER' then e.gross_amount - coalesce(e.charged_amount, e.gross_amount) end), 0)"
                 + " from escrow_items e where e.released_at >= :f and e.released_at < :t group by 1, 2", p)) {
             sales.put(new Key(uuid(r[0]), (String) r[1]), r);
         }
@@ -154,7 +185,7 @@ public class MonthEndService {
 
         List<Row> out = new ArrayList<>();
         for (Key k : keys) {
-            BigDecimal[] l = ledger.getOrDefault(k, new BigDecimal[] {ZERO, ZERO, ZERO});
+            BigDecimal[] l = ledger.getOrDefault(k, new BigDecimal[] {ZERO, ZERO, ZERO, ZERO});
             BigDecimal[] d = payout.getOrDefault(k, new BigDecimal[] {ZERO, ZERO, ZERO});
             Object[] s = sales.get(k);
             BigDecimal opening = l[0].add(d[0]);
@@ -164,10 +195,12 @@ public class MonthEndService {
             Object[] prof = profiles.get(k.org());
             String title = prof == null ? null : (String) prof[1];
             boolean taxMissing = prof == null || title == null || title.isBlank() || (prof[2] == null && prof[3] == null);
-            out.add(new Row(k.org(), k.currency(), title, taxMissing, opening, s == null ? ZERO : dec(s[2]), s == null ? ZERO : dec(s[3]),
-                    s == null ? ZERO : dec(s[4]), l[1], l[2], adjustments, reserved, paid.getOrDefault(k, ZERO), closing,
-                    closing.signum() > 0 ? closing : ZERO, closing.signum() < 0 ? closing.negate() : ZERO,
-                    s == null ? 0 : ((Number) s[5]).longValue(), null, null));
+            BigDecimal salesV = s == null ? ZERO : dec(s[2]), commissionV = s == null ? ZERO : dec(s[3]), withholdingV = s == null ? ZERO : dec(s[4]);
+            out.add(new Row(k.org(), k.currency(), title, taxMissing, opening, salesV, commissionV, withholdingV, l[1], l[2], adjustments, reserved,
+                    paid.getOrDefault(k, ZERO), closing, closing.signum() > 0 ? closing : ZERO, closing.signum() < 0 ? closing.negate() : ZERO,
+                    s == null ? 0 : ((Number) s[5]).longValue(), null, null,
+                    s == null ? ZERO : dec(s[6]), s == null ? ZERO : dec(s[7]), s == null ? ZERO : dec(s[8]), l[3],
+                    salesV.subtract(commissionV).subtract(withholdingV).compareTo(l[1]) == 0));
         }
         boolean running = !now.isBefore(from) && now.isBefore(to);
         if (running) out = withPartnerBalance(out, now);
@@ -200,9 +233,7 @@ public class MonthEndService {
         for (Row r : rows) {
             PayoutBalanceService.Raw b = raw.computeIfAbsent(r.organizationId(), o -> balances.rawAll(o, now)).get(r.currency());
             BigDecimal partner = b == null ? ZERO : b.payableRaw().add(b.inHoldback()).setScale(2, RoundingMode.HALF_UP);
-            out.add(new Row(r.organizationId(), r.currency(), r.legalTitle(), r.taxIdMissing(), r.opening(), r.sales(), r.commission(),
-                    r.withholding(), r.released(), r.ledgerDebits(), r.adjustments(), r.reservedForPayout(), r.paidOut(), r.closing(),
-                    r.toPay(), r.debt(), r.itemCount(), partner, r.closing().compareTo(partner) == 0));
+            out.add(r.withPartner(partner));
         }
         return out;
     }
@@ -230,10 +261,11 @@ public class MonthEndService {
         Instant to = startOf(month.plusMonths(1));
         Map<String, Object> p = Map.of("f", Timestamp.from(from), "t", Timestamp.from(to), "o", organizationId);
         List<ItemLine> items = new ArrayList<>();
-        for (Object[] r : rows("select order_id, order_item_id, vertical, currency, released_at, coalesce(charged_amount, gross_amount),"
-                + " commission_amount, coalesce(withholding_tax_amount, 0), supplier_amount, status"
+        for (Object[] r : rows("select order_id, order_item_id, vertical, currency, released_at,"
+                + " case when discount_funded_by = 'PARTNER' then charged_amount else gross_amount end,"
+                + " commission_amount, coalesce(withholding_tax_amount, 0), supplier_amount, status, settlement_reason"
                 + " from escrow_items where supplier_organization_id = :o and released_at >= :f and released_at < :t order by released_at, order_item_id", p)) {
-            items.add(new ItemLine(uuid(r[0]), uuid(r[1]), (String) r[2], (String) r[3], instant(r[4]), dec(r[5]), dec(r[6]), dec(r[7]), dec(r[8]), (String) r[9]));
+            items.add(new ItemLine(uuid(r[0]), uuid(r[1]), (String) r[2], (String) r[3], instant(r[4]), dec(r[5]), dec(r[6]), dec(r[7]), dec(r[8]), (String) r[9], (String) r[10]));
         }
         List<PayoutLine> ledger = new ArrayList<>();
         for (Object[] r : rows("select created_at, entry_type, currency, payable_delta, reference from payout_ledger"
@@ -306,7 +338,9 @@ public class MonthEndService {
     public static byte[] csv(Statement s) {
         StringBuilder sb = new StringBuilder("\uFEFF");
         sb.append("Ay;Unvan;Firma kimliği;Para birimi;Açılış;Satış;Komisyon;Stopaj;Serbest kalan hakediş;Hesaptan düşülen;Düzeltme;"
-                + "Ödemeye ayrılan;Ödenen;Kapanış;Ödenecek;Borç;Kalem;Eksik vergi bilgisi\r\n");
+                + "Ödemeye ayrılan;Ödenen;Kapanış;Ödenecek;Borç;Kalem;Eksik vergi bilgisi;"
+                + "İptal, açık bilet (satışa dahil değil);Havayoluna ödenecek (satışa dahil değil);Waylo indirimi (satışa dahil);"
+                + "Ödeme kuruluşunun firmaya aktardığı (düşülene dahil)\r\n");
         for (Row r : s.rows()) {
             sb.append(s.month()).append(';').append(WithholdingTaxService.cell(r.legalTitle())).append(';').append(r.organizationId()).append(';')
                     .append(r.currency());
@@ -314,7 +348,11 @@ public class MonthEndService {
                     r.reservedForPayout(), r.paidOut(), r.closing(), r.toPay(), r.debt())) {
                 sb.append(';').append(WithholdingTaxService.decimal(v));
             }
-            sb.append(';').append(r.itemCount()).append(';').append(r.taxIdMissing() ? "evet" : "").append("\r\n");
+            sb.append(';').append(r.itemCount()).append(';').append(r.taxIdMissing() ? "evet" : "");
+            for (BigDecimal v : List.of(r.cancelledSales(), r.airlineSettled(), r.wayloDiscount(), r.providerTransferred())) {
+                sb.append(';').append(WithholdingTaxService.decimal(v));
+            }
+            sb.append("\r\n");
         }
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }

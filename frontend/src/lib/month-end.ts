@@ -12,12 +12,22 @@ export interface MonthEndRow {
   partnerBalance: number | null;
   /** running month: closing equals partnerBalance; null for a closed month */
   balanced: boolean | null;
+  /** D136: cancelled into an open ticket this month, not in sales */
+  cancelledSales: number;
+  /** D136: ticketed flights, money Waylo pays the airline, not in sales and never payable */
+  airlineSettled: number;
+  /** D136: discount Waylo paid on the company's sales (in sales) */
+  wayloDiscount: number;
+  /** D136: part of ledgerDebits the payment provider transferred to the company itself */
+  providerTransferred: number;
+  /** D136: sales - commission - withholding = released */
+  salesAddUp: boolean;
 }
 export interface MonthEndTotal { currency: string; opening: number; released: number; closing: number; ledger: number; matchesLedger: boolean }
 export interface MonthEndStatement { month: string; monthOpen: boolean; from: string; to: string; rows: MonthEndRow[]; totals: MonthEndTotal[] }
 export interface MonthEndItem {
   orderId: string; orderItemId: string; vertical: string; currency: string; releasedAt: string;
-  sales: number; commission: number; withholding: number; net: number; status: string;
+  sales: number; commission: number; withholding: number; net: number; status: string; settlementReason: string | null;
 }
 export interface MonthEndPayoutLine { at: string; type: string; currency: string; delta: number; reference: string | null }
 export interface MonthEndDetail { month: string; organizationId: string; items: MonthEndItem[]; payoutLedger: MonthEndPayoutLine[] }
@@ -30,6 +40,8 @@ export const PROMISED_BUSINESS_DAYS = 7;
 export const monthEndPath = (month: string) => `/api/admin/month-end?month=${encodeURIComponent(month)}`;
 export const monthEndCsvPath = (month: string) => `/api/admin/month-end.csv?month=${encodeURIComponent(month)}`;
 export const monthEndCsvName = (month: string) => `ay-sonu-${month}.csv`;
+/** D136 4: Okan looked for "Excel"; the file is CSV that Excel opens (';' and decimal comma). */
+export const CSV_BUTTON_TEXT = 'Excel dökümü (CSV)';
 export const monthEndDetailPath = (month: string, org: string) =>
   `/api/admin/month-end/detail?month=${encodeURIComponent(month)}&organizationId=${encodeURIComponent(org)}`;
 export const WAITING_PATH = '/api/admin/month-end/waiting';
@@ -101,3 +113,59 @@ export function partnerMismatchText(r: Pick<MonthEndRow, 'balanced' | 'closing' 
   if (r.balanced !== false) return null;
   return `Tutmuyor: dökümde ${tl(r.closing, r.currency)}, firmanın Kazançlar ekranında ${tl(r.partnerBalance, r.currency)}.`;
 }
+
+/**
+ * D136 (Okan 01.01.2027): why a row's numbers differ from a plain sale, one sentence each, so "released = deducted, closing 0"
+ * or a sale that is not income never needs a guess.
+ */
+export function rowNotes(r: Pick<MonthEndRow, 'currency' | 'cancelledSales' | 'airlineSettled' | 'wayloDiscount' | 'providerTransferred' | 'ledgerDebits'>): string[] {
+  const out: string[] = [];
+  if (r.cancelledSales > 0) out.push(`İptal edilip açık bilete çevrilen satış ${tl(r.cancelledSales, r.currency)}: firmaya ödenmez, satışa dahil değil.`);
+  if (r.airlineSettled > 0) out.push(`Biletlenen uçuşlar ${tl(r.airlineSettled, r.currency)}: havayoluna ödenir, firmanın geliri değil, satışa dahil değil.`);
+  if (r.wayloDiscount > 0) out.push(`Waylo indirimi ${tl(r.wayloDiscount, r.currency)}: indirimi Waylo karşıladı, firmanın satışına dahil.`);
+  if (r.providerTransferred > 0) out.push(`Ödeme kuruluşu (iyzico) ${tl(r.providerTransferred, r.currency)} tutarı firmaya doğrudan aktardı: hesaptan düşüldü, Waylo ayrıca ödemez.`);
+  const other = Math.round((r.ledgerDebits - r.providerTransferred) * 100) / 100;
+  if (other > 0) out.push(`Serbest kaldıktan sonra iade ${tl(other, r.currency)}: hesaptan düşüldü.`);
+  return out;
+}
+
+/** D136: sales - commission - withholding = released, to the kuruş (the screen checks what the server says). */
+export function salesAddUp(r: Pick<MonthEndRow, 'sales' | 'commission' | 'withholding' | 'released'>): boolean {
+  const k = (v: number) => Math.round(v * 100);
+  return k(r.sales) - k(r.commission) - k(r.withholding) === k(r.released);
+}
+
+const REASON: Record<string, string> = {
+  CANCEL_OPEN_TICKET: 'iptal, açık bilete çevrildi: firmaya ödenmez', CANCEL_REFUND: 'iptal, iade edildi: firmaya ödenmez',
+  TICKETING: 'biletlendi: havayoluna ödenir', NO_SHOW: 'gelmedi (no-show)', REDEMPTION: 'kullanıldı',
+};
+/** A detail line's reason in Turkish ("" when none). */
+export const reasonText = (reason: string | null | undefined) => (reason ? REASON[reason] ?? reason : '');
+
+const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+/** "2026-12" -> "Aralık 2026" (the browser's month field spoke the browser's language). */
+export const monthName = (m: string) => (/^\d{4}-\d{2}$/.test(m) ? `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}` : m);
+/** The last `count` months up to `latest`, newest first ("YYYY-MM"). */
+export function monthChoices(latest: string, count = 24): string[] {
+  let y = Number(latest.slice(0, 4)), mo = Number(latest.slice(5, 7));
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    out.push(`${y}-${String(mo).padStart(2, '0')}`);
+    if (--mo === 0) { mo = 12; y--; }
+  }
+  return out;
+}
+
+/** Longest waiting first (the list says so); equal waits by amount, largest first. */
+export function byLongestWait<T extends Pick<WaitingCompany, 'businessDaysGone' | 'releasedOpen'>>(list: T[]): T[] {
+  return [...list].sort((a, b) => b.businessDaysGone - a.businessDaysGone || b.releasedOpen - a.releasedOpen);
+}
+export const WAITING_ORDER_TEXT = 'Sıra: en uzun bekleyen firma en üstte, aynı sürede tutarı büyük olan önce.';
+
+/** D136 4: reads the downloaded statement (BOM, ';', decimal comma) back to numbers per column name. */
+export function parseStatementCsv(text: string): { header: string[]; rows: Record<string, string>[] } {
+  const lines = text.replace(/^\uFEFF/, '').split('\r\n').filter(l => l.length > 0);
+  const header = lines[0].split(';');
+  return { header, rows: lines.slice(1).map(l => Object.fromEntries(l.split(';').map((v, i) => [header[i], v]))) };
+}
+export const csvNumber = (v: string) => Number(v.replace(/\./g, '').replace(',', '.'));

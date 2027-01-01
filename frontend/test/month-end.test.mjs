@@ -67,3 +67,56 @@ test('D136: the running month row turns red with both amounts when it differs fr
   assert.equal(m.partnerMismatchText({ balanced: true, closing: 1, partnerBalance: 1, currency: 'TRY' }), null);
   assert.equal(m.partnerMismatchText({ balanced: null, closing: 1, partnerBalance: null, currency: 'TRY' }), null);
 });
+
+test('D136 (Okan 01.01.2027): each row says why it differs from a plain sale, and sales - commission - withholding = released', async () => {
+  const m = await load();
+  const base = { currency: 'TRY', cancelledSales: 0, airlineSettled: 0, wayloDiscount: 0, providerTransferred: 0, ledgerDebits: 0 };
+  assert.deepEqual(m.rowNotes(base), []);
+  assert.match(m.rowNotes({ ...base, cancelledSales: 500 })[0], /açık bilete çevrilen satış 500,00 TL: firmaya ödenmez/);
+  assert.match(m.rowNotes({ ...base, airlineSettled: 328812.3 })[0], /havayoluna ödenir, firmanın geliri değil/);
+  assert.match(m.rowNotes({ ...base, wayloDiscount: 50 })[0], /Waylo indirimi 50,00 TL/);
+  const fleet = m.rowNotes({ ...base, providerTransferred: 2318.33, ledgerDebits: 2318.33 });
+  assert.equal(fleet.length, 1);
+  assert.match(fleet[0], /iyzico\) 2\.318,33 TL tutarı firmaya doğrudan aktardı/);
+  assert.match(m.rowNotes({ ...base, ledgerDebits: 100 })[0], /Serbest kaldıktan sonra iade 100,00 TL/);
+  assert.equal(m.salesAddUp({ sales: 1000, commission: 80, withholding: 8.33, released: 911.67 }), true);
+  assert.equal(m.salesAddUp({ sales: 1500, commission: 120, withholding: 12.5, released: 911.67 }), false);
+  assert.equal(m.reasonText('CANCEL_OPEN_TICKET'), 'iptal, açık bilete çevrildi: firmaya ödenmez');
+});
+
+test('D136 4: Turkish month names, the Excel button, longest wait first', async () => {
+  const m = await load();
+  assert.equal(m.monthName('2026-12'), 'Aralık 2026');
+  assert.deepEqual(m.monthChoices('2027-01', 3), ['2027-01', '2026-12', '2026-11']);
+  assert.equal(m.CSV_BUTTON_TEXT, 'Excel dökümü (CSV)');
+  const list = [{ id: 'a', businessDaysGone: 7, releasedOpen: 19769 }, { id: 'b', businessDaysGone: 35, releasedOpen: 5040 }, { id: 'c', businessDaysGone: 35, releasedOpen: 14940 }];
+  assert.deepEqual(m.byLongestWait(list).map(w => w.id), ['c', 'b', 'a']);
+});
+
+test('D136 4: the downloaded file read back sums to what the page shows', async () => {
+  const m = await load();
+  const csv = '\uFEFFAy;Unvan;Satış;Komisyon;Stopaj;Serbest kalan hakediş;Kapanış\r\n2026-12;A;1000,00;80,00;8,33;911,67;911,67\r\n2026-12;B;2600,00;260,00;21,67;2318,33;0,00\r\n';
+  const { header, rows } = m.parseStatementCsv(csv);
+  assert.equal(header[0], 'Ay');
+  for (const r of rows) {
+    const k = v => Math.round(m.csvNumber(v) * 100);
+    assert.equal(k(r['Satış']) - k(r['Komisyon']) - k(r['Stopaj']), k(r['Serbest kalan hakediş']));
+  }
+  assert.equal(rows.reduce((a, r) => a + Math.round(m.csvNumber(r['Kapanış']) * 100), 0) / 100, 911.67);
+});
+
+test('D136 5: the employee is named, not e-mailed; D136 6: a missing company is said, not its id', async () => {
+  const src = await readFile(new URL('../src/lib/reconciliation.ts', import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
+  const r = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+  const notes = [{ id: '1', authorId: 'u1', authorName: 'okan@waylo.example', note: 'bakıldı', closes: true, createdAt: '' }];
+  assert.equal(r.lastNoteAuthor(notes, { u1: 'Okan Demir' }), 'Okan Demir');
+  assert.equal(r.lastNoteAuthor(notes), 'okan@waylo.example');
+  assert.deepEqual(r.noteAuthorIds([...notes, ...notes]), ['u1']);
+  const o = await readFile(new URL('../src/lib/org-names.ts', import.meta.url), 'utf8');
+  const og = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(o, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText).toString('base64')}`);
+  assert.equal(og.orgLabelLoaded({}, '6315e4de-839f', true), 'Kaydı bulunmayan işletme (silinmiş)');
+  assert.equal(og.orgLabelLoaded({ x: 'Otobüs A.Ş.' }, 'x', true), 'Otobüs A.Ş.');
+  const page = await readFile(new URL('../src/app/admin/payments/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /<summary[^>]*>Teknik ayrıntı<\/summary>/);
+});
