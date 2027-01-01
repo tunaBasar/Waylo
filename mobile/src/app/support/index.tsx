@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
 import { loadSeen } from '@/features/support/seen';
 import { Pressable } from '@/components/Tap';
-import { Stack } from 'expo-router';
-import { useRouter, type Href } from 'expo-router';
+import { Stack, useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useAsync } from '@/features/useAsync';
 import { capabilitiesText, caseOrigin, hasNewAnswer, statusLabel, supportApi, type SupportCase } from '@/features/support/api';
 import { SUPPORT_HOURS_TEXT } from '@/features/support/hours';

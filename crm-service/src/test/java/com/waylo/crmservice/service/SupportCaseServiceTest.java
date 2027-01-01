@@ -39,7 +39,7 @@ class SupportCaseServiceTest {
     private final AuthAccessClient access = mock(AuthAccessClient.class);
     private final OutboxWriter outbox = mock(OutboxWriter.class);
     private final com.waylo.crmservice.repository.SupportMessagePhotoRepository photos = mock(com.waylo.crmservice.repository.SupportMessagePhotoRepository.class);
-    private final SupportCaseService service = new SupportCaseService(cases, messages, orders, access, outbox, photos);
+    private final SupportCaseService service = new SupportCaseService(cases, messages, orders, access, outbox, photos, null);
 
     private final UUID customerA = UUID.randomUUID();
     private final UUID customerB = UUID.randomUUID();

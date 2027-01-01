@@ -38,15 +38,6 @@ public class SupportEventListener {
                                 CrmServiceClient crmServiceClient,
                                 NotificationService notificationService,
                                 @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
-                                com.waylo.notificationservice.service.RecipientLanguage languages) {
-        this(processedEventRepository, crmServiceClient, notificationService, appBaseUrl, languages, null);
-    }
-
-    @org.springframework.beans.factory.annotation.Autowired
-    public SupportEventListener(ProcessedEventRepository processedEventRepository,
-                                CrmServiceClient crmServiceClient,
-                                NotificationService notificationService,
-                                @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
                                 com.waylo.notificationservice.service.RecipientLanguage languages,
                                 com.waylo.notificationservice.client.CrmSupportClient support) {
         this.support = support;

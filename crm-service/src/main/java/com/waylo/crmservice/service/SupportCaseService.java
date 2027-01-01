@@ -62,14 +62,8 @@ public class SupportCaseService {
 
     public SupportCaseService(SupportCaseRepository cases, SupportMessageRepository messages,
                               OrderClient orderClient, AuthAccessClient accessClient, OutboxWriter outbox,
-                              SupportMessagePhotoRepository photos) {
-        this(cases, messages, orderClient, accessClient, outbox, photos, null);
-    }
-
-    @org.springframework.beans.factory.annotation.Autowired
-    public SupportCaseService(SupportCaseRepository cases, SupportMessageRepository messages,
-                              OrderClient orderClient, AuthAccessClient accessClient, OutboxWriter outbox,
-                              SupportMessagePhotoRepository photos, com.waylo.crmservice.repository.CustomerRepository customers) {
+                              SupportMessagePhotoRepository photos,
+                              com.waylo.crmservice.repository.CustomerRepository customers) {
         this.customers = customers;
         this.photos = photos;
         this.outbox = outbox;

@@ -20,6 +20,11 @@ export default function CustomerSupportPage() {
 
 const SEEN_KEY = 'waylo.support.seen.v1';
 
+function readSeen(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') as Record<string, string>; } catch { return {}; }
+}
+
 function CustomerSupport() {
   const { t, lang, locale } = useT();
   const fmt = (iso: string) => new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
@@ -33,10 +38,10 @@ function CustomerSupport() {
   const [creating, setCreating] = useState(!!topicParam);
   const [receipt, setReceipt] = useState<string | null>(null);
   // A2: when the customer last opened each case, on this device
-  const [seen, setSeen] = useState<Record<string, string>>({});
+  // lazy initial state: the case list renders only after its fetch, so the server pass never shows a mark
+  const [seen, setSeen] = useState<Record<string, string>>(readSeen);
   const [writtenOnly, setWrittenOnly] = useState<boolean | null>(null);
   useEffect(() => {
-    try { setSeen(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') as Record<string, string>); } catch { setSeen({}); }
     supportApi.myContactPreference().then(r => setWrittenOnly(r.data.writtenOnly)).catch(() => setWrittenOnly(null));
   }, []);
   const markSeen = useCallback((id: string) => {

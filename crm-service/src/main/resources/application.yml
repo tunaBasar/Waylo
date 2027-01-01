@@ -71,6 +71,9 @@ waylo:
       # LOYALTY-CONTRACT.md 3.4/4: hold at order creation, commit on capture, release on failure/expiry, return/reversal on refunds
       - path: /internal/loyalty
         callers: [package-booking-service]
+      # support block A2: the first sentence of the newest answer, for the answer mail
+      - path: /internal/support-cases
+        callers: [notification-service]
   crm:
     # DECISIONS-3112-CONTRACT 7.4: AES key of group passenger lists (base64 of 32 bytes). Empty: the lists answer 503.
     passenger-key: ${WAYLO_CRM_PASSENGER_KEY:}
