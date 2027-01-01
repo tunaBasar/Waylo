@@ -504,14 +504,15 @@ function VehiclesContent() {
       </form>
 
       {hoursMessage && <p role="status" className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant" data-testid="car-hours-note">{hoursMessage}</p>}
+
+      <RecentSearches kind="car" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
+      </div>
+      {/* i6: outside the folding form, so the note stays after the search until the dates change */}
       {pickupDate && returnDate && extraDayNote(new Date(`${pickupDate}T${pickupTime}`), new Date(`${returnDate}T${returnTime}`), t) && (
         <p role="status" className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant" data-testid="car-extra-day">
           {extraDayNote(new Date(`${pickupDate}T${pickupTime}`), new Date(`${returnDate}T${returnTime}`), t)}
         </p>
       )}
-
-      <RecentSearches kind="car" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
-      </div>
 
       {/* Status messages */}
       <FormError message={error} attempt={attempt} scope={searchFormRef} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
