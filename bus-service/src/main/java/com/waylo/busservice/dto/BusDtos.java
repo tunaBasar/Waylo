@@ -25,7 +25,9 @@ public final class BusDtos {
 
     public record BusRequest(@NotBlank @Size(max = 20) String plateNumber, @NotBlank @Size(max = 100) String brand,
                              @NotBlank @Size(max = 100) String model, @Min(1980) @Max(2100) int year,
-                             @NotNull SeatLayout layout, @Min(5) @Max(20) int rowCount, Boolean active) { }
+                             @NotNull SeatLayout layout, @Min(5) @Max(20) int rowCount, Boolean active,
+                             /** y2: YES, NO or null (not stated) */ @jakarta.validation.constraints.Pattern(regexp = "YES|NO") String wheelchairSpace,
+                             @jakarta.validation.constraints.Pattern(regexp = "YES|NO") String rampOrLift) { }
 
     public record StopItem(@NotNull UUID terminalId, @NotNull LocalDateTime arrivalAt, @NotNull LocalDateTime departureAt) { }
 
@@ -105,10 +107,11 @@ public final class BusDtos {
 
     public record BusResponse(UUID id, UUID organizationId, String plateNumber, String brand, String model, int year,
                               SeatLayout layout, int rowCount, int seatCount, boolean active, boolean sellable,
-                              List<DocumentType> missingDocuments, Instant createdAt, Instant updatedAt) {
+                              List<DocumentType> missingDocuments, Instant createdAt, Instant updatedAt,
+                              String wheelchairSpace, String rampOrLift) {
         public static BusResponse of(Bus b, boolean sellable, List<DocumentType> missing) {
             return new BusResponse(b.id, b.organizationId, b.plateNumber, b.brand, b.model, b.year, b.layout,
-                    b.rowCount, b.seatCount, b.active, sellable, missing, b.createdAt, b.updatedAt);
+                    b.rowCount, b.seatCount, b.active, sellable, missing, b.createdAt, b.updatedAt, b.wheelchairSpace, b.rampOrLift);
         }
     }
 
@@ -182,7 +185,8 @@ public final class BusDtos {
                             UUID fromTerminalId, UUID toTerminalId, String fromCity, String toCity,
                             LocalDateTime departureAt, LocalDateTime arrivalAt, BigDecimal price, String currency,
                             int availableSeats, String busBrand, String busModel, SeatLayout layout,
-                            String fromTerminalName, String toTerminalName, List<TripStopView> stops) { }
+                            String fromTerminalName, String toTerminalName, List<TripStopView> stops,
+                            /** y2: the company's statement for this bus, YES / NO / null = not stated */ String wheelchairSpace, String rampOrLift) { }
 
     /** One stop of a trip in order; arrivalAt is null at the first stop, departureAt at the last (local time). */
     public record TripStopView(int seq, String city, String terminalName, LocalDateTime arrivalAt,

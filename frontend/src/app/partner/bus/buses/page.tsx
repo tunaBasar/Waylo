@@ -5,10 +5,11 @@ import { useEffect, useRef, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
 import { partnerBusApi, busErrorMessage, BUS_DOC_LABEL, LAYOUT_LABEL, type BusUnit, type SeatLayout } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
+import { ACCESS_OPTIONS } from '@/lib/bus-access';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 function BusForm({ organizationId, onDone }: { organizationId: string; onDone: (saved: boolean) => void }) {
-  const [form, setForm] = useState({ plateNumber: '', brand: '', model: '', year: String(new Date().getFullYear()), layout: 'TWO_PLUS_TWO' as SeatLayout, rowCount: '10' });
+  const [form, setForm] = useState({ plateNumber: '', brand: '', model: '', year: String(new Date().getFullYear()), layout: 'TWO_PLUS_TWO' as SeatLayout, rowCount: '10', wheelchairSpace: '', rampOrLift: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
@@ -26,6 +27,7 @@ function BusForm({ organizationId, onDone }: { organizationId: string; onDone: (
       await partnerBusApi.createBus(organizationId, {
         plateNumber: form.plateNumber.trim(), brand: form.brand.trim(), model: form.model.trim(),
         year: Number(form.year), layout: form.layout, rowCount: Number(form.rowCount),
+        wheelchairSpace: (form.wheelchairSpace || null) as 'YES' | 'NO' | null, rampOrLift: (form.rampOrLift || null) as 'YES' | 'NO' | null,
       });
       onDone(true);
     } catch (err) {
@@ -50,6 +52,17 @@ function BusForm({ organizationId, onDone }: { organizationId: string; onDone: (
         </Field>
         <Field label="Sıra sayısı" hint="5 ile 20 arası">
           <input className={inputClass} type="number" min={5} max={20} value={form.rowCount} onChange={set('rowCount')} />
+        </Field>
+        {/* y2: what the company states for a wheelchair user; Waylo shows it as the company's statement */}
+        <Field label="Tekerlekli sandalye yeri" hint="Müşteriye firmanın beyanı olarak gösterilir.">
+          <select className={inputClass} value={form.wheelchairSpace} onChange={set('wheelchairSpace')}>
+            {ACCESS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </Field>
+        <Field label="Rampa ya da lift">
+          <select className={inputClass} value={form.rampOrLift} onChange={set('rampOrLift')}>
+            {ACCESS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
         </Field>
         {error && <p role="alert" className="sm:col-span-2 text-sm text-error">{error}</p>}
         <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
@@ -90,6 +103,20 @@ export default function BusesPage() {
     }
   }
 
+  // y2: the two statements per bus, saved at once (the rest of the bus is sent unchanged)
+  async function setAccess(b: BusUnit, key: 'wheelchairSpace' | 'rampOrLift', value: string) {
+    if (!organizationId) return;
+    try {
+      await partnerBusApi.updateBus(organizationId, b.id, {
+        plateNumber: b.plateNumber, brand: b.brand, model: b.model, year: b.year, layout: b.layout, rowCount: b.rowCount, active: b.active,
+        wheelchairSpace: b.wheelchairSpace ?? null, rampOrLift: b.rampOrLift ?? null, [key]: (value || null) as 'YES' | 'NO' | null,
+      });
+      setVersion(v => v + 1);
+    } catch (e) {
+      toast.error(busErrorMessage(e, 'Kaydedilemedi'));
+    }
+  }
+
   if (workspaceLoading || loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
@@ -124,6 +151,21 @@ export default function BusesPage() {
               ),
             },
             { key: 'layout', header: 'Düzen', cell: b => <span className="text-sm">{LAYOUT_LABEL[b.layout]}, <span className="num">{b.seatCount}</span> koltuk</span> },
+            {
+              key: 'access', header: 'Erişilebilirlik',
+              cell: b => (
+                <span className="flex flex-col gap-1 text-xs">
+                  <label className="flex items-center gap-2">Tekerlekli sandalye yeri
+                    <select className="min-h-9 rounded border border-outline-variant bg-surface-container-lowest px-1" value={b.wheelchairSpace ?? ''} onChange={e => void setAccess(b, 'wheelchairSpace', e.target.value)}>
+                      {ACCESS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select></label>
+                  <label className="flex items-center gap-2">Rampa ya da lift
+                    <select className="min-h-9 rounded border border-outline-variant bg-surface-container-lowest px-1" value={b.rampOrLift ?? ''} onChange={e => void setAccess(b, 'rampOrLift', e.target.value)}>
+                      {ACCESS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select></label>
+                </span>
+              ),
+            },
             {
               key: 'status', header: 'Durum',
               cell: b => (

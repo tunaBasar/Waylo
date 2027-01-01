@@ -52,6 +52,7 @@ import {
 import { BusFront, BusBack } from '@/components/bus/BusEnds';
 import { TermHelp } from '@/components/TermHelp';
 import { busBuyMissing } from '@/lib/bus-buy-gate';
+import { ACCESS_ASK_TEXT, ACCESS_FILTER_LABEL, ACCESS_NOT_STATED_TEXT, ACCESS_SOURCE_TEXT, accessLine, hasWheelchairSpace } from '@/lib/bus-access';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
 import { FilterFold, SEARCH_BUTTON, SearchSummaryButton, useSearchFold } from '@/components/search/SearchFold';
 import { formatDmy } from '@/components/calendar/calendar-utils';
@@ -123,6 +124,8 @@ function BusContent() {
   const searchFormRef = useRef<HTMLFormElement>(null);
   const [promoCode, setPromoCode] = useState('');
   const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
+  // y2: only buses whose company states a wheelchair place
+  const [wheelchairOnly, setWheelchairOnly] = useState(false);
   const [selected, setSelected] = useState<TripOffer | null>(null);
   const [seatMap, setSeatMap] = useState<SeatMap | null>(null);
   const [picked, setPicked] = useState<Picked[]>([]);
@@ -473,13 +476,23 @@ function BusContent() {
           )}
         </div>
       )}
+      {offers && offers.length > 0 && (
+        <label className="flex min-h-11 items-center gap-2 text-sm text-on-surface">
+          <input type="checkbox" checked={wheelchairOnly} onChange={e => setWheelchairOnly(e.target.checked)} data-testid="bus-wheelchair-filter" />
+          {t(ACCESS_FILTER_LABEL)}
+        </label>
+      )}
       <div className="space-y-2">
-        {(offers ? applyFilters(offers, filters, busRow) : null)?.map(o => (
+        {offers && wheelchairOnly && applyFilters(offers, filters, busRow).filter(hasWheelchairSpace).length === 0 && (
+          <p className="text-sm text-on-surface-variant" data-testid="bus-wheelchair-none">{t('Bu seferlerde hiçbir firma tekerlekli sandalye yeri belirtmedi. Filtreyi kaldırıp firmaya özel istekle sorabilirsiniz.')}</p>
+        )}
+        {(offers ? applyFilters(offers, filters, busRow).filter(o => !wheelchairOnly || hasWheelchairSpace(o)) : null)?.map(o => (
           <div key={`${o.tripId}-${o.fromSeq}-${o.toSeq}`}
             className={`bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-wrap items-center gap-4 ${selected?.tripId === o.tripId ? 'ring-2 ring-primary' : ''}`}>
             <div className="flex-1 min-w-[180px]">
               <p className="font-semibold text-on-surface">{o.companyName ?? t('Otobüs firması')}</p>
               <p className="text-xs text-on-surface-variant">{o.busBrand} {o.busModel}, {LAYOUT_LABEL[o.layout]}</p>
+              {accessLine(o, t) && <p className="text-xs text-on-surface-variant" data-testid="bus-access">{accessLine(o, t)}</p>}
             </div>
             <div>
               <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title={t('ertesi gün')} aria-label={t('ertesi gün')} className="ml-0.5 text-xs font-semibold text-on-surface-variant">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt), t)}</p>
@@ -628,6 +641,14 @@ function BusContent() {
             )}
             <PromoCodeField vertical="OTOBÜS" supplierOrganizationId={selected.organizationId} grossAmount={total}
               currency={selected.currency} code={promoCode} onCodeChange={setPromoCode} />
+            {/* y2: the company's statement on the seat page; not stated = ask with a prefilled request */}
+            <div className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface" data-testid="bus-access-seat">
+              {accessLine(selected ?? {}, t) ? <p>{accessLine(selected ?? {}, t)} <span className="text-on-surface-variant">{t(ACCESS_SOURCE_TEXT)}</span></p> : (
+                <p>{t('Tekerlekli sandalye yeri, rampa ya da lift:')} {t(ACCESS_NOT_STATED_TEXT)}{' '}
+                  <button type="button" className="font-medium text-primary underline" data-testid="bus-access-ask"
+                    onClick={() => setSpecial(d => ({ ...d, text: d.text.trim() ? `${d.text.trim()} ${t(ACCESS_ASK_TEXT)}` : t(ACCESS_ASK_TEXT) }))}>{t('Firmaya sor')}</button></p>
+              )}
+            </div>
             <SpecialRequestField vertical="BUS" value={special} onChange={setSpecial} compact />
             {picked.length > 0 && (
               <div className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant space-y-1" data-testid="bus-pre-contract">

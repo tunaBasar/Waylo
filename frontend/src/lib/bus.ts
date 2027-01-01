@@ -90,9 +90,11 @@ export interface BusUnit {
   id: string; organizationId: string; plateNumber: string; brand: string; model: string; year: number;
   layout: SeatLayout; rowCount: number; seatCount: number; active: boolean; sellable: boolean;
   missingDocuments: BusDocType[];
+  wheelchairSpace?: 'YES' | 'NO' | null; rampOrLift?: 'YES' | 'NO' | null;
 }
 export interface BusRequest {
   plateNumber: string; brand: string; model: string; year: number; layout: SeatLayout; rowCount: number;
+  active?: boolean; wheelchairSpace?: 'YES' | 'NO' | null; rampOrLift?: 'YES' | 'NO' | null;
 }
 export interface TripStopInput { terminalId: string; arrivalAt: string; departureAt: string }
 export interface TripFareInput { fromSeq: number; toSeq: number; price: number }
@@ -169,6 +171,8 @@ export interface TripOffer {
   tripId: string; organizationId: string; companyName: string | null; code: string; fromSeq: number; toSeq: number;
   fromCity: string; toCity: string; departureAt: string; arrivalAt: string; price: number; currency: string;
   availableSeats: number; busBrand: string; busModel: string; layout: SeatLayout;
+  /** y2: the company's statement, YES / NO / null = not stated */
+  wheelchairSpace?: 'YES' | 'NO' | null; rampOrLift?: 'YES' | 'NO' | null;
   /** section 27; optional so older responses still render */
   fromTerminalName?: string | null; toTerminalName?: string | null; stops?: BusStop[] | null;
 }
@@ -220,6 +224,7 @@ export const partnerBusApi = {
   terminals: (orgId: string) => api.get<Terminal[]>(`${P(orgId)}/terminals`),
   buses: (orgId: string) => api.get<BusUnit[]>(`${P(orgId)}/buses`),
   createBus: (orgId: string, body: BusRequest) => api.post<BusUnit>(`${P(orgId)}/buses`, body),
+  updateBus: (orgId: string, id: string, body: BusRequest) => api.put<BusUnit>(`${P(orgId)}/buses/${enc(id)}`, body),
   setBusActive: (orgId: string, id: string, active: boolean) =>
     api.post<BusUnit>(`${P(orgId)}/buses/${enc(id)}/${active ? 'activate' : 'deactivate'}`, {}),
   /** One page of the company's trips (query from lib/bus-trip-list.ts tripQueryString). */

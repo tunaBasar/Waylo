@@ -253,6 +253,9 @@ export interface TripOffer {
   price: number;
   currency: string;
   availableSeats: number;
+  /** y2: the company's statement for this bus, YES / NO / null = not stated */
+  wheelchairSpace?: 'YES' | 'NO' | null;
+  rampOrLift?: 'YES' | 'NO' | null;
   /** Section 27; optional so older responses still render. */
   fromTerminalName?: string | null;
   toTerminalName?: string | null;

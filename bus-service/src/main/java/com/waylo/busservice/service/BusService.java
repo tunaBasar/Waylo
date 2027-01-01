@@ -169,6 +169,8 @@ public class BusService {
         b.rowCount = req.rowCount();
         b.seatCount = req.layout().seatCount(req.rowCount());
         b.active = req.active() == null || req.active();
+        b.wheelchairSpace = req.wheelchairSpace();
+        b.rampOrLift = req.rampOrLift();
     }
 
     static String normalizePlate(String raw) { return raw.replaceAll("\\s+", "").toUpperCase(Locale.ROOT); }

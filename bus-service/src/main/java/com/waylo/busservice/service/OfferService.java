@@ -142,7 +142,8 @@ public class OfferService {
             result.add(new TripOffer(trip.id, trip.organizationId, org.get().name(), trip.code, from, to,
                     ft.id, tt.id, ft.city, tt.city, BusDtos.local(boarding.departureAt),
                     BusDtos.local(ss.get(to).arrivalAt), fare.get().price, trip.currency,
-                    bus.seatCount - taken, bus.brand, bus.model, bus.layout, ft.name, tt.name, stopViews(ss, tm)));
+                    bus.seatCount - taken, bus.brand, bus.model, bus.layout, ft.name, tt.name, stopViews(ss, tm),
+                    bus.wheelchairSpace, bus.rampOrLift));
         }
         result.sort(Comparator.comparing(TripOffer::departureAt));
         return result;

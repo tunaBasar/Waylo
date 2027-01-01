@@ -3867,5 +3867,16 @@
   "{legs} yolcu-uçuş": "{legs} passenger flights",
   "{pax} yolcu, {flights} uçuş": "{pax} passengers, {flights} flights",
   "Çocuk (2-17)": "Child (2-17)",
-  "Çocuk veya bebek yok": "No children or infants"
+  "Çocuk veya bebek yok": "No children or infants",
+  "Bilgi firmanın beyanıdır.": "This is the company's statement.",
+  "Bu seferlerde hiçbir firma tekerlekli sandalye yeri belirtmedi. Filtreyi kaldırıp firmaya özel istekle sorabilirsiniz.": "No company stated a wheelchair space on these trips. Remove the filter and ask the company with a special request.",
+  "Firma belirtmedi, özel istekle sorun.": "The company has not stated this, ask with a special request.",
+  "Firmaya sor": "Ask the company",
+  "Rampa ya da lift: {answer}": "Ramp or lift: {answer}",
+  "Tekerlekli sandalye ile seyahat ediyorum. Otobüste sandalye yeri ve rampa ya da lift var mı?": "I travel with a wheelchair. Does the bus have a space for the chair and a ramp or lift?",
+  "Tekerlekli sandalye yeri olan otobüsler": "Buses with a wheelchair space",
+  "Tekerlekli sandalye yeri, rampa ya da lift:": "Wheelchair space, ramp or lift:",
+  "Tekerlekli sandalye yeri: {answer}": "Wheelchair space: {answer}",
+  "belirtilmedi": "not stated",
+  "var": "yes"
 }

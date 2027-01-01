@@ -3522,5 +3522,16 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Bilgi firmanın beyanıdır.": "This is the company's statement.",
+  "Bu seferlerde hiçbir firma tekerlekli sandalye yeri belirtmedi. Filtreyi kaldırıp firmaya özel istekle sorabilirsiniz.": "No company stated a wheelchair space on these trips. Remove the filter and ask the company with a special request.",
+  "Firma belirtmedi, özel istekle sorun.": "The company has not stated this, ask with a special request.",
+  "Firmaya sor": "Ask the company",
+  "Rampa ya da lift: {answer}": "Ramp or lift: {answer}",
+  "Tekerlekli sandalye ile seyahat ediyorum. Otobüste sandalye yeri ve rampa ya da lift var mı?": "I travel with a wheelchair. Does the bus have a space for the chair and a ramp or lift?",
+  "Tekerlekli sandalye yeri olan otobüsler": "Buses with a wheelchair space",
+  "Tekerlekli sandalye yeri, rampa ya da lift:": "Wheelchair space, ramp or lift:",
+  "Tekerlekli sandalye yeri: {answer}": "Wheelchair space: {answer}",
+  "belirtilmedi": "not stated",
+  "var": "yes"
 }

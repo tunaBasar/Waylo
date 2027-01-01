@@ -17,5 +17,8 @@ public class Bus extends Audited {
     @Column(name = "row_count", nullable = false) public int rowCount;
     @Column(name = "seat_count", nullable = false) public int seatCount;
     @Column(nullable = false) public boolean active = true;
+    /** y2: the company's statement, YES / NO / null = not stated (V16) */
+    @Column(name = "wheelchair_space") public String wheelchairSpace;
+    @Column(name = "ramp_or_lift") public String rampOrLift;
     @Version public Long version;
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ACCESS_FILTER_LABEL, ACCESS_NOT_STATED_TEXT, ACCESS_SOURCE_TEXT, accessLine, hasWheelchairSpace } from '@/features/bus/access';
 import { StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { TermHelp } from '@/components/TermHelp';
@@ -256,6 +257,9 @@ function SeatPicker({ offer, search, onBar, register }: {
               <Text style={s.label}>{tx('En fazla {count} koltuk seçebilirsiniz.', { count: MAX_SEATS })}</Text>
             </View>
           </View>
+          <View style={s.card} testID="bus-access-seat">
+            <Text style={s.body}>{accessLine(offer, tx) ? `${accessLine(offer, tx)} ${tx(ACCESS_SOURCE_TEXT)}` : `${tx('Tekerlekli sandalye yeri, rampa ya da lift:')} ${tx(ACCESS_NOT_STATED_TEXT)}`}</Text>
+          </View>
           <View style={s.card}>
             <View style={s.mapHeader}>
               <Text style={s.label}>{tx('Ön · Şoför · Kapı')}</Text>
@@ -473,6 +477,8 @@ export default function Bus() {
   const [filters, setFilters] = useState<ResultFilters>(DEFAULT_FILTERS);
   const clearFilters = () => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort });
   const [bar, setBar] = useState<Bar | null>(null);
+  // y2: only buses whose company states a wheelchair place
+  const [wheelchairOnly, setWheelchairOnly] = useState(false);
   const [action, setAction] = useState<(() => void) | null>(null);
   const onBar = useCallback((b: Bar | null) => setBar((cur) => (cur && b && cur.amount === b.amount && cur.currency === b.currency && cur.ready === b.ready ? cur : b)), []);
   const register = useCallback((fn: (() => void) | null) => setAction(() => fn), []);
@@ -573,9 +579,13 @@ export default function Bus() {
                     {(all) => {
                       // Empty result: the dead end below tells route from date (contract 5).
                       if (all.length === 0) return null;
-                      const items = applyFilters(all, busRow, filters);
+                      const items = applyFilters(all, busRow, filters).filter((x) => !wheelchairOnly || hasWheelchairSpace(x));
                       return (
                       <>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+                        <Switch value={wheelchairOnly} onValueChange={setWheelchairOnly} accessibilityLabel={tx(ACCESS_FILTER_LABEL)} testID="bus-wheelchair-filter" />
+                        <Text style={s.body}>{tx(ACCESS_FILTER_LABEL)}</Text>
+                      </View>
                       <ResultSummary kind="bus" total={all.length} shown={items.length} onClear={clearFilters} />
                       {items.map((t) => {
                       const key = `${t.tripId}-${t.fromSeq}-${t.toSeq}`;
@@ -590,6 +600,7 @@ export default function Bus() {
                           {terminalLine(t) ? <Text style={s.body}>{terminalLine(t)}</Text> : null}
                           {showRoute(t) ? <RouteToggle trip={t} /> : null}
                           <Text style={s.muted}>{tx('{count} boş koltuk', { count: t.availableSeats })}</Text>
+                          {accessLine(t, tx) ? <Text style={s.muted} testID="bus-access">{accessLine(t, tx)}</Text> : null}
                           {planStay && arrivesAfterCheckIn(planStay.checkIn, t.departureAt, t.arrivalAt) ? <Text style={s.body}>{BUS_NEXT_DAY_TEXT}</Text> : null}
                           <Button kind="secondary" title={tx('Koltuk seç')} onPress={() => setSelected(key)} />
                         </Card>
