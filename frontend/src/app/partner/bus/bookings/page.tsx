@@ -22,8 +22,17 @@ export default function BusBookingsPage() {
   useEffect(() => {
     let alive = true;
     if (!organizationId) return;
-    Promise.all([partnerBusApi.bookings(organizationId), partnerBusApi.trips(organizationId)])
-      .then(([b, t]) => { if (alive) { setBookings(b.data ?? []); setTrips(t.data ?? []); setError(null); } })
+    // only the trips of the listed bookings, at most 100 per request (the trip list is paged on the server)
+    partnerBusApi.bookings(organizationId)
+      .then(async b => {
+        const list = b.data ?? [];
+        const ids = [...new Set(list.map(x => x.tripId))];
+        const chunks: string[][] = [];
+        for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+        const found = await Promise.all(chunks.map(c => partnerBusApi.tripsByIds(organizationId, c).then(r => r.data?.items ?? [])));
+        return [list, found.flat()] as const;
+      })
+      .then(([b, t]) => { if (alive) { setBookings(b); setTrips(t); setError(null); } })
       .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi'); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };

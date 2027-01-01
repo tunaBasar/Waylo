@@ -28,11 +28,14 @@ public class PartnerBusController {
     private final com.waylo.busservice.service.CompanySettingsService companySettings;
     private final com.waylo.busservice.service.ManifestService manifests;
     private final com.waylo.busservice.service.TripCancellationService tripCancellation;
+    private final com.waylo.busservice.service.TripListService tripList;
 
     public PartnerBusController(BusService service, DocumentService documents,
                                 com.waylo.busservice.service.CompanySettingsService companySettings,
                                 com.waylo.busservice.service.ManifestService manifests,
-                                com.waylo.busservice.service.TripCancellationService tripCancellation) {
+                                com.waylo.busservice.service.TripCancellationService tripCancellation,
+                                com.waylo.busservice.service.TripListService tripList) {
+        this.tripList = tripList;
         this.service = service;
         this.documents = documents;
         this.companySettings = companySettings;
@@ -95,9 +98,32 @@ public class PartnerBusController {
         return ApiResponse.of(service.setBusActive(user, orgId, id, true));
     }
 
+    /**
+     * One page of the company's trips (from/to Istanbul days, to inclusive, default today and the next 14 days; status;
+     * line = fromCity and toCity of the first and last stop; order=desc for the past; size up to 100). ids= returns those
+     * trips of the company instead (at most 100), for the bookings list.
+     */
     @GetMapping("/trips")
-    public ApiResponse<List<TripResponse>> trips(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId) {
-        return ApiResponse.of(service.listTrips(user, orgId));
+    public ApiResponse<com.waylo.busservice.service.TripListService.TripPage> trips(
+            @RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) com.waylo.busservice.domain.TripStatus status,
+            @RequestParam(required = false) String fromCity, @RequestParam(required = false) String toCity,
+            @RequestParam(required = false) String order, @RequestParam(required = false) List<UUID> ids,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+        if (ids != null && !ids.isEmpty()) {
+            List<TripResponse> items = tripList.byIds(user, orgId, ids);
+            return ApiResponse.of(new com.waylo.busservice.service.TripListService.TripPage(items, 0, items.size(), items.size()));
+        }
+        return ApiResponse.of(tripList.list(user, orgId, new com.waylo.busservice.service.TripListService.Filter(
+                from, to, status, fromCity, toCity, "desc".equalsIgnoreCase(order), page, size)));
+    }
+
+    @GetMapping("/trips/lines")
+    public ApiResponse<List<com.waylo.busservice.service.TripListService.Line>> tripLines(
+            @RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId) {
+        return ApiResponse.of(tripList.lines(user, orgId));
     }
 
     @PostMapping("/trips")

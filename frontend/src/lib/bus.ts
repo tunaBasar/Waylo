@@ -222,7 +222,12 @@ export const partnerBusApi = {
   createBus: (orgId: string, body: BusRequest) => api.post<BusUnit>(`${P(orgId)}/buses`, body),
   setBusActive: (orgId: string, id: string, active: boolean) =>
     api.post<BusUnit>(`${P(orgId)}/buses/${enc(id)}/${active ? 'activate' : 'deactivate'}`, {}),
-  trips: (orgId: string) => api.get<Trip[]>(`${P(orgId)}/trips`),
+  /** One page of the company's trips (query from lib/bus-trip-list.ts tripQueryString). */
+  tripPage: (orgId: string, query: string) => api.get<{ items: Trip[]; page: number; size: number; total: number }>(`${P(orgId)}/trips?${query}`),
+  /** The given trips of the company, at most 100 (the bookings list). */
+  tripsByIds: (orgId: string, ids: string[]) =>
+    api.get<{ items: Trip[] }>(`${P(orgId)}/trips?${ids.map(i => `ids=${enc(i)}`).join('&')}`),
+  tripLines: (orgId: string) => api.get<{ fromCity: string; toCity: string }[]>(`${P(orgId)}/trips/lines`),
   createTrip: (orgId: string, body: TripRequest) => api.post<Trip>(`${P(orgId)}/trips`, body),
   /** reason: required by the backend when the trip has sold tickets (BUS-COMPLIANCE section 5.4, full refunds). */
   cancelTrip: (orgId: string, id: string, reason?: string) =>

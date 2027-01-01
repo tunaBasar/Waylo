@@ -1,12 +1,16 @@
 'use client';
 
 /** Trips (seferler): stops with times and a fare table per (from stop, to stop) pair. */
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  TRIP_VIEWS, appendPage, countText, lineKey, readParams, tripQuery, tripQueryString, writeParams, type TripListParams,
+} from '@/lib/bus-trip-list';
 import { usePartner } from '@/lib/partner-context';
 import {
-  busErrorMessage, partnerBusApi, formatTripTime, formatMoney, tripBadge, validateFares, sortTripsForPartner, istanbulNowLocal,
-  tripStopsText, defaultTripRange, filterTripsByRange, groupTripsByDay, formatTripDay,
+  busErrorMessage, partnerBusApi, formatTripTime, formatMoney, tripBadge, validateFares, istanbulNowLocal,
+  tripStopsText, groupTripsByDay, formatTripDay,
   type BusUnit, type Terminal, type Trip, type TripFareInput,
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
@@ -115,7 +119,21 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
 }
 
 export default function TripsPage() {
+  return <Suspense fallback={<LoadingRows />}><TripsContent /></Suspense>;
+}
+
+function TripsContent() {
   const { organizationId, loading: workspaceLoading } = usePartner();
+  const router = useRouter();
+  const search = useSearchParams();
+  const params = readParams(k => search.get(k));
+  const paramsKey = writeParams(params);
+  const [total, setTotal] = useState(0);
+  const [pageNo, setPageNo] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [lines, setLines] = useState<{ fromCity: string; toCity: string }[]>([]);
+  const today = istanbulNowLocal().slice(0, 10);
+  const setParams = (p: TripListParams) => router.replace(`/partner/bus/trips${writeParams(p)}`, { scroll: false });
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -125,8 +143,6 @@ export default function TripsPage() {
   const [showForm, setShowForm] = useState(false);
   const [version, setVersion] = useState(0);
   const [cancelling, setCancelling] = useState<{ id: string; reason: string } | null>(null);
-  const [rangeFrom, setRangeFrom] = useState(() => defaultTripRange(istanbulNowLocal()).from);
-  const [rangeTo, setRangeTo] = useState(() => defaultTripRange(istanbulNowLocal()).to);
   // Sellability for the trip badge: company status plus every bus (inactive ones too, a trip may still point at one).
   const [companySellable, setCompanySellable] = useState<boolean | null>(null);
   const [busSellable, setBusSellable] = useState<Record<string, boolean>>({});
@@ -134,10 +150,13 @@ export default function TripsPage() {
   useEffect(() => {
     let alive = true;
     if (!organizationId) return;
-    Promise.all([partnerBusApi.trips(organizationId), partnerBusApi.buses(organizationId), partnerBusApi.terminals(organizationId)])
+    const q = tripQuery(readParams(k => new URLSearchParams(paramsKey).get(k)), istanbulNowLocal().slice(0, 10));
+    Promise.all([partnerBusApi.tripPage(organizationId, tripQueryString(q, 0)), partnerBusApi.buses(organizationId), partnerBusApi.terminals(organizationId)])
       .then(([t, b, term]) => {
         if (!alive) return;
-        setTrips(sortTripsForPartner(t.data ?? [], istanbulNowLocal()));
+        setTrips(t.data?.items ?? []);
+        setTotal(t.data?.total ?? 0);
+        setPageNo(0);
         setBuses((b.data ?? []).filter(x => x.active));
         setBusSellable(Object.fromEntries((b.data ?? []).map(x => [x.id, x.sellable && x.active])));
         setTerminals(term.data ?? []);
@@ -148,8 +167,25 @@ export default function TripsPage() {
     partnerBusApi.status(organizationId)
       .then(r => { if (alive) setCompanySellable(r.data?.sellable ?? null); })
       .catch(() => { if (alive) setCompanySellable(null); });
+    partnerBusApi.tripLines(organizationId).then(r => { if (alive) setLines(r.data ?? []); }).catch(() => undefined);
     return () => { alive = false; };
-  }, [organizationId, version]);
+  }, [organizationId, version, paramsKey]);
+
+  async function loadMore() {
+    if (!organizationId) return;
+    setLoadingMore(true);
+    try {
+      const next = pageNo + 1;
+      const r = await partnerBusApi.tripPage(organizationId, tripQueryString(tripQuery(params, today), next));
+      setTrips(prev => appendPage(prev, r.data?.items ?? []));
+      setTotal(r.data?.total ?? total);
+      setPageNo(next);
+    } catch (e) {
+      toast.error(busErrorMessage(e, 'Seferler yüklenemedi'));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function cancel(t: Trip, reasonForDialog?: string) {
     if (!organizationId) return;
@@ -168,8 +204,8 @@ export default function TripsPage() {
   if (workspaceLoading || loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
   const canCreate = buses.length > 0 && terminals.length >= 2;
-  const defaults = defaultTripRange(istanbulNowLocal());
-  const groups = groupTripsByDay(filterTripsByRange(trips, rangeFrom, rangeTo));
+  const groups = groupTripsByDay(trips);
+  const count = countText(trips.length, total);
 
   return (
     <div className="space-y-space-lg">
@@ -184,16 +220,33 @@ export default function TripsPage() {
         <TripForm organizationId={organizationId} buses={buses} terminals={terminals}
           onDone={saved => { setShowForm(false); if (saved) setVersion(v => v + 1); }} />
       )}
-      {trips.length === 0 ? (
-        !showForm && <EmptyState icon="route" title="Henüz sefer yok" description="İlk seferinizi oluşturun." />
-      ) : (
+      {(
         <div className="space-y-space-md">
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Başlangıç"><DateField kind="filter" ariaLabel="Sefer başlangıç tarihi" value={rangeFrom} max={rangeTo || undefined} onChange={setRangeFrom} /></Field>
-          <Field label="Bitiş"><DateField kind="filter" ariaLabel="Sefer bitiş tarihi" value={rangeTo} min={rangeFrom || undefined} onChange={setRangeTo} /></Field>
-          <Button variant="ghost" onClick={() => { setRangeFrom(defaults.from); setRangeTo(defaults.to); }}>Sonraki 14 gün</Button>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Seferler">
+            {TRIP_VIEWS.map(v => (
+              <button key={v.key} type="button" aria-pressed={params.view === v.key}
+                onClick={() => setParams({ view: v.key, date: null, line: params.line })}
+                className={cn('min-h-11 rounded-full px-4 text-sm font-semibold active:scale-95', focusRing,
+                  params.view === v.key ? 'bg-primary text-on-primary' : 'border border-outline-variant text-on-surface')}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+          <Field label="Tarih"><DateField kind="filter" ariaLabel="Sefer tarihi" value={params.date ?? ''}
+            onChange={v => setParams(v ? { view: 'day', date: v, line: params.line } : { view: 'upcoming', date: null, line: params.line })} /></Field>
+          <Field label="Hat">
+            <select className={inputClass} aria-label="Hat" value={params.line ?? ''}
+              onChange={e => setParams({ ...params, line: e.target.value || null })}>
+              <option value="">Tüm hatlar</option>
+              {lines.map(l => <option key={lineKey(l.fromCity, l.toCity)} value={lineKey(l.fromCity, l.toCity)}>{l.fromCity} - {l.toCity}</option>)}
+            </select>
+          </Field>
         </div>
-        {groups.length === 0 && <p className="text-sm text-on-surface-variant">Seçilen tarih aralığında sefer yok.</p>}
+        <p className="text-sm text-on-surface-variant" role="status">{count.text}</p>
+        {groups.length === 0 && (total === 0 && params.view === 'upcoming' && !params.line
+          ? !showForm && <EmptyState icon="route" title="Önümüzdeki 14 günde sefer yok" description="Yeni bir sefer oluşturun veya Geçmiş seferlere bakın." />
+          : <p className="text-sm text-on-surface-variant">Seçilen filtrede sefer yok.</p>)}
         {groups.map(g => (
         <section key={g.day} aria-labelledby={`trip-day-${g.day}`} className="space-y-space-sm">
         <h2 id={`trip-day-${g.day}`} className="text-base font-semibold text-on-surface">{formatTripDay(g.day)}</h2>
@@ -265,6 +318,11 @@ export default function TripsPage() {
         />
         </section>
         ))}
+        {count.more && (
+          <Button variant="secondary" className="min-h-12 w-full" disabled={loadingMore} onClick={() => void loadMore()}>
+            {loadingMore ? 'Yükleniyor...' : 'Daha fazla göster'}
+          </Button>
+        )}
         </div>
       )}
     </div>

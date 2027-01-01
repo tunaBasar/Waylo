@@ -248,13 +248,6 @@ public class BusService {
         return trip;
     }
 
-    @Transactional(readOnly = true)
-    public List<TripResponse> listTrips(UUID userId, UUID orgId) {
-        auth.requireBusManager(userId, orgId);
-        return trips.findByOrganizationIdOrderByDepartureAtDesc(orgId).stream()
-                .map(t -> tripResponse(t, buses.findById(t.busId).orElseThrow())).toList();
-    }
-
     /** Cancels a trip without paid tickets. Held bookings are cancelled too. */
     @Transactional
     public TripResponse cancelTrip(UUID userId, UUID orgId, UUID tripId) {
@@ -280,8 +273,11 @@ public class BusService {
     }
 
     TripResponse tripResponse(Trip trip, Bus bus) {
-        Map<UUID, Terminal> tm = terminals.findAll().stream().collect(Collectors.toMap(t -> t.id, t -> t));
-        List<StopResponse> ss = stops.findByTripIdOrderBySeq(trip.id).stream().map(s -> {
+        List<TripStop> tripStops = stops.findByTripIdOrderBySeq(trip.id);
+        // only the trip's own terminals, never the whole table (the list itself is TripListService)
+        Map<UUID, Terminal> tm = terminals.findAllById(tripStops.stream().map(s -> s.terminalId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(t -> t.id, t -> t));
+        List<StopResponse> ss = tripStops.stream().map(s -> {
             Terminal t = tm.get(s.terminalId);
             return new StopResponse(s.seq, s.terminalId, t == null ? null : t.city, t == null ? null : t.name,
                     s.arrivalAt == null ? null : BusDtos.local(s.arrivalAt),

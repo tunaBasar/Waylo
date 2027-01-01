@@ -2285,7 +2285,13 @@ missingDocuments, createdAt, updatedAt}`. Errors: 409 duplicate plate or `BUS_HA
 
 No body. Response: `BusResponse`.
 
-#### `GET /api/bus-partner/organizations/{orgId}/trips` - List trips (partner)
+#### `GET /api/bus-partner/organizations/{orgId}/trips` - List trips (partner, one page)
+
+Query: `from`, `to` (Istanbul days, `to` inclusive; default today and the next 13 days, at most one year), `status`, `fromCity`, `toCity` (the line: city of the first and the last stop), `order=asc|desc`, `page`, `size` (default 50, at most 100). Response `{items: TripResponse[], page, size, total}`. `ids=<id>&ids=<id>` (at most 100) returns those trips of the company instead. One query each for the page, buses, stops, terminals, fares, taken seats and seat blocks.
+
+#### `GET /api/bus-partner/organizations/{orgId}/trips/lines` - Lines of the company (partner)
+
+`[{fromCity, toCity}]` of the trips of the last 90 days and the future, for the list filter.
 #### `POST /api/bus-partner/organizations/{orgId}/trips` - Create trip (partner, 201)
 
 Body (`TripRequest`): `busId` (required UUID), `code` (required, max 40), `currency` (required, 3 uppercase letters),
