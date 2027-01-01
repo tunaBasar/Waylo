@@ -158,7 +158,7 @@ export default function NotificationsPage() {
             { key: 'type', header: 'Tür', cell: n => <span>{n.type} · Deneme: <span className="tabular-nums">{n.retryCount}</span></span> },
             {
               key: 'date', header: 'Tarih', numeric: true,
-              cell: n => (n.sentAt ? new Date(n.sentAt).toLocaleDateString('tr-TR') : new Date(n.createdAt).toLocaleDateString('tr-TR')),
+              cell: n => (n.sentAt ? new Date(n.sentAt).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }) : new Date(n.createdAt).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })),
             },
           ]}
           actions={n => canRetry(n.status) ? (

@@ -14,7 +14,7 @@ import { DisputeReturnRecord } from '@/components/support/DisputeCaseFile';
 import { disputeApi, isDispute } from '@/lib/support-dispute';
 import { carReturnApi } from '@/lib/car-return-api';
 
-const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
 
 export default function PartnerSupportPage() {
   const flight = useSingleFlight();

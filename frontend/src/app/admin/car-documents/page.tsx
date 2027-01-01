@@ -258,7 +258,7 @@ export default function CarDocumentsPage() {
                 return (
                   <span className="block space-y-0.5 text-xs text-on-surface-variant">
                     <span className="block">Son kullanma: <span className="text-on-surface">{doc.validUntil ? formatLocalDate(doc.validUntil) : '-'}</span></span>
-                    {doc.createdAt && <span className="block">Yüklendi: <span className="text-on-surface">{new Date(doc.createdAt).toLocaleString('tr-TR')}</span></span>}
+                    {doc.createdAt && <span className="block">Yüklendi: <span className="text-on-surface">{new Date(doc.createdAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}</span></span>}
                     {decision && <span className="block text-on-surface">{decision}</span>}
                   </span>
                 );

@@ -117,7 +117,7 @@ export default function Orders() {
       {state.offline && cached ? (
         <>
           <Text accessibilityRole="alert" style={[type.bodyMd, { backgroundColor: color.warningContainer, color: color.onWarningContainer, padding: space.md, borderRadius: radius.md, overflow: 'hidden' }]}>
-            {t('Çevrimdışı: {date} tarihli kayıtlı liste gösteriliyor. Durumlar güncel olmayabilir.', { date: new Date(cached.savedAt).toLocaleString(locale) })}
+            {t('Çevrimdışı: {date} tarihli kayıtlı liste gösteriliyor. Durumlar güncel olmayabilir.', { date: new Date(cached.savedAt).toLocaleString(locale, { timeZone: 'Europe/Istanbul' }) })}
           </Text>
           <OrderList orders={cached.orders} />
         </>

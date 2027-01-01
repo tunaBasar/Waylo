@@ -95,7 +95,7 @@ function RateCard({ rows, vertical, type, onChanged, setError }: {
                     <span className="num-strong text-on-surface">{pct(r.rate)}</span>
                     <span className="ml-3 text-on-surface-variant">{dmy(r.validFrom)} tarihinden itibaren</span>
                     {r.note && <p className="text-xs text-on-surface-variant">{r.note}</p>}
-                    <p className="text-xs text-on-surface-variant">{r.createdBy ? `Ekleyen ${userLabel(users, r.createdBy) ?? 'bir yönetici'}` : 'Ekleyen bilinmiyor'}{r.createdAt ? `, ${new Date(r.createdAt).toLocaleDateString('tr-TR')}` : ''}</p>
+                    <p className="text-xs text-on-surface-variant">{r.createdBy ? `Ekleyen ${userLabel(users, r.createdBy) ?? 'bir yönetici'}` : 'Ekleyen bilinmiyor'}{r.createdAt ? `, ${new Date(r.createdAt).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}` : ''}</p>
                   </div>
                   {!started && (
                     <div className="flex gap-2">

@@ -190,7 +190,7 @@ export default function DriverLicencesPage() {
                 <span className="block space-y-0.5 text-xs text-on-surface-variant">
                   <span className="block">Ülke: <span className="text-on-surface">{countryName(l.country)}</span> · Sınıf: <span className="text-on-surface">{licenceClassLabel(l.licenceClass)}</span> · Doğum: <span className="text-on-surface">{fmt(l.birthDate)}</span></span>
                   <span className="block">Veriliş: <span className="text-on-surface">{fmt(l.issueDate)}</span> · Geçerlilik: <span className="text-on-surface">{fmt(l.expiryDate)}</span></span>
-                  <span className="block">Yüklenme: <span className="text-on-surface">{new Date(l.createdAt).toLocaleString('tr-TR')}</span></span>
+                  <span className="block">Yüklenme: <span className="text-on-surface">{new Date(l.createdAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}</span></span>
                   {l.status === 'PENDING' && l.nearestDeadline && (
                     <span className="block font-medium text-on-surface" data-testid="licence-deadline">
                       Bekleyen kiralama: {l.waitingRentals ?? 1} · Son onay: {formatIstanbul(Date.parse(l.nearestDeadline))} ({timeLeftText(l.nearestDeadline)} kaldı)

@@ -23,7 +23,7 @@ import { useT } from '@/lib/i18n-context';
 
 const INPUT = 'min-h-11 w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30';
 /** The oldest birth day that is still 18 or older today. */
-const adultMax = () => shiftYears(new Date().toLocaleDateString('sv-SE'), -18);
+const adultMax = () => shiftYears(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }), -18);
 const EMPTY = { fullName: '', licenceClass: 'B', birthDate: '', issueDate: '', expiryDate: '', country: 'TR' };
 
 function fmt(iso: string) {

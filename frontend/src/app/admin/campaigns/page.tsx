@@ -9,7 +9,7 @@ import {
   type Campaign, type DiscountType, type PricingVertical, type PromoCode, type TaxRate,
 } from '@/lib/pricing';
 
-const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
 const inputCls = inputClass;
 
 /** datetime-local gives "YYYY-MM-DDTHH:mm", the API wants seconds too. */

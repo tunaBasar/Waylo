@@ -41,7 +41,7 @@ export function ReturnRecordView({ record, loadPhoto, t = trT, locale = 'tr-TR',
   return (
     <div className="space-y-3 text-sm">
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
-        <dt className="text-on-surface-variant">{t('Dönüş')}</dt><dd className="num">{new Date(record.returnedAt).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })}</dd>
+        <dt className="text-on-surface-variant">{t('Dönüş')}</dt><dd className="num">{new Date(record.returnedAt).toLocaleString(locale, { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' })}</dd>
         <dt className="text-on-surface-variant">{t('Durum')}</dt>
         <dd className={record.condition === 'DAMAGE' ? 'font-semibold text-error' : ''}>{conditionText(record.condition, t)}</dd>
         {record.pickupOdometer != null && <><dt className="text-on-surface-variant">{t('Alışta km')}</dt><dd className="num">{record.pickupOdometer}</dd></>}

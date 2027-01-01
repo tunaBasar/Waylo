@@ -470,7 +470,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
           <ul className="space-y-1 text-sm">
             {requests.map(r => (
               <li key={r.id} className="text-on-surface-variant">
-                {r.kind === 'INITIAL' ? 'İlk yayın' : 'İçerik değişikliği'} &middot; {new Date(r.submittedAt).toLocaleString('tr-TR')} &middot; {labelOf(PUBLICATION_REQUEST_STATUS_LABEL, r.status)}{r.mediaCount > 0 && <span> &middot; {r.mediaCount} fotoğraf</span>}
+                {r.kind === 'INITIAL' ? 'İlk yayın' : 'İçerik değişikliği'} &middot; {new Date(r.submittedAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} &middot; {labelOf(PUBLICATION_REQUEST_STATUS_LABEL, r.status)}{r.mediaCount > 0 && <span> &middot; {r.mediaCount} fotoğraf</span>}
                 {r.decision?.reason && <span>: {r.decision.reason}</span>}
               </li>
             ))}

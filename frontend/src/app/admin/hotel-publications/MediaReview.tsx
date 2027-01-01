@@ -60,7 +60,7 @@ function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void
           <p className="font-semibold text-on-surface truncate">{item.hotelName ?? m.hotelId}</p>
           <p className="text-xs text-on-surface-variant">İşletme: <span className="break-all">{item.organizationId}</span></p>
           <p className="text-xs text-on-surface-variant">
-            {m.width}x{m.height} &middot; {(m.sizeBytes / 1024).toFixed(0)} KB &middot; {m.contentType} &middot; {new Date(m.createdAt).toLocaleString('tr-TR')}
+            {m.width}x{m.height} &middot; {(m.sizeBytes / 1024).toFixed(0)} KB &middot; {m.contentType} &middot; {new Date(m.createdAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}
           </p>
           {m.caption && <p className="text-xs text-on-surface-variant">Açıklama: {m.caption}</p>}
           <p className="text-xs text-on-surface-variant">Hak beyanı: {m.rightsSource}{m.rightsNote ? ` (${m.rightsNote})` : ''}</p>
@@ -71,7 +71,7 @@ function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void
       {item.decisions.length > 0 && (
         <ul className="text-xs text-on-surface-variant space-y-0.5">
           {item.decisions.map(d => (
-            <li key={d.id}>{new Date(d.createdAt).toLocaleString('tr-TR')}: {d.fromStatus} &rarr; {d.toStatus}{d.reason ? ` (${d.reason})` : ''}</li>
+            <li key={d.id}>{new Date(d.createdAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}: {d.fromStatus} &rarr; {d.toStatus}{d.reason ? ` (${d.reason})` : ''}</li>
           ))}
         </ul>
       )}

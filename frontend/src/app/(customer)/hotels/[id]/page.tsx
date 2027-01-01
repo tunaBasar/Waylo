@@ -607,7 +607,7 @@ function HotelsDetailContent() {
               className="mt-3 min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold"
               onClick={() => setSearchQuery({ ...searchQuery, ...shiftStay(searchQuery, nextCheckIn) })}
             >
-              {t('Şu tarihleri göster: {date}', { date: locale === 'tr-TR' ? nextCheckIn : new Date(`${nextCheckIn}T12:00:00`).toLocaleDateString(locale) })}
+              {t('Şu tarihleri göster: {date}', { date: locale === 'tr-TR' ? nextCheckIn : new Date(`${nextCheckIn}T12:00:00`).toLocaleDateString(locale, { timeZone: 'Europe/Istanbul' }) })}
             </button>
           )}
         </div>

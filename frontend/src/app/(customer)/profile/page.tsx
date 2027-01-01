@@ -165,7 +165,7 @@ export default function ProfilePage() {
   const initials = `${profile.firstName?.[0] || ''}${profile.lastName?.[0] || ''}`.toUpperCase() || 'U';
   const fullName = `${profile.firstName} ${profile.lastName}`.trim();
   const joinDate = profile.createdAt
-    ? new Date(profile.createdAt).toLocaleDateString(locale, { year: 'numeric', month: 'long' })
+    ? new Date(profile.createdAt).toLocaleDateString(locale, { timeZone: 'Europe/Istanbul', year: 'numeric', month: 'long' })
     : '-';
 
   return (

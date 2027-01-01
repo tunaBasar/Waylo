@@ -88,7 +88,7 @@ export function CarReturnPanel({ orderId, itemId, currency }: { orderId: string;
 
   return (
     <Card>
-      <Muted>{`${t('Tamamlandı')}. ${t('Araç iade kaydı')}: ${conditionText(r.condition, t)}, ${new Date(r.returnedAt).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })}`}</Muted>
+      <Muted>{`${t('Tamamlandı')}. ${t('Araç iade kaydı')}: ${conditionText(r.condition, t)}, ${new Date(r.returnedAt).toLocaleString(locale, { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' })}`}</Muted>
       {r.returnOdometer != null ? <Muted>{`${t('Dönüşte km')}: ${r.returnOdometer}`}</Muted> : null}
       {r.returnFuel != null ? <Muted>{`${t('Dönüşte yakıt')}: ${fuelLabel(r.returnFuel, t)}`}</Muted> : null}
       {r.note ? <Muted>{r.note}</Muted> : null}

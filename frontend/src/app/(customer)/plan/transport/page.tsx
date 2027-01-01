@@ -39,7 +39,8 @@ const OPTIONS: Array<{ key: PlanTransport; label: string; icon: string }> = [
   { key: 'CAR', label: 'Araç kirala', icon: 'directions_car' },
   { key: 'SELF', label: 'Kendim gideceğim', icon: 'hiking' },
 ];
-const time = (iso: string, locale = 'tr-TR') => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+// the local time of the place as the offer writes it, never through the device zone
+const time = (iso: string, locale?: string) => { void locale; return /T(\d{2}:\d{2})/.exec(iso)?.[1] ?? ''; };
 
 function DayShift({ date, today, onChange }: { date: string; today: string; onChange: (d: string) => void }) {
   const { t } = useT();

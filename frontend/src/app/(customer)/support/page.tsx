@@ -27,7 +27,7 @@ function readSeen(): Record<string, string> {
 
 function CustomerSupport() {
   const { t, lang, locale } = useT();
-  const fmt = (iso: string) => new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
+  const fmt = (iso: string) => new Date(iso).toLocaleString(locale, { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
   const topicParam = topicFromParam(useSearchParams().get('topic'));
   const [cap, setCap] = useState<SupportCapabilities | null>(null);
   const [capFailed, setCapFailed] = useState(false);

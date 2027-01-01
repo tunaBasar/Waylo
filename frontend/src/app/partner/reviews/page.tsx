@@ -35,7 +35,7 @@ function ReviewRow({ review, orgId, onSaved }: { review: HotelReview; orgId: str
           <span className="sr-only">5 üzerinden {review.score} puan</span>
         </p>
         <div className="flex items-center gap-2">
-          <span className="text-xs tabular-nums text-on-surface-variant">{new Date(review.createdAt).toLocaleDateString('tr-TR')}</span>
+          <span className="text-xs tabular-nums text-on-surface-variant">{new Date(review.createdAt).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}</span>
           <StatusChip tone={review.status === 'PUBLISHED' ? 'success' : 'error'}>{review.status === 'PUBLISHED' ? 'Yayında' : 'Gizli'}</StatusChip>
         </div>
       </div>
@@ -45,7 +45,7 @@ function ReviewRow({ review, orgId, onSaved }: { review: HotelReview; orgId: str
       </Field>
       <div className="flex flex-wrap items-center gap-3 border-t border-outline-variant pt-3">
         <Button disabled={busy || !text.trim()} onClick={() => void save()}>{review.partnerResponse ? 'Yanıtı güncelle' : 'Yanıtla'}</Button>
-        {review.respondedAt && <span className="text-xs text-on-surface-variant">Yanıt: {new Date(review.respondedAt).toLocaleDateString('tr-TR')}</span>}
+        {review.respondedAt && <span className="text-xs text-on-surface-variant">Yanıt: {new Date(review.respondedAt).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}</span>}
       </div>
       {error && <p className="text-xs text-error">{error}</p>}
     </Card>

@@ -42,7 +42,7 @@ export function HotelReviews({ hotelId }: { hotelId: string }) {
         <div key={r.id} className="border-t border-outline-variant/40 pt-3 space-y-1">
           <p className="text-sm text-warning">{'★'.repeat(r.score)}<span className="text-outline">{'★'.repeat(5 - r.score)}</span></p>
           {r.text && <p className="text-sm text-on-surface">{r.text}</p>}
-          <p className="text-xs text-on-surface-variant">{new Date(r.createdAt).toLocaleDateString(locale)} · {r.reviewerName ? `${r.reviewerName} · ` : ''}{t('Doğrulanmış konaklama')}</p>
+          <p className="text-xs text-on-surface-variant">{new Date(r.createdAt).toLocaleDateString(locale, { timeZone: 'Europe/Istanbul' })} · {r.reviewerName ? `${r.reviewerName} · ` : ''}{t('Doğrulanmış konaklama')}</p>
           {r.partnerResponse && (
             <div className="rounded-lg bg-surface-container p-2 text-xs text-on-surface">
               <p className="font-semibold">{t('İşletme yanıtı')}</p>

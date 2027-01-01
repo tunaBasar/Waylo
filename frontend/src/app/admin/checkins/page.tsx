@@ -84,7 +84,7 @@ export default function CheckinsPage() {
                 cell: c => { const sc = statusConfig[c.status] || statusConfig.NOT_CHECKED_IN; return <StatusChip tone={sc.tone} icon={sc.icon}>{sc.label}</StatusChip>; },
               },
               { key: 'seat', header: 'Koltuk', cell: c => c.seatNumber || '-' },
-              { key: 'time', header: 'Check-in zamanı', cell: c => (c.checkedInAt ? new Date(c.checkedInAt).toLocaleString('tr-TR') : '-') },
+              { key: 'time', header: 'Check-in zamanı', cell: c => (c.checkedInAt ? new Date(c.checkedInAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }) : '-') },
             ]}
           />
           {checkins.length > 0 && (

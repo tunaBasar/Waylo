@@ -47,7 +47,7 @@ export default function AdminCarReturnsPage() {
           columns={[
             { key: 'org', header: 'Firma', primary: true, cell: r => <span>{r.organizationName ?? 'Firma adı alınamadı'}</span> },
             { key: 'rental', header: 'Kiralama', cell: r => <span className="num text-sm">{r.rentalId.slice(0, 8).toUpperCase()}</span> },
-            { key: 'return', header: 'Planlanan dönüş', cell: r => <span className="num text-sm">{new Date(r.returnAt).toLocaleString('tr-TR')}</span> },
+            { key: 'return', header: 'Planlanan dönüş', cell: r => <span className="num text-sm">{new Date(r.returnAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}</span> },
             { key: 'reminders', header: 'Hatırlatma', numeric: true, cell: r => <span className="num">{r.remindersSent}/5</span> },
             { key: 'act', header: 'İşlem', cell: r => <Button variant="secondary" onClick={() => void pick(r.rentalId)}>Firma adına kaydet</Button> },
           ]}

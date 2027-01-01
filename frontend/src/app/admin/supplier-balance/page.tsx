@@ -122,7 +122,7 @@ export default function SupplierBalancePage() {
             rowKey={r => String(r.id)}
             empty={<EmptyState bare icon="receipt_long" title="Hareket yok" />}
             columns={[
-              { key: 'date', header: 'Tarih', cell: r => new Date(r.createdAt).toLocaleString('tr-TR') },
+              { key: 'date', header: 'Tarih', cell: r => new Date(r.createdAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }) },
               { key: 'type', header: 'Tür', primary: true, cell: r => LEDGER_TYPE_LABEL[r.entryType] ?? r.entryType },
               { key: 'ref', header: 'Referans', cell: r => (r.reference ? LEDGER_DESCRIPTION_LABEL[r.reference] ?? r.reference : '-') },
               { key: 'amount', header: 'Tutar', numeric: true, cell: r => money(r.amount, r.currency) },

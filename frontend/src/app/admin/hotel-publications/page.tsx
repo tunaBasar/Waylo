@@ -31,7 +31,7 @@ const FIELD_LABEL: Record<string, string> = {
   description: 'Açıklama', latitude: 'Enlem', longitude: 'Boylam',
 };
 const MIN_REASON = REJECT_REASON_MIN;
-const fmtDate = (s: string) => new Date(s).toLocaleString('tr-TR');
+const fmtDate = (s: string) => new Date(s).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' });
 const show = (v: unknown) => (v === null || v === undefined || v === '' ? '-' : String(v));
 
 /** 409 responses carry a server message. A stale version needs a reload hint on top. */

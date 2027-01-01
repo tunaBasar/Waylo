@@ -134,7 +134,7 @@ function ReconciliationSection({ onNoteSaved }: { onNoteSaved: () => void }) {
           rowKey={it => it.id}
           empty={<EmptyState bare icon="fact_check" title="Kayıt yok" />}
           columns={[
-            { key: 'time', header: 'Zaman', cell: it => <span className="text-xs text-on-surface-variant">{new Date(it.createdAt).toLocaleString('tr-TR')}</span> },
+            { key: 'time', header: 'Zaman', cell: it => <span className="text-xs text-on-surface-variant">{new Date(it.createdAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}</span> },
             { key: 'order', header: 'Sipariş', primary: true, cell: it => <span className="num select-all text-xs" title={it.orderId}>{shortId(it.orderId)}</span> },
             { key: 'flow', header: 'Ödeme → Sipariş', cell: it => <span className="text-xs">{[intentStatusText(it.intentStatus), orderStatusText(it.orderStatus)].filter(Boolean).join(' → ')}</span> },
             {
@@ -366,7 +366,7 @@ export default function PaymentsPage() {
                         </span>
                       ),
                     },
-                    { key: 'valid', header: 'Geçerlilik', cell: r => new Date(r.validFrom).toLocaleDateString('tr-TR') },
+                    { key: 'valid', header: 'Geçerlilik', cell: r => new Date(r.validFrom).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }) },
                     { key: 'rate', header: 'Komisyon', numeric: true, cell: r => <span className="font-bold text-primary">{`%${ratePercentText(r.rate)}`}</span> },
                   ]}
                 />
@@ -478,7 +478,7 @@ export default function PaymentsPage() {
               rowKey={entry => entry.entryId}
               empty={<EmptyState bare icon="receipt_long" title="Bu sipariş için hesap hareketi bulunamadı" />}
               columns={[
-                { key: 'time', header: 'Zaman', cell: entry => <span className="text-xs text-on-surface-variant">{new Date(entry.occurredAt).toLocaleString('tr-TR')}</span> },
+                { key: 'time', header: 'Zaman', cell: entry => <span className="text-xs text-on-surface-variant">{new Date(entry.occurredAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}</span> },
                 { key: 'account', header: 'Hesap', primary: true, cell: entry => accountLabel(entry.account) },
                 { key: 'debit', header: 'Borç', numeric: true, cell: entry => (Number(entry.debitAmount) > 0 ? Number(entry.debitAmount).toFixed(2) : '-') },
                 { key: 'credit', header: 'Alacak', numeric: true, cell: entry => (Number(entry.creditAmount) > 0 ? Number(entry.creditAmount).toFixed(2) : '-') },

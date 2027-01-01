@@ -87,7 +87,7 @@ export default function SupportThread() {
                       )) : <Text style={accountStyles.meta}>{t('Fotoğraflar yükleniyor...')}</Text>}
                     </View>
                   ) : null}
-                  <Text style={[accountStyles.meta, mine && { color: color.onPrimaryContainer }]}>{new Date(m.createdAt).toLocaleString(locale)}</Text>
+                  <Text style={[accountStyles.meta, mine && { color: color.onPrimaryContainer }]}>{new Date(m.createdAt).toLocaleString(locale, { timeZone: 'Europe/Istanbul' })}</Text>
                 </View>
               );
             })}

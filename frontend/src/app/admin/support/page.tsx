@@ -18,7 +18,7 @@ import Link from 'next/link';
 import { orderQuery, useInitialQuery } from '@/components/admin/useInitialQuery';
 import { useSupportOrderNow } from '@/components/admin/SupportOrderNow';
 
-const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
 
 /** D134: from a case to its order and its customer (same tab, the list keeps its order). */
 function CaseLinks({ orderId, email }: { orderId: string | null; email: string | null | undefined }) {

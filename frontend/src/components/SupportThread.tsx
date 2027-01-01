@@ -82,7 +82,7 @@ export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNot
   beforeSend?: () => Promise<boolean>;
 }) {
   const { t, lang, locale } = useT();
-  const fmt = (iso: string) => new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
+  const fmt = (iso: string) => new Date(iso).toLocaleString(locale, { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

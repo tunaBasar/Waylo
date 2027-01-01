@@ -80,7 +80,7 @@ function HotelsContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { t, locale } = useT();
-  const fmtIso = (iso: string) => (locale === 'tr-TR' ? isoDateTr(iso) : new Date(`${iso}T12:00:00`).toLocaleDateString(locale));
+  const fmtIso = (iso: string) => (locale === 'tr-TR' ? isoDateTr(iso) : new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { timeZone: 'Europe/Istanbul' }));
   const initialCity = params.get('city') ?? '';
   const ranKey = useRef('');
   const { favouriteIds, busyIds, toggle: toggleFavourite, error: favouriteError, clearError: clearFavouriteError } = useFavourites();

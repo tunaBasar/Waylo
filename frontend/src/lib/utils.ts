@@ -6,7 +6,7 @@ export function cn(...inputs: (string | undefined | null | false)[]) {
 
 export function formatDate(iso: string | null): string {
   if (!iso) return '-';
-  return new Date(iso).toLocaleDateString('tr-TR', {
+  return new Date(iso).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul',
     year: 'numeric', month: 'short', day: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });

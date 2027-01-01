@@ -61,7 +61,12 @@ import { FLIGHT_NEED_TEXT } from '@/lib/special-requests';
 import { useT } from '@/lib/i18n-context';
 import { fareBreakdownLines, partyCounts } from '@/lib/flight-child-fare';
 
-const dateTime = (iso: string, locale = 'tr-TR') => new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+// the local date and time of the airport as the offer writes it (the day is read from the text, UTC noon keeps it)
+const dateTime = (iso: string, locale = 'tr-TR') => {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(iso);
+  if (!m) return iso;
+  return `${new Date(`${m[1]}T12:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC', dateStyle: 'medium' })} ${m[2]}`;
+};
 const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
 const NAME_ERROR = 'Ad ve soyad yalnızca harf içermeli, kimlikteki gibi yazın.';
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';

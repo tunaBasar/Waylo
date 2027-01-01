@@ -287,7 +287,7 @@ export function ReturnForm({ detail, upload, submit, withReason, onSaved }: {
       {summary && (
         <Section title="Özet">
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-            <dt className="text-on-surface-variant">Dönüş</dt><dd className="num">{new Date(returnedAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}</dd>
+            <dt className="text-on-surface-variant">Dönüş</dt><dd className="num">{new Date(returnedAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' })}</dd>
             <dt className="text-on-surface-variant">Durum</dt><dd>{condition ? CONDITION_LABEL[condition] : ''}</dd>
             <dt className="text-on-surface-variant">Fotoğraf</dt><dd className="num">{photos.length}</dd>
             {km && <><dt className="text-on-surface-variant">Yapılan km</dt><dd className="num">{km.driven}</dd></>}

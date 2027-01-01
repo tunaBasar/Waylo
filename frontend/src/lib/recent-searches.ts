@@ -195,7 +195,7 @@ export function chipLabel<K extends RecentKind>(kind: K, entry: RecentMap[K], t:
 
 // ---- localStorage access, guarded for SSR and blocked storage ----
 
-const todayLocal = () => new Date().toLocaleDateString('sv-SE');
+const todayLocal = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 
 function storage(): Storage | null {
   try { return typeof window === 'undefined' ? null : window.localStorage; } catch { return null; }

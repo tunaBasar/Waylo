@@ -35,7 +35,7 @@ export function ReconciliationNoteBox({ id, notes, closed, onSaved, names = {} }
       {!closed && author && <p className="text-on-surface-variant">İlgilenen: {author}</p>}
       {notes.map(n => (
         <p key={n.id} className="text-on-surface-variant">
-          {new Date(n.createdAt).toLocaleString('tr-TR')} · {noteAuthor(n, names)}: {n.note}{n.closes ? ' (kapattı)' : ''}
+          {new Date(n.createdAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {noteAuthor(n, names)}: {n.note}{n.closes ? ' (kapattı)' : ''}
         </p>
       ))}
       {!open ? (

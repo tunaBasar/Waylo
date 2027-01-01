@@ -113,7 +113,7 @@ function ManifestContent() {
               { key: 'nat', header: 'Uyruk', cell: r => r.nationality ?? '' },
               { key: 'contact', header: 'İletişim', cell: r => <span className="text-xs">{r.contactPhone ?? ''}{r.contactEmail && <span className="block">{r.contactEmail}</span>}</span> },
               { key: 'stops', header: 'Biniş - İniş', cell: r => <span className="text-xs">{r.boardingStop ?? '?'} - {r.alightingStop ?? '?'}</span> },
-              { key: 'booked', header: 'Bilet zamanı', cell: r => <span className="num text-xs">{r.bookedAt ? new Date(r.bookedAt).toLocaleString('tr-TR') : ''}</span> },
+              { key: 'booked', header: 'Bilet zamanı', cell: r => <span className="num text-xs">{r.bookedAt ? new Date(r.bookedAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }) : ''}</span> },
               { key: 'price', header: 'Ücret', numeric: true, cell: r => <span className="num">{r.price == null ? '' : formatMoney(r.price)}</span> },
               { key: 'status', header: 'Durum', cell: r => (r.companySale ? <StatusChip tone="info">{COMPANY_SALE_LABEL}</StatusChip> : <StatusChip tone={r.status === 'CONFIRMED' ? 'success' : 'neutral'}>{BOOKING_STATUS_LABEL[r.status]}</StatusChip>) },
             ]}

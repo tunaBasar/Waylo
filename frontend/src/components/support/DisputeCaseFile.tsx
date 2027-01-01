@@ -12,7 +12,7 @@ import {
 import { errorText } from '@/lib/error-text';
 
 const when = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : 'Girilmemiş';
+  iso ? new Date(iso).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }) : 'Girilmemiş';
 const money = (n: number, currency: string) =>
   new Intl.NumberFormat('tr-TR', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(n);
 

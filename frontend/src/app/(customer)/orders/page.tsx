@@ -893,7 +893,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
         </p>
       )}
       <OrderPackageChip packageId={order.curatedPackageId} />
-      <p className="num text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString(locale)}</p>
+      <p className="num text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString(locale, { timeZone: 'Europe/Istanbul' })}</p>
       {split?.status === 'OPEN' && testMode && <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container" data-testid="split-test-banner">{t('TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.')}</p>}
       {split && <SplitPanel orderId={order.id} verticals={(order.items ?? []).map(i => i.vertical)} split={split} isOwner={isOwner} onChanged={refreshAll} />}
       {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (

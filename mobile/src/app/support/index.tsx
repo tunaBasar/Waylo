@@ -82,7 +82,7 @@ export default function SupportList() {
               <View style={s.rowLine}>
                 <View style={s.grow}>
                   <Text style={accountStyles.strong}>{c.subject}</Text>
-                  <Text style={accountStyles.meta}>{caseOrigin(c, t)} · {new Date(c.updatedAt).toLocaleString(locale)}</Text>
+                  <Text style={accountStyles.meta}>{caseOrigin(c, t)} · {new Date(c.updatedAt).toLocaleString(locale, { timeZone: 'Europe/Istanbul' })}</Text>
                 </View>
                 <Icon name="chevron-right" tint={color.outline} />
               </View>

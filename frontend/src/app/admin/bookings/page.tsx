@@ -150,7 +150,7 @@ export default function BookingsPage() {
               cell: o => (
                 <span className="block">
                   <span className="block font-semibold" title={o.id}>#{o.id.slice(0, 8)}</span>
-                  <span className="block text-xs font-normal text-on-surface-variant">{new Date(o.createdAt).toLocaleString('tr-TR')}</span>
+                  <span className="block text-xs font-normal text-on-surface-variant">{new Date(o.createdAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}</span>
                   <span className="block text-xs font-normal text-on-surface" data-testid="order-customer">
                     {customerLine(customers, o.customerId)}
                   </span>

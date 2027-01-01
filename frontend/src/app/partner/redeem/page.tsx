@@ -198,7 +198,7 @@ export default function RedeemPage() {
             </p>
           )}
           {result.notice && <p className="text-sm font-semibold">{result.notice}</p>}
-          <p className="text-xs">{new Date(result.redeemedAt).toLocaleString('tr-TR')}</p>
+          <p className="text-xs">{new Date(result.redeemedAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}</p>
         </div>
       )}
       {result?.bus && <BusScanResult bus={result.bus} />}
