@@ -34,3 +34,12 @@ test('the earnings page offers the download and the sum line', async () => {
   assert.match(page, /Muhasebe için CSV indir/);
   assert.match(page, /data-testid="net-formula"/);
 });
+
+test('the box names both deductions: 2.000 sold, 200 commission, 18,02 stopaj (s6)', () => {
+  const fmt = n => n.toFixed(2).replace('.', ',');
+  assert.equal(m.deductionsLine([{ commission: 200, withholdingTaxAmount: 18.02, escrowState: 'HELD' },
+    { commission: 50, withholdingTaxAmount: 0, escrowState: 'REFUNDED' }], fmt),
+  'Tutarlar komisyon (200,00) ve stopaj (18,02) düşülmüş olarak gösterilir.');
+  assert.equal(m.deductionsLine([{ commission: 10, escrowState: 'HELD' }], fmt), 'Tutarlar komisyon (10,00) düşülmüş olarak gösterilir.');
+  assert.equal(m.deductionsLine([], fmt), null);
+});

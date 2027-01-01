@@ -59,3 +59,17 @@ export function netFormula(r: Pick<EarningsCsvRow, 'gross' | 'commission' | 'par
   if (rest !== 0) parts.push(`${rest > 0 ? '−' : '+'} ${fmt(Math.abs(rest))} diğer kesinti`);
   return `${parts.join(' ')} = ${fmt(net)}`;
 }
+
+/**
+ * Feedback s6 (item 10): 2.000 sold, 200 commission, 1.781,98 shown. The box says both deductions of the shown sales
+ * (refunded ones left out): "Tutarlar komisyon (200,00) ve stopaj (18,02) düşülmüş olarak gösterilir."
+ */
+export function deductionsLine(rows: Pick<EarningsCsvRow, 'commission' | 'withholdingTaxAmount' | 'escrowState'>[], fmt: (n: number) => string): string | null {
+  const live = rows.filter(r => r.escrowState !== 'REFUNDED');
+  if (live.length === 0) return null;
+  const commission = live.reduce((s, r) => s + (Number(r.commission) || 0), 0);
+  const withholding = live.reduce((s, r) => s + (Number(r.withholdingTaxAmount ?? 0) || 0), 0);
+  return withholding > 0
+    ? `Tutarlar komisyon (${fmt(commission)}) ve stopaj (${fmt(withholding)}) düşülmüş olarak gösterilir.`
+    : `Tutarlar komisyon (${fmt(commission)}) düşülmüş olarak gösterilir.`;
+}
