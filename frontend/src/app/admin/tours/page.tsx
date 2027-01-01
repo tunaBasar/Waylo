@@ -60,17 +60,19 @@ export default function AdminToursPage() {
   const [rejectTour, setRejectTour] = useState(false);
   const [preview, setPreview] = useState<AgencyDocument | null>(null);
   const [openDocs, setOpenDocs] = useState<AgencyDocument[] | null>(null);
+  const [published, setPublished] = useState<ManagedTour[] | null>(null);
   const [orgNames, setOrgNames] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
-      const [d, a, t] = await Promise.all([adminTourApi.documents('PENDING'), adminTourApi.documents('APPROVED'),
-        adminTourApi.list('PENDING_REVIEW')]);
+      const [d, a, t, p] = await Promise.all([adminTourApi.documents('PENDING'), adminTourApi.documents('APPROVED'),
+        adminTourApi.list('PENDING_REVIEW'), adminTourApi.list('PUBLISHED')]);
       setDocs(d.data ?? []);
       setApproved(a.data ?? []);
       setTours(t.data?.items ?? []);
+      setPublished(p.data?.items ?? []);
     } catch (e) {
-      setDocs([]); setTours([]);
+      setDocs([]); setTours([]); setPublished([]);
       setError(tourErrorText(e, 'Kayıtlar yüklenemedi.'));
     }
   }, []);
@@ -148,6 +150,11 @@ export default function AdminToursPage() {
           empty={<EmptyState bare icon="tour" title="İncelemede tur yok." />}
           actions={t => <Button type="button" variant="secondary" onClick={() => void openTour(t.id)}>İncele</Button>} />
       </Section>
+      <Section title="Yayındaki turlar" description="Yanlışlıkla yayınlanan bir turu gerekçeyle satıştan kaldırıp acenteye geri gönderin. Alınmış rezervasyonlar ve kalkışlar değişmez.">
+        <DataTable columns={tourColumns} rows={published ?? []} rowKey={t => t.id} loading={published === null} caption="Yayındaki turlar"
+          empty={<EmptyState bare icon="travel_explore" title="Yayında tur yok." />}
+          actions={t => <Button type="button" variant="secondary" onClick={() => void openTour(t.id)}>İncele</Button>} />
+      </Section>
       {open && (
         <Section title={open.title} description={`${open.agencyName}, ${open.departureCity} kalkışlı, ${durationText(open.days, open.nights)}`}
           actions={<StatusChip tone={TOUR_STATUS_TONE[open.status]}>{TOUR_STATUS_LABEL[open.status]}</StatusChip>}>
@@ -163,7 +170,7 @@ export default function AdminToursPage() {
             </ul>
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setOpen(null)}>Kapat</Button>
-              <Button type="button" variant="danger" disabled={busy} onClick={() => setRejectTour(true)}>Geri gönder</Button>
+              <Button type="button" variant="danger" disabled={busy} onClick={() => setRejectTour(true)}>{open.status === 'PUBLISHED' ? 'Satıştan kaldır' : 'Geri gönder'}</Button>
               <Button type="button" disabled={busy || open.status !== 'PENDING_REVIEW'}
                 onClick={() => void run(async () => { await adminTourApi.publish(open.id); setOpen(null); })}>Yayınla</Button>
             </div>
@@ -176,7 +183,9 @@ export default function AdminToursPage() {
           onClose={() => setRejectDoc(null)} onConfirm={r => void run(() => adminTourApi.rejectDocument(rejectDoc.id, r)).then(() => setRejectDoc(null))} />
       )}
       {rejectTour && open && (
-        <ReasonDialog title="Turu geri gönder" text="Gerekçe acenteye gösterilir." confirmLabel="Geri gönder" busy={busy}
+        <ReasonDialog title={open.status === 'PUBLISHED' ? 'Turu satıştan kaldır' : 'Turu geri gönder'}
+          text={open.status === 'PUBLISHED' ? 'Tur satıştan kalkar ve acenteye geri gönderilir. Alınmış rezervasyonlar değişmez. Gerekçe acenteye gösterilir.' : 'Gerekçe acenteye gösterilir.'}
+          confirmLabel={open.status === 'PUBLISHED' ? 'Satıştan kaldır' : 'Geri gönder'} busy={busy}
           onClose={() => setRejectTour(false)}
           onConfirm={r => void run(async () => { await adminTourApi.reject(open.id, r); setOpen(null); }).then(() => setRejectTour(false))} />
       )}
