@@ -172,7 +172,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-space-md max-w-lg mx-auto">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Ayarlar')}</h2>
+      <h1 className="text-xl font-semibold text-on-surface tracking-tight">{t('Ayarlar')}</h1>
 
       <LanguageSettings />
 
@@ -209,7 +209,7 @@ export default function SettingsPage() {
               {t('{email} adresine 6 haneli bir kod gönderdik (15 dakika geçerli). Kodu girene kadar mevcut adresinizle giriş yapmaya devam edebilirsiniz. Onaydan sonra tüm oturumlarınız kapanır ve yeni adresinizle giriş yapmanız gerekir.', { email: pendingEmail })}
             </p>
             <CodeInput value={codeBoxes} onChange={setCodeBoxes} disabled={confirming} label={t('E-posta değişikliği kodu')} clearOn={codeFailed} />
-            {emailError && <p className="text-xs text-error">{emailError}</p>}
+            {emailError && <p role="alert" className="text-xs text-error">{emailError}</p>}
             <button onClick={confirmEmailChange} disabled={confirming || codeBoxes.join('').length !== 6} className="min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium disabled:opacity-50">
               {confirming ? t('Doğrulanıyor...') : t('Kodu onayla')}
             </button>
@@ -223,7 +223,7 @@ export default function SettingsPage() {
             <input id="new-email" type="email" value={newEmail} onChange={event => setNewEmail(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container text-sm text-on-surface outline-none" autoComplete="email" />
             <label className="block text-xs font-medium text-on-surface" htmlFor="email-password">{t('Mevcut şifreniz')}</label>
             <input id="email-password" type="password" value={emailPassword} onChange={event => setEmailPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container text-sm text-on-surface outline-none" autoComplete="current-password" />
-            {emailError && <p className="text-xs text-error">{emailError}</p>}
+            {emailError && <p role="alert" className="text-xs text-error">{emailError}</p>}
             <button onClick={requestEmailChange} disabled={changingEmail || !newEmail.trim() || !emailPassword} className="min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium disabled:opacity-50">
               {changingEmail ? t('Gönderiliyor...') : t('Doğrulama kodu gönder')}
             </button>
@@ -259,13 +259,13 @@ export default function SettingsPage() {
               </div>
             )}
             <label className="block text-xs font-medium text-on-surface" htmlFor="delete-password">{t('Mevcut şifreniz')}</label>
-            <input id="delete-password" type="password" value={password} onChange={event => setPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest text-sm text-on-surface outline-none" autoComplete="current-password" />
-            {deleteError && <p className="text-xs text-error">{deleteError}</p>}
+            <input id="delete-password" type="password" autoFocus aria-invalid={!!deleteError} aria-describedby={deleteError ? 'delete-password-err' : undefined} value={password} onChange={event => setPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest text-sm text-on-surface outline-none" autoComplete="current-password" />
+            {deleteError && <p id="delete-password-err" role="alert" className="text-xs text-error">{deleteError}</p>}
             <div className="flex gap-2">
-              <button onClick={deleteAccount} disabled={deleting || !password || (warnings.length > 0 && !warningsRead)} className="px-4 py-2 rounded-xl bg-error text-on-error text-xs font-medium disabled:opacity-50">
+              <button type="button" onClick={deleteAccount} disabled={deleting || !password || (warnings.length > 0 && !warningsRead)} className="min-h-11 px-4 py-2 rounded-xl bg-error text-on-error text-xs font-medium disabled:opacity-50">
                 {deleting ? t('Siliniyor...') : t('Silmeyi onayla')}
               </button>
-              <button onClick={() => { setConfirmingDelete(false); setPassword(''); setDeleteError(null); }} disabled={deleting} className="px-4 py-2 rounded-xl bg-surface-container text-on-surface text-xs font-medium">
+              <button onClick={() => { setConfirmingDelete(false); setPassword(''); setDeleteError(null); }} disabled={deleting} className="min-h-11 px-4 py-2 rounded-xl bg-surface-container text-on-surface text-xs font-medium">
                 {t('Vazgeç')}
               </button>
             </div>
