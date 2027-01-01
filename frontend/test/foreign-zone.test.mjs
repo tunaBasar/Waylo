@@ -63,3 +63,24 @@ test('i6-2 calendar: bus in the place time with its zone, flight in UTC, hotel a
   const hotel = c.calendarIcs({ id: 'h1', title: 'Otel', start: '2027-02-01', end: '2027-02-04', orderCode: 'X' }, '2027-01-01T06:00:00Z');
   assert.match(hotel, /DTSTART;VALUE=DATE:20270201/);
 });
+
+test('i6-2 branches: one line per place with the number of companies, all desks in the query', async () => {
+  const src = await read('car.ts');
+  const part = src.slice(src.indexOf('export function placeQuery')).split('\nexport function getCarOffers')[0]
+    + src.slice(src.indexOf('export interface CarPlace'));
+  const m = await loadSrc(part);
+  const bs = [
+    { id: 'a1', organizationId: 'A', name: 'Antalya Havalimanı (AYT)', city: 'Antalya' },
+    { id: 'c1', organizationId: 'C', name: ' antalya  havalimanı (AYT) ', city: 'Antalya' },
+    { id: 'a2', organizationId: 'A', name: 'Lara', city: 'Antalya' },
+  ];
+  const places = m.carPlaces(bs, (b) => b.name.trim());
+  assert.equal(places.length, 2);
+  assert.deepEqual(places[0].ids, ['a1', 'c1']);
+  assert.equal(places[0].companies, 2);
+  const q = new URLSearchParams(m.placeQuery({ pickupBranchId: 'a1', returnBranchId: 'a1', pickupIds: ['a1', 'c1'], returnIds: ['a1', 'c1'], pickupAt: 'x', returnAt: 'y', driverAge: 30 }));
+  assert.deepEqual(q.getAll('pickupBranchId'), ['a1', 'c1']);
+  assert.deepEqual(q.getAll('returnBranchId'), ['a1', 'c1']);
+  const one = new URLSearchParams(m.placeQuery({ pickupBranchId: 'a2', returnBranchId: 'a2', pickupAt: 'x', returnAt: 'y', driverAge: 30 }));
+  assert.deepEqual(one.getAll('pickupBranchId'), ['a2']);
+});

@@ -17,7 +17,7 @@ import { setReturnTo } from '@/features/auth/gate';
 import { addedToast, ADD_FAILED_TEXT } from '@/features/plan/flow';
 import { useToast } from '@/components/Toast';
 import { carModelText, rentalDetail } from '@/features/cart/display';
-import { carsApi, type CityCarOffer } from '@/features/cars/api';
+import { carPlaces, carsApi, placeOf, type CityCarOffer } from '@/features/cars/api';
 import { clampDate, hoursNote, hoursWindow, timeText } from '@/features/cars/hours';
 import { branchCitySuggestions, branchesOfCity, resolveBranchCity } from '@/features/cars/city';
 import {
@@ -155,11 +155,20 @@ export default function Cars() {
   const toast = useToast();
   const [hoursMsg, setHoursMsg] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  // i6-2: every desk of the chosen place (several companies); the return is the same place or the chosen branch
+  const placeIds = (qq: Q) => {
+    const places = carPlaces(branches.data ?? [], branchLabel);
+    const pick = qq.pickupBranchId as string;
+    const ret = qq.returnBranchId ?? pick;
+    const pp = placeOf(places, pick);
+    const rp = ret === pick ? pp : placeOf(places, ret);
+    return { pickupBranchId: pick, returnBranchId: ret, pickupIds: pp?.ids, returnIds: rp?.ids };
+  };
   const offers = useAsync<Shown[]>(() => {
     if (!q) return Promise.resolve([]);
     const times = { pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge };
     const call: Promise<Shown[]> = q.pickupBranchId
-      ? carsApi.offers({ pickupBranchId: q.pickupBranchId, returnBranchId: q.returnBranchId ?? q.pickupBranchId, ...times })
+      ? carsApi.offers({ ...placeIds(q), ...times })
       : carsApi.cityOffers({ city: q.city ?? '', ...times });
     return call.catch((e: unknown) => { throw new Error(carErrorMessage(e)); });
   }, [q], q !== null);
@@ -176,7 +185,7 @@ export default function Cars() {
   const branchMode = q !== null && q.pickupBranchId !== null;
   // Reasons and nearest free dates (UX-FIXES 8) exist per branch only: city mode asks the customer to pick a branch.
   const notOffered = useAsync(() => (q && q.pickupBranchId
-    ? carsApi.unavailable({ pickupBranchId: q.pickupBranchId, returnBranchId: q.returnBranchId ?? q.pickupBranchId, pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge })
+    ? carsApi.unavailable({ ...placeIds(q), pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge })
     : Promise.resolve([] as CarUnavailable[])), [q], branchMode);
   const unavailableList = branchMode ? (notOffered.data ?? []) : [];
   const recent = useRecent('car');
@@ -262,8 +271,16 @@ export default function Cars() {
                   <>
                     <Text style={s.label}>{t('Alış şubesi')}</Text>
                     <BranchRow text={`${t(ALL_BRANCHES)} · ${resolvedCity}`} on={pickup === null} onPress={() => { edit(); setPickup(null); setRet(null); }} />
-                    {cityBranches.map((b) => <BranchRow key={b.id} text={branchLabel(b)} on={pickup === b.id} onPress={() => { edit(); setPickup(b.id); setRet(b.id); }} />)}
-                    {pickup === null ? <Muted>{`${t(CITY_MODE_NOTE)} ${t(CITY_PICK_BRANCH_TEXT)}`}</Muted> : (
+                    {/* i6-2: one line per place, with the number of companies that have a desk there */}
+                    {carPlaces(cityBranches, branchLabel).map((pl) => <BranchRow key={pl.key} text={pl.companies > 1 ? `${pl.label} · ${t('{count} firma', { count: pl.companies })}` : pl.label}
+                      on={!!pickup && pl.ids.includes(pickup)} onPress={() => { edit(); setPickup(pl.ids[0]); setRet(pl.ids[0]); }} />)}
+                    {pickup === null ? (
+                      <>
+                        {/* i6-2: the return field is there from the start, closed with its reason */}
+                        <Text style={s.label}>{t('Teslim şubesi')}</Text>
+                        <Muted>{`${t(CITY_MODE_NOTE)} ${t(CITY_PICK_BRANCH_TEXT)}`}</Muted>
+                      </>
+                    ) : (
                       <>
                         <Text style={s.label}>{t('Teslim şubesi')}</Text>
                         {/* i6: the pickup branch and the company's one-way routes from it, with the fee */}

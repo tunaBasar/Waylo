@@ -129,21 +129,30 @@ export function getCarBranches(city?: string): Promise<{ data: Branch[] }> {
 }
 
 /** Fetch car offers for the given search parameters. */
+/**
+ * i6-2: a place with desks of several companies sends every desk ("pickupBranchId" and "returnBranchId" repeat, at most
+ * 10); the server pairs each company with its own return desk. pickupIds/returnIds given win over the single ids.
+ */
+export function placeQuery(params: { pickupBranchId: string; returnBranchId: string; pickupIds?: string[]; returnIds?: string[]; pickupAt: string; returnAt: string; driverAge: number }): string {
+  const qs = new URLSearchParams();
+  for (const id of (params.pickupIds?.length ? params.pickupIds : [params.pickupBranchId]).slice(0, 10)) qs.append('pickupBranchId', id);
+  for (const id of (params.returnIds?.length ? params.returnIds : [params.returnBranchId]).slice(0, 10)) qs.append('returnBranchId', id);
+  qs.set('pickupAt', params.pickupAt);
+  qs.set('returnAt', params.returnAt);
+  qs.set('driverAge', String(params.driverAge));
+  return qs.toString();
+}
+
 export function getCarOffers(params: {
   pickupBranchId: string;
   returnBranchId: string;
+  pickupIds?: string[];
+  returnIds?: string[];
   pickupAt: string;
   returnAt: string;
   driverAge: number;
 }): Promise<{ data: CarOffer[] }> {
-  const qs = new URLSearchParams({
-    pickupBranchId: params.pickupBranchId,
-    returnBranchId: params.returnBranchId,
-    pickupAt: params.pickupAt,
-    returnAt: params.returnAt,
-    driverAge: String(params.driverAge),
-  }).toString();
-  return api.get<CarOffer[]>(`/api/car-offers?${qs}`);
+  return api.get<CarOffer[]>(`/api/car-offers?${placeQuery(params)}`);
 }
 
 /** An offer of the city search: pickup and return at the same branch (SEARCH-DISCOVERY-CONTRACT.md section 26). */
@@ -222,17 +231,13 @@ export function freeWindowTimes(u: Pick<CarUnavailable, 'freeFrom' | 'freeUntil'
 export async function getCarUnavailable(params: {
   pickupBranchId: string;
   returnBranchId: string;
+  pickupIds?: string[];
+  returnIds?: string[];
   pickupAt: string;
   returnAt: string;
   driverAge: number;
 }): Promise<CarUnavailable[]> {
-  const qs = new URLSearchParams({
-    pickupBranchId: params.pickupBranchId,
-    returnBranchId: params.returnBranchId,
-    pickupAt: params.pickupAt,
-    returnAt: params.returnAt,
-    driverAge: String(params.driverAge),
-  }).toString();
+  const qs = placeQuery(params);
   try {
     const r = await api.get<CarUnavailable[]>(`/api/car-offers/unavailable?${qs}`);
     return r.data ?? [];
@@ -453,3 +458,24 @@ export function adminSellabilityCounts(list: { sellable: boolean; sellabilityKno
 /** Shown above the admin list when at least one vehicle's status could not be determined. */
 export const SELLABILITY_UNKNOWN_HINT =
   'İşletme bilgisi şu an alınamadı (servis yeniden başlıyor olabilir). Bu araçların satış durumu geçici olarak bilinmiyor; sayfayı biraz sonra yenileyin.';
+/**
+ * i6-2: one line per place. Branches of the same city and the same place name (case and spaces folded) are one place;
+ * the line says how many companies have a desk there ("Antalya Havalimanı (AYT) · 2 firma").
+ */
+export interface CarPlace { key: string; label: string; ids: string[]; companies: number }
+
+export function carPlaces<B extends { id: string; name: string; city: string; organizationId?: string | null }>(branches: readonly B[], label: (b: B) => string): CarPlace[] {
+  const fold = (s: string) => s.toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
+  const map = new Map<string, { label: string; ids: string[]; orgs: Set<string> }>();
+  for (const b of branches) {
+    const key = `${fold(b.city ?? '')}|${fold(b.name)}`;
+    const e = map.get(key) ?? { label: label(b), ids: [], orgs: new Set<string>() };
+    e.ids.push(b.id);
+    e.orgs.add(b.organizationId ?? b.id);
+    map.set(key, e);
+  }
+  return [...map.entries()].map(([key, e]) => ({ key, label: e.label, ids: e.ids.slice(0, 10), companies: e.orgs.size }));
+}
+
+/** The place of a branch id (first match), or null. */
+export const placeOf = (places: readonly CarPlace[], id: string): CarPlace | null => places.find(p => p.ids.includes(id)) ?? null;

@@ -4155,5 +4155,9 @@
   "Sonraki adımlar": "Next steps",
   "Sözleşme ve ödeme bilgisi gönderildi": "Contract and payment details sent",
   "Yolcu listesi tamam": "Passenger list complete",
-  "{done} / {people} kişi": "{done} of {people} people"
+  "{done} / {people} kişi": "{done} of {people} people",
+  "{count} firma": {
+    "one": "{count} company",
+    "other": "{count} companies"
+  }
 }

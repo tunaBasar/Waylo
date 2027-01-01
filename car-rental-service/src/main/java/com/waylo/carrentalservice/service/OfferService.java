@@ -84,6 +84,48 @@ public class OfferService {
                         org.springframework.http.HttpStatus.NOT_FOUND, "BRANCH_NOT_FOUND", "Branch not found"));
     }
 
+    /** i6-2 (hog): a place may have desks of several companies ("Antalya Havalimanı (AYT)", 2 firma). */
+    public static final int MAX_PLACE_BRANCHES = 10;
+
+    /**
+     * Offers of a place: every pickup branch with the return branch of the same company from the return list (the same
+     * branch first, else that company's desk in the list). A company without a desk at the return place is left out;
+     * one-way fees as today. Every id must exist (404), at most 10 per list (422). One id each = the old call.
+     */
+    @Transactional(readOnly = true)
+    public List<OfferResponse> placeOffers(List<UUID> pickupIds, List<UUID> returnIds, LocalDateTime pickupLocal,
+                                           LocalDateTime returnLocal, int driverAge) {
+        List<Branch[]> pairs = pairs(pickupIds, returnIds);
+        List<OfferResponse> out = new ArrayList<>();
+        for (Branch[] p : pairs) out.addAll(offers(p[0].id, p[1].id, pickupLocal, returnLocal, driverAge));
+        return out;
+    }
+
+    @Transactional(readOnly = true)
+    public List<UnavailableResponse> placeUnavailable(List<UUID> pickupIds, List<UUID> returnIds, LocalDateTime pickupLocal,
+                                                      LocalDateTime returnLocal, int driverAge) {
+        List<UnavailableResponse> out = new ArrayList<>();
+        for (Branch[] p : pairs(pickupIds, returnIds)) out.addAll(unavailable(p[0].id, p[1].id, pickupLocal, returnLocal, driverAge));
+        return out;
+    }
+
+    List<Branch[]> pairs(List<UUID> pickupIds, List<UUID> returnIds) {
+        List<UUID> ps = pickupIds == null ? List.of() : pickupIds.stream().distinct().toList();
+        List<UUID> rs = returnIds == null ? List.of() : returnIds.stream().distinct().toList();
+        if (ps.isEmpty() || rs.isEmpty() || ps.size() > MAX_PLACE_BRANCHES || rs.size() > MAX_PLACE_BRANCHES) {
+            throw new BusinessRuleException("CAR_PLACE_BRANCHES", "Bir ile 10 arasında alış ve teslim şubesi gönderin.");
+        }
+        List<Branch> pick = ps.stream().map(id -> branches.findById(id).orElseThrow(() -> new ResourceNotFoundException("Branch not found: " + id))).toList();
+        List<Branch> ret = rs.stream().map(id -> branches.findById(id).orElseThrow(() -> new ResourceNotFoundException("Branch not found: " + id))).toList();
+        List<Branch[]> out = new ArrayList<>();
+        for (Branch p : pick) {
+            Branch r = ret.stream().filter(b -> b.id.equals(p.id)).findFirst()
+                    .orElseGet(() -> ret.stream().filter(b -> b.organizationId.equals(p.organizationId)).findFirst().orElse(null));
+            if (r != null) out.add(new Branch[]{p, r});
+        }
+        return out;
+    }
+
     @Transactional(readOnly = true)
     public List<OfferResponse> offers(UUID pickupBranchId, UUID returnBranchId, LocalDateTime pickupLocal,
                                       LocalDateTime returnLocal, int driverAge) {

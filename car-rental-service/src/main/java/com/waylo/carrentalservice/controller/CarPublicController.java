@@ -34,11 +34,12 @@ public class CarPublicController {
     }
 
     @GetMapping("/api/car-offers")
-    public ApiResponse<List<OfferResponse>> offers(@RequestParam UUID pickupBranchId, @RequestParam UUID returnBranchId,
+    public ApiResponse<List<OfferResponse>> offers(@RequestParam List<UUID> pickupBranchId, @RequestParam List<UUID> returnBranchId,
                                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime pickupAt,
                                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime returnAt,
                                                    @RequestParam int driverAge) {
-        return ApiResponse.of(offers.offers(pickupBranchId, returnBranchId, pickupAt, returnAt, driverAge));
+        // i6-2: pickupBranchId and returnBranchId may repeat (one place, several companies, at most 10); one each = as before
+        return ApiResponse.of(offers.placeOffers(pickupBranchId, returnBranchId, pickupAt, returnAt, driverAge));
     }
 
     @GetMapping("/api/car-offers/city")
@@ -50,11 +51,11 @@ public class CarPublicController {
     }
 
     @GetMapping("/api/car-offers/unavailable")
-    public ApiResponse<List<UnavailableResponse>> unavailable(@RequestParam UUID pickupBranchId, @RequestParam UUID returnBranchId,
+    public ApiResponse<List<UnavailableResponse>> unavailable(@RequestParam List<UUID> pickupBranchId, @RequestParam List<UUID> returnBranchId,
                                                               @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime pickupAt,
                                                               @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime returnAt,
                                                               @RequestParam int driverAge) {
-        return ApiResponse.of(offers.unavailable(pickupBranchId, returnBranchId, pickupAt, returnAt, driverAge));
+        return ApiResponse.of(offers.placeUnavailable(pickupBranchId, returnBranchId, pickupAt, returnAt, driverAge));
     }
 
     @GetMapping("/api/rentals/me")

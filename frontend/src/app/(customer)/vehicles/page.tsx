@@ -14,7 +14,7 @@ import { useAuth } from '@/lib/auth';
 import { api, ApiError, connectionErrorText } from '@/lib/api';
 import { branchLabel, CITY_PICK_BRANCH_TEXT, keepReturn, returnOptionText, SAME_BRANCH_ONLY_TEXT, type ReturnOptions } from '@/lib/car-returns';
 import {
-  getCarBranches, getCarOffers, getCarUnavailable, getCityCarOffers, postCarOrder, errorToMessage, pickupLeadError,
+  carPlaces, placeOf, getCarBranches, getCarOffers, getCarUnavailable, getCityCarOffers, postCarOrder, errorToMessage, pickupLeadError,
   generateTimeSlots, offerPlaceName, toLocalDateTime, formatLocalDateTime,
   CATEGORY_LABEL, TRANSMISSION_LABEL, FUEL_LABEL,
 } from '@/lib/car';
@@ -158,6 +158,9 @@ function VehiclesContent() {
     () => branches.filter(b => !city || b.city === city),
     [branches, city],
   );
+  // i6-2: one line per place, with how many companies have a desk there
+  const pickupPlaces = useMemo(() => carPlaces(pickupBranches, branchLabel), [pickupBranches]);
+  const allPlaces = useMemo(() => carPlaces(branches, branchLabel), [branches]);
 
   // i6: return branches are the pickup branch and the company's one-way routes from it (with the fee), asked per pickup
   const [returnOptions, setReturnOptions] = useState<ReturnOptions | null>(null);
@@ -165,11 +168,12 @@ function VehiclesContent() {
   useEffect(() => {
     if (!specificPickup) return;
     let live = true;
-    api.get<ReturnOptions>(`/api/car-branches/${encodeURIComponent(specificPickup)}/returns`)
-      .then(r => { if (live) setReturnOptions(r.data); })
-      .catch(() => { if (live) setReturnOptions({ pickupBranchId: specificPickup, oneWay: [] }); });
+    // i6-2: a place with several companies lists the one-way returns of all of them (each company returns to its own desks)
+    const ids = placeOf(allPlaces, specificPickup)?.ids ?? [specificPickup];
+    Promise.all(ids.map(id => api.get<ReturnOptions>(`/api/car-branches/${encodeURIComponent(id)}/returns`).then(r => r.data.oneWay ?? [], () => [])))
+      .then(lists => { if (live) setReturnOptions({ pickupBranchId: specificPickup, oneWay: lists.flat() }); });
     return () => { live = false; };
-  }, [specificPickup]);
+  }, [specificPickup, allPlaces]);
   const shownReturns = returnOptions && returnOptions.pickupBranchId === specificPickup ? returnOptions.oneWay : null;
   const shownReturnId = specificPickup ? keepReturn(specificPickup, returnBranchId, returnOptions) : returnBranchId;
 
@@ -332,7 +336,11 @@ function VehiclesContent() {
       returnLabel: branches.find(b => b.id === q_returnBranchId)?.name ?? q_returnBranchId,
     });
     try {
-      const query = { pickupBranchId: q_pickupBranchId, returnBranchId: q_returnBranchId, pickupAt, returnAt, driverAge: age };
+      // i6-2: a place with desks of several companies asks all of them; the return is the same place or the chosen branch
+      const pickPlace = placeOf(allPlaces, q_pickupBranchId);
+      const retPlace = q_returnBranchId === q_pickupBranchId ? pickPlace : placeOf(allPlaces, q_returnBranchId);
+      const query = { pickupBranchId: q_pickupBranchId, returnBranchId: q_returnBranchId, pickupIds: pickPlace?.ids, returnIds: retPlace?.ids,
+        pickupAt, returnAt, driverAge: age };
       const [res, notOffered] = await Promise.all([getCarOffers(query), getCarUnavailable(query)]);
       setOffers(res.data);
       setCityOffers([]);
@@ -469,7 +477,7 @@ function VehiclesContent() {
             onChange={e => { setPickupBranchId(e.target.value); setReturnBranchId(e.target.value === ALL_BRANCHES ? '' : e.target.value); fitTimes(e.target.value, e.target.value === ALL_BRANCHES ? '' : e.target.value, city); }}
             className={SEARCH_FIELD}>
             {city ? <option value={ALL_BRANCHES}>{t('Tüm şubeler')}</option> : <option value="">{t('Şube seçin')}</option>}
-            {pickupBranches.map(b => <option key={b.id} value={b.id}>{branchLabel(b)}</option>)}
+            {pickupPlaces.map(p => <option key={p.key} value={p.ids[0]}>{p.companies > 1 ? `${p.label} · ${t('{count} firma', { count: p.companies })}` : p.label}</option>)}
           </select>
         </div>
 
