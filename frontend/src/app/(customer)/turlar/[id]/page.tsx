@@ -385,6 +385,13 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
           <section className="space-y-1 text-sm text-on-surface-variant">
             <h2 className="text-base font-semibold text-on-surface">{t('Bilmeniz gerekenler')}</h2>
             {tour.meetingPoint && <p>{t('Buluşma noktası: {place}', { place: tour.meetingPoint })}</p>}
+            {/* y7 #11: our own bus search to the departure city on the departure day, nothing invented */}
+            {(departure ?? tour.departures[0]) && (
+              <Link data-testid="tour-get-there" className="flex min-h-11 w-fit items-center font-semibold text-primary underline"
+                href={`/bus?${new URLSearchParams({ to: tour.departureCity, date: (departure ?? tour.departures[0]).date }).toString()}`}>
+                {t('Buluşma yerine nasıl giderim? {city} otobüslerine bakın', { city: tour.departureCity })}
+              </Link>
+            )}
             {tour.languages && <p>{t('Rehberlik dili: {languages}', { languages: tour.languages })}</p>}
             {(minAge || maxAge) && <p>{t('Yaş sınırı: {limits}', { limits: [minAge, maxAge].filter(Boolean).join(', ') })}</p>}
             {tour.accessibilityNote && <p>{t('Erişilebilirlik: {note}', { note: tour.accessibilityNote })}</p>}

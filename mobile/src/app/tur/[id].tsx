@@ -297,6 +297,13 @@ function Body({ tour }: { tour: PublicTour }) {
       {tour.excluded.length > 0 ? <><Text style={s.h2} accessibilityRole="header">{t('Fiyata dahil değil')}</Text>{tour.excluded.map((x) => <Muted key={x}>{`• ${x}`}</Muted>)}</> : null}
       <Text style={s.h2} accessibilityRole="header">{t('Bilmeniz gerekenler')}</Text>
       {tour.meetingPoint ? <Muted>{t('Buluşma noktası: {place}', { place: tour.meetingPoint })}</Muted> : null}
+      {/* y7 #11: our own bus search to the departure city on the departure day, nothing invented */}
+      {(departure ?? tour.departures[0]) ? (
+        <Tap accessibilityRole="link" testID="tour-get-there" style={{ minHeight: 44, justifyContent: 'center' }}
+          onPress={() => router.push(`/bus?${new URLSearchParams({ to: tour.departureCity, date: (departure ?? tour.departures[0]).date }).toString()}` as Href)}>
+          <Text style={[s.p, { textDecorationLine: 'underline', fontWeight: '600' }]}>{t('Buluşma yerine nasıl giderim? {city} otobüslerine bakın', { city: tour.departureCity })}</Text>
+        </Tap>
+      ) : null}
       {tour.languages ? <Muted>{t('Rehberlik dili: {languages}', { languages: tour.languages })}</Muted> : null}
       {tour.accessibilityNote ? <Muted>{t('Erişilebilirlik: {note}', { note: tour.accessibilityNote })}</Muted> : null}
       <Muted>{freeCancelLabel(t, departure?.freeCancelUntil, tour.freeCancelDays, locale)}</Muted>
