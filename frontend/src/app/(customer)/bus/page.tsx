@@ -44,9 +44,10 @@ import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import {
   customerBusApi, busErrorMessage, seatRows, seatBlockedByGender, formatClock, formatMoney,
   GENDER_LABEL, LAYOUT_LABEL, BUS_PRIVACY_PATH, SEAT_GENDER_CONFLICT_TEXT, contactErrors, nameComplete,
-  passengerFullName, seatRuleText, saleInfoLines, NO_WITHDRAWAL_NOTE,
+  passengerFullName, seatRuleText, seatPlaceText, saleInfoLines, NO_WITHDRAWAL_NOTE,
   type Gender, type SeatMap, type TripOffer,
 } from '@/lib/bus';
+import { BusFront, BusBack } from '@/components/bus/BusEnds';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
 import { FilterFold, SEARCH_BUTTON, SearchSummaryButton, useSearchFold } from '@/components/search/SearchFold';
 import { formatDmy } from '@/components/calendar/calendar-utils';
@@ -485,6 +486,7 @@ function BusContent() {
               ))}
             </div>
             <div className="space-y-1.5">
+              <BusFront t={t} />
               {seatRows(seatMap.layout, seatMap.seats).map((row, i) => (
                 <div key={i} className="flex items-center gap-6 justify-center">
                   {row.map((block, k) => (
@@ -496,8 +498,8 @@ function BusContent() {
                           : isPicked ? 'bg-primary text-on-primary' : 'bg-surface-container hover:bg-surface-container-high text-on-surface';
                         return (
                           <button key={s.seatNo} disabled={!s.available} onClick={() => toggleSeat(s.seatNo)}
-                            aria-label={!s.available ? t(s.occupantGender === 'FEMALE' ? 'Koltuk {seat}, dolu, kadın' : s.occupantGender === 'MALE' ? 'Koltuk {seat}, dolu, erkek' : 'Koltuk {seat}, dolu', { seat: s.seatNo })
-                              : t('Koltuk {seat}, boş', { seat: s.seatNo })} aria-pressed={isPicked}
+                            aria-label={(!s.available ? t(s.occupantGender === 'FEMALE' ? 'Koltuk {seat}, dolu, kadın' : s.occupantGender === 'MALE' ? 'Koltuk {seat}, dolu, erkek' : 'Koltuk {seat}, dolu', { seat: s.seatNo })
+                              : t('Koltuk {seat}, boş', { seat: s.seatNo })) + `, ${seatPlaceText(seatMap.layout, s.seatNo, seatMap.seats.length, t)}`} aria-pressed={isPicked}
                             className={`w-9 h-9 rounded-md text-xs font-medium ${color} ${conflicts.has(s.seatNo) ? 'ring-2 ring-error' : ''}`}>
                             {s.seatNo}
                           </button>
@@ -508,6 +510,7 @@ function BusContent() {
                 </div>
               ))}
             </div>
+            <BusBack t={t} />
             <p className="text-[11px] text-on-surface-variant">{t('Dolu koltuklar: pembe kadın, mavi erkek.')}</p>
             <p className="text-[11px] text-on-surface-variant" data-testid="bus-seat-rule">{t(seatRuleText(seatMap.allowMixedGenderNeighbours))}</p>
           </div>

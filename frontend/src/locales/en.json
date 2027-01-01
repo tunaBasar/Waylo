@@ -3467,5 +3467,15 @@
   "Waylo yanıtınızı bekliyor. Yanıtınızı ve varsa fotoğrafları aşağıdan gönderin.": "Waylo is waiting for your answer. Send it below, with photos if you have any.",
   "İç not": "Internal note",
   "İç not olarak kaydet (müşteri ve firma görmez)": "Save as an internal note (the customer and the company do not see it)",
-  "İç not, yalnız Waylo görür": "Internal note, only Waylo sees it"
+  "İç not, yalnız Waylo görür": "Internal note, only Waylo sees it",
+  "Arka": "Back",
+  "Kapı": "Door",
+  "arka sıra": "back row",
+  "cam kenarı": "window",
+  "koridor": "aisle",
+  "{row}. sıra": "row {row}",
+  "Ön": "Front",
+  "Ön · Şoför · Kapı": "Front · Driver · Door",
+  "ön sıra": "front row",
+  "Şoför": "Driver"
 }

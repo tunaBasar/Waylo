@@ -8,7 +8,8 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { usePartner } from '@/lib/partner-context';
 import { ApiError } from '@/lib/api';
-import { GENDER_LABEL, busErrorMessage, formatTripTime, seatsPerRow, type Gender } from '@/lib/bus';
+import { GENDER_LABEL, busErrorMessage, formatTripTime, seatsPerRow, seatPlaceText, type Gender } from '@/lib/bus';
+import { BusFront, BusBack } from '@/components/bus/BusEnds';
 import {
   seatPlanApi, missingGenders, mixedNeighbourWarnings, setAllGenders, seatPlanErrorText, segmentLabel, selectable, BLOCK_GENDER_TEXT, MARK_SOLD_TEXT,
   RELEASE_TEXT, SEAT_PLAN_HINT, SEAT_PLAN_TITLE, SEAT_STATE_LABEL, type SeatPlan, type SeatPlanSeat, type SeatPlanState,
@@ -130,13 +131,14 @@ function SeatPlanContent() {
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
         <Section title="Koltuklar">
           <div className="mx-auto w-fit space-y-2 rounded-2xl border border-outline-variant px-4 py-5" role="group" aria-label="Koltuk planı">
+            <BusFront />
             {rowsOf(plan.seats, seatsPerRow(plan.layout)).map((row, i) => (
               <div key={i} className="flex items-center justify-center gap-6">
                 {row.map((block, k) => (
                   <div key={k} className="flex gap-1.5">
                     {block.map(s => {
                       const on = picked.some(p => p.seatNo === s.seatNo);
-                      const label = `Koltuk ${s.seatNo}, ${on ? 'seçili' : SEAT_STATE_LABEL[s.state]}${s.gender ? `, ${GENDER_LABEL[s.gender]}` : ''}`;
+                      const label = `Koltuk ${s.seatNo}, ${on ? 'seçili' : SEAT_STATE_LABEL[s.state]}${s.gender ? `, ${GENDER_LABEL[s.gender]}` : ''}, ${seatPlaceText(plan.layout, s.seatNo, plan.seats.length)}`;
                       return (
                         <button key={s.seatNo} type="button" aria-label={label} aria-pressed={selectable(s) ? on : undefined}
                           disabled={!selectable(s) || cancelled} onClick={() => toggle(s)}
@@ -151,6 +153,7 @@ function SeatPlanContent() {
                 ))}
               </div>
             ))}
+            <BusBack />
           </div>
           <ul className="mt-4 grid grid-cols-2 gap-2 text-xs text-on-surface-variant" aria-label="Renklerin anlamı">
             {(Object.keys(SEAT_STATE_LABEL) as SeatPlanState[]).map(st => (

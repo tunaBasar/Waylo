@@ -8,7 +8,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useBackToForm } from '@/features/nav/useBackToForm';
 import type { Gender, SeatMap, TripOffer } from '@/api';
 import { busApi } from '@/features/bus/api';
-import { busCartRequest, busErrorMessage, conflictSeats, contactReady, GENDER_LABEL, MAX_SEATS, newPassenger, NO_WITHDRAWAL_NOTE, passengersReady, saleInfoLines, SEAT_GENDER_CONFLICT_TEXT, seatRows, seatRuleText, type BusContact, type Picked } from '@/features/bus/seats';
+import { busCartRequest, busErrorMessage, conflictSeats, contactReady, GENDER_LABEL, MAX_SEATS, newPassenger, NO_WITHDRAWAL_NOTE, passengersReady, saleInfoLines, SEAT_GENDER_CONFLICT_TEXT, seatPlaceText, seatRows, seatRuleText, type BusContact, type Picked } from '@/features/bus/seats';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { ContactFields } from '@/features/bus/ContactFields';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
@@ -240,7 +240,7 @@ function SeatPicker({ offer, search, onBar, register }: {
           </View>
           <View style={s.card}>
             <View style={s.mapHeader}>
-              <Text style={s.label}>{tx('Ön · Kaptan')}</Text>
+              <Text style={s.label}>{tx('Ön · Şoför · Kapı')}</Text>
               <Text style={s.monoSm}>{tx('{layout} · {count} koltuk', { layout: m.layout === 'TWO_PLUS_TWO' ? '2+2' : '2+1', count: m.seats.length })}</Text>
             </View>
             <Text style={s.label}>{tx('Koltuk seçmeden önce cinsiyet:')}</Text>
@@ -262,9 +262,10 @@ function SeatPicker({ offer, search, onBar, register }: {
                           const label = taken
                             ? (g ? tx('Koltuk {seat}, dolu, {gender} yolcu', { seat: st.seatNo, gender: tx(GENDER_WORD[g]) }) : tx('Koltuk {seat}, dolu', { seat: st.seatNo }))
                             : isPicked ? tx('Koltuk {seat}, seçili', { seat: st.seatNo }) : tx('Koltuk {seat}, boş', { seat: st.seatNo });
+                          const placed = `${label}, ${seatPlaceText(m.layout, st.seatNo, m.seats.length, tx)}`;
                           return (
                             <Pressable key={st.seatNo} disabled={taken} onPress={() => toggle(st.seatNo)} accessibilityRole="button"
-                              accessibilityLabel={label} accessibilityState={{ selected: isPicked, disabled: taken }}
+                              accessibilityLabel={placed} accessibilityState={{ selected: isPicked, disabled: taken }}
                               style={[s.seat, { width: seat, height: seat, backgroundColor: bg, borderWidth: conflict ? 2 : 1, borderColor: conflict ? color.error : taken ? bg : isPicked ? color.seatSelectedBg : color.seatEmptyBorder }]}>
                               {isPicked
                                 ? <MaterialCommunityIcons name="check" size={20} color={fg} accessibilityElementsHidden importantForAccessibility="no" />
@@ -283,6 +284,7 @@ function SeatPicker({ offer, search, onBar, register }: {
                 </View>
               ))}
             </View>
+            <Text style={[s.label, { textAlign: 'center' }]}>{tx('Arka')}</Text>
           </View>
           <Text {...subHeading} style={s.section}>{tx('Yolcu bilgileri ({count} / {max} koltuk)', { count: picked.length, max: MAX_SEATS })}</Text>
           {picked.length === 0 ? <Muted>{tx('Haritadan koltuk seçin.')}</Muted> : null}

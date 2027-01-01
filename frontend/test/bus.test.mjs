@@ -206,3 +206,11 @@ test('busErrorMessage: a connection problem reads the sentence of api.ts first (
   assert.match(m.busErrorMessage({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Servis şu an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.' }, 'Yedek.'), /Servis şu an yanıt vermiyor/);
   assert.equal(m.busErrorMessage({ status: 500, code: null, message: '' }, 'Yedek.'), 'Yedek.');
 });
+
+test('i3: seatPlaceText names the row and window or aisle', () => {
+  assert.equal(m.seatPlaceText('TWO_PLUS_ONE', 1, 30), 'ön sıra, cam kenarı');
+  assert.equal(m.seatPlaceText('TWO_PLUS_ONE', 2, 30), 'ön sıra, koridor');
+  assert.equal(m.seatPlaceText('TWO_PLUS_ONE', 3, 30), 'ön sıra, cam kenarı');
+  assert.equal(m.seatPlaceText('TWO_PLUS_TWO', 7, 40), '2. sıra, koridor');
+  assert.equal(m.seatPlaceText('TWO_PLUS_TWO', 40, 40), 'arka sıra, cam kenarı');
+});

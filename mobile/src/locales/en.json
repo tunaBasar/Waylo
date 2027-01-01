@@ -3121,5 +3121,15 @@
   "Firmaya soru": "Question to the company",
   "Müşteri haklı": "The customer is right",
   "Sonuç: {outcome}": "Outcome: {outcome}",
-  "Uzlaşıldı": "Settled"
+  "Uzlaşıldı": "Settled",
+  "Arka": "Back",
+  "Kapı": "Door",
+  "arka sıra": "back row",
+  "cam kenarı": "window",
+  "koridor": "aisle",
+  "{row}. sıra": "row {row}",
+  "Ön": "Front",
+  "Ön · Şoför · Kapı": "Front · Driver · Door",
+  "ön sıra": "front row",
+  "Şoför": "Driver"
 }

@@ -326,6 +326,23 @@ export function seatRows(layout: SeatLayout, seats: SeatState[]): SeatState[][][
   return rows;
 }
 
+/**
+ * i3 (01.01.2027): where a seat is, for the screen reader and the plan: its row (row 1 is at the driver, the last row at the
+ * back), window or aisle. "ön sıra, cam kenarı", "3. sıra, koridor", "arka sıra, cam kenarı".
+ */
+export function seatPlace(layout: SeatLayout, seatNo: number, seatCount: number): { row: number; rows: number; window: boolean } {
+  const per = seatsPerRow(layout);
+  const idx = (seatNo - 1) % per;
+  return { row: Math.floor((seatNo - 1) / per) + 1, rows: Math.max(1, Math.ceil(seatCount / per)), window: idx === 0 || idx === per - 1 };
+}
+
+export function seatPlaceText(layout: SeatLayout, seatNo: number, seatCount: number,
+  t: (text: string, values?: Readonly<Record<string, string | number>>) => string = (s, v) => s.replace(/\{(\w+)\}/g, (a, k: string) => (v && k in v ? String(v[k]) : a))): string {
+  const p = seatPlace(layout, seatNo, seatCount);
+  const row = p.row === 1 ? t('ön sıra') : p.row === p.rows ? t('arka sıra') : t('{row}. sıra', { row: p.row });
+  return `${row}, ${p.window ? t('cam kenarı') : t('koridor')}`;
+}
+
 /** The seat sharing a 2-seat block, or null (single seat of a 2+1 row). */
 export function neighborSeat(layout: SeatLayout, seatNo: number): number | null {
   const per = seatsPerRow(layout);
