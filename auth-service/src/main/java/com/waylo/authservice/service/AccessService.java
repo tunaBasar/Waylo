@@ -95,7 +95,7 @@ public class AccessService {
 
         if (permission == Permission.RESERVATION_READ || permission == Permission.RESERVATION_REDEEM) {
             return role == Role.ORGANIZATION_OWNER || role == Role.HOTEL_OWNER
-                    || role == Role.HOTEL_MANAGER || role == Role.HOTEL_STAFF;
+                    || role == Role.HOTEL_MANAGER || role == Role.HOTEL_STAFF || role == Role.ORGANIZATION_STAFF;
         }
 
         if (permission == Permission.FINANCE_READ || permission == Permission.PACKAGE_MANAGE) {
@@ -129,6 +129,15 @@ public class AccessService {
                 return false;
             }
             return getOrganizationBusinessType(grant) == BusinessType.BUS;
+        }
+
+        // D128 desks: owner or ORGANIZATION_STAFF of that kind of organisation; staff has nothing else beyond reservations.
+        if (permission == Permission.RENTAL_DESK || permission == Permission.BUS_DESK || permission == Permission.TOUR_DESK) {
+            boolean member = (role == Role.ORGANIZATION_OWNER || role == Role.ORGANIZATION_STAFF) && scopeType == ScopeType.ORGANIZATION;
+            if (!member) return false;
+            BusinessType want = permission == Permission.RENTAL_DESK ? BusinessType.CAR_RENTAL
+                    : permission == Permission.BUS_DESK ? BusinessType.BUS : BusinessType.TRAVEL_AGENCY;
+            return getOrganizationBusinessType(grant) == want;
         }
 
         // TOUR_MANAGE: allowed only for ORGANIZATION_OWNER of a TRAVEL_AGENCY org (DECISIONS-3112 8.1).

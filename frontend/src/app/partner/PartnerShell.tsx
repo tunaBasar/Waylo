@@ -13,6 +13,7 @@ import { todayInIstanbul } from '@/lib/istanbul-time';
 import { missingOrgDocumentsText, documentTypeLabel, partnerCarApi, type PartnerCarStatus } from '@/lib/partner-car';
 import { BUS_DOC_LABEL, missingBusDocumentsText, partnerBusApi, type BusPartnerStatus } from '@/lib/bus';
 import { TOUR_NAV } from './tour/nav';
+import { TEAM_NAV_ITEM, businessStaffNav } from '@/lib/business-staff';
 import { onDocumentsChanged } from '@/lib/documents-changed';
 import { inReviewDocumentsText, splitDocumentBanner, type BannerDocument } from '@/lib/panel-labels';
 
@@ -317,7 +318,8 @@ function PartnerFrame({ children }: { children: React.ReactNode }) {
 
   // Determine nav and subtitle
   const noOrg = !loading && !error && memberships.length === 0;
-  const nav = packagesNavFor(membership, financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? carNav : isBusOrg ? busNav : isTourOrg ? TOUR_NAV : hotelNavFor(membership, hotelId, hotelNav)));
+  const businessNav = (n: NavItem[]) => businessStaffNav(membership, n, TEAM_NAV_ITEM as NavItem);
+  const nav = packagesNavFor(membership, financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? businessNav(carNav) : isBusOrg ? businessNav(busNav) : isTourOrg ? businessNav(TOUR_NAV) : hotelNavFor(membership, hotelId, hotelNav)));
 
   return (
     <SurfaceGuard hasMembership={hasMembership}>

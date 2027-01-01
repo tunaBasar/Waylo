@@ -445,6 +445,50 @@ class AccessServiceTest {
         }
     }
 
+    // ---- BUSINESS-STAFF-CONTRACT (D128): ORGANIZATION_STAFF of car, bus and agency ----
+
+    @Nested
+    @DisplayName("ORGANIZATION_STAFF")
+    class OrganizationStaffTests {
+
+        private void staffOf(BusinessType type) {
+            var staff = makeGrantWithBusinessType(Role.ORGANIZATION_STAFF, ScopeType.ORGANIZATION, CAR_ORG_ID, type);
+            when(accessQueryRepository.findActiveGrants(USER_ID, CAR_ORG_ID)).thenReturn(List.of(staff));
+        }
+
+        private boolean can(Permission p) { return accessService.check(USER_ID, CAR_ORG_ID, null, p).allowed(); }
+
+        @Test
+        @DisplayName("staff gets reservations, scan and the desk of his own kind of business, nothing else")
+        void staff_dailyWorkOnly() {
+            for (BusinessType type : List.of(BusinessType.CAR_RENTAL, BusinessType.BUS, BusinessType.TRAVEL_AGENCY)) {
+                staffOf(type);
+                assertTrue(can(Permission.RESERVATION_READ), type + " read");
+                assertTrue(can(Permission.RESERVATION_REDEEM), type + " scan");
+                assertEquals(type == BusinessType.CAR_RENTAL, can(Permission.RENTAL_DESK), type + " rental desk");
+                assertEquals(type == BusinessType.BUS, can(Permission.BUS_DESK), type + " bus desk");
+                assertEquals(type == BusinessType.TRAVEL_AGENCY, can(Permission.TOUR_DESK), type + " tour desk");
+                for (Permission denied : List.of(Permission.FLEET_MANAGE, Permission.BUS_MANAGE, Permission.TOUR_MANAGE,
+                        Permission.FINANCE_READ, Permission.PACKAGE_MANAGE, Permission.HOTEL_CREATE, Permission.HOTEL_MANAGE,
+                        Permission.ROOM_MANAGE)) {
+                    assertFalse(can(denied), type + " " + denied);
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("the owner keeps the desks, hotel staff gets none")
+        void owner_hasDesk_hotelStaffNot() {
+            var owner = makeGrantWithBusinessType(Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION, CAR_ORG_ID, BusinessType.CAR_RENTAL);
+            when(accessQueryRepository.findActiveGrants(USER_ID, CAR_ORG_ID)).thenReturn(List.of(owner));
+            assertTrue(can(Permission.RENTAL_DESK));
+            var hotelStaff = makeGrantWithBusinessType(Role.HOTEL_STAFF, ScopeType.HOTEL, HOTEL_ID, BusinessType.HOTEL);
+            when(accessQueryRepository.findActiveGrants(USER_ID, CAR_ORG_ID)).thenReturn(List.of(hotelStaff));
+            assertFalse(can(Permission.RENTAL_DESK));
+            assertFalse(can(Permission.BUS_DESK));
+        }
+    }
+
     // ---- HOTEL_CREATE on CAR_RENTAL org tests ----
 
     @Nested

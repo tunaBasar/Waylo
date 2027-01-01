@@ -41,6 +41,17 @@ class AuthGatewayTest {
     }
 
     @Test
+    void rentalDesk_asksRentalDesk_andStaysCarOnly() {
+        when(client.check(user, org, "RENTAL_DESK")).thenReturn(new AccessDecision(true, List.of("HOTEL_STAFF")));
+        when(client.organization(org)).thenReturn(new OrgInfo(org, "Car", "ACTIVE", "CAR_RENTAL", "COMPANY"));
+        assertThat(gateway.requireRentalDesk(user, org).carRental()).isTrue();
+        verify(client, never()).check(user, org, "FLEET_MANAGE");
+
+        when(client.check(user, org, "RENTAL_DESK")).thenReturn(new AccessDecision(false, List.of()));
+        assertThatThrownBy(() -> gateway.requireRentalDesk(user, org)).isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
     void allowedCarRentalOrg_returnsOrg() {
         when(client.check(user, org, "FLEET_MANAGE")).thenReturn(new AccessDecision(true, List.of()));
         when(client.organization(org)).thenReturn(new OrgInfo(org, "Car", "ACTIVE", "CAR_RENTAL", "COMPANY"));

@@ -62,7 +62,7 @@ public class FleetService {
 
     @Transactional(readOnly = true)
     public List<BranchResponse> listBranches(UUID userId, UUID orgId) {
-        auth.requireFleetManager(userId, orgId);
+        auth.requireRentalDesk(userId, orgId);
         return branches.findByOrganizationIdOrderByName(orgId).stream().map(BranchResponse::of).toList();
     }
 
@@ -106,7 +106,7 @@ public class FleetService {
 
     @Transactional(readOnly = true)
     public List<VehicleResponse> listVehicles(UUID userId, UUID orgId) {
-        OrgInfo org = auth.requireFleetManager(userId, orgId);
+        OrgInfo org = auth.requireRentalDesk(userId, orgId);
         List<CarDocument> orgDocs = documents.findByOrganizationIdAndVehicleIdIsNull(orgId);
         boolean orgOk = Sellability.orgSellable(org, orgDocs, today(), settings.individualPartnersEnabled());
         List<Vehicle> list = vehicles.findByOrganizationIdOrderByPlateNumber(orgId);
@@ -261,7 +261,7 @@ public class FleetService {
 
     @Transactional(readOnly = true)
     public List<RentalResponse> partnerRentals(UUID userId, UUID orgId) {
-        auth.requireFleetManager(userId, orgId);
+        auth.requireRentalDesk(userId, orgId);
         return withPhones(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(orgId,
                 List.of(RentalStatus.CONFIRMED, RentalStatus.CANCELLED)).stream().map(this::withLicence).toList());
     }

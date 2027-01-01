@@ -35,7 +35,7 @@ public class RoleGrantService {
 
     private static final Logger log = LoggerFactory.getLogger(RoleGrantService.class);
 
-    private static final Set<Role> GRANTABLE_ROLES = EnumSet.of(Role.HOTEL_OWNER, Role.HOTEL_MANAGER, Role.HOTEL_STAFF);
+    private static final Set<Role> GRANTABLE_ROLES = EnumSet.of(Role.HOTEL_OWNER, Role.HOTEL_MANAGER, Role.HOTEL_STAFF, Role.ORGANIZATION_STAFF);
 
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
@@ -70,6 +70,19 @@ public class RoleGrantService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Organization is not active");
         }
 
+        // BUSINESS-STAFF-CONTRACT (D128): car rental, bus and travel agency grant only ORGANIZATION_STAFF, on the whole
+        // organisation, only by the owner; hotels keep their three hotel roles.
+        boolean carDesk = org.getBusinessType() != com.waylo.authservice.domain.BusinessType.HOTEL;
+        if (carDesk != (req.role() == Role.ORGANIZATION_STAFF)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, carDesk
+                    ? "This organization grants only the staff role" : "ORGANIZATION_STAFF is not a hotel role");
+        }
+        if (!carDesk && req.hotelId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "hotelId is required");
+        }
+        ScopeType scopeType = carDesk ? ScopeType.ORGANIZATION : ScopeType.HOTEL;
+        UUID scopeId = carDesk ? organizationId : req.hotelId();
+
         // Rule 3: actor membership and authority
         Optional<OrganizationMembership> actorMemberOpt =
                 membershipRepository.findByUserIdAndOrganizationId(actorId, organizationId);
@@ -103,8 +116,12 @@ public class RoleGrantService {
                     "Cannot grant a role beyond your own authority");
         }
 
+        if (carDesk && !hasOrgOwner) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot grant a role beyond your own authority");
+        }
+
         // Rule 4: hotel belongs to organization
-        if (!hotelBelongsToOrganization(req.hotelId(), organizationId)) {
+        if (!carDesk && !hotelBelongsToOrganization(req.hotelId(), organizationId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Hotel does not belong to this organization");
         }
@@ -131,19 +148,19 @@ public class RoleGrantService {
 
         // Duplicate check
         if (roleAssignmentRepository.existsByMembershipIdAndRoleAndScopeTypeAndScopeId(
-                targetMember.getId(), req.role(), ScopeType.HOTEL, req.hotelId())) {
+                targetMember.getId(), req.role(), scopeType, scopeId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Role assignment already exists");
         }
 
         // Create grant
-        RoleAssignment assignment = new RoleAssignment(targetMember, req.role(), ScopeType.HOTEL, req.hotelId());
+        RoleAssignment assignment = new RoleAssignment(targetMember, req.role(), scopeType, scopeId);
         assignment = roleAssignmentRepository.save(assignment);
 
         // Bump permission version
         targetMember.incrementPermissionVersion();
         membershipRepository.save(targetMember);
 
-        return new RoleGrantResult(assignment.getId(), target.getId(), req.role(), ScopeType.HOTEL, req.hotelId());
+        return new RoleGrantResult(assignment.getId(), target.getId(), req.role(), scopeType, scopeId);
     }
 
     private static final Set<Role> MEMBER_VIEW_ROLES = EnumSet.of(Role.ORGANIZATION_OWNER, Role.HOTEL_OWNER, Role.HOTEL_MANAGER);

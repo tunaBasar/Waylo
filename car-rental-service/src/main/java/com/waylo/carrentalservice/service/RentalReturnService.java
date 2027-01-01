@@ -111,7 +111,7 @@ public class RentalReturnService {
 
     @Transactional(readOnly = true)
     public List<RentalState> partnerStates(UUID userId, UUID orgId) {
-        auth.requireFleetManager(userId, orgId);
+        auth.requireRentalDesk(userId, orgId);
         List<Rental> list = rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(orgId,
                 List.of(RentalStatus.CONFIRMED, RentalStatus.CANCELLED));
         Map<UUID, Instant> recorded = firstRecorded(list.stream().map(r -> r.id).toList());
@@ -125,27 +125,27 @@ public class RentalReturnService {
 
     @Transactional(readOnly = true)
     public ReturnDetail partnerDetail(UUID userId, UUID orgId, UUID rentalId) {
-        auth.requireFleetManager(userId, orgId);
+        auth.requireRentalDesk(userId, orgId);
         return detail(ownRental(orgId, rentalId));
     }
 
     @Transactional
     public PhotoResponse uploadPhoto(UUID userId, UUID orgId, UUID rentalId, MultipartFile file) {
-        auth.requireFleetManager(userId, orgId);
+        auth.requireRentalDesk(userId, orgId);
         Rental r = ownRental(orgId, rentalId);
         return storePhoto(r, userId, file);
     }
 
     @Transactional
     public ReturnDetail record(UUID userId, UUID orgId, UUID rentalId, ReturnRequest req) {
-        auth.requireFleetManager(userId, orgId);
+        auth.requireRentalDesk(userId, orgId);
         return save(ownRental(orgId, rentalId), userId, req, false);
     }
 
     /** Lane 2 A: optional photos at the handover, up to 8, while the return is not recorded yet. */
     @Transactional
     public PhotoResponse uploadPickupPhoto(UUID userId, UUID orgId, UUID rentalId, MultipartFile file) {
-        auth.requireFleetManager(userId, orgId);
+        auth.requireRentalDesk(userId, orgId);
         Rental r = ownRental(orgId, rentalId);
         if (r.pickedUpAt == null) throw new BusinessRuleException("RENTAL_NOT_PICKED_UP", "Araç henüz teslim edilmedi.");
         if (returns.findFirstByRentalIdOrderByVersionDesc(rentalId).isPresent()) {
@@ -170,7 +170,7 @@ public class RentalReturnService {
      */
     @Transactional
     public RentalFacts pickupValues(UUID userId, UUID orgId, UUID rentalId, PickupValues v) {
-        auth.requireFleetManager(userId, orgId);
+        auth.requireRentalDesk(userId, orgId);
         Rental r = ownRental(orgId, rentalId);
         if (r.pickedUpAt == null) throw new BusinessRuleException("RENTAL_NOT_PICKED_UP", "Araç henüz teslim edilmedi.");
         if (v == null || v.odometer() == null && v.fuel() == null) {
@@ -256,7 +256,7 @@ public class RentalReturnService {
         }
     }
 
-    public void requirePartner(UUID userId, UUID orgId) { auth.requireFleetManager(userId, orgId); }
+    public void requirePartner(UUID userId, UUID orgId) { auth.requireRentalDesk(userId, orgId); }
 
     // ---------------------------------------------------------------- reminders (1.6)
 

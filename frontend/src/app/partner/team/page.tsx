@@ -5,11 +5,14 @@ import { usePartner } from '@/lib/partner-context';
 import { ROLE_LABEL, partnerErrorMessage, sectionErrorMessage, partnerApi, teamInviteErrorMessage, type PartnerRole, type TeamMember } from '@/lib/partner';
 import { formatDate } from '@/lib/utils';
 import { canRevokeGrant, grantableRolesFor, hotelsForGrant } from '@/lib/partner-permissions';
+import { STAFF_ROLE, STAFF_ROLE_TEXT, isOrgOwner, type StaffBusiness } from '@/lib/business-staff';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, Card, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
 
 export default function PartnerTeamPage() {
-  const { membership, organizationId, hotels, hotelId, isCarRentalOrg, isBusOrg, loading: workspaceLoading } = usePartner();
+  const { membership, organizationId, hotels, hotelId, isCarRentalOrg, isBusOrg, isTourOrg, businessType, loading: workspaceLoading } = usePartner();
+  // BUSINESS-STAFF-CONTRACT (D128): car rental, bus and agency invite only "Çalışan", on the whole business, owner only
+  const staffOnly = isCarRentalOrg || isBusOrg || isTourOrg;
   const flight = useSingleFlight();
   const [reloads, setReloads] = useState(0);
   const key = `${organizationId}|${reloads}`;
@@ -35,22 +38,24 @@ export default function PartnerTeamPage() {
   const error = result?.error ?? null;
 
   const grantHotels = hotelsForGrant(membership, hotels);
-  const canInvite = !isCarRentalOrg && !isBusOrg && grantHotels.length > 0;
+  const canInvite = staffOnly ? isOrgOwner(membership) : grantHotels.length > 0;
   const targetHotel = grantHotels.find(h => h.id === inviteHotel)?.id
     ?? grantHotels.find(h => h.id === hotelId)?.id ?? grantHotels[0]?.id ?? '';
-  const roleOptions = grantableRolesFor(membership, targetHotel) as PartnerRole[];
+  const roleOptions = (staffOnly ? [STAFF_ROLE] : grantableRolesFor(membership, targetHotel)) as PartnerRole[];
   const effectiveRole = roleOptions.includes(role) ? role : (roleOptions[0] ?? role);
   const hotelName = (m: TeamMember) => m.scopeType === 'ORGANIZATION' ? 'Tüm işletme'
     : hotels.find(h => h.id === m.scopeId)?.name ?? 'Diğer otel';
 
   async function invite(e: React.FormEvent) {
     e.preventDefault();
-    if (!organizationId || !targetHotel) return;
+    if (!organizationId || (!staffOnly && !targetHotel)) return;
     await flight(`team-invite:${organizationId}`, async () => {
       setBusy(true);
       setNotice(null);
       try {
-        await partnerApi.grantRole(organizationId, { email: email.trim(), role: effectiveRole, hotelId: targetHotel });
+        await partnerApi.grantRole(organizationId, staffOnly
+          ? { email: email.trim(), role: 'ORGANIZATION_STAFF' }
+          : { email: email.trim(), role: effectiveRole, hotelId: targetHotel });
         setEmail('');
         setNotice('Rol verildi');
         await load();
@@ -98,14 +103,19 @@ export default function PartnerTeamPage() {
                 {roleOptions.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
               </select>
             </Field>
-            <Field label="Otel">
-              <select className={inputClass} value={targetHotel} onChange={e => setInviteHotel(e.target.value)}>
-                {grantHotels.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
-              </select>
-            </Field>
-            <Button type="submit" disabled={busy || !targetHotel || !email.trim()}>Rol ver</Button>
+            {!staffOnly && (
+              <Field label="Otel">
+                <select className={inputClass} value={targetHotel} onChange={e => setInviteHotel(e.target.value)}>
+                  {grantHotels.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
+                </select>
+              </Field>
+            )}
+            <Button type="submit" disabled={busy || (!staffOnly && !targetHotel) || !email.trim()}>Rol ver</Button>
           </form>
-          <p className="mt-2 text-xs text-on-surface-variant">Kişinin önce Waylo&apos;ya kayıt olması gerekir.</p>
+          {staffOnly && businessType && businessType in STAFF_ROLE_TEXT && (
+            <p className="mt-2 text-sm text-on-surface" data-testid="staff-role-text">{STAFF_ROLE_TEXT[businessType as StaffBusiness]}</p>
+          )}
+          <p className="mt-2 text-xs text-on-surface-variant">Kişinin önce Waylo&apos;ya kayıt olması gerekir. Yetkiyi kaldırdığınızda hemen geçerli olur.</p>
         </Card>
       )}
 
@@ -120,7 +130,7 @@ export default function PartnerTeamPage() {
             { key: 'name', header: 'Kişi', primary: true, cell: m => m.name || m.email },
             { key: 'email', header: 'E-posta', cell: m => <span className="break-all text-on-surface-variant">{m.email}</span> },
             { key: 'role', header: 'Rol', cell: m => <StatusChip tone="info" icon="badge">{ROLE_LABEL[m.role]}</StatusChip> },
-            { key: 'hotel', header: 'Otel', cell: m => hotelName(m) },
+            ...(staffOnly ? [] : [{ key: 'hotel', header: 'Otel', cell: (m: TeamMember) => hotelName(m) }]),
             { key: 'since', header: 'Tarih', cell: m => <span className="num">{formatDate(m.createdAt)}</span> },
           ]}
           actions={m => canRevokeGrant(membership, m)

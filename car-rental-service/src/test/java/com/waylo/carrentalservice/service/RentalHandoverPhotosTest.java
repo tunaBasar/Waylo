@@ -93,7 +93,9 @@ class RentalHandoverPhotosTest {
     @Test
     void pickupPhotosAreStoredAsPickupUpToEightAndShownInTheFacts() {
         for (int i = 0; i < RentalReturnService.MAX_PICKUP_PHOTOS; i++) pickupPhoto();
-        verify(auth, atLeastOnce()).requireFleetManager(user, orgId);
+        // D128: the counter staff takes the handover photos, so the desk check, never the owner-only fleet check
+        verify(auth, atLeastOnce()).requireRentalDesk(user, orgId);
+        verify(auth, never()).requireFleetManager(any(), any());
         assertThat(files).allMatch(p -> RentalReturnPhoto.KIND_PICKUP.equals(p.kind));
         assertThatThrownBy(this::pickupPhoto).isInstanceOfSatisfying(BusinessRuleException.class,
                 e -> assertThat(e.getRuleCode()).isEqualTo("TOO_MANY_PHOTOS"));

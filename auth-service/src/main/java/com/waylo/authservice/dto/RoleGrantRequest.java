@@ -10,5 +10,6 @@ import java.util.UUID;
 public record RoleGrantRequest(
         @NotBlank @Email String email,
         @NotNull Role role,
-        @NotNull UUID hotelId) {
+        /** Required for hotel organizations; empty for the counter staff of a car rental organization (item 31). */
+        UUID hotelId) {
 }

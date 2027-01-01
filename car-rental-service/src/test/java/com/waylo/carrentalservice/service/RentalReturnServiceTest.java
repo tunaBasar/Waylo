@@ -243,7 +243,7 @@ class RentalReturnServiceTest {
         f = service.pickupValues(user, orgId, rental.id, new PickupValues(99999, 2));
         assertThat(f.pickupOdometer()).isEqualTo(12000);
         assertThat(f.pickupFuel()).isEqualTo(6);
-        verify(auth, times(2)).requireFleetManager(user, orgId);
+        verify(auth, times(2)).requireRentalDesk(user, orgId);
     }
 
     @Test

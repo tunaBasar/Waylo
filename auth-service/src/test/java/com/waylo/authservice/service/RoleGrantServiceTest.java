@@ -136,6 +136,51 @@ class RoleGrantServiceTest {
     // --- GRANT TESTS ---
 
     @Test
+    void grantRole_carRentalOwner_grantsOrganizationStaff_withoutHotel() throws Exception {
+        organization.setBusinessType(com.waylo.authservice.domain.BusinessType.CAR_RENTAL);
+        RoleAssignment orgOwnerAssign = createActorOrgOwnerAssignment(actorMembership);
+        when(organizationRepository.findById(ORGANIZATION_ID)).thenReturn(Optional.of(organization));
+        when(membershipRepository.findByUserIdAndOrganizationId(ACTOR_ID, ORGANIZATION_ID)).thenReturn(Optional.of(actorMembership));
+        when(roleAssignmentRepository.findByMembershipId(MEMBERSHIP_ID)).thenReturn(List.of(orgOwnerAssign));
+        when(userRepository.findByEmailIgnoreCase(TARGET_EMAIL)).thenReturn(Optional.of(target));
+        when(membershipRepository.findByUserIdAndOrganizationId(USER_ID, ORGANIZATION_ID)).thenReturn(Optional.of(targetMembership));
+        when(roleAssignmentRepository.existsByMembershipIdAndRoleAndScopeTypeAndScopeId(any(), any(), any(), any())).thenReturn(false);
+        when(roleAssignmentRepository.save(any(RoleAssignment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        RoleGrantResult result = roleGrantService.grantRole(ACTOR_ID, ORGANIZATION_ID, new RoleGrantRequest(TARGET_EMAIL, Role.ORGANIZATION_STAFF, null));
+
+        assertEquals(Role.ORGANIZATION_STAFF, result.role());
+        assertEquals(ScopeType.ORGANIZATION, result.scopeType());
+        assertEquals(ORGANIZATION_ID, result.scopeId());
+        verifyNoInteractions(hotelCatalogClient);
+    }
+
+    @Test
+    void grantRole_carRental_onlyTheStaffRole() {
+        organization.setBusinessType(com.waylo.authservice.domain.BusinessType.CAR_RENTAL);
+        when(organizationRepository.findById(ORGANIZATION_ID)).thenReturn(Optional.of(organization));
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+                () -> roleGrantService.grantRole(ACTOR_ID, ORGANIZATION_ID, new RoleGrantRequest(TARGET_EMAIL, Role.HOTEL_MANAGER, null)));
+        assertEquals(HttpStatus.BAD_REQUEST, e.getStatusCode());
+    }
+
+    @Test
+    void grantRole_hotelOrg_noOrganizationStaff() {
+        when(organizationRepository.findById(ORGANIZATION_ID)).thenReturn(Optional.of(organization));
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+                () -> roleGrantService.grantRole(ACTOR_ID, ORGANIZATION_ID, new RoleGrantRequest(TARGET_EMAIL, Role.ORGANIZATION_STAFF, null)));
+        assertEquals(HttpStatus.BAD_REQUEST, e.getStatusCode());
+    }
+
+    @Test
+    void grantRole_hotelOrg_stillNeedsAHotel() {
+        when(organizationRepository.findById(ORGANIZATION_ID)).thenReturn(Optional.of(organization));
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+                () -> roleGrantService.grantRole(ACTOR_ID, ORGANIZATION_ID, new RoleGrantRequest(TARGET_EMAIL, Role.HOTEL_STAFF, null)));
+        assertEquals(HttpStatus.BAD_REQUEST, e.getStatusCode());
+    }
+
+    @Test
     void grantRole_organizationOwner_grants_MANAGER_ok() throws Exception {
         // Arrange
         RoleAssignment orgOwnerAssign = createActorOrgOwnerAssignment(actorMembership);

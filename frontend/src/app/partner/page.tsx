@@ -35,6 +35,8 @@ import { canViewFinance } from '@/lib/partner-permissions';
 import { labelOf, PUBLICATION_REQUEST_STATUS_LABEL } from '@/lib/panel-labels';
 import { BankReviewNote, WaitingOnYou, useWaitingOnYou } from '@/components/partner/WaitingOnYou';
 import { organizationStatusText } from '@/lib/waiting-on-you';
+import { isOrgStaff } from '@/lib/business-staff';
+import { StaffHome } from '@/components/partner/StaffHome';
 
 /** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
 const COVER_LIMIT = 2;
@@ -494,6 +496,7 @@ export default function PartnerOrganizationsPage() {
   const [photosVersion, setPhotosVersion] = useState(0);
 
   const isOwner = membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER') ?? false;
+  const staff = isOrgStaff(membership);
   const waiting = useWaitingOnYou(membership ?? null, hotels, canViewFinance(membership));
 
   if (loading) return <LoadingRows />;
@@ -503,6 +506,7 @@ export default function PartnerOrganizationsPage() {
     <div className="space-y-space-lg">
       <WaitingOnYou items={waiting} />
       <BankReviewNote />
+      {staff && <StaffHome />}
       <section className="space-y-space-sm">
         <PageHeader
           title="İşletmeler"
@@ -539,7 +543,7 @@ export default function PartnerOrganizationsPage() {
 
       {organizationId && !isTourOrg && canViewFinance(membership) && <PackagesCard organizationId={organizationId} />}
 
-      {organizationId && isTourOrg && (
+      {organizationId && isTourOrg && !staff && (
         <section className="space-y-space-sm" data-testid="tour-next-steps">
           <PageHeader title="Seyahat acentesi" subtitle="Satışa açılmak için sırasıyla tamamlayın" />
           <Card className="p-4 text-sm">
@@ -552,7 +556,7 @@ export default function PartnerOrganizationsPage() {
         </section>
       )}
 
-      {organizationId && isCarRentalOrg && (
+      {organizationId && isCarRentalOrg && !staff && (
         <section className="space-y-space-sm" data-testid="car-next-steps">
           <PageHeader title="Araç kiralama" subtitle="Satışa açılmak için sırasıyla tamamlayın" />
           <Card className="p-4 text-sm">

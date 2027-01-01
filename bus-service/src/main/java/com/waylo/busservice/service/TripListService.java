@@ -65,7 +65,7 @@ public class TripListService {
 
     @Transactional(readOnly = true)
     public TripPage list(UUID userId, UUID orgId, Filter f) {
-        auth.requireBusManager(userId, orgId);
+        auth.requireBusDesk(userId, orgId);
         LocalDate today = LocalDate.now(clock.withZone(BusSettings.ZONE));
         LocalDate from = f.from() != null ? f.from() : (f.to() != null ? f.to().minusDays(DEFAULT_DAYS - 1) : today);
         LocalDate to = f.to() != null ? f.to() : from.plusDays(DEFAULT_DAYS - 1);
@@ -84,7 +84,7 @@ public class TripListService {
     /** Given trips of the company (the bookings page names the trips of its bookings), at most one page. */
     @Transactional(readOnly = true)
     public List<TripResponse> byIds(UUID userId, UUID orgId, Collection<UUID> ids) {
-        auth.requireBusManager(userId, orgId);
+        auth.requireBusDesk(userId, orgId);
         if (ids.size() > MAX_SIZE) throw new BusinessRuleException("TOO_MANY_IDS", "At most " + MAX_SIZE + " trips at once");
         List<Trip> own = trips.findAllById(ids).stream().filter(t -> t.organizationId.equals(orgId))
                 .sorted(Comparator.comparing((Trip t) -> t.departureAt)).toList();
@@ -93,7 +93,7 @@ public class TripListService {
 
     @Transactional(readOnly = true)
     public List<Line> lines(UUID userId, UUID orgId) {
-        auth.requireBusManager(userId, orgId);
+        auth.requireBusDesk(userId, orgId);
         return trips.lines(orgId, clock.instant().minus(LINES_SINCE)).stream()
                 .map(r -> new Line((String) r[0], (String) r[1])).toList();
     }

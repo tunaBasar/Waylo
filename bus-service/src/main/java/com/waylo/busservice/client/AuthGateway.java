@@ -66,6 +66,25 @@ public class AuthGateway {
         return org;
     }
 
+    /** BUSINESS-STAFF-CONTRACT (D128): owner or ORGANIZATION_STAFF (BUS_DESK), for the passenger list. */
+    public OrgInfo requireBusDesk(UUID userId, UUID organizationId) {
+        AccessDecision decision;
+        try {
+            decision = client.check(userId, organizationId, "BUS_DESK");
+        } catch (RuntimeException ex) {
+            throw unavailable(ex);
+        }
+        if (decision == null || !decision.allowed()) {
+            throw new ForbiddenException("You are not allowed to see this organization's passengers");
+        }
+        OrgInfo org = organization(organizationId);
+        if (!org.bus()) {
+            throw new ForbiddenException("Organization is not a bus company partner");
+        }
+        TenantContext.authorizePartner(organizationId);
+        return org;
+    }
+
     /** 404 when missing, 503 when auth is unreachable. */
     public OrgInfo organization(UUID organizationId) {
         try {

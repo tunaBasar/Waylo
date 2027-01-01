@@ -20,5 +20,13 @@ public enum Permission {
     /** Manage curated packages (D118): ORGANIZATION_OWNER of any business type, HOTEL_OWNER, HOTEL_MANAGER (not HOTEL_STAFF). */
     PACKAGE_MANAGE,
     /** Manage tours, departures and agency documents (DECISIONS-3112 8): ORGANIZATION_OWNER of a TRAVEL_AGENCY org only. */
-    TOUR_MANAGE
+    TOUR_MANAGE,
+    /**
+     * BUSINESS-STAFF-CONTRACT (D128), the daily work of a non-hotel partner: ORGANIZATION_OWNER or ORGANIZATION_STAFF of
+     * that kind of organisation. RENTAL_DESK (CAR_RENTAL): rentals, branches and cars to read, pick-up values, return with
+     * photos. BUS_DESK (BUS): passenger list. TOUR_DESK (TRAVEL_AGENCY): participant list of a departure.
+     */
+    RENTAL_DESK,
+    BUS_DESK,
+    TOUR_DESK
 }

@@ -13,7 +13,7 @@ export type BusinessType = 'HOTEL' | 'CAR_RENTAL' | 'BUS' | 'TRAVEL_AGENCY';
 export type LegalType = 'COMPANY' | 'INDIVIDUAL';
 export type OrganizationStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
 export type MembershipStatus = 'ACTIVE' | 'SUSPENDED' | 'REVOKED';
-export type PartnerRole = 'ORGANIZATION_OWNER' | 'HOTEL_OWNER' | 'HOTEL_MANAGER' | 'HOTEL_STAFF';
+export type PartnerRole = 'ORGANIZATION_OWNER' | 'HOTEL_OWNER' | 'HOTEL_MANAGER' | 'HOTEL_STAFF' | 'ORGANIZATION_STAFF';
 export type ScopeType = 'ORGANIZATION' | 'HOTEL';
 export type CatalogStatus = 'ACTIVE' | 'INACTIVE';
 export type MealPlan = 'ROOM_ONLY' | 'BREAKFAST' | 'HALF_BOARD' | 'FULL_BOARD' | 'ALL_INCLUSIVE';
@@ -73,7 +73,8 @@ export interface Membership {
 export interface RoleGrantRequest {
   email: string;
   role: PartnerRole;
-  hotelId: string;
+  /** Hotels only; empty for ORGANIZATION_STAFF of car rental, bus and travel agency (BUSINESS-STAFF-CONTRACT). */
+  hotelId?: string;
 }
 
 export interface RoleGrantResult {
@@ -769,6 +770,7 @@ export const ROLE_LABEL: Record<PartnerRole, string> = {
   HOTEL_OWNER: 'Otel sahibi',
   HOTEL_MANAGER: 'Otel yöneticisi',
   HOTEL_STAFF: 'Otel personeli',
+  ORGANIZATION_STAFF: 'Çalışan',
 };
 
 export const ORDER_STATUS_LABEL: Record<PartnerOrderStatus, string> = {

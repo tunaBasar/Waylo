@@ -204,7 +204,7 @@ public class TourService {
 
     @Transactional(readOnly = true)
     public List<Managed> partnerList(UUID userId, UUID orgId) {
-        requireTourManage(userId, orgId);
+        requireTourDesk(userId, orgId);
         return tours.findByOrganizationIdAndStatusNotOrderByUpdatedAtDesc(orgId, Tour.Status.ARCHIVED).stream()
                 .map(t -> managed(t, false)).toList();
     }
@@ -370,7 +370,7 @@ public class TourService {
 
     @Transactional(readOnly = true)
     public List<TourDtos.ManifestRow> manifest(UUID userId, UUID orgId, UUID tourId, UUID departureId) {
-        requireTourManage(userId, orgId);
+        requireTourDesk(userId, orgId);
         ownedBy(orgId, tourId);
         departureOf(tourId, departureId);
         List<TourDtos.ManifestRow> rows = new ArrayList<>();
@@ -492,12 +492,21 @@ public class TourService {
     }
 
     void requireTourManage(UUID userId, UUID orgId) {
+        require(userId, orgId, "TOUR_MANAGE");
+    }
+
+    /** BUSINESS-STAFF-CONTRACT (D128): owner or ORGANIZATION_STAFF of the agency, for the participant list only. */
+    void requireTourDesk(UUID userId, UUID orgId) {
+        require(userId, orgId, "TOUR_DESK");
+    }
+
+    private void require(UUID userId, UUID orgId, String permission) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
         AuthAccessClient.AccessDecision decision;
         try {
-            decision = accessClient.check(userId, orgId, "TOUR_MANAGE");
+            decision = accessClient.check(userId, orgId, permission);
         } catch (RuntimeException e) {
-            log.warn("Authorization service unavailable for userId={}, permission=TOUR_MANAGE", userId);
+            log.warn("Authorization service unavailable for userId={}, permission={}", userId, permission);
             throw new AuthorizationUnavailableException("Authorization service unavailable");
         }
         if (decision == null || !decision.allowed()) {

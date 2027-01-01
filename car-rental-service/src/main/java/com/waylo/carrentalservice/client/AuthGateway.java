@@ -43,6 +43,29 @@ public class AuthGateway {
         return org;
     }
 
+    /**
+     * Rental desk (feedback 2027-01-01, item 31): the owner and the counter staff of a CAR_RENTAL organization (RENTAL_DESK
+     * in auth-service). Rentals, branches and cars to read, pick-up values, return with photos; never prices, fleet,
+     * documents or money.
+     */
+    public OrgInfo requireRentalDesk(UUID userId, UUID organizationId) {
+        AccessDecision decision;
+        try {
+            decision = client.check(userId, organizationId, "RENTAL_DESK");
+        } catch (RuntimeException ex) {
+            throw unavailable(ex);
+        }
+        if (decision == null || !decision.allowed()) {
+            throw new ForbiddenException("You are not allowed to work on this organization's rentals");
+        }
+        OrgInfo org = organization(organizationId);
+        if (!org.carRental()) {
+            throw new ForbiddenException("Organization is not a car rental partner");
+        }
+        TenantContext.authorizePartner(organizationId);
+        return org;
+    }
+
     /** 404 when missing, 503 when auth is unreachable. */
     public OrgInfo organization(UUID organizationId) {
         try {

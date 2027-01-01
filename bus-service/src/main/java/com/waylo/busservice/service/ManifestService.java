@@ -43,7 +43,7 @@ public class ManifestService {
 
     @Transactional(readOnly = true)
     public TripManifest manifest(UUID userId, UUID orgId, UUID tripId) {
-        auth.requireBusManager(userId, orgId);
+        auth.requireBusDesk(userId, orgId);
         Trip trip = trips.findById(tripId).filter(t -> t.organizationId.equals(orgId))
                 .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
         List<Booking> list = bookings.findByTripIdAndStatusIn(trip.id, LISTED).stream()

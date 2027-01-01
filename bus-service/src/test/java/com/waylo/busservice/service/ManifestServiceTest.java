@@ -94,7 +94,7 @@ class ManifestServiceTest {
 
     @Test
     void userWithoutBusManageIsRejectedBeforeAnyRead() {
-        when(auth.requireBusManager(user, orgId)).thenThrow(new ForbiddenException("no"));
+        when(auth.requireBusDesk(user, orgId)).thenThrow(new ForbiddenException("no"));
         assertThatThrownBy(() -> service.manifest(user, orgId, trip.id)).isInstanceOf(ForbiddenException.class);
         verifyNoInteractions(trips, bookings, tickets);
     }
