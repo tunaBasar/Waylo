@@ -10,16 +10,7 @@ export interface RebookItem {
 
 export const REBOOK_VERTICALS = ['HOTEL', 'CAR', 'BUS'];
 
-/** Search for the same product on another date. Hotel: the same hotel page; car and bus: their search. */
-export function rebookSearchUrl(item: RebookItem): string {
-  if (item.vertical === 'HOTEL' && item.hotelId) {
-    const q = item.adults ? `?adults=${item.adults}` : '';
-    return `/hotel/${encodeURIComponent(item.hotelId)}${q}`;
-  }
-  if (item.vertical === 'CAR') return '/cars';
-  if (item.vertical === 'BUS') return '/bus';
-  return '/support/new?topic=DATE_CHANGE';
-}
+// The search of the same product on another date: rebookHref in dateChangeFlow.ts (shared with D139).
 
 export const DATE_CHANGE_REASON: Record<string, string> = {
   FLIGHT_OR_TOUR: 'Uçuş ve turlarda tarih değiştirilemez. Destek talebi açın.',

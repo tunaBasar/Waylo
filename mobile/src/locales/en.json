@@ -3603,5 +3603,16 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Adım 1: Yeni rezervasyonu ödeyin. Eski rezervasyonunuz siz iptal edene kadar geçerli kalır.": "Step 1: Pay for the new booking. Your old booking stays valid until you cancel it.",
+  "Adım 2: Eski rezervasyonu iptal et, {refund} iade": "Step 2: Cancel the old booking, {refund} refund",
+  "Evet, eski rezervasyonu iptal et": "Yes, cancel the old booking",
+  "Tarih değişikliği tamamlandı. Eski rezervasyon iptal edildi, iade kartınıza yapılacak.": "The date change is done. The old booking was cancelled, the refund goes to your card.",
+  "Tarih değiştiriyorsunuz: {label}": "You are changing the dates of: {label}",
+  "Yeni giriş": "New check-in",
+  "Yeni rezervasyonu zaten yaptıysanız buradan seçebilirsiniz.": "If you already made the new booking, you can pick it here.",
+  "Yeni sipariş eski rezervasyona bağlanamadı. Eski siparişinizden elle seçebilirsiniz.": "The new order could not be linked to the old booking. You can pick it by hand on your old order.",
+  "Yeni çıkış": "New check-out",
+  "{label} iptal edilecek, {refund} kartınıza iade edilir. Emin misiniz?": "{label} will be cancelled and {refund} refunded to your card. Are you sure?",
+  "İade tutarı değişti. Yeni tutarı onaylayın.": "The refund amount changed. Please confirm the new amount."
 }

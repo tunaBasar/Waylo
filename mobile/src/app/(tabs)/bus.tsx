@@ -36,6 +36,7 @@ import { tripDetail } from '@/features/cart/display';
 import { outboundTravellers } from '@/features/plan/travellers';
 import { useCart } from '@/features/cart/CartContext';
 import { useAsync } from '@/features/useAsync';
+import { DateChangeBar } from '@/features/orders/DateChangeFlow';
 import { AsyncView, Button, Card, ErrorBanner, Field, Muted, Screen } from '@/components/ui';
 import { PlaceField, PlacePair } from '@/components/PlaceField';
 import { busCitySuggestions } from '@/features/places/api';
@@ -545,6 +546,7 @@ export default function Bus() {
       )}
       <View style={{ flex: 1 }}>
         <Screen>
+          <DateChangeBar />
           {open && q ? (
             <SeatPicker offer={open} search={{ from: q.from, to: q.to, date: q.date }} onBar={onBar} register={register} />
           ) : (

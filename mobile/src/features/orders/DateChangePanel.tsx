@@ -1,6 +1,6 @@
 // CHANGE-DATE-CONTRACT (D138): "Tarihi değiştir" on a paid HOTEL, CAR or BUS item. Twin of frontend/src/components/DateChangePanel.tsx.
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { api, ApiError, type Order } from '@/api';
 import { Button, Card, ErrorBanner, Muted } from '@/components/ui';
@@ -8,8 +8,12 @@ import { useT } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
 import {
   DATE_CHANGE_OLD_VALID, DATE_CHANGE_OVERLAP, DATE_CHANGE_PROMO, DATE_CHANGE_REASON, DATE_CHANGE_REFUND_LINE, DATE_CHANGE_STEPS,
-  linkableOrders, rebookSearchUrl, type DateChangeOptions, type DateChangeView, type RebookItem,
+  linkableOrders, type DateChangeOptions, type DateChangeView, type RebookItem,
 } from './rebook';
+import { DATE_CHANGE_CONFIRM, dateChangeLabel, rebookHref, saveDateChange, type DateChangeItem } from './dateChangeFlow';
+import { appHref } from './CompanyCancelHelp';
+import { DateField } from '@/components/DateField';
+import { addDays, isoDate, istanbulToday, parseIsoDate } from '@/features/dates';
 
 const e = encodeURIComponent;
 
@@ -22,21 +26,28 @@ export const dateChangeApi = {
 };
 
 export function DateChangePanel({ orderId, item, orders, openChange, money, onChanged }: {
-  orderId: string; item: RebookItem & { id: string }; orders: Order[]; openChange: DateChangeView | null;
+  orderId: string; item: RebookItem & DateChangeItem & { currency?: string }; orders: Order[]; openChange: DateChangeView | null;
   money: (v: number) => string; onChanged: () => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { color, type } = useTheme();
   const router = useRouter();
   const [opt, setOpt] = useState<DateChangeOptions | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [seen, setSeen] = useState<number | null>(null);
+  // i4-cift-3: one question with name, days and exact refund before the old booking is cancelled
+  const [ask, setAsk] = useState<number | null>(null);
+  // i4-cift-3: the new days are chosen here and travel to the hotel screen (old days until changed)
+  const [newIn, setNewIn] = useState<Date | null>(item.checkIn ? parseIsoDate(item.checkIn) : null);
+  const [newOut, setNewOut] = useState<Date | null>(item.checkOut ? parseIsoDate(item.checkOut) : null);
   async function run(f: () => Promise<unknown>) {
     setBusy(true); setMsg(null);
     try { await f(); } catch (err) {
       if (err instanceof ApiError && err.code === 'DATE_CHANGE_COST_CHANGED') {
-        setSeen((await dateChangeApi.options(orderId, item.id)).refund ?? 0);
+        const r = (await dateChangeApi.options(orderId, item.id)).refund ?? 0;
+        setSeen(r);
+        setAsk(r);
       }
       setMsg(err instanceof ApiError ? err.message : t('İşlem yapılamadı.'));
     } finally { setBusy(false); }
@@ -48,11 +59,22 @@ export function DateChangePanel({ orderId, item, orders, openChange, money, onCh
         <Text style={{ ...type.titleMd, color: color.onSurface }}>{t(DATE_CHANGE_OLD_VALID)}</Text>
         {!openChange.newOrderPaid ? <Muted>{t('Yeni rezervasyonu ödediğinizde eskisini buradan iptal edebilirsiniz.')}</Muted> : null}
         {seen !== null ? <Muted>{t(DATE_CHANGE_REFUND_LINE, { refund: money(seen) })}</Muted> : null}
-        {openChange.newOrderPaid ? <Button kind="danger" title={t('Eski rezervasyonu iptal et')} disabled={busy}
-          onPress={() => { void run(async () => { await dateChangeApi.complete(openChange.id, seen); onChanged(); }); }} /> : null}
-        <Button kind="secondary" title={t('İkisini de tut')} disabled={busy}
-          onPress={() => { void run(async () => { await dateChangeApi.keep(openChange.id); onChanged(); }); }} />
-        <ErrorBanner message={msg} />
+        {ask !== null ? (
+          <>
+            <Text style={{ ...type.bodyMd, color: color.onSurface }}>{t(DATE_CHANGE_CONFIRM, { label: dateChangeLabel(item, locale), refund: money(ask) })}</Text>
+            <Button kind="danger" title={busy ? t('İşleniyor...') : t('Evet, eski rezervasyonu iptal et')} disabled={busy}
+              onPress={() => { void run(async () => { await dateChangeApi.complete(openChange.id, ask); setAsk(null); onChanged(); }); }} />
+            <Button kind="secondary" title={t('Vazgeç')} disabled={busy} onPress={() => setAsk(null)} />
+          </>
+        ) : (
+          <>
+            {openChange.newOrderPaid ? <Button kind="danger" title={t('Eski rezervasyonu iptal et')} disabled={busy}
+              onPress={() => { void run(async () => { setAsk((await dateChangeApi.options(orderId, item.id)).refund ?? 0); }); }} /> : null}
+            <Button kind="secondary" title={t('İkisini de tut')} disabled={busy}
+              onPress={() => { void run(async () => { await dateChangeApi.keep(openChange.id); onChanged(); }); }} />
+          </>
+        )}
+        <View accessibilityLiveRegion="polite"><ErrorBanner message={msg} /></View>
       </Card>
     );
   }
@@ -62,7 +84,7 @@ export function DateChangePanel({ orderId, item, orders, openChange, money, onCh
       <>
         <Button kind="secondary" title={busy ? t('İşleniyor...') : t('Tarihi değiştir')} disabled={busy}
           onPress={() => { void run(async () => setOpt(await dateChangeApi.options(orderId, item.id))); }} />
-        <ErrorBanner message={msg} />
+        <View accessibilityLiveRegion="polite"><ErrorBanner message={msg} /></View>
       </>
     );
   }
@@ -82,7 +104,19 @@ export function DateChangePanel({ orderId, item, orders, openChange, money, onCh
           <Text style={{ ...type.titleMd, color: color.onSurface }}>{t(DATE_CHANGE_REFUND_LINE, { refund: money(opt.refund ?? 0) })}</Text>
           {opt.promoCode ? <Muted>{t(DATE_CHANGE_PROMO)}</Muted> : null}
           {item.vertical === 'HOTEL' ? <Muted>{t(DATE_CHANGE_OVERLAP)}</Muted> : null}
-          <Button kind="secondary" title={t('Yeni tarih ara')} onPress={() => router.push(rebookSearchUrl(item) as Href)} />
+          {item.vertical === 'HOTEL' && newIn ? (
+            <>
+              <DateField compact label={t('Yeni giriş')} value={newIn} minimumDate={istanbulToday()} onChange={(d) => { setNewIn(d); if (newOut && newOut <= d) setNewOut(addDays(d, 1)); }} />
+              {newOut ? <DateField compact label={t('Yeni çıkış')} value={newOut} minimumDate={addDays(newIn, 1)} onChange={setNewOut} /> : null}
+            </>
+          ) : null}
+          <Button kind="secondary" title={t('Yeni tarih ara')} onPress={() => {
+            // D138 one path: the search remembers this item; the new order links by itself on its order screen
+            saveDateChange({ oldOrderId: orderId, oldItemId: item.id, vertical: item.vertical, label: dateChangeLabel(item, locale), currency: item.currency ?? 'TRY' });
+            const to = rebookHref(item, newIn && newOut ? { checkIn: isoDate(newIn), checkOut: isoDate(newOut) } : null);
+            router.push(typeof to === 'string' ? to as Href : appHref(to));
+          }} />
+          {choices.length > 0 ? <Muted>{t('Yeni rezervasyonu zaten yaptıysanız buradan seçebilirsiniz.')}</Muted> : null}
           {choices.length > 0 ? <Muted>{t('Yeni rezervasyonu seçin')}</Muted> : null}
           {choices.map(o => (
             <Button key={o.id} kind="secondary" disabled={busy}
@@ -92,7 +126,7 @@ export function DateChangePanel({ orderId, item, orders, openChange, money, onCh
         </>
       )}
       <Button kind="secondary" title={t('Vazgeç')} onPress={() => { setOpt(null); setMsg(null); }} />
-      <ErrorBanner message={msg} />
+      <View accessibilityLiveRegion="polite"><ErrorBanner message={msg} /></View>
     </Card>
   );
 }

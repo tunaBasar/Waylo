@@ -37,6 +37,7 @@ import { orderTravelText } from '@/lib/travel-time';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
 import { ReviewForm } from '@/components/ReviewForm';
 import { DateChangePanel } from '@/components/DateChangePanel';
+import { DateChangeSteps } from '@/components/DateChangeFlow';
 import { REBOOK_VERTICALS, type DateChangeView } from '@/lib/rebook';
 import { SplitCreate, SplitPanel } from './SplitPanel';
 import { TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE } from '@/lib/flight-duffel';
@@ -923,7 +924,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], c
 }
 
 function OrdersContent() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const searchParams = useSearchParams();
   const createdId = searchParams.get('created');
   const [orders, setOrders] = useState<Order[]>([]);
@@ -958,6 +959,7 @@ function OrdersContent() {
       <OrdersCompanyLinks />
       <TripPlanCard />
       {showCreatedBanner(createdId, orders) && <p role="status" className="rounded-xl bg-warning-container p-3 text-sm text-on-warning-container">{t('Siparişiniz oluşturuldu. 15 dakika içinde ödeme yapın.')}</p>}
+      <DateChangeSteps created={orders.find(o => o.id === createdId) ?? null} changes={changes} money={moneyIn(locale)} onChanged={load} />
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
       {reviewableFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">{t('Değerlendirme seçenekleri şu an yüklenemedi.')}</p>}
       {orders.some(o => o.status === 'CONFIRMED' && (o.items ?? []).some(i => i.vertical === 'HOTEL')) && (

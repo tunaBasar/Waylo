@@ -12,6 +12,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Availability } from '@/api';
 import { getHotelOrNotPublic, hotelsApi, stayQueryString, type HotelResult } from '@/features/hotels/api';
 import { useAsync } from '@/features/useAsync';
+import { DateChangeBar } from '@/features/orders/DateChangeFlow';
 import { dayMonthYearText } from '@/features/shortDate';
 import { stayFromTrip } from '@/features/hotel/stayFromTrip';
 import { useTrip } from '@/features/trip/TripContext';
@@ -193,6 +194,7 @@ export default function HotelDetail() {
           </View>
 
           <ErrorBanner message={error} />
+          <DateChangeBar />
           <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Oda teklifleri')}</Text>
           <AmenityHint amenities={amenities} onClear={() => router.setParams({ amenities: undefined })} />
           <AsyncView<Availability> state={avail} isEmpty={() => false} emptyText={t('Bu tarihlerde uygun oda yok.')}>

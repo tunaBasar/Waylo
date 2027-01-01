@@ -27,6 +27,7 @@ import { PlaceField } from '@/components/PlaceField';
 import { CarFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { freeWindow, unavailableNote } from '@/features/cars/unavailable';
 import { useAsync } from '@/features/useAsync';
+import { DateChangeBar } from '@/features/orders/DateChangeFlow';
 import { useLicence } from '@/features/licence/useLicence';
 import { licenceOrderNote } from '@/features/licence/wait';
 import { useT } from '@/i18n/LanguageContext';
@@ -235,6 +236,7 @@ export default function Cars() {
       <Stack.Screen options={{ headerShown: false }} />
       <SearchHeader active="cars" onLogin={() => { setReturnTo(returnUrl(q)); router.navigate('/(auth)/login'); }} />
       <Screen>
+        <DateChangeBar />
         <SearchCard>
           <AsyncView<Branch[]> state={branches} isEmpty={(d) => d.length === 0} emptyText={t('Şu an kiralama şubesi yok.')}>
             {(list) => (

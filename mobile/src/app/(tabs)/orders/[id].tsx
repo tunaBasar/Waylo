@@ -27,6 +27,7 @@ import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
 import { CarReturnPanel } from '@/features/orders/CarReturnPanel';
 import { DateChangePanel, dateChangeApi } from '@/features/orders/DateChangePanel';
+import { DateChangeBar, DateChangeSteps } from '@/features/orders/DateChangeFlow';
 import { REBOOK_VERTICALS } from '@/features/orders/rebook';
 import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
 import { useAsync } from '@/features/useAsync';
@@ -386,6 +387,7 @@ export default function OrderDetail() {
         {(o) => (
           <>
             <SavedTicketNote order={o} />
+            {fresh ? <DateChangeSteps created={o} changes={changes.data ?? []} money={(v, c) => money(v, c, locale)} onChanged={() => { state.reload(); changes.reload(); }} /> : <DateChangeBar />}
             {fresh && o.status === 'CONFIRMED' ? (
               <Card>
                 <View style={{ alignItems: 'center', gap: space.sm }}>

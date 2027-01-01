@@ -16,6 +16,7 @@ import { IDENTITY_NOTE, identitiesReady, identityNeed, identityReason, itemIdent
 import { licenceErrorText } from '@/features/licence/rules';
 import { checkoutErrorMessage, ordersApi } from '@/features/orders/api';
 import { Button, Card, ErrorBanner, Field, FieldError, Muted, Screen } from '@/components/ui';
+import { DateChangeBar } from '@/features/orders/DateChangeFlow';
 import { AppHeader } from '@/components/AppHeader';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
@@ -191,6 +192,7 @@ export default function CartScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title={t('Sepetim ({count} ürün)', { count: cart.items.length })} onBack={goBack} />
       <Screen>
+        <DateChangeBar />
         {hasTripPlan(cart.items) ? (
           <Tap accessibilityRole="button" accessibilityLabel={t('Seyahat planını görün')} onPress={() => router.push('/plan/trip' as Href)} style={s.tripLink}>
             <MaterialCommunityIcons name="calendar-clock-outline" size={24} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" />

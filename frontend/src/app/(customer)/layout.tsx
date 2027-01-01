@@ -9,6 +9,7 @@ import { Notice } from '@/components/Notice';
 import { CustomerHeader } from '@/components/shell/CustomerHeader';
 import { CustomerBottomBar } from '@/components/shell/CustomerBottomBar';
 import { SlowNetworkNotice } from '@/components/SlowNetworkNotice';
+import { DateChangeBar } from '@/components/DateChangeFlow';
 import { useT } from '@/lib/i18n-context';
 import { LanguageFooterLinks } from '@/components/i18n/LanguageChoice';
 import { LegalFooterLinks } from '@/components/legal/LegalSections';
@@ -44,6 +45,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
         <CustomerHeader hasMembership={member} />
         <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-[1200px] px-4 pb-28 pt-4 outline-none lg:px-6 lg:pb-10 lg:pt-6">
           <Suspense fallback={null}><Notice /></Suspense>
+          <DateChangeBar />
           {/* HIZ 01.01.2027: the footer starts below the window while a page loads, so content arriving later never shifts it (CLS 0.36) */}
           <div className="min-h-[100svh]">{children}</div>
           <footer className="mt-12 flex flex-wrap gap-x-6 border-t border-outline-variant pt-2 text-sm text-on-surface-variant">
