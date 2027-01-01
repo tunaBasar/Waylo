@@ -97,7 +97,11 @@ function sharedRows(organizationId: string): Promise<SpecialRequestView[]> {
  * Read-only note by the booking id of the hotel, car or bus service (= the order item's fulfillmentRef), for the operational
  * lists; answering happens on the orders page. Renders nothing when the booking has no request.
  */
-export function PartnerSpecialRequestNote({ refId }: { refId: string | null | undefined }) {
+/**
+ * z1 01.01.2027: `plain` for the conductor's boarding row: "Yolcu yardım istiyor: …" only, without the answer state
+ * (whether the office answered does not change what the conductor does at the door).
+ */
+export function PartnerSpecialRequestNote({ refId, plain = false }: { refId: string | null | undefined; plain?: boolean }) {
   const { organizationId } = usePartner();
   const [rows, setRows] = useState<SpecialRequestView[]>([]);
   useEffect(() => {
@@ -107,7 +111,11 @@ export function PartnerSpecialRequestNote({ refId }: { refId: string | null | un
     return () => { alive = false; };
   }, [organizationId, refId]);
   if (!organizationId) return null;
-  return <PartnerSpecialRequest organizationId={organizationId} row={findSpecialRequest(rows, refId)} answer={false} />;
+  const row = findSpecialRequest(rows, refId);
+  if (plain) {
+    return row?.text ? <p className="mt-1 whitespace-pre-line break-words text-sm font-semibold text-on-surface" data-testid="boarding-help">Yolcu yardım istiyor: <span className="font-normal">{row.text}</span></p> : null;
+  }
+  return <PartnerSpecialRequest organizationId={organizationId} row={row} answer={false} />;
 }
 
 /** Top of the orders page: the open requests, so none waits unseen behind a page of the list. */

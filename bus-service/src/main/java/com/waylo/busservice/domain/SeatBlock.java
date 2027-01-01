@@ -25,6 +25,9 @@ public class SeatBlock extends Audited {
     @Column(name = "created_by", nullable = false) public UUID createdBy;
     @Column(name = "released_at") public Instant releasedAt;
     @Column(name = "released_by") public UUID releasedBy;
+    /** V14 boarding of a company-sold seat, written only by the single statements of TicketRepository. */
+    @Column(name = "boarded_at", insertable = false, updatable = false) public Instant boardedAt;
+    @Column(name = "no_show_at", insertable = false, updatable = false) public Instant noShowAt;
 
     /**
      * The block as an occupying ticket for the seat rules, seat maps and counts (never saved). Gender may be null:

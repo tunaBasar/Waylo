@@ -7,14 +7,18 @@ Asked by the bus company twice: a booking of three passengers has one QR code an
   then one trip's list: seat, name, boarding and alighting stop, a big "Bindi" button per passenger (at least 56 px, one
   hand on a phone). On top "12 yolcunun 9'u bindi".
 - Tapping "Bindi" again takes the tick back while boarding is open for that passenger.
+- V14 (z1 01.01.2027): next to "Bindi" a "Gelmedi" button. A row is Bindi, Gelmedi or nothing; setting one clears the
+  other, tapping the set one again clears it. A passenger's special request shows as "Yolcu yardım istiyor: …" only.
 - Boarding of a passenger is open until 30 minutes after the departure of **his** boarding stop. After that the row is
-  read only and an unticked passenger reads "Binmedi".
-- The page says: "Bindi/Binmedi yalnız bilgi içindir: ödemeyi, iadeyi ve hak edişi etkilemez." Nothing in money,
-  refunds, earnings or loyalty reads these columns.
+  read only and an unmarked passenger reads "Binmedi" ("Gelmedi" when marked so).
+- The page says: "Bindi ve Gelmedi yalnız bilgi içindir: ödemeyi, iadeyi ve hak edişi etkilemez." Nothing in money,
+  refunds, earnings or loyalty reads these columns. The order NO_SHOW job of package-booking keeps its own rule and never
+  reads the conductor's "Gelmedi": the payment rule wins, the tick is information for the company.
 - A tick that the server has not confirmed stays visible as waiting. A failed save shows "Kaydedilmedi, yeniden deneyin"
   on the row with a retry button, so a slow connection never loses a tick silently.
-- Only CONFIRMED tickets are listed and counted. Cancelled tickets and unpaid holds are not passengers. Seats the company
-  sold itself (seat blocks) have no boarding columns and are not in the count (smallest solution, they are not Waylo tickets).
+- Only CONFIRMED tickets are listed and counted. Cancelled tickets and unpaid holds are not passengers. V14: seats the
+  company sold itself (active seat blocks) are listed as "Firma satışı" rows, ticked the same way and counted (the
+  conductor counts everybody on the bus). "Hepsi bindi" stays per Waylo booking.
 
 ## 2. Scan
 - The QR stays one per booking and is redeemed in package-booking-service exactly as today (money, escrow, loyalty
@@ -33,6 +37,9 @@ Asked by the bus company twice: a booking of three passengers has one QR code an
   AND status = 'CONFIRMED'`; taking back sets both to null. Two conductors ticking at once end with one tick, the first
   time and person stay. Repeating a tick is answered with the current state (idempotent, safe to retry).
 
+- V14: `tickets.no_show_at/no_show_by`, `seat_blocks.boarded_at/boarded_by/no_show_at/no_show_by`, each pair null
+  together and never both Bindi and Gelmedi (CHECK). Same single statements as above; seat blocks only while active.
+
 ## 4. Who
 - BUS_MANAGE (company owner, reads the manifest today) or RESERVATION_REDEEM (the roles that scan today, also the
   conductor's restricted staff account) on a BUS organization. The boarding list has no identity numbers and no contact
@@ -41,6 +48,8 @@ Asked by the bus company twice: a booking of three passengers has one QR code an
 ## 5. Endpoints (`/api/bus-partner/organizations/{orgId}`, gateway route exists)
 - `GET /boarding/trips`: `[{tripId, code, departureAt, route, passengers, boarded}]`
 - `GET /trips/{tripId}/boarding`: `{tripId, code, departureAt, tripStatus, passengers, boarded, rows[{ticketId, bookingId,
-  seatNo, passengerName, boardingStop, alightingStop, boardingAt, boardedAt, open}]}`
-- `PUT /tickets/{ticketId}/boarding {boarded}` and `PUT /bookings/{bookingId}/boarding {boarded}` ("Hepsi bindi"):
+  seatNo, passengerName, boardingStop, alightingStop, boardingAt, boardedAt, open, noShowAt, companySale}]}`; a company
+  sale row has the seat block id as ticketId and bookingId null
+- `PUT /tickets/{ticketId}/boarding {boarded}` or V14 `{state: BOARDED | NO_SHOW | NONE}` (state wins), V14
+  `PUT /seat-blocks/{blockId}/boarding {state}`, and `PUT /bookings/{bookingId}/boarding {boarded}` ("Hepsi bindi"):
   the changed rows. 409 BOARDING_CLOSED after the window, 404 for another company's ticket.

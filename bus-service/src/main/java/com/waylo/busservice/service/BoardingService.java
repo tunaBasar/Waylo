@@ -28,8 +28,13 @@ public class BoardingService {
     static final Duration LIST_BEFORE = Duration.ofHours(6);
     static final Duration LIST_AHEAD = Duration.ofHours(36);
 
+    /** V14: noShowAt ("Gelmedi") and companySale (a seat the company sold itself: ticketId is the block id, bookingId null). */
     public record BoardingRow(UUID ticketId, UUID bookingId, int seatNo, String passengerName, String boardingStop,
-                              String alightingStop, LocalDateTime boardingAt, Instant boardedAt, boolean open) { }
+                              String alightingStop, LocalDateTime boardingAt, Instant boardedAt, boolean open,
+                              Instant noShowAt, boolean companySale) { }
+
+    /** V14: what the conductor sets on one row. */
+    public enum State { BOARDED, NO_SHOW, NONE }
 
     public record BoardingList(UUID tripId, String code, LocalDateTime departureAt, TripStatus tripStatus,
                                int passengers, int boarded, List<BoardingRow> rows) { }
@@ -81,6 +86,12 @@ public class BoardingService {
                 if (k.boardedAt != null) c[1]++;
             }
         }
+        // V14: seats the company sold itself are passengers too
+        for (SeatBlock k : tickets.findActiveBlocksForTrips(tripIds)) {
+            int[] c = counts.computeIfAbsent(k.tripId, x -> new int[2]);
+            c[0]++;
+            if (k.boardedAt != null) c[1]++;
+        }
         List<BoardingTrip> out = new ArrayList<>();
         for (Trip t : list) {
             List<TripStop> ss = stopsByTrip.getOrDefault(t.id, List.of());
@@ -101,6 +112,11 @@ public class BoardingService {
     /** One passenger: boarded true ticks (kept when already ticked), false takes the tick back. */
     @Transactional
     public BoardingRow setTicket(UUID userId, UUID orgId, UUID ticketId, boolean boarded) {
+        return setTicket(userId, orgId, ticketId, boarded ? State.BOARDED : State.NONE);
+    }
+
+    @Transactional
+    public BoardingRow setTicket(UUID userId, UUID orgId, UUID ticketId, State state) {
         auth.requireBoarding(userId, orgId);
         Ticket t = tickets.findById(ticketId).filter(k -> k.status == BookingStatus.CONFIRMED)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket not found: " + ticketId));
@@ -108,7 +124,7 @@ public class BoardingService {
         Trip trip = own(orgId, b.tripId);
         List<TripStop> ss = stops.findByTripIdOrderBySeq(trip.id);
         if (!open(ss, b.fromSeq, clock.instant())) throw closed();
-        write(t.id, userId, boarded);
+        write(t.id, userId, state);
         return row(tickets.findById(t.id).orElseThrow(), b, ss, stopNames(ss, true));
     }
 
@@ -121,7 +137,7 @@ public class BoardingService {
         List<TripStop> ss = stops.findByTripIdOrderBySeq(trip.id);
         if (!open(ss, b.fromSeq, clock.instant())) throw closed();
         List<Ticket> mine = tickets.findByBookingId(b.id).stream().filter(k -> k.status == BookingStatus.CONFIRMED).toList();
-        for (Ticket t : mine) write(t.id, userId, boarded);
+        for (Ticket t : mine) write(t.id, userId, boarded ? State.BOARDED : State.NONE);
         Map<Integer, String> names = stopNames(ss, true);
         return tickets.findByBookingId(b.id).stream().filter(k -> k.status == BookingStatus.CONFIRMED)
                 .sorted(Comparator.comparingInt(k -> k.seatNo)).map(k -> row(k, b, ss, names)).toList();
@@ -143,11 +159,39 @@ public class BoardingService {
         return new ArrivedResult(b.id, b.tripId, mine.size(), boarded);
     }
 
+    /** V14: a seat the company sold itself ("Firma satışı"), same window and states as a ticket. */
+    @Transactional
+    public BoardingRow setBlock(UUID userId, UUID orgId, UUID blockId, State state) {
+        auth.requireBoarding(userId, orgId);
+        SeatBlock k = tickets.findActiveBlock(blockId).filter(x -> x.organizationId.equals(orgId))
+                .orElseThrow(() -> new ResourceNotFoundException("Seat block not found: " + blockId));
+        Trip trip = own(orgId, k.tripId);
+        List<TripStop> ss = stops.findByTripIdOrderBySeq(trip.id);
+        if (!open(ss, k.fromSeq, clock.instant())) throw closed();
+        Instant now = clock.instant();
+        switch (state) {
+            case BOARDED -> tickets.boardBlock(k.id, userId, now);
+            case NO_SHOW -> tickets.noShowBlock(k.id, userId, now);
+            case NONE -> tickets.clearBlock(k.id);
+        }
+        return blockRow(tickets.findActiveBlock(k.id).orElseThrow(), ss, stopNames(ss, true));
+    }
+
     // ---- helpers
 
-    private void write(UUID ticketId, UUID userId, boolean boarded) {
-        if (boarded) tickets.board(ticketId, userId, clock.instant());
-        else tickets.unboard(ticketId);
+    private void write(UUID ticketId, UUID userId, State state) {
+        switch (state) {
+            case BOARDED -> tickets.board(ticketId, userId, clock.instant());
+            case NO_SHOW -> tickets.noShow(ticketId, userId, clock.instant());
+            case NONE -> tickets.unboard(ticketId);
+        }
+    }
+
+    private BoardingRow blockRow(SeatBlock k, List<TripStop> ss, Map<Integer, String> names) {
+        Instant at = boardingAt(ss, k.fromSeq);
+        return new BoardingRow(k.id, null, k.seatNo, k.passengerName, names.get(k.fromSeq), names.get(k.toSeq),
+                at == null ? null : com.waylo.busservice.dto.BusDtos.local(at), k.boardedAt, open(ss, k.fromSeq, clock.instant()),
+                k.noShowAt, true);
     }
 
     private BoardingList build(Trip trip) {
@@ -160,6 +204,13 @@ public class BoardingService {
                 .filter(t -> t.status == BookingStatus.CONFIRMED)
                 .sorted(Comparator.comparingInt(t -> t.seatNo))
                 .map(t -> row(t, byId.get(t.bookingId), ss, names)).toList();
+        List<BoardingRow> blocks = tickets.findActiveBlocks(trip.id).stream().map(k -> blockRow(k, ss, names)).toList();
+        if (!blocks.isEmpty()) {
+            List<BoardingRow> all = new ArrayList<>(rows);
+            all.addAll(blocks);
+            all.sort(Comparator.comparingInt(BoardingRow::seatNo));
+            rows = all;
+        }
         int boarded = (int) rows.stream().filter(r -> r.boardedAt() != null).count();
         return new BoardingList(trip.id, trip.code, com.waylo.busservice.dto.BusDtos.local(trip.departureAt), trip.status,
                 rows.size(), boarded, rows);
@@ -168,7 +219,8 @@ public class BoardingService {
     private BoardingRow row(Ticket t, Booking b, List<TripStop> ss, Map<Integer, String> names) {
         Instant at = boardingAt(ss, b.fromSeq);
         return new BoardingRow(t.id, b.id, t.seatNo, t.passengerName, names.get(b.fromSeq), names.get(b.toSeq),
-                at == null ? null : com.waylo.busservice.dto.BusDtos.local(at), t.boardedAt, open(ss, b.fromSeq, clock.instant()));
+                at == null ? null : com.waylo.busservice.dto.BusDtos.local(at), t.boardedAt, open(ss, b.fromSeq, clock.instant()),
+                t.noShowAt, false);
     }
 
     static Instant boardingAt(List<TripStop> ss, int fromSeq) {

@@ -193,6 +193,39 @@ class BoardingConcurrencyIntegrationTest {
     }
 
     @Test
+    void gelmediReplacesTheTickAndBindiReplacesGelmedi() throws Exception {
+        UUID ticket = booking(TRIP, 1).get(1);
+        tx.execute(s -> boarding.setTicket(UUID.randomUUID(), ORG, ticket, BoardingService.State.BOARDED));
+        var r = tx.execute(s -> boarding.setTicket(UUID.randomUUID(), ORG, ticket, BoardingService.State.NO_SHOW));
+        assertThat(r.noShowAt()).isNotNull();
+        assertThat(r.boardedAt()).isNull();
+        r = tx.execute(s -> boarding.setTicket(UUID.randomUUID(), ORG, ticket, BoardingService.State.BOARDED));
+        assertThat(r.boardedAt()).isNotNull();
+        assertThat(r.noShowAt()).isNull();
+    }
+
+    @Test
+    void companySoldSeatsAreListedTickedAndCounted() throws Exception {
+        UUID block = UUID.randomUUID();
+        int seat = 39;
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            s.execute("INSERT INTO seat_blocks (id, organization_id, trip_id, seat_no, from_seq, to_seq, passenger_name, created_by,"
+                    + " created_at, updated_at) VALUES ('" + block + "', '" + ORG + "', '" + TRIP + "', " + seat
+                    + ", 0, 1, 'Kağıt Yolcu', '" + UUID.randomUUID() + "', now(), now())");
+        }
+        var before = tx.execute(s -> boarding.list(UUID.randomUUID(), ORG, TRIP));
+        var row = before.rows().stream().filter(x -> x.ticketId().equals(block)).findFirst().orElseThrow();
+        assertThat(row.companySale()).isTrue();
+        assertThat(row.bookingId()).isNull();
+        var ticked = tx.execute(s -> boarding.setBlock(UUID.randomUUID(), ORG, block, BoardingService.State.BOARDED));
+        assertThat(ticked.boardedAt()).isNotNull();
+        var after = tx.execute(s -> boarding.list(UUID.randomUUID(), ORG, TRIP));
+        assertThat(after.boarded()).isEqualTo(before.boarded() + 1);
+        var trip = tx.execute(s -> boarding.trips(UUID.randomUUID(), ORG)).stream().filter(t -> t.tripId().equals(TRIP)).findFirst().orElseThrow();
+        assertThat(trip.passengers()).isEqualTo(after.passengers());
+    }
+
+    @Test
     void arrivedTicksASinglePassengerButNotABookingOfSeveral() throws Exception {
         List<UUID> one = booking(TRIP, 1);
         var r1 = tx.execute(s -> boarding.arrived(one.get(0), UUID.randomUUID()));

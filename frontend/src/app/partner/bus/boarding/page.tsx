@@ -13,7 +13,7 @@ import { busErrorMessage, formatTripTime } from '@/lib/bus';
 import { boardingApi } from '@/lib/bus-boarding';
 import {
   INFO_ONLY_TEXT, NOT_SAVED_TEXT, applySaved, boardedText, countWithPending, markFailed, rowState,
-  type BoardingList, type BoardingRow, type BoardingTrip, type Pending,
+  type BoardingList, type BoardingRow, type BoardingState, type BoardingTrip, type Pending,
 } from '@/lib/bus-boarding-rules';
 import { Button, EmptyState, LoadingRows, PageHeader } from '@/components/partner/ui';
 import { PartnerSpecialRequestNote } from '@/components/partner/PartnerSpecialRequest';
@@ -51,7 +51,7 @@ function TripPicker({ orgId }: { orgId: string }) {
   );
 }
 
-function Row({ row, pending, onTap }: { row: BoardingRow; pending: Pending; onTap: (boarded: boolean) => void }) {
+function Row({ row, pending, onSet }: { row: BoardingRow; pending: Pending; onSet: (state: BoardingState) => void }) {
   const s = rowState(row, pending);
   return (
     <li className={`rounded-xl border p-3 ${s.boarded ? 'border-primary bg-primary-container/40' : 'border-outline-variant bg-surface-container-lowest'}`}
@@ -59,15 +59,23 @@ function Row({ row, pending, onTap }: { row: BoardingRow; pending: Pending; onTa
       <div className="flex items-center gap-3">
         <span className="num w-10 shrink-0 text-center text-xl font-semibold text-on-surface" aria-label={`Koltuk ${row.seatNo}`}>{row.seatNo}</span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-on-surface">{row.passengerName}</span>
+          <span className="block font-semibold text-on-surface">{row.passengerName || 'Adsız yolcu'}
+            {row.companySale && <span className="ml-2 rounded-full bg-surface-container px-2 py-0.5 text-xs font-medium text-on-surface-variant">Firma satışı</span>}
+          </span>
           <span className="block text-xs text-on-surface-variant">{[row.boardingStop, row.alightingStop].filter(Boolean).join(' > ')}</span>
-          <PartnerSpecialRequestNote refId={row.bookingId} />
+          {row.bookingId && <PartnerSpecialRequestNote refId={row.bookingId} plain />}
         </span>
         {s.canTap ? (
-          <button type="button" disabled={s.saving} aria-pressed={s.boarded} onClick={() => onTap(!s.boarded)}
-            className={`min-h-14 min-w-28 shrink-0 rounded-full px-4 text-base font-semibold active:scale-95 disabled:opacity-60 ${s.boarded ? 'bg-primary text-on-primary' : 'border-2 border-primary text-primary'}`}>
-            {s.saving ? 'Kaydediliyor' : s.boarded ? 'Bindi ✓' : 'Bindi'}
-          </button>
+          <span className="flex shrink-0 flex-col gap-2 sm:flex-row">
+            <button type="button" disabled={s.saving} aria-pressed={s.boarded} onClick={() => onSet(s.boarded ? 'NONE' : 'BOARDED')}
+              className={`min-h-14 min-w-28 rounded-full px-4 text-base font-semibold active:scale-95 disabled:opacity-60 ${s.boarded ? 'bg-primary text-on-primary' : 'border-2 border-primary text-primary'}`}>
+              {s.saving && s.boarded ? 'Kaydediliyor' : s.boarded ? 'Bindi ✓' : 'Bindi'}
+            </button>
+            <button type="button" disabled={s.saving} aria-pressed={s.noShow} onClick={() => onSet(s.noShow ? 'NONE' : 'NO_SHOW')}
+              className={`min-h-11 min-w-28 rounded-full px-4 text-sm font-semibold active:scale-95 disabled:opacity-60 ${s.noShow ? 'bg-error text-on-error' : 'border border-outline text-on-surface-variant'}`}>
+              {s.saving && s.noShow ? 'Kaydediliyor' : s.noShow ? 'Gelmedi ✓' : 'Gelmedi'}
+            </button>
+          </span>
         ) : (
           <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${s.boarded ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant'}`}>{s.label}</span>
         )}
@@ -75,7 +83,7 @@ function Row({ row, pending, onTap }: { row: BoardingRow; pending: Pending; onTa
       {s.failed && (
         <p role="alert" className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
           <span>{NOT_SAVED_TEXT}</span>
-          <button type="button" className="min-h-11 rounded-full px-3 font-semibold underline" onClick={() => onTap(s.boarded)}>Yeniden dene</button>
+          <button type="button" className="min-h-11 rounded-full px-3 font-semibold underline" onClick={() => onSet(s.boarded ? 'BOARDED' : s.noShow ? 'NO_SHOW' : 'NONE')}>Yeniden dene</button>
         </p>
       )}
     </li>
@@ -94,14 +102,14 @@ function TripBoarding({ orgId, tripId, bookingId }: { orgId: string; tripId: str
     return () => { alive = false; };
   }, [orgId, tripId]);
 
-  const save = useCallback(async (ids: string[], boarded: boolean, call: () => Promise<BoardingRow[]>) => {
-    setPending(p => { const n = { ...p }; for (const id of ids) n[id] = { boarded, failed: false }; return n; });
+  const save = useCallback(async (ids: string[], boarded: boolean, call: () => Promise<BoardingRow[]>, noShow = false) => {
+    setPending(p => { const n = { ...p }; for (const id of ids) n[id] = { boarded, failed: false, noShow }; return n; });
     try {
       const saved = await call();
       setList(l => (l ? applySaved(l, saved, {}).list : l));
       setPending(p => { const n = { ...p }; for (const r of saved) delete n[r.ticketId]; return n; });
     } catch {
-      setPending(p => markFailed(p, ids, boarded));
+      setPending(p => markFailed(p, ids, boarded, noShow));
     }
   }, []);
 
@@ -125,7 +133,7 @@ function TripBoarding({ orgId, tripId, bookingId }: { orgId: string; tripId: str
         <ul className="space-y-2">
           {rows.map(r => (
             <Row key={r.ticketId} row={r} pending={pending}
-              onTap={b => void save([r.ticketId], b, async () => [(await boardingApi.ticket(orgId, r.ticketId, b)).data])} />
+              onSet={st => void save([r.ticketId], st === 'BOARDED', async () => [(await boardingApi.state(orgId, r, st)).data], st === 'NO_SHOW')} />
           ))}
         </ul>
       )}

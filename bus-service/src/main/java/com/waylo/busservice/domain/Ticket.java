@@ -33,4 +33,6 @@ public class Ticket extends Audited {
     /** BUS-BOARDING-CONTRACT 3: written only by the single UPDATE statements of TicketRepository, information only. */
     @Column(name = "boarded_at", insertable = false, updatable = false) public Instant boardedAt;
     @Column(name = "boarded_by", insertable = false, updatable = false) public UUID boardedBy;
+    /** V14 "Gelmedi", written like boarded_at only by TicketRepository; never read by money, refunds or the NO_SHOW job. */
+    @Column(name = "no_show_at", insertable = false, updatable = false) public Instant noShowAt;
 }

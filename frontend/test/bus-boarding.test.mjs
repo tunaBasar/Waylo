@@ -31,9 +31,9 @@ test('"12 yolcunun 9\'u bindi" with the right Turkish suffix', () => {
 test('a tick waiting for the server stays on the row, a failed one says so and is kept', () => {
   const r = row('a');
   let pending = { a: { boarded: true, failed: false } };
-  assert.deepEqual(B.rowState(r, pending), { boarded: true, saving: true, failed: false, label: 'Bindi', canTap: true });
+  assert.deepEqual(B.rowState(r, pending), { boarded: true, saving: true, failed: false, label: 'Bindi', canTap: true, noShow: false });
   pending = B.markFailed(pending, ['a'], true);
-  assert.deepEqual(B.rowState(r, pending), { boarded: true, saving: false, failed: true, label: 'Bindi', canTap: true });
+  assert.deepEqual(B.rowState(r, pending), { boarded: true, saving: false, failed: true, label: 'Bindi', canTap: true, noShow: false });
   assert.equal(B.countWithPending(list([r, row('b')]), pending).boarded, 1);
   assert.equal(B.NOT_SAVED_TEXT, 'Kaydedilmedi, yeniden deneyin.');
   const saved = B.applySaved(list([r]), [row('a', { boardedAt: '2027-01-01T09:55:00Z' })], pending);
@@ -42,7 +42,7 @@ test('a tick waiting for the server stays on the row, a failed one says so and i
 });
 
 test('after the window an unticked passenger reads Binmedi and cannot be tapped', () => {
-  assert.deepEqual(B.rowState(row('a', { open: false }), {}), { boarded: false, saving: false, failed: false, label: 'Binmedi', canTap: false });
+  assert.deepEqual(B.rowState(row('a', { open: false }), {}), { boarded: false, saving: false, failed: false, label: 'Binmedi', canTap: false, noShow: false });
   assert.equal(B.rowState(row('a', { open: false, boardedAt: 'x' }), {}).label, 'Bindi');
   assert.match(B.INFO_ONLY_TEXT, /ödemeyi, iadeyi ve hak edişi etkilemez/);
 });
@@ -59,7 +59,7 @@ test('staff: the boarding page asks only the boarding endpoints, the scan result
   const page = await read('app/partner/bus/boarding/page.tsx');
   assert.doesNotMatch(page, /partnerBusApi|manifest|api\.(get|post|put)/);
   const calls = [...page.matchAll(/boardingApi\.(\w+)/g)].map(m => m[1]);
-  assert.deepEqual([...new Set(calls)].sort(), ['booking', 'list', 'ticket', 'trips']);
+  assert.deepEqual([...new Set(calls)].sort(), ['booking', 'list', 'state', 'trips']);
   assert.doesNotMatch(await read('components/partner/BusScanResult.tsx'), /api\./);
 });
 
@@ -68,8 +68,18 @@ test('page: big buttons, Hepsi bindi for one booking, retry, menu entry and scan
   assert.match(page, /min-h-14/);
   assert.match(page, /Hepsi bindi/);
   assert.match(page, /Yeniden dene/);
-  assert.match(page, /markFailed\(p, ids, boarded\)/);
+  assert.match(page, /markFailed\(p, ids, boarded, noShow\)/);
   assert.match(await read('app/partner/PartnerShell.tsx'), /href: '\/partner\/bus\/boarding', label: 'Biniş'/);
   assert.match(await read('components/partner/BusScanResult.tsx'), /\/partner\/bus\/boarding\?trip=\$\{encodeURIComponent\(bus\.tripId\)\}&booking=/);
   assert.match(await read('app/partner/redeem/page.tsx'), /<BusScanResult bus=\{result\.bus\} \/>/);
+});
+
+test('V14: Gelmedi mark from the server and while saving, Bindi wins over it', () => {
+  const r = { ticketId: 'a', bookingId: null, seatNo: 30, passengerName: 'Kağıt', boardingStop: null, alightingStop: null,
+    boardingAt: null, boardedAt: null, open: true, noShowAt: '2027-01-01T08:00:00Z', companySale: true };
+  assert.equal(B.rowState(r, {}).label, 'Gelmedi');
+  assert.equal(B.rowState(r, {}).noShow, true);
+  assert.equal(B.rowState(r, { a: { boarded: true, failed: false, noShow: false } }).label, 'Bindi');
+  assert.equal(B.rowState({ ...r, noShowAt: null }, { a: { boarded: false, failed: false, noShow: true } }).label, 'Gelmedi');
+  assert.match(B.INFO_ONLY_TEXT, /Gelmedi/);
 });

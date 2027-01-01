@@ -6,6 +6,8 @@
 export interface BoardingRow {
   ticketId: string; bookingId: string; seatNo: number; passengerName: string; boardingStop: string | null;
   alightingStop: string | null; boardingAt: string | null; boardedAt: string | null; open: boolean;
+  /** V14: "Gelmedi" mark, and a seat the company sold itself (ticketId is then the seat block id, bookingId null). */
+  noShowAt?: string | null; companySale?: boolean;
 }
 export interface BoardingList {
   tripId: string; code: string; departureAt: string; tripStatus: string; passengers: number; boarded: number; rows: BoardingRow[];
@@ -13,9 +15,12 @@ export interface BoardingList {
 export interface BoardingTrip { tripId: string; code: string; departureAt: string; route: string; passengers: number; boarded: number }
 
 /** A tick on its way to the server or failed there: the wanted state stays on the row until the server confirms it. */
-export type Pending = Record<string, { boarded: boolean; failed: boolean }>;
+export type Pending = Record<string, { boarded: boolean; failed: boolean; noShow?: boolean }>;
 
-export const INFO_ONLY_TEXT = 'Bindi ve Binmedi yalnız bilgi içindir: ödemeyi, iadeyi ve hak edişi etkilemez.';
+/** V14: the three states a conductor sets on a row. */
+export type BoardingState = 'BOARDED' | 'NO_SHOW' | 'NONE';
+
+export const INFO_ONLY_TEXT = 'Bindi ve Gelmedi yalnız bilgi içindir: ödemeyi, iadeyi ve hak edişi etkilemez.';
 export const NOT_SAVED_TEXT = 'Kaydedilmedi, yeniden deneyin.';
 
 /** Possessive suffix after a number read aloud: 9'u, 1'i, 2'si, 6'sı, 40'ı, 100'ü. */
@@ -40,14 +45,16 @@ export function boardedText(boarded: number, passengers: number): string {
 
 /** What a row shows: the pending wish wins over the server state until the server answers. */
 export function rowState(row: BoardingRow, pending: Pending): {
-  boarded: boolean; saving: boolean; failed: boolean; label: 'Bindi' | 'Binmedi' | 'Bekliyor'; canTap: boolean;
+  boarded: boolean; saving: boolean; failed: boolean; label: 'Bindi' | 'Binmedi' | 'Bekliyor' | 'Gelmedi'; canTap: boolean;
+  noShow: boolean;
 } {
   const p = pending[row.ticketId];
   const boarded = p ? p.boarded : row.boardedAt != null;
+  const noShow = !boarded && (p ? !!p.noShow : row.noShowAt != null);
   const saving = !!p && !p.failed;
   const failed = !!p && p.failed;
-  const label = boarded ? 'Bindi' : row.open ? 'Bekliyor' : 'Binmedi';
-  return { boarded, saving, failed, label, canTap: row.open };
+  const label = boarded ? 'Bindi' : noShow ? 'Gelmedi' : row.open ? 'Bekliyor' : 'Binmedi';
+  return { boarded, saving, failed, label, canTap: row.open, noShow };
 }
 
 /** The count on top, with the pending ticks (a cancelled ticket is never a row, the server leaves it out). */
@@ -79,8 +86,8 @@ export function busScanText(b: BusScan): { text: string; link: string | null; wa
 }
 
 /** A save failed: the wish stays, marked failed, so nothing is lost silently. */
-export function markFailed(pending: Pending, ticketIds: string[], boarded: boolean): Pending {
+export function markFailed(pending: Pending, ticketIds: string[], boarded: boolean, noShow = false): Pending {
   const next = { ...pending };
-  for (const id of ticketIds) next[id] = { boarded, failed: true };
+  for (const id of ticketIds) next[id] = { boarded, failed: true, noShow };
   return next;
 }
