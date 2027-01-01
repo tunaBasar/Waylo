@@ -119,6 +119,10 @@
     "one": "{count} car",
     "other": "{count} cars"
   },
+  "{count} araç sepete ekle": {
+    "one": "Add {count} car to the cart",
+    "other": "Add {count} cars to the cart"
+  },
   "{count} araçtan {shown} tanesi gösteriliyor": {
     "one": "Showing {shown} of {count} car",
     "other": "Showing {shown} of {count} cars"
@@ -471,6 +475,7 @@
   "{model} veya benzeri ({carClass}, {gearbox})": "{model} or similar ({carClass}, {gearbox})",
   "{model} veya benzeri ({carClass})": "{model} or similar ({carClass})",
   "{n} boş yer": "{n} free places",
+  "{n} kişi": "{n} people",
   "{n} odayla göster": {
     "one": "Show with {n} room",
     "other": "Show with {n} rooms"
@@ -498,6 +503,8 @@
   "{name} arkadaşlıktan çıkar": "Remove {name} from friends",
   "{name} hâlâ geçerli.": "{name} is still valid.",
   "{name} hesabı sizinle bölüşmek istiyor": "{name} wants to split with you",
+  "{name} için bir kişi az": "One person less for {name}",
+  "{name} için bir kişi fazla": "One person more for {name}",
   "{name} isteğini kabul et": "Accept the request from {name}",
   "{name} isteğini reddet": "Decline the request from {name}",
   "{name} kişisine 6 haneli onay kodu gönderilir. Kodu ondan isteyin.": "{name} will get a 6-digit confirmation code. Ask them for the code.",
@@ -514,8 +521,10 @@
   "{name}, {city}, gecelik {currency}'den başlayan": "{name}, {city}, from {currency} per night",
   "{name}, {city}, gecelik {price}'den başlayan": "{name}, {city}, from {price} per night",
   "{name}, {dates} hâlâ geçerli.": "{name}, {dates} is still valid.",
+  "{name}, {n} kişi için: {amount}": "{name}, for {n} people: {amount}",
   "{name}, gecelik {price}": "{name}, {price} per night",
   "{name}, gecelik {price}'den": "{name}, from {price} per night",
+  "{name}: {n} kişi": "{name}: {n} people",
   "{name}: takvimden seçin": "{name}: pick from the calendar",
   "{number}. bebeğin yaşı": "Age of infant {number}",
   "{number}. çocuğun yaşı": "Age of child {number}",
@@ -569,6 +578,7 @@
     "one": "{score} / 5 ({count} review)",
     "other": "{score} / 5 ({count} reviews)"
   },
+  "{seats} koltuk, {people} kişisiniz (çocuklar ve bebekler dahil).": "{seats} seats, you are {people} people (children and babies included).",
   "{stamp} saatine kadar tam iade.": "Full refund until {stamp}.",
   "{stamp} saatine kadar ücretsiz iptal": "Free cancellation until {stamp}",
   "{star} yıldız": "{star} stars",
@@ -739,6 +749,7 @@
   "Araç henüz teslim edilmedi.": "The car has not been picked up yet.",
   "Araç iade kaydı": "Car return record",
   "Araç iadesi ve hasar": "Car return and damage",
+  "Araç için onaylı ehliyet gerekir. Giriş yapıp ehliyetinizi yükleyin; onay alıştan en geç 24 saat önce tamamlanmalı.": "The car needs an approved driving licence. Sign in and upload your licence; approval must be done at least 24 hours before pick-up.",
   "Araç iptal edildi": "Car cancelled",
   "Araç istemiyorum": "I do not want a car",
   "Araç istemiyorum, sepete git": "No car, go to cart",
@@ -782,6 +793,7 @@
   "Arkadaşlarım": "My friends",
   "Arkadaşlarımla ödemeyi nasıl bölüşürüm?": "How do I split a payment with my friends?",
   "Arkadaşlarınızı seçin. Herkes eşit pay öder, kuruş farkı size eklenir.": "Choose your friends. Everyone pays an equal share and any rounding difference is added to yours.",
+  "Arkadaşlarınızı seçin. Herkes eşit pay öder, kuruş farkı size eklenir. Biri birkaç kişi için ödüyorsa kişi sayısını artırın.": "Choose your friends. Everyone pays an equal share, the kuruş difference goes to you. If someone pays for several people, raise their number.",
   "Arnavutluk": "Albania",
   "Arşivle": "Archive",
   "Arşivlendi": "Archived",
@@ -930,6 +942,7 @@
   "Bölüşme davetleri": "Split invitations",
   "Bölüşme iptal edildi": "Split cancelled",
   "Bölüşme süresi geçti.": "The split has expired.",
+  "Bölüşmede en fazla {max} kişi olabilir, şu an {n} kişi seçili.": "A split can have at most {max} people, {n} are chosen now.",
   "Bölüşmeyi başlat": "Start the split",
   "Bölüşmeyi iptal et": "Cancel split",
   "Bölüşmeyi ve siparişi iptal et": "Cancel split and order",
@@ -937,6 +950,11 @@
   "Brüt": "Gross",
   "Bu acente şu an satış yapamıyor.": "This agency cannot sell right now.",
   "Bu aktarım yurt dışına yapılan bir aktarımdır ve KVKK madde 9 hükümlerine uygun olarak gerçekleştirilir. Rezervasyonunuz havayolunun ücret kurallarına ve Taşıma Koşullarına tabidir, check-in işlemini havayolunun sitesinden yaparsınız.": "This is a transfer abroad and is carried out in line with KVKK Article 9. Your booking is subject to the airline's fare rules and Conditions of Carriage, and you check in on the airline's website.",
+  "Bu araca sığmazsınız, {count} araç gerekir.": {
+    "one": "You do not fit into this car, you need {count} car.",
+    "other": "You do not fit into this car, you need {count} cars."
+  },
+  "Bu araca sığmazsınız. Daha büyük bir araç seçin.": "You do not fit into this car. Choose a bigger car.",
   "Bu aracı iptal et": "Cancel this car",
   "Bu araç için B sınıfı ehliyet gerekir.": "This car requires a class B driving licence.",
   "Bu araç sınıfı için ehliyetiniz en az {count} yıllık olmalı.": {
@@ -1399,6 +1417,13 @@
   "Ehliyet sınıfı B veya BE olmalı.": "The licence class must be B or BE.",
   "Ehliyet yüklemek için en az 18 yaşında olmalısınız.": "You must be at least 18 to upload a driving licence.",
   "Ehliyet yüklenemedi": "The driving licence could not be uploaded",
+  "Ehliyet: incelemede. {date} tarihine kadar onaylanmalı.": "Licence: in review. It must be approved by {date}.",
+  "Ehliyet: incelemede. Alıştan en geç 24 saat önce onaylanmalı.": "Licence: in review. It must be approved at least 24 hours before pick-up.",
+  "Ehliyet: onaylandı.": "Licence: approved.",
+  "Ehliyet: reddedildi. Yeni bir ehliyet yükleyin.": "Licence: rejected. Upload a new licence.",
+  "Ehliyet: yüklenmedi. Sipariş için önce ehliyetinizi yükleyin; onay {date} tarihine kadar tamamlanmalı.": "Licence: not uploaded. Upload your licence before ordering; approval must be done by {date}.",
+  "Ehliyet: yüklenmedi. Sipariş için önce ehliyetinizi yükleyin; onay alıştan en geç 24 saat önce tamamlanmalı.": "Licence: not uploaded. Upload your licence before ordering; approval must be done at least 24 hours before pick-up.",
+  "Ehliyeti şimdi yükle": "Upload the licence now",
   "Ehliyeti veren ülke": "Issuing country of the licence",
   "Ehliyeti veren ülkeyi seçin.": "Choose the issuing country.",
   "Ehliyeti yükle": "Upload driving licence",
@@ -2864,6 +2889,7 @@
   "Sistem": "System",
   "Sitedeki siparişler kartla ödenir, havale ve vade seçeneği yoktur. Kurumlar ve kalabalık gruplar grup teklifi isteyebilir: teklifte ödeme yolu (havale, vade, kapora) operasyon ekibiyle birlikte belirlenir ve sözleşmede yazar.": "Orders on the site are paid by card, there is no bank transfer or payment on terms. Institutions and large groups can ask for a group offer: there the payment method (transfer, terms, deposit) is agreed with our operations team and written in the contract.",
   "Siz": "You",
+  "Siz, {n} kişi için: {amount}": "You, for {n} people: {amount}",
   "sizin payınız": "your share",
   "SOLE_OWNER: İşletmenizin başka aktif sahibi yok. Hesabınızı kapatmadan önce İşletme > Ekip sayfasında başka bir çalışanı sahip yapın.": "SOLE_OWNER: Your business has no other active owner. Before closing your account, make another team member an owner under Business > Team.",
   "Son {count} koltuk": {
@@ -3468,31 +3494,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "Araç için onaylı ehliyet gerekir. Giriş yapıp ehliyetinizi yükleyin; onay alıştan en geç 24 saat önce tamamlanmalı.": "The car needs an approved driving licence. Sign in and upload your licence; approval must be done at least 24 hours before pick-up.",
-  "Bu araca sığmazsınız, {count} araç gerekir.": {
-    "one": "You do not fit into this car, you need {count} car.",
-    "other": "You do not fit into this car, you need {count} cars."
-  },
-  "Bu araca sığmazsınız. Daha büyük bir araç seçin.": "You do not fit into this car. Choose a bigger car.",
-  "Ehliyet: incelemede. Alıştan en geç 24 saat önce onaylanmalı.": "Licence: in review. It must be approved at least 24 hours before pick-up.",
-  "Ehliyet: incelemede. {date} tarihine kadar onaylanmalı.": "Licence: in review. It must be approved by {date}.",
-  "Ehliyet: onaylandı.": "Licence: approved.",
-  "Ehliyet: reddedildi. Yeni bir ehliyet yükleyin.": "Licence: rejected. Upload a new licence.",
-  "Ehliyet: yüklenmedi. Sipariş için önce ehliyetinizi yükleyin; onay alıştan en geç 24 saat önce tamamlanmalı.": "Licence: not uploaded. Upload your licence before ordering; approval must be done at least 24 hours before pick-up.",
-  "Ehliyet: yüklenmedi. Sipariş için önce ehliyetinizi yükleyin; onay {date} tarihine kadar tamamlanmalı.": "Licence: not uploaded. Upload your licence before ordering; approval must be done by {date}.",
-  "Ehliyeti şimdi yükle": "Upload the licence now",
-  "{count} araç sepete ekle": {
-    "one": "Add {count} car to the cart",
-    "other": "Add {count} cars to the cart"
-  },
-  "{seats} koltuk, {people} kişisiniz (çocuklar ve bebekler dahil).": "{seats} seats, you are {people} people (children and babies included).",
-  "Arkadaşlarınızı seçin. Herkes eşit pay öder, kuruş farkı size eklenir. Biri birkaç kişi için ödüyorsa kişi sayısını artırın.": "Choose your friends. Everyone pays an equal share, the kuruş difference goes to you. If someone pays for several people, raise their number.",
-  "Bölüşmede en fazla {max} kişi olabilir, şu an {n} kişi seçili.": "A split can have at most {max} people, {n} are chosen now.",
-  "Siz, {n} kişi için: {amount}": "You, for {n} people: {amount}",
-  "{name} için bir kişi az": "One person less for {name}",
-  "{name} için bir kişi fazla": "One person more for {name}",
-  "{name}, {n} kişi için: {amount}": "{name}, for {n} people: {amount}",
-  "{name}: {n} kişi": "{name}: {n} people",
-  "{n} kişi": "{n} people"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
