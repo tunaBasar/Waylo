@@ -154,6 +154,15 @@ public class OrderEvent extends BaseEvent {
     private boolean itemCancel;
     public boolean isItemCancel() { return itemCancel; }
     public void setItemCancel(boolean v) { this.itemCancel = v; }
+
+    /** ORDER_CANCELLED, COMPANY-CANCEL-HELP-CONTRACT (D139): SELLER or WAYLO when they cancelled, else null. */
+    private String cancelledBy;
+    /** D139: the order still has an active item after this cancel. */
+    private boolean orderActive;
+    public String getCancelledBy() { return cancelledBy; }
+    public void setCancelledBy(String v) { this.cancelledBy = v; }
+    public boolean isOrderActive() { return orderActive; }
+    public void setOrderActive(boolean v) { this.orderActive = v; }
     public BigDecimal getOpenTicketAmount() { return openTicketAmount; }
     public void setOpenTicketAmount(BigDecimal v) { this.openTicketAmount = v; }
     public UUID getRecipientId() { return recipientId; }

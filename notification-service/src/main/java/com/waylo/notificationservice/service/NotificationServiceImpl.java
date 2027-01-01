@@ -207,14 +207,25 @@ public class NotificationServiceImpl implements NotificationService {
         return body == null ? null : body.split("\n", 2)[0].strip();
     }
 
+    private static boolean sameFirstLine(Notification a, Notification b) {
+        String la = firstLine(a.getBody());
+        String lb = firstLine(b.getBody());
+        if (java.util.Objects.equals(la, lb)) return true;
+        if (la == null || lb == null || la.isEmpty() || lb.isEmpty()) return false;
+        if (a.getType() == NotificationType.PUSH && b.getType() != NotificationType.PUSH) return la.startsWith(lb);
+        if (b.getType() == NotificationType.PUSH && a.getType() != NotificationType.PUSH) return lb.startsWith(la);
+        return false;
+    }
+
     private static boolean sameEvent(List<Notification> event, Notification n) {
         Notification first = event.get(0);
         if (!java.util.Objects.equals(n.getBookingId(), first.getBookingId()) || !java.util.Objects.equals(n.getSubject(), first.getSubject())) {
             return false;
         }
         // PERSONA-FIXES 12.6: two friend requests (same subject, no booking) differ in the first body line; the PUSH row
-        // carries the first line of the e-mail body, so one event's rows always agree on it
-        if (!java.util.Objects.equals(firstLine(n.getBody()), firstLine(first.getBody()))) {
+        // carries the first line of the e-mail body, so one event's rows always agree on it (D139: the PUSH row may add the
+        // amount and the reason after it, so a PUSH line that begins with the other row's line is the same event)
+        if (!sameFirstLine(n, first)) {
             return false;
         }
         if (event.stream().anyMatch(x -> x.getType() == n.getType())) {

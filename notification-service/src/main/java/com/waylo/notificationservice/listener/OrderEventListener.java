@@ -117,7 +117,7 @@ public class OrderEventListener {
                 if ("ORDER_PAID".equals(e.getEventType())) {
                     handle(e, t -> new String[]{t.t("Siparişiniz onaylandı"), confirmationBody(e, appBaseUrl, sellerNames(e), t) + invoiceText(e, t)});
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
-                    handle(e, t -> new String[]{cancelSubject(e, t), refundBody(e, t), refundPush(e, t)});
+                    handle(e, t -> new String[]{cancelSubject(e, t), refundBody(e, t) + nextStepsMail(e, t, appBaseUrl), withNextStep(refundPush(e, t), e, t)});
                 } else if ("FLIGHT_TICKETED".equals(e.getEventType())) {
                     handle(e, t -> new String[]{t.t("Biletiniz kesildi"), ticketedBody(e, t)});
                 } else if ("FLIGHT_TICKETING_FAILED".equals(e.getEventType())) {
@@ -563,9 +563,58 @@ public class OrderEventListener {
     static String refundPush(OrderEvent e, MailText t) {
         String first = refundBody(e, t).split("\n", 2)[0];
         boolean refunded = e.getRefundAmount() != null && e.getRefundAmount().signum() > 0;
-        if (!refunded) return first;
-        String amount = t.lira(e.getRefundAmount(), e.getCurrency());
-        return first.contains(amount) ? first : first + " " + t.t("{amount} iade edildi.", "amount", amount);
+        String withAmount = first;
+        if (refunded) {
+            String amount = t.lira(e.getRefundAmount(), e.getCurrency());
+            withAmount = first.contains(amount) ? first : first + " " + t.t("{amount} iade edildi.", "amount", amount);
+        }
+        // D139: the bell keeps the company's reason ("Firmanın açıklaması: ..."), it was only in the mail's second line
+        String tail = carrierReasonTail(e, t);
+        return tail.isEmpty() || withAmount.contains(tail) ? withAmount : withAmount + " " + tail;
+    }
+
+    /**
+     * COMPANY-CANCEL-HELP-CONTRACT (D139): the one sentence of what the customer can do after a seller's or Waylo's cancel, by
+     * the cancelled items' vertical; null for his own cancel and for events without items.
+     */
+    static String nextStep(OrderEvent e, MailText t) {
+        if (!"SELLER".equals(e.getCancelledBy()) && !"WAYLO".equals(e.getCancelledBy())) return null;
+        if (e.getItems() == null || e.getItems().isEmpty()) return null;
+        return switch (String.valueOf(e.getItems().get(0).vertical())) {
+            case "BUS" -> t.t("Aynı güzergâhta başka sefer bulabilirsiniz.");
+            case "FLIGHT" -> t.t("Aynı güzergâhta başka uçuş bulabilirsiniz.");
+            case "HOTEL" -> t.t("Aynı şehirde, aynı tarihlerde başka otel bulabilirsiniz.");
+            case "CAR" -> t.t("Aynı şehirde, aynı tarihlerde başka araç bulabilirsiniz.");
+            case "TOUR" -> t.t("Aynı şehirde başka tur bulabilirsiniz.");
+            default -> null;
+        };
+    }
+
+    /** D139: the bell text ends with the next step (short words). */
+    public static String withNextStep(String push, OrderEvent e, MailText t) {
+        String next = nextStep(e, t);
+        return next == null ? push : push + " " + next;
+    }
+
+    /** D139: the mail's "Şimdi ne yapabilirsiniz?" block, empty for the customer's own cancel. */
+    public static String nextStepsMail(OrderEvent e, MailText t, String appBaseUrl) {
+        String next = nextStep(e, t);
+        if (next == null) return "";
+        StringBuilder sb = new StringBuilder("\n\n").append(t.t("Şimdi ne yapabilirsiniz?")).append("\n- ").append(next);
+        if (e.isOrderActive()) {
+            sb.append("\n- ").append(t.t("Siparişinizdeki diğer hizmetler geçerli. Gerekmiyorsa sipariş sayfasından iptal edebilirsiniz."));
+        }
+        String base = appBaseUrl == null ? "" : appBaseUrl.replaceAll("/+$", "");
+        if (!base.isEmpty()) sb.append("\n").append(t.t("Siparişinizi görün: {link}", "link", base + "/orders"));
+        return sb.toString();
+    }
+
+    /** Lines after the first of a seller's cancel text (the first line is the mail's first line), joined; else "". */
+    static String carrierReasonTail(OrderEvent e, MailText t) {
+        if (e.isItemCancel() || e.getCancelReason() == null || e.getCancelReason().isBlank()) return "";
+        String text = t.english() ? ReadyText.of(e.getCancelReason(), t) : e.getCancelReason();
+        String[] lines = text.strip().split("\n");
+        return String.join(" ", java.util.Arrays.copyOfRange(lines, 1, lines.length)).strip();
     }
 
     static String refundBody(OrderEvent e, MailText t) {
