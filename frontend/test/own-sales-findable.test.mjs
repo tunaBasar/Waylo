@@ -15,6 +15,10 @@ test('the phone booking form is reachable from the calendar header and the hotel
   const orders = await read('app/partner/orders/page.tsx');
   assert.match(orders, /<OwnSalesInOrders hotelId=\{hotelId\}/);
   const list = await read('components/partner/OwnSalesInOrders.tsx');
-  assert.match(list, /href=\{`\/partner\/calendar#\$\{OWN_SALE_ANCHOR\}`\}/);
+  assert.match(list, /href=\{`\/partner\/arrivals#\$\{OWN_SALE_ANCHOR\}`\}/);
   assert.match(list, /Telefon\/resepsiyon/);
+  // y6: the reception writes it in "Gelenler", the hash opens the form there
+  const arrivals = await read('components/partner/HotelArrivals.tsx');
+  assert.match(arrivals, /<OwnSaleQuickForm /);
+  assert.match(arrivals, /window\.location\.hash === `#\$\{OWN_SALE_ANCHOR\}`/);
 });
