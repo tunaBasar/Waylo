@@ -448,6 +448,7 @@
   "{email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.": "Enter the 6-digit code sent to {email} and your new password. The code is valid for 15 minutes.",
   "{flight}: rezervasyon kodu (PNR) {pnr}": "{flight}: booking code (PNR) {pnr}",
   "{flight}: rezervasyon kodu bilet kesilince burada görünür": "{flight}: the booking code shows here once the ticket is issued",
+  "{from} - {to} · değiştir": "{from} - {to} · change",
   "{from} - {to} otobüs bileti": "{from} - {to} bus ticket",
   "{from} - {to}, {n} gece": "{from} - {to}, {n} nights",
   "{from} → {to}||otogarlar": "{from} → {to} (bus stations)",
@@ -652,6 +653,7 @@
   "1. oda, misafir adı": "Room 1: guest's first name",
   "1.500 TL'ye kadar": "Up to 1,500 TL",
   "13-17 yaş": "13-17 years",
+  "18 yaşından küçük bir misafir yanında bir yetişkin olmadan kalacaksa otel velisinin izin belgesini isteyebilir. Bu otelin kuralıdır: ödemeden önce özel istekle otele sorun.": "If a guest under 18 stays without an adult, the hotel may ask for a permission letter from the guardian. This is the hotel's rule: ask the hotel with a special request before paying.",
   "18 yaşından küçük katılımcı için veli adı ve telefonu gerekir.": "A traveller under 18 needs the name and phone number of a parent or guardian.",
   "18 yaşından küçük katılımcı için veli adını yazın.": "Enter the name of a parent or guardian for a traveller under 18.",
   "18 yaşından küçük yolcu için veli adı ve telefonu gerekli.": "A passenger under 18 needs the name and phone number of a parent or guardian.",
@@ -791,6 +793,7 @@
   "Araç kiralama firması": "Car rental company",
   "Araç kiralama seçeneklerine bakın": "See the car rental options",
   "Araç kiralamada firma teslimde depozito alır. Ek kilometre, yakıt, geç teslim, hasar veya temizlik bedellerini firma depozitodan düşebilir. Bu tutarları Waylo tahsil etmez.": "For car rentals the company takes a deposit at pick-up. The company may deduct extra kilometres, fuel, late return, damage or cleaning charges from the deposit. Waylo does not collect these amounts.",
+  "Araç kiralamada sürücünün en az 18 yaşında olması ve geçerli ehliyeti olması gerekir. Kiralamayı ehliyetli bir yetişkin yapmalıdır. 18 yaşından küçükseniz otobüs ve uçak biletini veli bilgileriyle alabilirsiniz.": "To rent a car the driver must be at least 18 and hold a valid licence. An adult with a licence has to make the rental. If you are under 18, you can buy bus and flight tickets with your guardian's details.",
   "Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.": "You need an approved driving licence to rent a car. Upload your licence.",
   "Araç kiralamak ister misiniz?": "Would you like to rent a car?",
   "Araç kiralamayı ne zaman iptal edebilirim?": "When can I cancel a car rental?",
@@ -3711,8 +3714,5 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
-  "18 yaşından küçük bir misafir yanında bir yetişkin olmadan kalacaksa otel velisinin izin belgesini isteyebilir. Bu otelin kuralıdır: ödemeden önce özel istekle otele sorun.": "If a guest under 18 stays without an adult, the hotel may ask for a permission letter from the guardian. This is the hotel's rule: ask the hotel with a special request before paying.",
-  "Araç kiralamada sürücünün en az 18 yaşında olması ve geçerli ehliyeti olması gerekir. Kiralamayı ehliyetli bir yetişkin yapmalıdır. 18 yaşından küçükseniz otobüs ve uçak biletini veli bilgileriyle alabilirsiniz.": "To rent a car the driver must be at least 18 and hold a valid licence. An adult with a licence has to make the rental. If you are under 18, you can buy bus and flight tickets with your guardian's details.",
-  "{from} - {to} · değiştir": "{from} - {to} · change"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
 }
