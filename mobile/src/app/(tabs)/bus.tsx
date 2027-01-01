@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ACCESS_FILTER_LABEL, ACCESS_NOT_STATED_TEXT, ACCESS_SOURCE_TEXT, accessLine, hasWheelchairSpace } from '@/features/bus/access';
+import { SpecialRequestField } from '@/components/SpecialRequestField';
+import type { SpecialDraft } from '@/features/specialRequests/specialRequests';
+import { ACCESS_ASK_TEXT, ACCESS_FILTER_LABEL, ACCESS_NOT_STATED_TEXT, ACCESS_SOURCE_TEXT, accessLine, hasWheelchairSpace } from '@/features/bus/access';
 import { StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { TermHelp } from '@/components/TermHelp';
@@ -154,6 +156,7 @@ function SeatPicker({ offer, search, onBar, register }: {
   }));
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [special, setSpecial] = useState<SpecialDraft>({ text: '' });
   const seatData = map.data;
   const conflicts = useMemo(() => (seatData ? conflictSeats(seatData.layout, seatData.seats, picked, seatData.allowMixedGenderNeighbours) : new Set<number>()), [seatData, picked]);
   const tripDay = departureDay(offer.departureAt);
@@ -217,6 +220,8 @@ function SeatPicker({ offer, search, onBar, register }: {
       detail: `${tripDetail(offer.departureAt, offer.arrivalAt)} · koltuk ${picked.map((p) => p.seatNo).join(', ')}`,
       when: { departAt: offer.departureAt.slice(0, 16), arriveAt: offer.arrivalAt ? offer.arrivalAt.slice(0, 16) : null, from: offer.fromCity, to: offer.toCity },
       amount: total, currency: offer.currency, request: busCartRequest(offer, picked, contact),
+      // parity with the web seat page: the special request typed here travels with the cart item (D129)
+      ...(special.text.trim() ? { special: { text: special.text.trim() } } : {}),
     });
     if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
     dropBusDraft(busTripKey(offer));
@@ -259,6 +264,10 @@ function SeatPicker({ offer, search, onBar, register }: {
           </View>
           <View style={s.card} testID="bus-access-seat">
             <Text style={s.body}>{accessLine(offer, tx) ? `${accessLine(offer, tx)} ${tx(ACCESS_SOURCE_TEXT)}` : `${tx('Tekerlekli sandalye yeri, rampa ya da lift:')} ${tx(ACCESS_NOT_STATED_TEXT)}`}</Text>
+            {accessLine(offer, tx) ? null : (
+              <Button kind="secondary" title={tx('Firmaya sor')} onPress={() => setSpecial((d) => ({ ...d, text: d.text.trim() ? `${d.text.trim()} ${tx(ACCESS_ASK_TEXT)}` : tx(ACCESS_ASK_TEXT) }))} />
+            )}
+            <SpecialRequestField vertical="BUS" value={special} onChange={setSpecial} compact />
           </View>
           <View style={s.card}>
             <View style={s.mapHeader}>
