@@ -18,6 +18,8 @@ export const CHANNEL_LIMITS = [
   'Anahtar yalnız kendi işletmenizin otellerine ve verilen izinlere erişir.',
   'Dakikada en fazla 120 istek; aşılırsa 429 ve Retry-After (saniye) döner.',
   'Rezervasyonlarda misafirin kişisel bilgisi gönderilmez.',
+  // s1 item 10, s6 item 3: say what does not exist, so nobody searches for it
+  'Takvim adresi (iCal) ve dosyayla (CSV) toplu yükleme şu an yok: müsaitlik ve fiyat bu anahtarla, toplu fiyat ve tarih aralığı kartıyla yazılır.',
 ];
 
 /** Result line of "Bağlantıyı dene". */
