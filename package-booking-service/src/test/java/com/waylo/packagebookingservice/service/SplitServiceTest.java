@@ -195,6 +195,20 @@ class SplitServiceTest {
     }
 
     @Test
+    void create_thirdOpenSplit_refusedBeforeAnyHoldIsExtended() {
+        // abuse check 01.01.2027: a split holds its stock up to 24 h, an owner may have only 2 open splits
+        OpenOrderLimit limit = mock(OpenOrderLimit.class);
+        doThrow(new com.waylo.packagebookingservice.exception.BusinessRuleException(OpenOrderLimit.SPLIT_CODE, OpenOrderLimit.splitText(2)))
+                .when(limit).checkSplit(owner);
+        service.setOpenOrderLimit(limit);
+        assertThatThrownBy(() -> service.create(owner, orderId, List.of(friendA)))
+                .isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.BusinessRuleException.class,
+                        e -> assertThat(e.getRuleCode()).isEqualTo("TOO_MANY_OPEN_SPLITS"));
+        verifyNoInteractions(hotelHoldClient);
+        verify(splitRepository, never()).save(any());
+    }
+
+    @Test
     void create_errors() {
         assertThatThrownBy(() -> service.create(friendA, orderId, List.of(friendB))).isInstanceOf(AccessDeniedException.class);
         assertCode(() -> service.create(owner, orderId, List.of()), "SPLIT_PARTICIPANTS_INVALID");

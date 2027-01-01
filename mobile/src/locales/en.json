@@ -2806,5 +2806,6 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Bölüşerek ödenmeyi bekleyen siparişleriniz sınıra ulaştı. Yeni bir siparişi bölüşmek için önce birinin ödenmesini bekleyin ya da birini iptal edin.": "You have reached the limit of orders waiting for a split payment. Wait until one is paid or cancel one before splitting a new order."
 }

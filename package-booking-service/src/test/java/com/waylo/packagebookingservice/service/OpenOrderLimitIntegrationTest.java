@@ -124,4 +124,71 @@ class OpenOrderLimitIntegrationTest {
         // another customer is not blocked by this one
         assertThat(request(UUID.randomUUID())).isTrue();
     }
+
+    static void split(Connection c, UUID owner, UUID orderId, String status) throws Exception {
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO order_splits (order_id, owner_id, status, deadline_at) VALUES (?, ?, ?, now() + interval '1 day')")) {
+            p.setObject(1, orderId);
+            p.setObject(2, owner);
+            p.setString(3, status);
+            p.executeUpdate();
+        }
+    }
+
+    static UUID pendingOrder(Connection c, UUID customer) throws Exception {
+        UUID id = UUID.randomUUID();
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO orders (id, customer_id, status, currency, total_amount, hold_expires_at)"
+                + " VALUES (?, ?, 'PENDING', 'TRY', 100, ?)")) {
+            p.setObject(1, id);
+            p.setObject(2, customer);
+            p.setTimestamp(3, Timestamp.from(Instant.now().plusSeconds(900)));
+            p.executeUpdate();
+        }
+        return id;
+    }
+
+    /** One "turn this order into a split" request: lock, count open splits, open it when there is room. */
+    static boolean openSplit(UUID owner, UUID orderId, int max) throws Exception {
+        try (Connection c = connect()) {
+            c.setAutoCommit(false);
+            try (PreparedStatement lock = c.prepareStatement(OpenOrderLimit.LOCK_SQL.replace(":key", "?"))) {
+                lock.setString(1, "open-splits:" + owner);
+                lock.executeQuery().close();
+            }
+            long open;
+            try (PreparedStatement count = c.prepareStatement(OpenOrderLimit.COUNT_SPLITS_SQL.replace(":owner", "?"))) {
+                count.setObject(1, owner);
+                try (ResultSet r = count.executeQuery()) { r.next(); open = r.getLong(1); }
+            }
+            if (open >= max) { c.rollback(); return false; }
+            Thread.sleep(50); // the holds are extended here
+            split(c, owner, orderId, "OPEN");
+            c.commit();
+            return true;
+        }
+    }
+
+    @Test
+    void parallelSplitsAtTheLimitLetExactlyOneMoreThrough() throws Exception {
+        UUID owner = UUID.randomUUID();
+        List<UUID> candidates = new ArrayList<>();
+        try (Connection c = connect()) {
+            split(c, owner, pendingOrder(c, owner), "OPEN");                 // one open split
+            split(c, owner, pendingOrder(c, owner), "CANCELLED");            // does not count
+            for (int i = 0; i < 6; i++) candidates.add(pendingOrder(c, owner));
+        }
+        ExecutorService pool = Executors.newFixedThreadPool(candidates.size());
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> results = new ArrayList<>();
+        for (UUID o : candidates) results.add(pool.submit(() -> { start.await(); return openSplit(owner, o, 2); }));
+        start.countDown();
+        int opened = 0;
+        for (Future<Boolean> f : results) if (f.get()) opened++;
+        pool.shutdown();
+        assertThat(opened).isEqualTo(1); // 1 existing + 1 = the limit of 2
+        // another owner is not blocked
+        UUID other = UUID.randomUUID();
+        UUID o;
+        try (Connection c = connect()) { o = pendingOrder(c, other); }
+        assertThat(openSplit(other, o, 2)).isTrue();
+    }
 }

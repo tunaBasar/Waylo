@@ -152,6 +152,7 @@ public class SplitService {
             throw notSplittable("HOLD_EXPIRED", "The holds of this order have expired");
         }
         if (splitRepository.existsById(orderId)) throw new SplitException(409, "SPLIT_EXISTS", "Order is already split");
+        if (openOrderLimit != null) openOrderLimit.checkSplit(userId); // before the holds are extended to the deadline
         // fox 08.12: a DUFFEL hold cannot wait for a split deadline and its money settles in one step
         if (orderItemRepository.findByOrderId(orderId).stream().anyMatch(i -> "DUFFEL".equals(i.getSupplier()))) {
             throw new SplitException(409, "SPLIT_NOT_AVAILABLE", "Bu siparişte bölüşerek ödeme şu an kullanılamıyor.");
@@ -260,6 +261,14 @@ public class SplitService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setTourHoldService(com.waylo.packagebookingservice.tour.TourHoldService tourHoldService) {
         this.tourHoldService = tourHoldService;
+    }
+
+    /** Abuse check 01.01.2027: at most N open splits per owner; setter-injected so the constructor (and its tests) stay unchanged. */
+    private OpenOrderLimit openOrderLimit;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setOpenOrderLimit(OpenOrderLimit openOrderLimit) {
+        this.openOrderLimit = openOrderLimit;
     }
 
     // ---------------------------------------------------------------- reads

@@ -3129,5 +3129,6 @@
   "Ödeme bekleyen {count} siparişiniz var. Yeni sipariş için birini ödeyin ya da iptal edin.": {
     "one": "You have {count} order waiting for payment. Pay or cancel it to place a new order.",
     "other": "You have {count} orders waiting for payment. Pay or cancel one of them to place a new order."
-  }
+  },
+  "Bölüşerek ödenmeyi bekleyen siparişleriniz sınıra ulaştı. Yeni bir siparişi bölüşmek için önce birinin ödenmesini bekleyin ya da birini iptal edin.": "You have reached the limit of orders waiting for a split payment. Wait until one is paid or cancel one before splitting a new order."
 }
