@@ -4,6 +4,7 @@ import { clearCart } from '@/features/cart/storage';
 import { clearRecentSearches } from '@/features/recent/storage';
 import { clearRecentHotels } from '@/features/recentHotels/storage';
 import { clearOrdersSnapshot } from '@/features/orders/cache';
+import { clearTickets } from '@/features/orders/ticketStore';
 import { defaultPushDeps, registerForPush, unregisterFromPush } from '@/features/push/registration';
 import { loginBody, resetPasswordBody, verifyEmailBody } from '@/features/auth/code';
 import { googleLoginBody } from '@/features/auth/google';
@@ -124,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (t) api.publicPost('/api/auth/logout', { refreshToken: t.refreshToken }).catch(() => {});
     await api.tokens.clear();
     await clearOrdersSnapshot();
+    await clearTickets();
     await clearCart(user?.id);
     await clearRecentSearches();
     await clearRecentHotels();
@@ -138,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const applyAuth = useCallback(async (d: { token: string; refreshToken: string }) => {
     await api.tokens.set({ token: d.token, refreshToken: d.refreshToken });
   }, []);
-  const clearSession = useCallback(async () => { await api.tokens.clear(); await clearOrdersSnapshot(); await clearCart(user?.id); setUser(null); }, [user?.id]);
+  const clearSession = useCallback(async () => { await api.tokens.clear(); await clearOrdersSnapshot(); await clearTickets(); await clearCart(user?.id); setUser(null); }, [user?.id]);
 
   const forgotPassword = useCallback(async (email: string) => {
     await api.publicPost('/api/auth/forgot-password', { email });

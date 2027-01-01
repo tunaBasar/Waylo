@@ -3307,5 +3307,7 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Kaydedilmiş bilet. Son güncelleme: {time}": "Saved ticket. Last updated: {time}",
+  "İnternet bağlantısı yok. Bilet bilgileri telefonunuzda kayıtlı; iptal ve ödeme için bağlantı gerekir.": "No internet connection. The ticket is saved on your phone; cancelling and paying need a connection."
 }

@@ -13,6 +13,7 @@ import { Stack, useFocusEffect, useRouter, type Href } from 'expo-router';
 import type { Order } from '@/api';
 import { ordersApi } from '@/features/orders/api';
 import { loadOrdersSnapshot, saveOrdersSnapshot } from '@/features/orders/cache';
+import { pruneTickets } from '@/features/orders/ticketStore';
 import { useAsync } from '@/features/useAsync';
 import { AsyncView, Button, Card, Muted, Screen } from '@/components/ui';
 import { money, orderStatusInfo } from '@/features/format';
@@ -102,6 +103,7 @@ export default function Orders() {
     if (!state.offline) return;
     let alive = true;
     loadOrdersSnapshot().then((c) => { if (alive) setCached(c); });
+    void pruneTickets(); // y10: saved tickets of trips that ended more than 7 days ago go
     return () => { alive = false; };
   }, [state.offline]);
 

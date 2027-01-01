@@ -59,6 +59,8 @@ import {
   AIRLINE_RULES_NOTICE_PLAIN, CHECKIN_AIRLINE_TEXT, KVKK_LINK_TEXT, PRIVACY_ROUTE, TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE, refundQuoteText, type CancelQuote,
 } from '@/features/flights/duffel';
 import { voucherWindow } from '@/features/orders/voucherWindow';
+import { loadOrderOrTicket, loadVouchersOrTicket } from '@/features/orders/ticketStore';
+import { SavedTicketNote } from '@/features/orders/SavedTicketNote';
 import { dayMonthYearText } from '@/features/shortDate';
 import { departureMinimumLines } from '@/features/tours/tourMinimum';
 import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, orderStatusInfo, orderItemPolicyText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
@@ -235,7 +237,7 @@ function Vouchers({ orderId, items, checkedInItemIds, freeCancel }: { orderId: s
   const { color, type } = useTheme();
   const { t, locale } = useT();
   const s = useStyles(makeStyles);
-  const state = useAsync(() => ordersApi.vouchers(orderId), [orderId]);
+  const state = useAsync(() => loadVouchersOrTicket(orderId), [orderId]);
   return (
     <AsyncView<Voucher[]> state={state} isEmpty={(d) => d.length === 0} emptyText={t('Kupon henüz oluşmadı.')}>
       {(list) => list.map((v) => {
@@ -281,7 +283,7 @@ export default function OrderDetail() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { router.replace('/orders' as Href); return true; });
     return () => sub.remove();
   }, [router]);
-  const state = useAsync(() => ordersApi.get(id).catch((e: unknown) => {
+  const state = useAsync(() => loadOrderOrTicket(id).catch((e: unknown) => {
     // 403 (another customer's order) and 404: a Turkish message instead of the raw server text.
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) throw new Error(t('Bu sipariş hesabınızda bulunamadı.'));
     throw e;
@@ -290,7 +292,7 @@ export default function OrderDetail() {
   const loaded = state.data != null;
   useEffect(() => { if (id && loaded) orderLinkOpened(id); }, [id, loaded]);
   const checkins = useAsync(() => checkinApi.mine(), [id]);
-  const vouchers = useAsync(() => ordersApi.vouchers(id), [id]);
+  const vouchers = useAsync(() => loadVouchersOrTicket(id), [id]);
   const isSplit = state.data?.split === true;
   const split = useAsync(() => splitApi.get(id), [id], isSplit);
   // 12.15: a split order has no single payment; its shares run on the provider of checkout-mode
@@ -353,6 +355,7 @@ export default function OrderDetail() {
       <AsyncView<Order> state={state} emptyText={t('Sipariş bulunamadı.')}>
         {(o) => (
           <>
+            <SavedTicketNote order={o} />
             {fresh && o.status === 'CONFIRMED' ? (
               <Card>
                 <View style={{ alignItems: 'center', gap: space.sm }}>
