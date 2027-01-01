@@ -87,8 +87,11 @@ export default function DepartureTravellersPage({ params }: { params: Promise<{ 
       if (!sheet.open) return st === 'ARRIVED' ? 'Geldi' : st === 'NO_SHOW' ? 'Gelmedi' : '-';
       return (
         <span className="inline-flex gap-2 print:hidden" data-testid="tour-attendance">
-          <button type="button" className={btn(st === 'ARRIVED')} aria-pressed={st === 'ARRIVED'} disabled={busy} onClick={() => void mark(r.holdId, idx, 'ARRIVED')}>Geldi</button>
-          <button type="button" className={btn(st === 'NO_SHOW')} aria-pressed={st === 'NO_SHOW'} disabled={busy} onClick={() => void mark(r.holdId, idx, 'NO_SHOW')}>Gelmedi</button>
+          {/* round 2 a11y: the passenger in the name, and the chosen state also as a tick (not colour only) */}
+          <button type="button" className={btn(st === 'ARRIVED')} aria-pressed={st === 'ARRIVED'} disabled={busy} onClick={() => void mark(r.holdId, idx, 'ARRIVED')}
+            aria-label={`${st === 'ARRIVED' ? 'Geldi ✓' : 'Geldi'}: ${r.name}`}>{st === 'ARRIVED' ? 'Geldi ✓' : 'Geldi'}</button>
+          <button type="button" className={btn(st === 'NO_SHOW')} aria-pressed={st === 'NO_SHOW'} disabled={busy} onClick={() => void mark(r.holdId, idx, 'NO_SHOW')}
+            aria-label={`${st === 'NO_SHOW' ? 'Gelmedi ✓' : 'Gelmedi'}: ${r.name}`}>{st === 'NO_SHOW' ? 'Gelmedi ✓' : 'Gelmedi'}</button>
         </span>
       );
     } },

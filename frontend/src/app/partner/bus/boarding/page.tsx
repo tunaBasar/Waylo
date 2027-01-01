@@ -107,10 +107,12 @@ function Row({ row, pending, onSet }: { row: BoardingRow; pending: Pending; onSe
         {s.canTap ? (
           <span className="flex shrink-0 flex-col gap-2 sm:flex-row">
             <button type="button" disabled={s.saving} aria-pressed={s.boarded} onClick={() => onSet(s.boarded ? 'NONE' : 'BOARDED')}
+              aria-label={`${s.boarded ? 'Bindi ✓' : 'Bindi'}: ${row.passengerName || 'Adsız yolcu'}, koltuk ${row.seatNo}`}
               className={`min-h-14 min-w-28 rounded-full px-4 text-base font-semibold active:scale-95 disabled:opacity-60 ${s.boarded ? 'bg-primary text-on-primary' : 'border-2 border-primary text-primary'}`}>
               {s.saving && s.boarded ? 'Kaydediliyor' : s.boarded ? 'Bindi ✓' : 'Bindi'}
             </button>
             <button type="button" disabled={s.saving} aria-pressed={s.noShow} onClick={() => onSet(s.noShow ? 'NONE' : 'NO_SHOW')}
+              aria-label={`${s.noShow ? 'Gelmedi ✓' : 'Gelmedi'}: ${row.passengerName || 'Adsız yolcu'}, koltuk ${row.seatNo}`}
               className={`min-h-11 min-w-28 rounded-full px-4 text-sm font-semibold active:scale-95 disabled:opacity-60 ${s.noShow ? 'bg-error text-on-error' : 'border border-outline text-on-surface-variant'}`}>
               {s.saving && s.noShow ? 'Kaydediliyor' : s.noShow ? 'Gelmedi ✓' : 'Gelmedi'}
             </button>
