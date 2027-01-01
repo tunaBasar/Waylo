@@ -128,8 +128,8 @@ export function hotelMoneySentence(payoutBusinessDays: number | null | undefined
     + (days === null ? 'talep ettiğinizde Waylo onaylayıp havaleyle gönderir.' : `talep ettiğinizde ${days} iş günü içinde hesabınıza geçer.`);
 }
 
-/** The tax rates the example assumes (hotel night in 2027: KDV %10, konaklama vergisi %2); the order uses its own tax lines. */
-export const EXAMPLE_TAXES = { kdv: 0.10, konaklama: 0.02 } as const;
+/** The tax rates the example assumes (hotel night in 2027: KDV %10, konaklama vergisi %1, as the orders of s1 show); the order uses its own tax lines. */
+export const EXAMPLE_TAXES = { kdv: 0.10, konaklama: 0.01 } as const;
 export const EXAMPLE_NIGHT = 1500;
 export const WITHHOLDING_RATE = 0.01;
 
@@ -151,7 +151,7 @@ export function hotelNightExample(rate: number) {
 
 export function hotelNightExampleText(rate: number): string {
   const e = hotelNightExample(rate);
-  return `Örnek: ${TL(e.price)} bir gecede Waylo'nun payı ${percentText(rate)} ile ${TL(e.commission)}; stopaj, KDV (%10) ve konaklama vergisi (%2) `
+  return `Örnek: ${TL(e.price)} bir gecede Waylo'nun payı ${percentText(rate)} ile ${TL(e.commission)}; stopaj, KDV (%10) ve konaklama vergisi (%1) `
     + `dışındaki ${TL(e.base)} üzerinden %1 yani ${TL(e.withheld)}; size ${TL(e.arrives)} gelir, stopaj muafiyetiniz varsa ${TL(e.arrivesExempt)}. `
     + 'KDV ve konaklama vergisini siz beyan edersiniz.';
 }
