@@ -6,6 +6,7 @@ import { clearCart } from './cart';
 import { clearAllRecent } from './recent-searches';
 import { clearRecentHotels } from './recent-hotels';
 import { isPublicBrowsePath, loginUrl, postLoginTarget } from './surface';
+import { panelLanding } from './post-login-panel';
 import { AuthError, verifyPath } from './email-verification';
 import { clearPendingNext, readPendingNext, savePendingNext } from './pending-next';
 import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
@@ -174,7 +175,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // an explicit next wins; otherwise a destination saved at sign-up (not expired) is used once
     const target = next || readPendingNext();
     clearPendingNext();
-    const landing = postLoginTarget(res.data.role, target);
+    const landing = await panelLanding(API_BASE, res.data.token, res.data.role, target, postLoginTarget(res.data.role, target));
     persistAuth(res.data, rememberMe, landing);
     router.push(landing);
   }, [router, persistAuth]);
@@ -292,7 +293,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const target = next || readPendingNext();
     clearPendingNext();
-    const landing = postLoginTarget(res.data.role, target);
+    const landing = await panelLanding(API_BASE, res.data.token, res.data.role, target, postLoginTarget(res.data.role, target));
     persistAuth(res.data, rememberMe, landing);
     router.push(landing);
   }, [router, persistAuth]);
