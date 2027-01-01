@@ -125,6 +125,10 @@
     "one": "{count} child (age {ages})",
     "other": "{count} children (ages {ages})"
   },
+  "{count} dakika": {
+    "one": "{count} minute",
+    "other": "{count} minutes"
+  },
   "{count} gece": {
     "one": "{count} night",
     "other": "{count} nights"
@@ -240,6 +244,10 @@
   "{count} puan ödemesi bekleyen siparişte ayrıldı.": {
     "one": "{count} point is reserved on an order awaiting payment.",
     "other": "{count} points are reserved on an order awaiting payment."
+  },
+  "{count} saat": {
+    "one": "{count} hour",
+    "other": "{count} hours"
   },
   "{count} satış": {
     "one": "{count} sale",
@@ -501,6 +509,7 @@
   "{stars} yıldız": "{stars} stars",
   "{text} (hizmet bedeli dahil)": "{text} (service fee included)",
   "{text} için QR kod. Girişte görevliye bu ekranı gösterin.": "QR code for {text}. Show this screen to the staff at check-in.",
+  "{time} geç": "{time} late",
   "{title} yalnızca ödemesi tamamlanmış siparişler için hazırlanır.": "The {title} is only prepared for orders that have been paid.",
   "{title}, fotoğraf {n}": "{title}, photo {n}",
   "{title}: {name}": "{title}: {name}",
@@ -657,6 +666,7 @@
   "Araç: {branch} · {category} · konaklama boyunca": "Car: {branch} · {category} · for the whole stay",
   "Araç: {branch} · konaklama boyunca": "Car: {branch} · for the whole stay",
   "Araçları göster": "Show cars",
+  "Araçta": "On rent",
   "araçtan": "cars",
   "Aralık": "December",
   "Arama sayfasını açar.": "Opens the search page.",
@@ -1047,6 +1057,7 @@
   "Depo dolu": "Full tank",
   "Depozito": "Deposit",
   "Depozito (teslimde firma alır): {bildirir}": "Deposit (taken by the company at pick-up): {bildirir}",
+  "Depozitoyu kiralama firması teslimde alır. Waylo depozitoyu tutmaz ve ek tutarları tahsil etmez.": "The rental company takes the deposit at pick-up. Waylo does not hold the deposit and does not collect the extra amounts.",
   "Dernek ya da vakıf": "Association or foundation",
   "Destek": "Support",
   "Destek ekibimiz hafta içi 09.00-18.00 arasında çalışır. Taleplerinize en geç 24 iş saati içinde yanıt veririz.": "Our support team works on weekdays from 09:00 to 18:00. We answer your requests within 24 working hours at the latest.",
@@ -1108,6 +1119,7 @@
   "Dönüş: {date}": "Return: {date}",
   "Dönüş: {from} → {to}, {date}": "Return: {from} → {to}, {date}",
   "Dönüş: {time}": "Return: {time}",
+  "Dönüşte": "At return",
   "Dönüşte km": "Kilometres at return",
   "Dönüşte yakıt": "Fuel at return",
   "Dönüşü seç": "Choose the return",
@@ -1323,6 +1335,7 @@
   "Fiyatlar her zaman önce Türk lirası ile gösterilir, yanında yaklaşık tutar yer alır. Ödeme her zaman Türk lirası ile alınır.": "Prices are always shown in Turkish lira first, with an approximate amount next to them. Payment is always taken in Turkish lira.",
   "Formdaki işaretli alanları düzeltin.": "Correct the marked fields in the form.",
   "Formu hesabınız olmadan doldurabilirsiniz. Göndermek için giriş yapmanızı isteyeceğiz, yazdıklarınız kaybolmaz.": "You can fill in the form without an account. To send it we will ask you to log in, and what you typed is kept.",
+  "fotoğraf": "photo",
   "Fotoğraf {i} göster": "Show photo {i}",
   "Fotoğraf {index} / {count}": "Photo {index} of {count}",
   "Fotoğraf {index} / {photos}": "Photo {index} of {photos}",
@@ -2511,6 +2524,7 @@
   "Tam pansiyon": "Full board",
   "Tamam": "OK",
   "Tamamlanan": "Completed",
+  "Tamamlandı": "Completed",
   "Tarifeye dahil değil": "Not included in the fare",
   "Tarih aralığı": "Date range",
   "Tarih esnekliği": "Date flexibility",
@@ -2593,6 +2607,8 @@
   "Teslim tarihi": "Return date",
   "Teslim yeri": "Drop-off point",
   "Teslim zamanı alıştan sonra olmalı.": "Return time must be after pick-up.",
+  "Teslimde": "At pick-up",
+  "Teslimde {pickup}, dönüşte {back}.": "{pickup} at pick-up, {back} at return.",
   "Test havayolu": "Test airline",
   "Test modu: gerçek bilet kesilmez": "Test mode: no real ticket is issued",
   "TEST ÖDEME: gerçek para çekilmedi.": "TEST PAYMENT: no real money was charged.",
@@ -2864,21 +2880,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Araçta": "On rent",
-  "Depozitoyu kiralama firması teslimde alır. Waylo depozitoyu tutmaz ve ek tutarları tahsil etmez.": "The rental company takes the deposit at pick-up. Waylo does not hold the deposit and does not collect the extra amounts.",
-  "Dönüşte": "At return",
-  "Tamamlandı": "Completed",
-  "Teslimde": "At pick-up",
-  "Teslimde {pickup}, dönüşte {back}.": "{pickup} at pick-up, {back} at return.",
-  "fotoğraf": "photo",
-  "{count} dakika": {
-    "one": "{count} minute",
-    "other": "{count} minutes"
-  },
-  "{count} saat": {
-    "one": "{count} hour",
-    "other": "{count} hours"
-  },
-  "{time} geç": "{time} late"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
