@@ -20,6 +20,7 @@ import { filterNationalities, nationalityName } from '@/features/bus/identity';
 import { AsyncView, Button, ErrorBanner, Field, FieldError, Muted } from '@/components/ui';
 import { Tap } from '@/components/Tap';
 import { useAuth } from '@/features/auth/AuthContext';
+import { planGuestNames } from '@/features/auth/prefill';
 import { useAsync } from '@/features/useAsync';
 import { useT } from '@/i18n/LanguageContext';
 import { tourApi, tourPhotoSrc } from '@/features/tours/api';
@@ -314,7 +315,11 @@ function Body({ tour }: { tour: PublicTour }) {
           ))}
           <View style={s.row}>
             <Button title={t('Katılımcı ekle')} kind="secondary" disabled={travellers.length >= Math.min(20, departure.free)}
-              onPress={() => setTravellers((l) => [...l, { ...EMPTY_TRAVELLER }])} />
+              onPress={() => setTravellers((l) => {
+                // i2: participant 2.. take the further guests typed on the hotel page of the same plan (names only)
+                const g = planGuestNames(cart.items, user)[l.length - 1];
+                return [...l, { ...EMPTY_TRAVELLER, ...(g ? { firstName: g.firstName, lastName: g.lastName } : {}) }];
+              })} />
             {travellers.length > 1 ? (
               <Button title={t('Son katılımcıyı çıkar')} kind="secondary"
                 onPress={() => { setTravellers((l) => l.slice(0, -1)); setSaveState((l) => l.slice(0, travellers.length - 1)); }} />
