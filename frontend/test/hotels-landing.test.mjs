@@ -18,6 +18,14 @@ test('landing discover query has no city', () => {
   assert.equal(q.get('sort'), 'price');
 });
 
+test('the undated list asks for the party of the form and says what the number means', () => {
+  const q = new URLSearchParams(m.landingDiscoverQuery(1, [5]));
+  assert.equal(q.get('adults'), '1');
+  assert.deepEqual(q.getAll('childrenAges'), ['5']);
+  assert.equal(m.landingNightlyMeaning(1, 0), '1 kişi, 1 gece · önümüzdeki 30 günün en düşüğü');
+  assert.equal(m.landingNightlyMeaning(2, 1), '3 kişi, 1 gece · önümüzdeki 30 günün en düşüğü');
+});
+
 test('from price line', () => {
   assert.equal(m.landingFromText({ amount: 1250, currency: 'TRY' }), `Gecelik ${money(1250)}'den başlayan`);
   assert.equal(m.landingFromText(null), null);

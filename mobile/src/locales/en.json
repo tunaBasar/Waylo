@@ -2904,5 +2904,9 @@
   "Devam et": "Continue",
   "Ehliyetinizi şimdi yükleyin": "Upload your licence now",
   "Sepete dönün": "Back to the cart",
-  "{numbers}, {stops} aktarmalı": "{numbers}, connecting in {stops}"
+  "{numbers}, {stops} aktarmalı": "{numbers}, connecting in {stops}",
+  "{count} kişi, 1 gece · önümüzdeki 30 günün en düşüğü": {
+    "one": "{count} guest, 1 night · lowest in the next 30 days",
+    "other": "{count} guests, 1 night · lowest in the next 30 days"
+  }
 }

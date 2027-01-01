@@ -13,7 +13,7 @@ import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import type { DiscoverItem } from '@/lib/plan';
 import {
-  isoDateTr, landingDiscoverQuery, landingMoney,
+  isoDateTr, landingDiscoverQuery, landingMoney, landingNightlyMeaning,
   type CheapestOffer,
 } from '@/lib/hotels-landing';
 
@@ -116,7 +116,7 @@ function HotelsContent() {
   const amenityKey = amenityParam(parseAmenityParam(params.getAll('amenities')));
   const amenities = useMemo(() => parseAmenityParam(amenityKey), [amenityKey]);
   const fetchHotels = useCallback(() => {
-    api.getWithTotal<DiscoverItem>(`/api/hotels/discover?${landingDiscoverQuery()}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`)
+    api.getWithTotal<DiscoverItem>(`/api/hotels/discover?${landingDiscoverQuery(formAdults, formChildrenAges)}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`)
       .then(res => {
         const items = (res.body?.data ?? []) as unknown as CardHotel[];
         setHotels(items);
@@ -125,7 +125,7 @@ function HotelsContent() {
       })
       .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : t('Oteller yüklenemedi')))
       .finally(() => setLoading(false));
-  }, [amenityKey, t]);
+  }, [amenityKey, t, formAdults, formChildrenAges]);
   const loadHotels = () => { setLoading(true); fetchHotels(); };
   useEffect(() => { fetchHotels(); }, [fetchHotels]);
 
@@ -596,7 +596,7 @@ function HotelsContent() {
                     <p className="text-on-surface">{t('{count} gece, toplam', { count: offer.nights })} <span className="num-strong">{landingMoney(offer.totalAmount, offer.currency, locale)}</span></p>
                     {badges && <p>{[badges.meal, badges.policy].filter(Boolean).join(' · ')}</p>}
                   </>
-                ) : nightly ? <p>{t('2 kişi, 1 gece')}</p> : <p>{t('Müsaitlik ve fiyatları görün')}</p>}
+                ) : nightly ? <p>{landingNightlyMeaning(formAdults, formChildrenAges.length, t)}</p> : <p>{t('Müsaitlik ve fiyatları görün')}</p>}
                 action={<FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite} />} />
             );
   }

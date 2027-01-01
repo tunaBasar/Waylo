@@ -276,7 +276,7 @@ export default function Hotels() {
                 <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Satıştaki oteller')}</Text>
                 {landingItems.map((h) => (
                   <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
-                    rating={ratingChip(h.averageScore, h.reviewCount, locale, t)} price={landingPriceText(h.fromPrice, locale, t)} detail={t('2 kişi, 1 gece')}
+                    rating={ratingChip(h.averageScore, h.reviewCount, locale, t)} price={landingPriceText(h.fromPrice, locale, t)} detail={t('{count} kişi, 1 gece · önümüzdeki 30 günün en düşüğü', { count: LANDING_QUERY.adults })}
                     accessibilityLabel={landingCardLabel(h, locale, t)} returnTo="/hotels"
                     onPress={() => router.push(`/hotel/${h.id}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`)} />
                 ))}

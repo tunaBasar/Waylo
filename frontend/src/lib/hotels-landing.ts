@@ -6,9 +6,19 @@
 export const LANDING_EMPTY_TEXT = 'Şu an satışta otel yok.';
 export const LANDING_OCCUPANCY_TEXT = '2 kişi, 1 gece';
 
-/** Query of the landing list: no city, 2 adults, next 30 days, 50 cards, cheapest first. */
-export function landingDiscoverQuery(): string {
-  return new URLSearchParams({ adults: '2', days: '30', size: '50', sort: 'price' }).toString();
+/**
+ * Query of the landing list: no city, next 30 days, 50 cards, cheapest first, priced for the party of the form
+ * (persona: the list asked for 2 adults while the customer had chosen 1, so the card and the hotel page disagreed).
+ */
+export function landingDiscoverQuery(adults = 2, childrenAges: readonly number[] = []): string {
+  const q = new URLSearchParams({ adults: String(Math.max(1, adults)), days: '30', size: '50', sort: 'price' });
+  for (const a of childrenAges) q.append('childrenAges', String(a));
+  return q.toString();
+}
+
+/** What an undated card's nightly price means: "1 kişi, 1 gece · önümüzdeki 30 günün en düşüğü". */
+export function landingNightlyMeaning(adults: number, children: number, t: (s: string, v?: Record<string, string | number>) => string = (s, v) => s.replace(/\{(\w+)\}/g, (a, k) => (v && k in v ? String(v[k]) : a))): string {
+  return t('{count} kişi, 1 gece · önümüzdeki 30 günün en düşüğü', { count: Math.max(1, adults) + Math.max(0, children) });
 }
 
 /** "₺1.250,00", identical to formatCurrency in utils.ts; grouping of `locale`. */
