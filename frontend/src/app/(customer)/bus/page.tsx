@@ -247,8 +247,10 @@ function BusContent() {
   // Phones (hog 31.12): the search in the address as one line, read from the address so nothing jumps while loading
   const urlFrom = params.get('from'), urlTo = params.get('to'), urlDay = params.get('date');
   const urlAdults = Number(params.get('adults') ?? '1');
+  // i3: two seats chosen are two passengers, whatever the search said
+  const partyCount = picked.length > 0 ? picked.length : (urlAdults >= 1 ? urlAdults : 1);
   const urlSummary = urlFrom && urlTo && urlDay && /^\d{4}-\d{2}-\d{2}$/.test(urlDay)
-    ? `${urlFrom} - ${urlTo} · ${formatDmy(urlDay, t)} · ${t('{count} yolcu', { count: urlAdults >= 1 ? urlAdults : 1 })}`
+    ? `${urlFrom} - ${urlTo} · ${formatDmy(urlDay, t)} · ${t('{count} yolcu', { count: partyCount })}`
     : null;
   const searchFold = useSearchFold(urlSummary, 'bus-results', 'bus-search-form');
   const filters = useMemo(() => decodeFilters('bus', new URLSearchParams(paramsText)), [paramsText]);
