@@ -34,6 +34,8 @@ import { orderStatusText } from '@/lib/order-status';
 import { orderTravelText } from '@/lib/travel-time';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
 import { ReviewForm } from '@/components/ReviewForm';
+import { DateChangePanel } from '@/components/DateChangePanel';
+import { REBOOK_VERTICALS, type DateChangeView } from '@/lib/rebook';
 import { SplitCreate, SplitPanel } from './SplitPanel';
 import { TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE } from '@/lib/flight-duffel';
 import { orderPassengerLines, type OrderPassenger } from '@/lib/flight-extras';
@@ -702,7 +704,7 @@ function SupportCasePanel({ order }: { order: Order }) {
   );
 }
 
-function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order; onChanged: () => void; reviewable: ReviewableItem[]; onReviewed: () => void }) {
+function OrderCard({ order, onChanged, reviewable, onReviewed, allOrders = [], changes = [] }: { order: Order; onChanged: () => void; reviewable: ReviewableItem[]; onReviewed: () => void; allOrders?: Order[]; changes?: DateChangeView[] }) {
   const { t, locale } = useT();
   const money = moneyIn(locale);
   const [testMode, setTestMode] = useState(false);
@@ -794,6 +796,10 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           )}
           {canCancelSingleItem(order.status, order.items, item, isOwner, split?.status === 'OPEN') && (
             <ItemCancelPanel order={order} item={item} onChanged={onChanged} />
+          )}
+          {isOwner && order.status === 'CONFIRMED' && !item.cancelOutcome && REBOOK_VERTICALS.includes(item.vertical) && (
+            <DateChangePanel orderId={order.id} item={item} orders={allOrders} openChange={changes.find(c => c.oldItemId === item.id) ?? null}
+              money={v => money(v, order.currency)} onChanged={onChanged} />
           )}
           {item.vertical === 'BUS' && item.fulfillmentRef && canShowTicket(order.status, item) && (isOwner
             ? <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />
@@ -896,6 +902,7 @@ function OrdersContent() {
   const searchParams = useSearchParams();
   const createdId = searchParams.get('created');
   const [orders, setOrders] = useState<Order[]>([]);
+  const [changes, setChanges] = useState<DateChangeView[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reviewable, setReviewable] = useState<ReviewableItem[]>([]);
@@ -906,6 +913,7 @@ function OrdersContent() {
   useEffect(() => { loadReviewable(); }, [loadReviewable]);
 
   const load = useCallback(() => {
+    api.get<DateChangeView[]>('/api/orders/date-changes').then(r => setChanges(r.data ?? [])).catch(() => setChanges([]));
     api.get<Order[]>('/api/orders').then(response => { setError(null); setOrders(sortOrdersForDisplay(response.data ?? [])); }).catch((err: unknown) => {
       setError(err instanceof ApiError ? t(err.message) : t('Siparişler yüklenemedi'));
     }).finally(() => setLoaded(true));
@@ -944,7 +952,7 @@ function OrdersContent() {
         </div>
       ) : (
         <div className="space-y-3">
-          {orders.map(order => <OrderCard key={order.id} order={order} onChanged={load} reviewable={reviewable} onReviewed={loadReviewable} />)}
+          {orders.map(order => <OrderCard key={order.id} order={order} onChanged={load} reviewable={reviewable} onReviewed={loadReviewable} allOrders={orders} changes={changes} />)}
         </div>
       )}
     </div>

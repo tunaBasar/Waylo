@@ -23,6 +23,8 @@ import { InvoiceIssuerLine } from '@/features/orders/InvoiceIssuerLine';
 import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
 import { CarReturnPanel } from '@/features/orders/CarReturnPanel';
+import { DateChangePanel, dateChangeApi } from '@/features/orders/DateChangePanel';
+import { REBOOK_VERTICALS } from '@/features/orders/rebook';
 import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
 import { useAsync } from '@/features/useAsync';
 import { useOnline } from '@/features/network/NetworkContext';
@@ -299,6 +301,8 @@ export default function OrderDetail() {
   const loaded = state.data != null;
   useEffect(() => { if (id && loaded) orderLinkOpened(id); }, [id, loaded]);
   const checkins = useAsync(() => checkinApi.mine(), [id]);
+  const changes = useAsync(() => dateChangeApi.open(), [id]);
+  const myOrders = useAsync(() => ordersApi.list(), [id]);
   const vouchers = useAsync(() => loadVouchersOrTicket(id), [id]);
   const isSplit = state.data?.split === true;
   const split = useAsync(() => splitApi.get(id), [id], isSplit);
@@ -394,6 +398,7 @@ export default function OrderDetail() {
                   {i.taxNote ? <Muted>{i.taxNote}</Muted> : null}
                   {i.cancelOutcome ? <Muted>{`${cancelledItemPrefix(o.status, i.cancelOutcome, t)}${itemOutcomeText(i.cancelOutcome, money(i.refundAmount ?? 0, i.currency, locale), i.openTicketCode, t)}`}</Muted> : null}
                   {split.data?.status !== 'OPEN' && canCancelSingleItem(o.status, o.items, i, !o.shared) ? <ItemCancel order={o} item={i} onChanged={state.reload} /> : null}
+                  {!o.shared && o.status === 'CONFIRMED' && !i.cancelOutcome && REBOOK_VERTICALS.includes(i.vertical) ? <DateChangePanel orderId={o.id} item={i} orders={myOrders.data ?? []} openChange={changes.data?.find((c) => c.oldItemId === i.id) ?? null} money={(v) => money(v, o.currency, locale)} onChanged={() => { state.reload(); changes.reload(); }} /> : null}
                   {i.vertical === 'FLIGHT' && orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight') ? <Muted>{orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight', t)}</Muted> : null}
                   {i.vertical === 'BUS' && orderTravelText(i.pickupAt, i.returnAt, 'bus') ? <Muted>{orderTravelText(i.pickupAt, i.returnAt, 'bus', t)}</Muted> : null}
                   {i.vertical === 'CAR' && i.fulfillmentRef ? <CarLicenceWaitNote rentalId={i.fulfillmentRef} /> : null}
