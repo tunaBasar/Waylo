@@ -13,6 +13,10 @@ import { documentTypeLabel, partnerCarApi, type DocumentType } from '@/lib/partn
 import { BUS_DOC_LABEL, partnerBusApi, type BusDocType } from '@/lib/bus';
 import { AGENCY_DOC_LABEL, partnerTourApi, type AgencyDocType } from '@/lib/tours';
 import { HOTEL_DOC_LABEL, hotelDocumentsApi, type HotelDocumentType } from '@/lib/hotel-documents';
+import { onDocumentsChanged } from '@/lib/documents-changed';
+import { usePartner } from '@/lib/partner-context';
+import { canViewFinance } from '@/lib/partner-permissions';
+import { ApplicationNotice } from './ApplicationNotice';
 import { rejectedBankAccount, rejectedDocuments, rejectedPublication, rejectedTours, type WaitingItem } from '@/lib/waiting-on-you';
 
 const quiet = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
@@ -52,13 +56,16 @@ async function loadWaiting(m: Membership, hotels: { id: string; name: string }[]
 export function useWaitingOnYou(membership: Membership | null, hotels: { id: string; name: string }[], finance: boolean): WaitingItem[] | null {
   const key = membership ? `${membership.organizationId}|${hotels.map(h => h.id).join(',')}|${finance}` : '';
   const [state, setState] = useState<{ key: string; items: WaitingItem[] } | null>(null);
+  // a new upload clears its item at once (documents pages announce it)
+  const [version, setVersion] = useState(0);
+  useEffect(() => onDocumentsChanged(() => setVersion(v => v + 1)), []);
   useEffect(() => {
     if (!membership) return;
     let alive = true;
     void loadWaiting(membership, hotels, finance).then(items => { if (alive) setState({ key, items }); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- key covers organization, hotels and role
-  }, [key]);
+  }, [key, version]);
   return state?.key === key ? state.items : null;
 }
 
@@ -84,4 +91,12 @@ export function WaitingOnYou({ items }: { items: WaitingItem[] | null }) {
       </ul>
     </section>
   );
+}
+
+/** The application band of every partner page: "sizden bekleniyor" while a rejected item waits, else the usual text. */
+export function PendingApplicationNotice() {
+  const { membership, hotels } = usePartner();
+  const waiting = useWaitingOnYou(membership ?? null, hotels, canViewFinance(membership));
+  if (!membership) return null;
+  return <ApplicationNotice membership={membership} waiting={waiting?.length ?? 0} />;
 }

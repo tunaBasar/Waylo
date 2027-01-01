@@ -50,3 +50,12 @@ test('the pill says "Sizden bekleniyor" only while something waits', () => {
   assert.equal(w.organizationStatusText('PENDING', 'Onay bekliyor', 0), 'Onay bekliyor');
   assert.equal(w.organizationStatusText('ACTIVE', 'Aktif', 2), 'Aktif');
 });
+
+test('every partner page band says "sizden bekleniyor" while an item waits, and reloads after an upload', async () => {
+  const src = await readFile(new URL('../src/lib/org-application.ts', import.meta.url), 'utf8');
+  assert.match(src, /if \(waiting > 0\) return \{ tone: 'warning', text: 'Başvurunuz için sizden bekleniyor/);
+  const shell = await readFile(new URL('../src/app/partner/PartnerShell.tsx', import.meta.url), 'utf8');
+  assert.match(shell, /<PendingApplicationNotice \/>/);
+  const tile = await readFile(new URL('../src/components/partner/DocumentUploadTile.tsx', import.meta.url), 'utf8');
+  assert.match(tile, /notifyDocumentsChanged\(\);/);
+});

@@ -237,7 +237,7 @@ export const WIZARD_PATH = '/isletme/basvuru';
  * the admin's reason (PERSONA-FIXES-CONTRACT 5.2); null for every other state. statusReason comes from
  * GET /api/me/memberships.
  */
-export function applicationBanner(m: Pick<Membership, 'organizationStatus' | 'submittedAt'> & { statusReason?: string | null }):
+export function applicationBanner(m: Pick<Membership, 'organizationStatus' | 'submittedAt'> & { statusReason?: string | null }, waiting = 0):
   { tone: 'warning' | 'neutral'; text: string; href: string | null; action: string | null } | null {
   const reason = m.statusReason?.trim() || null;
   if (m.organizationStatus === 'SUSPENDED') {
@@ -248,6 +248,8 @@ export function applicationBanner(m: Pick<Membership, 'organizationStatus' | 'su
     return { tone: 'warning', text: `Başvurunuz geri çevrildi: ${reason}. Düzeltip yeniden gönderebilirsiniz.`, href: WIZARD_PATH, action: 'Başvuruyu düzeltin' };
   }
   if (!m.submittedAt) return { tone: 'warning', text: 'İşletme başvurunuz henüz gönderilmedi.', href: WIZARD_PATH, action: 'Başvurunuzu tamamlayın' };
+  // feedback 2027-01-01 s3/s4: a rejected document or tour waits for the partner, "inceleniyor" would make him wait for nothing
+  if (waiting > 0) return { tone: 'warning', text: 'Başvurunuz için sizden bekleniyor: reddedilen bir belge veya geri gönderilen bir kayıt var.', href: '/partner', action: 'Ne bekleniyor?' };
   return { tone: 'neutral', text: `Başvurunuz inceleniyor, gönderildi ${formatSubmittedDate(m.submittedAt)}`, href: WRITE_TO_WAYLO_PATH, action: WRITE_TO_WAYLO_ACTION };
 }
 

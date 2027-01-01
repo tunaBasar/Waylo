@@ -1,5 +1,6 @@
 'use client';
 
+import { notifyDocumentsChanged } from '@/lib/documents-changed';
 import { useRef, useState } from 'react';
 import { DateField } from '@/components/calendar/DateField';
 import { FileDrop } from '@/components/FileDrop';
@@ -43,6 +44,7 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
     setError(null);
     try {
       await onUpload({ file, documentNumber: documentNumber.trim(), validUntil: validUntil || null });
+      notifyDocumentsChanged();
       setFile(null);
       setDocumentNumber('');
       setValidUntil('');

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { PartnerProvider, usePartner } from '@/lib/partner-context';
 import { SurfaceShell, type NavItem } from '@/components/SurfaceShell';
 import { SurfaceGuard } from '@/components/SurfaceGuard';
-import { ApplicationNotice } from '@/components/partner/ApplicationNotice';
+import { PendingApplicationNotice } from '@/components/partner/WaitingOnYou';
 import { inputClass } from '@/components/partner/ui';
 import { cn } from '@/lib/utils';
 import { todayInIstanbul } from '@/lib/istanbul-time';
@@ -300,7 +300,7 @@ function PartnerChrome({ children }: { children: React.ReactNode }) {
     <div className="space-y-6">
       <WorkspaceError />
       {isCarRentalOrg && <CarStatusBanner />}
-      {(membership?.organizationStatus === 'PENDING' || membership?.organizationStatus === 'SUSPENDED') && <ApplicationNotice membership={membership} />}
+      {(membership?.organizationStatus === 'PENDING' || membership?.organizationStatus === 'SUSPENDED') && <PendingApplicationNotice />}
       {isBusOrg && <BusStatusBanner />}
       {/* key: switching hotel remounts the page for HOTEL orgs; for CAR_RENTAL, switching org remounts too */}
       <div key={isCarRentalOrg ? 'car' : isBusOrg ? 'bus' : isTourOrg ? 'tour' : (hotelId ?? 'none')}>{children}</div>

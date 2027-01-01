@@ -3,8 +3,8 @@ import { applicationBanner } from '@/lib/org-application';
 import type { Membership } from '@/lib/partner';
 
 /** Application state of a PENDING organization: "Başvurunuzu tamamlayın" (draft) or "Başvurunuz inceleniyor, gönderildi dd.MM.yyyy". */
-export function ApplicationNotice({ membership }: { membership: Pick<Membership, 'organizationStatus' | 'submittedAt'> }) {
-  const banner = applicationBanner(membership);
+export function ApplicationNotice({ membership, waiting = 0 }: { membership: Pick<Membership, 'organizationStatus' | 'submittedAt'>; waiting?: number }) {
+  const banner = applicationBanner(membership, waiting);
   if (!banner) return null;
   return (
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-3 text-sm ${banner.tone === 'warning' ? 'bg-warning-container text-on-warning-container' : 'bg-surface-container text-on-surface'}`}
