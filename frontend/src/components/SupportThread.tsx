@@ -67,7 +67,7 @@ export function SupportOutcome({ outcome }: { outcome: NonNullable<SupportCase['
 }
 
 /** Thread view with reply box and optional close. Case must carry messages (detail response). */
-export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNote, attach, beforeSend }: {
+export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNote, attach, beforeSend, ownLabel }: {
   detail: SupportCase;
   role: SupportRole;
   onReply: (body: string, photoIds?: string[]) => Promise<void>;
@@ -80,9 +80,12 @@ export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNot
   attach?: (file: File) => Promise<string>;
   /** Asked right before a reply is sent; false stops the send (D139: the order changed while the answer was written). */
   beforeSend?: () => Promise<boolean>;
+  /** s3-otobus-firmasi-3 (6): the signature of the viewer's own messages, e.g. the company's name on its case to Waylo. */
+  ownLabel?: string;
 }) {
   const { t, lang, locale } = useT();
-  const fmt = (iso: string) => new Date(iso).toLocaleString(locale, { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
+  // two-digit day, month and hour everywhere (01.01.2027 09:05), like the rest of the panels
+  const fmt = (iso: string) => new Date(iso).toLocaleString(locale, { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,7 +142,7 @@ export function SupportThread({ detail, role, onReply, onClose, loadPhoto, onNot
           <li key={m.id} data-testid="support-message" data-kind={m.kind ?? 'MESSAGE'} data-internal={m.internal ? 'true' : undefined}
             className={`rounded-lg p-3 text-sm ${m.internal ? 'border border-dashed border-outline bg-surface-container-low text-on-surface' : m.authorRole === role ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface'}`}>
             <p className="text-[11px] font-semibold opacity-70">
-              {roleLabel(m.authorRole, t)}
+              {ownLabel && m.authorRole === role ? ownLabel : roleLabel(m.authorRole, t)}
               {m.kind === 'COMPANY_QUESTION' && <> · {t('Firmaya soru')}</>}
               {m.kind === 'COMPANY_ANSWER' && <> · {t('Firmanın yanıtı')}</>}
               {m.internal && <> · {t('İç not, yalnız Waylo görür')}</>}

@@ -18,7 +18,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { timeZone: '
 
 export default function PartnerSupportPage() {
   const flight = useSingleFlight();
-  const { organizationId, loading: workspaceLoading } = usePartner();
+  const { organizationId, membership, loading: workspaceLoading } = usePartner();
   // Part 1: customer cases of the organization (as before).
   const [cases, setCases] = useState<SupportCase[] | null>(null);
   // car return lane 2 B: "Talebi açın" of a disputed rental opens /partner/support?case=<id>
@@ -149,7 +149,7 @@ export default function PartnerSupportPage() {
         )}
       </Section>
       {ownShown && (
-        <SupportThread detail={ownShown} role="CUSTOMER"
+        <SupportThread detail={ownShown} role="CUSTOMER" ownLabel={membership?.organizationName || 'İşletme'}
           onReply={async body => { await flight(`support-reply:${ownShown.id}`, async () => { setOwnDetail((await supportApi.myReply(ownShown.id, body)).data); loadOwn(); }); }}
           onClose={async () => { setOwnDetail((await supportApi.myClose(ownShown.id)).data); loadOwn(); }} />
       )}
