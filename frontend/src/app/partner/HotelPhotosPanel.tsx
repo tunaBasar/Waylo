@@ -105,14 +105,14 @@ export function HotelPhotosPanel({ hotel, canManage, onChanged }: { hotel: Partn
         <FileDrop label="Fotoğraf" value={null} onChange={f => onPick(f ?? undefined)} disabled={busy}
           accept={PHOTO_ACCEPT} maxBytes={5 * 1024 * 1024} hint="JPG, PNG, WebP, en fazla 5 MB, en az 800x600" className="min-w-[16rem] flex-1" />
       </div>
-      {items.length === 0 && !loadError && <p className="text-xs text-outline">Henüz fotoğraf yok.</p>}
+      {items.length === 0 && !loadError && <p className="text-xs text-on-surface-variant">Henüz fotoğraf yok.</p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {items.map((it, idx) => (
           <div key={it.id} className="space-y-2 rounded-xl bg-surface-container-lowest p-2">
             <Thumb hotelId={hotel.id} item={it} />
             <div className="flex items-center justify-between gap-2">
               <StatusPill tone={MEDIA_STATUS_TONE[it.reviewStatus]}>{MEDIA_STATUS_LABEL[it.reviewStatus]}</StatusPill>
-              <span className="text-xs text-outline">{it.width}x{it.height}</span>
+              <span className="text-xs text-on-surface-variant">{it.width}x{it.height}</span>
             </div>
             {it.reviewStatus === 'REJECTED' && it.reviewReason && (
               <p className="text-xs text-error">Gerekçe: {it.reviewReason}</p>

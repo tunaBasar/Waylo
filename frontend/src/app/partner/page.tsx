@@ -477,7 +477,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
           </ul>
         </div>
       )}
-      {latest === undefined && !loadError && <p className="text-xs text-outline">Henüz siteye koyma isteği gönderilmedi.</p>}
+      {latest === undefined && !loadError && <p className="text-xs text-on-surface-variant">Henüz siteye koyma isteği gönderilmedi.</p>}
     </Card>
   );
 }
