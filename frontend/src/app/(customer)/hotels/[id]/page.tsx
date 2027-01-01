@@ -41,6 +41,7 @@ import { RatingChipView } from '@/components/hotel/RatingChip';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { saveTrip } from '@/lib/use-trip-context';
+import { useDateChangeWanted } from '@/components/DateChangeFlow';
 import { readTripContext, tripAgesOfHotel } from '@/lib/trip-context';
 import { stayFromTrip } from '@/lib/stay-from-trip';
 import { hotelErrorText } from '@/lib/hotel-errors';
@@ -282,6 +283,18 @@ function HotelsDetailContent() {
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   // y9-supheci-3: the fields' stay. A changed valid stay is searched again by itself, else the room list closes.
   const [draft, setDraft] = useState<StayQuery | null>(null);
+  // y3-isitme-engelli-2: cacheComponents keeps this route alive in a hidden Activity, so a second address of the same
+  // hotel (date change: 20-23 seen before, now 27-30) shows the kept page. The address is the only truth for the stay:
+  // when it carries a stay that differs from the state, the state follows it (boxes, rooms and the quote request).
+  const urlStayKey = (() => { const q = parseStayQuery(searchParams); return q ? stayQueryString(q) : null; })();
+  const [seenUrlStay, setSeenUrlStay] = useState(urlStayKey);
+  if (urlStayKey !== seenUrlStay) {
+    setSeenUrlStay(urlStayKey);
+    const q = urlStayKey ? parseStayQuery(searchParams) : null;
+    if (q && (!searchQuery || stayQueryString(searchQuery) !== urlStayKey)) { setSearchQuery(q); setDraft(null); }
+  }
+  const urlStay = urlStayKey ? parseStayQuery(searchParams) : null;
+  useDateChangeWanted('HOTEL', urlStay?.checkIn ?? null, urlStay?.checkOut ?? null);
   const draftState = stayDraftState(draft, searchQuery);
   // D123 5.4: the amenities chosen on the results stay in the address and order the rooms.
   const amenityKey = amenityParam(parseAmenityParam(searchParams.getAll('amenities')));

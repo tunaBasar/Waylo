@@ -1,5 +1,6 @@
 'use client';
 
+import { UrlKeyed } from '@/components/UrlKeyed';
 import { UNDER_18_DRIVER_TEXT } from '@/lib/car-party';
 import { FormError, useFormError } from '@/lib/form-errors';
 import { CompanyPetRule } from '@/components/PetRule';
@@ -698,8 +699,11 @@ function VehiclesContent() {
   );
 }
 
+/** y3-isitme-engelli-2: the address parameters that are the truth for this page (dates, places, party). */
+const VEHICLES_URL_STATE = ['city', 'branch', 'returnBranch', 'pickup', 'pickupTime', 'return', 'returnTime', 'age'];
+
 export default function VehiclesPage() {
-  return <Suspense fallback={<LoadingText />}><VehiclesContent /></Suspense>;
+  return <Suspense fallback={<LoadingText />}><UrlKeyed names={VEHICLES_URL_STATE}><VehiclesContent /></UrlKeyed></Suspense>;
 }
 
 function LoadingText() {

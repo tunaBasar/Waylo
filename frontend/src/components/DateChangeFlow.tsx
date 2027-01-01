@@ -8,7 +8,7 @@ import { api, ApiError } from '@/lib/api';
 import { useT } from '@/lib/i18n-context';
 import {
   DATE_CHANGE_CONFIRM, DATE_CHANGE_DONE, DATE_CHANGE_KEY, DATE_CHANGE_LINE, DATE_CHANGE_PAY_FIRST, DATE_CHANGE_STEP2, clearDateChange, dateChangeShownOn,
-  orderToLink, readDateChange, saveDateChange, type ActiveDateChange,
+  dateChangeInstead, dateChangeMismatch, orderToLink, readDateChange, saveDateChange, type ActiveDateChange,
 } from '@/lib/date-change-flow';
 import type { DateChangeOptions, DateChangeView } from '@/lib/rebook';
 
@@ -30,19 +30,47 @@ export function useActiveDateChange(): ActiveDateChange | null {
 
 /** "Tarih değiştiriyorsunuz: Mavi Konak Kaş, 22-25 Ocak" with "Vazgeç", on the pages of the way (customer layout). */
 export function DateChangeBar() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const path = usePathname();
   const active = useActiveDateChange();
   if (!active || !dateChangeShownOn(path)) return null;
+  const instead = dateChangeInstead(active, locale, t);
   return (
     <div role="status" data-testid="date-change-bar"
       className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary-container/40 p-3 text-sm text-on-surface">
       <span aria-hidden="true" className="material-symbols-outlined text-primary text-[20px]">event_repeat</span>
-      <p className="min-w-0 flex-1 font-medium">{t(DATE_CHANGE_LINE, { label: active.label })}</p>
+      <p className="min-w-0 flex-1 font-medium">{t(DATE_CHANGE_LINE, { label: active.label })}
+        {instead && <span className="block font-semibold" data-testid="date-change-instead">{instead}</span>}</p>
       <button type="button" data-testid="date-change-bar-exit" onClick={() => clearDateChange()}
         className={`${btn} border border-outline bg-surface text-on-surface`}>{t('Vazgeç')}</button>
     </div>
   );
+}
+
+/**
+ * y3-isitme-engelli-2: before any payment inside a date change, the days of this offer or cart item against the days
+ * the customer chose. Returns the stopping sentence (shown by the caller, which also disables its pay button) or null.
+ */
+export function useDateChangeMismatch(vertical: string, from: string | null | undefined, to: string | null | undefined): string | null {
+  const { t, locale } = useT();
+  const active = useActiveDateChange();
+  return dateChangeMismatch(active, vertical, from, to, locale, t);
+}
+
+/** The stopping sentence in one place (role=alert). */
+export function DateChangeMismatch({ text }: { text: string | null }) {
+  if (!text) return null;
+  return <p role="alert" data-testid="date-change-mismatch" className="rounded-xl bg-error-container p-3 text-sm font-semibold text-on-error-container">{text}</p>;
+}
+
+/** Hotel page: the address is the truth, so the chosen days follow the stay of the address while a change is active. */
+export function useDateChangeWanted(vertical: string, from: string | null, to: string | null): void {
+  const active = useActiveDateChange();
+  useEffect(() => {
+    if (!active || active.vertical !== vertical || active.newOrderId || !from || !to) return;
+    if (active.wantFrom === from && active.wantTo === to) return;
+    saveDateChange({ ...active, wantFrom: from, wantTo: to });
+  }, [active, vertical, from, to]);
 }
 
 /**

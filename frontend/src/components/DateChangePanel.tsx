@@ -11,7 +11,7 @@ import {
   DATE_CHANGE_OLD_VALID, DATE_CHANGE_OVERLAP, DATE_CHANGE_PROMO, DATE_CHANGE_REASON, DATE_CHANGE_REFUND_LINE, DATE_CHANGE_STEPS,
   linkableOrders, type DateChangeOptions, type DateChangeView, type RebookItem,
 } from '@/lib/rebook';
-import { DATE_CHANGE_CONFIRM, dateChangeLabel, rebookHref, saveDateChange, type DateChangeItem } from '@/lib/date-change-flow';
+import { DATE_CHANGE_CONFIRM, dateChangeLabel, keepNights, rebookHref, saveDateChange, type DateChangeItem } from '@/lib/date-change-flow';
 
 interface LinkOrder { id: string; status: string; totalAmount?: number; items?: { vertical: string; description?: string }[] | null }
 
@@ -124,12 +124,15 @@ export function DateChangePanel({ orderId, item, orders, openChange, money, onCh
           {/* D138 one path: the search remembers this item; the new order links by itself on the orders page */}
           {item.vertical === 'HOTEL' && (
             <div className="grid grid-cols-2 gap-2" data-testid="date-change-new-dates">
-              <DateField kind="travel" label={t('Yeni giriş')} id={`${uid}-in`} value={newIn} onChange={v => { setNewIn(v); if (newOut && v && newOut <= v) setNewOut(''); }} />
+              <DateField kind="travel" label={t('Yeni giriş')} id={`${uid}-in`} value={newIn} onChange={v => { setNewIn(v); if (v && (!newOut || newOut <= v)) setNewOut(keepNights(newIn || item.checkIn || '', newOut || item.checkOut || '', v)); }} />
               <DateField kind="travel" label={t('Yeni çıkış')} id={`${uid}-out`} value={newOut} onChange={setNewOut} min={newIn || undefined} />
             </div>
           )}
           <Link href={rebookHref(item, { checkIn: newIn, checkOut: newOut })} className="inline-flex min-h-11 items-center text-primary underline" data-testid="date-change-search"
-            onClick={() => saveDateChange({ oldOrderId: orderId, oldItemId: item.id, vertical: item.vertical, label: dateChangeLabel(item, locale), currency: item.currency ?? 'TRY' })}>
+            onClick={() => saveDateChange({ oldOrderId: orderId, oldItemId: item.id, vertical: item.vertical, label: dateChangeLabel(item, locale), currency: item.currency ?? 'TRY',
+              // y3-isitme-engelli-2: the old and the chosen days, compared on the offer and the cart before any payment
+              oldFrom: (item.vertical === 'HOTEL' ? item.checkIn : item.pickupAt) ?? null, oldTo: (item.vertical === 'HOTEL' ? item.checkOut : item.returnAt) ?? null,
+              wantFrom: item.vertical === 'HOTEL' && newIn && newOut > newIn ? newIn : null, wantTo: item.vertical === 'HOTEL' && newIn && newOut > newIn ? newOut : null })}>
             {t('Yeni tarih ara')}</Link>
           {choices.length > 0 && <p className="text-xs">{t('Yeni rezervasyonu zaten yaptıysanız buradan seçebilirsiniz.')}</p>}
           {choices.length > 0 && (

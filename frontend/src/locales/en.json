@@ -4208,5 +4208,7 @@
   "Oda iptal edildi": "Room cancelled",
   "Odayı iptal et": "Cancel the room",
   "{n}. oda, {guest}": "Room {n}, {guest}",
-  "{people} kişi için en büyük araç {largest} koltuklu. Bu grup için {cars} araç gerekir: {split} kişi. İkinci aracı aynı tarihler için aşağıdan sepete ekleyebilirsiniz.": "The largest car for {people} people has {largest} seats. This group needs {cars} cars: {split} people. You can add the second car for the same dates below."
+  "{people} kişi için en büyük araç {largest} koltuklu. Bu grup için {cars} araç gerekir: {split} kişi. İkinci aracı aynı tarihler için aşağıdan sepete ekleyebilirsiniz.": "The largest car for {people} people has {largest} seats. This group needs {cars} cars: {split} people. You can add the second car for the same dates below.",
+  "Bu teklifin tarihleri ({actual}) seçtiğiniz yeni tarihlerle ({wanted}) aynı değil. Ödeme yapmayın, yeni tarihleri yeniden arayın.": "The dates of this offer ({actual}) are not the new dates you chose ({wanted}). Do not pay, search the new dates again.",
+  "{old} yerine {new}": "{new} instead of {old}"
 }

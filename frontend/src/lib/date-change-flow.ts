@@ -22,6 +22,44 @@ export interface ActiveDateChange {
   /** set once the new order is linked (POST .../date-change) */
   newOrderId?: string | null;
   changeId?: string | null;
+  /** y3-isitme-engelli-2: the old days and the days the customer chose ("YYYY-MM-DD"), compared before any payment */
+  oldFrom?: string | null;
+  oldTo?: string | null;
+  wantFrom?: string | null;
+  wantTo?: string | null;
+}
+
+export const DATE_CHANGE_INSTEAD = '{old} yerine {new}';
+export const DATE_CHANGE_MISMATCH = 'Bu teklifin tarihleri ({actual}) seçtiğiniz yeni tarihlerle ({wanted}) aynı değil. Ödeme yapmayın, yeni tarihleri yeniden arayın.';
+
+const d10 = (v: string | null | undefined) => (v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
+
+/** "20-23 Ocak yerine 27-30 Ocak"; null while the new days are not known. */
+export function dateChangeInstead(a: ActiveDateChange | null, locale = 'tr-TR', t: TFn = fill): string | null {
+  if (!a || !d10(a.oldFrom) || !d10(a.wantFrom)) return null;
+  return t(DATE_CHANGE_INSTEAD, { old: shortRange(a.oldFrom, a.oldTo, locale), new: shortRange(a.wantFrom, a.wantTo, locale) });
+}
+
+/**
+ * Before any payment inside a date change: the days of the offer or cart item against the days chosen. Returns the
+ * sentence that stops the payment, or null when they agree (or the chosen days are unknown, e.g. an older tab).
+ */
+export function dateChangeMismatch(a: ActiveDateChange | null, vertical: string, from: string | null | undefined,
+  to: string | null | undefined, locale = 'tr-TR', t: TFn = fill): string | null {
+  if (!a || a.vertical !== vertical || a.newOrderId) return null;
+  const wf = d10(a.wantFrom), wt = d10(a.wantTo), f = d10(from), tt = d10(to);
+  if (!wf || !f) return null;
+  if (wf === f && (!wt || !tt || wt === tt)) return null;
+  return t(DATE_CHANGE_MISMATCH, { actual: shortRange(f, tt, locale), wanted: shortRange(wf, wt, locale) });
+}
+
+/** The second small fix of y3-2: a new check-in keeps the number of nights instead of clearing the check-out. */
+export function keepNights(oldIn: string, oldOut: string, newIn: string): string {
+  const day = (v: string) => Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10));
+  if (!d10(oldIn) || !d10(oldOut) || !d10(newIn)) return '';
+  const nights = Math.round((day(oldOut) - day(oldIn)) / 86400000);
+  if (nights < 1) return '';
+  return new Date(day(newIn) + nights * 86400000).toISOString().slice(0, 10);
 }
 
 export const DATE_CHANGE_KEY = 'waylo.dateChange';

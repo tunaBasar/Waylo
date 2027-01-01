@@ -40,6 +40,7 @@ import { stepAfterHotel } from '@/lib/package-plan';
 import { currentLoginUrl } from '@/lib/surface';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
+import { DateChangeMismatch, useDateChangeMismatch } from '@/components/DateChangeFlow';
 import { expandSplitRooms, SPLIT_ROOMS_HINT, SPLIT_ROOMS_LABEL } from '@/lib/room-split';
 import { errorText } from '@/lib/error-text';
 import { SpecialRequestField } from '@/components/SpecialRequestField';
@@ -152,6 +153,8 @@ function QuoteContent() {
   const { plan, setPlan } = usePlan();
 
   const [quote, setQuote] = useState<Quote | null>(null);
+  // y3-isitme-engelli-2: inside a date change the offer's days must be the chosen days, else nothing goes on to payment
+  const dateMismatch = useDateChangeMismatch('HOTEL', quote?.checkIn, quote?.checkOut);
   const [quoteLoading, setQuoteLoading] = useState(true);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [isExpired, setIsExpired] = useState(false);
@@ -233,6 +236,7 @@ function QuoteContent() {
 
   const bookQuote = async () => {
     if (!user || !quote || bookingInFlight.current) return;
+    if (dateMismatch) { setBookingError(dateMismatch); return; }
     const specialErr = draftProblem(special, t);
     if (specialErr) { setBookingError(specialErr); return; }
     if (forOther && (!isValidGuestName(guestFirst) || !isValidGuestName(guestLast))) { setBookingError(t('Konaklayacak kişinin adını ve soyadını yazın.')); return; }
@@ -302,6 +306,7 @@ function QuoteContent() {
 
   function continueIn(next?: PlanTransport): boolean {
     if (!user) { router.push(currentLoginUrl()); return false; }
+    if (dateMismatch) { toast.error(dateMismatch); return false; }
     const item = cartItem();
     const up = upsertHotelQuote(loadCart(), { ...item, id: '' }, hotelName || t('Otel'));
     if (up.result === 'replaced') {
@@ -372,6 +377,7 @@ function QuoteContent() {
           </div>
           <HotelArrivalFacts hotelId={quote.hotelId ? String(quote.hotelId) : null} />
 
+          <DateChangeMismatch text={dateMismatch} />
           <dl className="space-y-2 border-t border-outline-variant pt-3 text-sm">
             <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Giriş')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkIn, locale)}</dd></div>
             <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Çıkış')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkOut, locale)}</dd></div>

@@ -9,7 +9,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { useTheme } from '@/theme/ThemeContext';
 import {
   DATE_CHANGE_CONFIRM, DATE_CHANGE_DONE, DATE_CHANGE_LINE, DATE_CHANGE_PAY_FIRST, DATE_CHANGE_STEP2, clearDateChange, orderToLink, readDateChange,
-  saveDateChange, subscribeDateChange, type ActiveDateChange,
+  dateChangeInstead, dateChangeMismatch, saveDateChange, subscribeDateChange, type ActiveDateChange,
 } from './dateChangeFlow';
 import type { DateChangeOptions, DateChangeView } from './rebook';
 
@@ -22,19 +22,26 @@ export function useActiveDateChange(): ActiveDateChange | null {
 
 /** "Tarih değiştiriyorsunuz: Mavi Konak Kaş, 22-25 Ocak" with "Vazgeç". */
 export function DateChangeBar() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { color, type } = useTheme();
   const active = useActiveDateChange();
   if (!active) return null;
+  const instead = dateChangeInstead(active, locale, t);
   return (
     <Card>
       <View accessibilityRole="summary" testID="date-change-bar" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <MaterialCommunityIcons name="calendar-sync" size={20} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
-        <Text style={{ ...type.bodyMd, color: color.onSurface, flex: 1 }}>{t(DATE_CHANGE_LINE, { label: active.label })}</Text>
+        <Text style={{ ...type.bodyMd, color: color.onSurface, flex: 1 }}>{t(DATE_CHANGE_LINE, { label: active.label })}{instead ? `\n${instead}` : ''}</Text>
       </View>
       <Button kind="secondary" title={t('Vazgeç')} onPress={clearDateChange} />
     </Card>
   );
+}
+
+/** y3-isitme-engelli-2: the stopping sentence when the offer's days are not the chosen days of the date change. */
+export function useDateChangeMismatch(vertical: string, from: string | null | undefined, to: string | null | undefined): string | null {
+  const { t, locale } = useT();
+  return dateChangeMismatch(useActiveDateChange(), vertical, from, to, locale, t);
 }
 
 /** New order screen: links it to the remembered old item, then step 1 (pay) or step 2 with the refund. */

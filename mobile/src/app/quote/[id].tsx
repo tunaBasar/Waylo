@@ -22,6 +22,7 @@ import { Price } from '@/components/Price';
 import { useToast } from '@/components/Toast';
 import { HotelArrivalFacts } from '@/features/orders/HotelArrivalFacts';
 import { QuoteFacts } from '@/features/hotels/QuoteFacts';
+import { useDateChangeMismatch } from '@/features/orders/DateChangeFlow';
 import { fmtDate, parseIsoDate } from '@/features/dates';
 import { roomSplitText } from '@/features/hotels/roomsParty';
 import { offerPolicyText , money } from '@/features/format';
@@ -65,6 +66,8 @@ export default function QuoteScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const q = state.data;
+  // y3-isitme-engelli-2: inside a date change the offer's days must be the chosen days
+  const dateMismatch = useDateChangeMismatch('HOTEL', q?.checkIn, q?.checkOut);
   const live = !!q && !q.expired;
 
   async function chooseTransport(quote: Quote) {
@@ -95,6 +98,7 @@ export default function QuoteScreen() {
   }
 
   async function book() {
+    if (dateMismatch) { setError(dateMismatch); return; }
     const specialErr = draftProblem(special, t);
     if (specialErr) { setError(specialErr); return; }
     setBusy(true); setError(null);
@@ -205,8 +209,8 @@ export default function QuoteScreen() {
               </View>
             ) : null}
             <Field label={t('Promosyon kodu (isteğe bağlı)')} value={promo} onChangeText={setPromo} autoCapitalize="characters" />
-            <ErrorBanner message={error} />
-            <Button title={busy ? t('Oluşturuluyor...') : t('Ödemeye geç')} onPress={book} disabled={busy} />
+            <ErrorBanner message={error ?? dateMismatch} />
+            <Button title={busy ? t('Oluşturuluyor...') : t('Ödemeye geç')} onPress={book} disabled={busy || !!dateMismatch} />
             <Button kind="secondary" title={t('Vazgeç')} onPress={() => setSheet(false)} />
           </View>
         </KeyboardAvoidingView>

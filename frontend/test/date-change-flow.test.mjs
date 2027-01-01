@@ -61,3 +61,18 @@ test('the tab remembers it, a broken entry is nothing', () => {
   map.set(m.DATE_CHANGE_KEY, '{bozuk');
   assert.equal(m.readDateChange(store), null);
 });
+
+test('y3-2: old and new days side by side, a mismatch stops the payment, the nights are kept', () => {
+  const a = { oldOrderId: 'o', oldItemId: 'i', vertical: 'HOTEL', label: 'Otel, 20-23 Ocak', currency: 'TRY',
+    oldFrom: '2027-01-20', oldTo: '2027-01-23', wantFrom: '2027-01-27', wantTo: '2027-01-30' };
+  assert.equal(m.dateChangeInstead(a), '20-23 Ocak yerine 27-30 Ocak');
+  assert.equal(m.dateChangeMismatch(a, 'HOTEL', '2027-01-27', '2027-01-30'), null);
+  assert.equal(m.dateChangeMismatch(a, 'HOTEL', '2027-01-20', '2027-01-23'),
+    'Bu teklifin tarihleri (20-23 Ocak) seçtiğiniz yeni tarihlerle (27-30 Ocak) aynı değil. Ödeme yapmayın, yeni tarihleri yeniden arayın.');
+  assert.equal(m.dateChangeMismatch(a, 'CAR', '2027-01-20', '2027-01-23'), null); // another kind of item
+  assert.equal(m.dateChangeMismatch({ ...a, wantFrom: null, wantTo: null }, 'HOTEL', '2027-01-20', '2027-01-23'), null);
+  assert.equal(m.dateChangeMismatch({ ...a, newOrderId: 'n' }, 'HOTEL', '2027-01-20', '2027-01-23'), null);
+  assert.equal(m.keepNights('2027-01-20', '2027-01-23', '2027-01-27'), '2027-01-30');
+  assert.equal(m.keepNights('2027-01-30', '2027-02-02', '2027-02-27'), '2027-03-02');
+  assert.equal(m.keepNights('', '', '2027-01-27'), '');
+});

@@ -10,7 +10,7 @@ import {
   DATE_CHANGE_OLD_VALID, DATE_CHANGE_OVERLAP, DATE_CHANGE_PROMO, DATE_CHANGE_REASON, DATE_CHANGE_REFUND_LINE, DATE_CHANGE_STEPS,
   linkableOrders, type DateChangeOptions, type DateChangeView, type RebookItem,
 } from './rebook';
-import { DATE_CHANGE_CONFIRM, dateChangeLabel, rebookHref, saveDateChange, type DateChangeItem } from './dateChangeFlow';
+import { DATE_CHANGE_CONFIRM, dateChangeLabel, keepNights, rebookHref, saveDateChange, type DateChangeItem } from './dateChangeFlow';
 import { appHref } from './CompanyCancelHelp';
 import { DateField } from '@/components/DateField';
 import { addDays, isoDate, istanbulToday, parseIsoDate } from '@/features/dates';
@@ -106,13 +106,15 @@ export function DateChangePanel({ orderId, item, orders, openChange, money, onCh
           {item.vertical === 'HOTEL' ? <Muted>{t(DATE_CHANGE_OVERLAP)}</Muted> : null}
           {item.vertical === 'HOTEL' && newIn ? (
             <>
-              <DateField compact label={t('Yeni giriş')} value={newIn} minimumDate={istanbulToday()} onChange={(d) => { setNewIn(d); if (newOut && newOut <= d) setNewOut(addDays(d, 1)); }} />
+              <DateField compact label={t('Yeni giriş')} value={newIn} minimumDate={istanbulToday()} onChange={(d) => { setNewIn(d); if (!newOut || newOut <= d) setNewOut(parseIsoDate(keepNights(newIn ? isoDate(newIn) : '', newOut ? isoDate(newOut) : '', isoDate(d))) ?? addDays(d, 1)); }} />
               {newOut ? <DateField compact label={t('Yeni çıkış')} value={newOut} minimumDate={addDays(newIn, 1)} onChange={setNewOut} /> : null}
             </>
           ) : null}
           <Button kind="secondary" title={t('Yeni tarih ara')} onPress={() => {
             // D138 one path: the search remembers this item; the new order links by itself on its order screen
-            saveDateChange({ oldOrderId: orderId, oldItemId: item.id, vertical: item.vertical, label: dateChangeLabel(item, locale), currency: item.currency ?? 'TRY' });
+            saveDateChange({ oldOrderId: orderId, oldItemId: item.id, vertical: item.vertical, label: dateChangeLabel(item, locale), currency: item.currency ?? 'TRY',
+              oldFrom: (item.vertical === 'HOTEL' ? item.checkIn : item.pickupAt) ?? null, oldTo: (item.vertical === 'HOTEL' ? item.checkOut : item.returnAt) ?? null,
+              wantFrom: item.vertical === 'HOTEL' && newIn && newOut && newOut > newIn ? isoDate(newIn) : null, wantTo: item.vertical === 'HOTEL' && newIn && newOut && newOut > newIn ? isoDate(newOut) : null });
             const to = rebookHref(item, newIn && newOut ? { checkIn: isoDate(newIn), checkOut: isoDate(newOut) } : null);
             router.push(typeof to === 'string' ? to as Href : appHref(to));
           }} />

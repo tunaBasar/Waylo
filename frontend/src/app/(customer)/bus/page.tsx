@@ -3,6 +3,7 @@
 import { dayMonthYearText } from '@/lib/short-date';
 import { pageLocale } from '@/lib/page-locale';
 
+import { UrlKeyed } from '@/components/UrlKeyed';
 import { LocalTimeNote } from '@/components/LocalTimeNote';
 import { perPersonText } from '@/lib/per-person';
 import { CompanyPetRule } from '@/components/PetRule';
@@ -777,6 +778,9 @@ function tripSpan(dep: string, arr: string | null | undefined): string {
   return `${dm(dep)} ${formatClock(dep)} - ${dm(arr)} ${formatClock(arr)}`;
 }
 
+/** y3-isitme-engelli-2: the address parameters that are the truth for this page (dates, places, party). */
+const BUS_URL_STATE = ['from', 'to', 'date', 'adults', 'leg'];
+
 export default function BusPage() {
-  return <Suspense fallback={null}><BusContent /></Suspense>;
+  return <Suspense fallback={null}><UrlKeyed names={BUS_URL_STATE}><BusContent /></UrlKeyed></Suspense>;
 }

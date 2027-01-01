@@ -48,6 +48,8 @@ import { SellerBox } from '@/components/legal/SellerBox';
 import { TourCartLines } from '@/components/tours/TourCartLines';
 import { TOUR_ERROR_TEXT, tourErrorText } from '@/lib/tours';
 import { useT } from '@/lib/i18n-context';
+import { DateChangeMismatch, useActiveDateChange } from '@/components/DateChangeFlow';
+import { dateChangeMismatch } from '@/lib/date-change-flow';
 import { expandSplitRooms } from '@/lib/room-split';
 import { hotelStayApi } from '@/lib/hotel-stay';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
@@ -199,6 +201,11 @@ export default function CartPage() {
   const toast = useToast();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState<CartItem[]>([]);
+  // y3-isitme-engelli-2: inside a date change every line must carry the chosen days before the order is paid
+  const activeChange = useActiveDateChange();
+  const dateMismatch = items.map(i => dateChangeMismatch(activeChange, i.vertical,
+    i.stay?.checkIn ?? (typeof i.request?.pickupAt === 'string' ? i.request.pickupAt : null),
+    i.stay?.checkOut ?? (typeof i.request?.returnAt === 'string' ? i.request.returnAt : null), locale, t)).find(Boolean) ?? null;
   const [ready, setReady] = useState(false);
   const [promo, setPromo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -322,6 +329,7 @@ export default function CartPage() {
     setGateMsg(null);
     const specialErr = items.map(i => draftProblem(i.special, t)).find(Boolean);
     if (specialErr) { setError(specialErr); return; }
+    if (dateMismatch) { setError(dateMismatch); return; }
     buyInFlight.current = true;
     setBusy(true);
     setError('');
@@ -506,6 +514,7 @@ export default function CartPage() {
             <BudgetLine total={totals.length === 1 && totals[0][0] === 'TRY' ? { amount: totals[0][1] + fee, currency: 'TRY' } : null} />
             <p className="text-sm text-on-surface-variant">{t('Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.')}</p>
             <CarLicenceOrderNote pickups={items.filter(i => i.vertical === 'CAR').map(i => String(i.request.pickupAt ?? ''))} />
+            <DateChangeMismatch text={dateMismatch} />
             <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_FROM_CART_PATH} className="font-medium underline" data-testid="cart-upload-licence">{t(UPLOAD_LICENCE_TEXT)}</Link></>}{openOrdersErr && <> <Link href="/orders" className="font-medium underline" data-testid="open-orders-link">{t(OPEN_ORDERS_LINK_TEXT)}</Link></>}</FormError>
             <BuyWithoutCar items={items} licencePending={licencePending || licenceErr} busy={busy} onBuy={() => void buy()} />
             {!identitiesOk && <p role="status" className="text-sm text-error" data-testid="cart-identity-reason">{identityReason(items, t)}</p>}

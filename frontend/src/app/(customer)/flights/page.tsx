@@ -3,6 +3,7 @@
 import { dayMonthYearText } from '@/lib/short-date';
 import { pageLocale } from '@/lib/page-locale';
 
+import { UrlKeyed } from '@/components/UrlKeyed';
 import { DateField } from '@/components/calendar/DateField';
 
 import { addDaysIso, todayIso } from '@/lib/hotel-stay';
@@ -457,6 +458,9 @@ function FlightsContent() {
   );
 }
 
+/** y3-isitme-engelli-2: the address parameters that are the truth for this page (dates, places, party). */
+const FLIGHTS_URL_STATE = ['from', 'to', 'date', 'returnDate', 'trip', 'adults', 'childAges', 'infantAges', 'cabin'];
+
 export default function FlightsPage() {
-  return <Suspense fallback={null}><FlightsContent /></Suspense>;
+  return <Suspense fallback={null}><UrlKeyed names={FLIGHTS_URL_STATE}><FlightsContent /></UrlKeyed></Suspense>;
 }
