@@ -31,3 +31,10 @@ python3 -m fontTools.subset 'SourceCodePro[wght].ttf' --unicodes="$U" --layout-f
 
 The ranges are the union of the `unicode-range` values Google's css2 API returns for the two subsets. The last five combining
 marks are in Google's served files even though their ranges do not list them.
+
+## Icon font (HIZ 01.01.2027)
+
+`material-symbols-subset.woff2` holds only the Material Symbols names that `src/` uses (list: `material-symbols-used.txt`),
+pinned to wght 400, GRAD 0, opsz 24 with FILL kept variable: about 45 KB instead of the package's 4 MB file. After using a
+new icon name run `node scripts/icons-used.mjs` and `python3 scripts/icon-subset.py` (fontTools with brotli);
+`test/icon-font.test.mjs` fails until then. The text fonts are not preloaded (`preload: false` in app/layout.tsx).

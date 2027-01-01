@@ -1,7 +1,27 @@
 @import "tailwindcss";
 /* Icon font in the base layer: its .material-symbols-outlined rule (24px, inline-block, line-height 1) must lose
-   against utilities such as text-[18px], flex, hidden or leading-none written on an icon. */
-@import "material-symbols/outlined.css" layer(base);
+   against utilities such as text-[18px], flex, hidden or leading-none written on an icon.
+   HIZ 01.01.2027: the font itself is src/fonts/material-symbols-subset.woff2 (only the icons of src/, 45 KB instead of
+   4 MB), loaded by next/font in app/layout.tsx as --font-icons; the rules below are the ones of material-symbols/outlined.css. */
+@layer base {
+  .material-symbols-outlined {
+    font-family: var(--font-icons), "Material Symbols Outlined";
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "liga";
+  }
+}
 /*
  * Waylo web theme: the mobile identity (mobile/src/theme/theme.ts).
  * WEB-D101 (D101 ticket-app look): light = light grey and white with one teal brand colour (D103, default),

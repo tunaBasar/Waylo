@@ -21,10 +21,15 @@ const body = localFont({
     { path: '../fonts/fira-sans-700.woff2', weight: '700', style: 'normal' },
     { path: '../fonts/fira-sans-800.woff2', weight: '800', style: 'normal' },
   ],
-  variable: '--font-body', display: 'swap',
+  // HIZ 01.01.2027: not preloaded. On a weak phone connection five preloaded weights (210 KB) took the line before the
+  // page script and the first paint waited for both; the text now paints in the fallback font and swaps.
+  variable: '--font-body', display: 'swap', preload: false,
 });
 // Source Code Pro is a variable font on Google too: one file, used at 500 and 600.
-const mono = localFont({ src: '../fonts/source-code-pro-wght.woff2', weight: '500 600', style: 'normal', variable: '--font-mono-face', display: 'swap' });
+const mono = localFont({ src: '../fonts/source-code-pro-wght.woff2', weight: '500 600', style: 'normal', variable: '--font-mono-face', display: 'swap', preload: false });
+// HIZ 01.01.2027: Material Symbols with only the icons of src/ (scripts/icons-used.mjs, scripts/icon-subset.py); block, so a
+// ligature name never shows as a word.
+const icons = localFont({ src: '../fonts/material-symbols-subset.woff2', weight: '400', style: 'normal', variable: '--font-icons', display: 'block' });
 
 export const metadata: Metadata = {
   // WCAG 2.4.2: every page says where it is ("Oteller | Waylo"); the home page takes the default.
@@ -40,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LANG_INIT_SCRIPT }} />
       </head>
-      <body className={`${body.variable} ${mono.variable} bg-surface min-h-screen`}>
+      <body className={`${body.variable} ${mono.variable} ${icons.variable} bg-surface min-h-screen`}>
         <LiveRegion />
         <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
           <LanguageRoot>
