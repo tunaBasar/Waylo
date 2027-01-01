@@ -98,6 +98,9 @@ function TravellerForm({ i, tr, all, departureDate, errors, onChange, saved, sav
   const minor = !!tr.birthDate && needsGuardian(tr.birthDate, departureDate);
   const adults = all.map((x, k) => ({ x, k })).filter(({ x, k }) => k !== i && x.birthDate && !needsGuardian(x.birthDate, departureDate));
   const id = `tr-${i}`;
+  // s4 item 10: the guardian travels along and gave a phone, it is not asked again
+  const chosen = tr.guardianOf != null ? all[tr.guardianOf - 1] : null;
+  const guardianWithPhone = chosen && (chosen.phone ?? '').trim() && !(tr.guardianPhone ?? '').trim() ? chosen : null;
   return (
     <fieldset className="space-y-3 rounded-xl border border-outline-variant p-4">
       <legend className="px-1 text-sm font-semibold text-on-surface">{t('{n}. katılımcı', { n: i + 1 })}</legend>
@@ -133,6 +136,14 @@ function TravellerForm({ i, tr, all, departureDate, errors, onChange, saved, sav
             invalid={!!errors.birthDate} errorId={`${id}-bd-err`} />
           {errors.birthDate && <p id={`${id}-bd-err`} className="mt-1 text-xs text-error">{t(errors.birthDate)}</p>}</div>
       </div>
+      {!!tr.birthDate && !minor && (
+        <div><label htmlFor={`${id}-ph`} className={label}>{t('Cep telefonu (isteğe bağlı)')}</label>
+          <input id={`${id}-ph`} type="tel" autoComplete="tel" className={input} placeholder="+90 532 000 00 00" value={tr.phone ?? ''}
+            aria-invalid={errors.phone ? true : undefined} aria-describedby={errors.phone ? `${id}-ph-err ${id}-ph-hint` : `${id}-ph-hint`}
+            onChange={e => onChange({ ...tr, phone: e.target.value })} />
+          <p id={`${id}-ph-hint`} className="mt-1 text-xs text-on-surface-variant">{t('Tur günü rehber ve acente bu numarayla size ulaşır. Yalnız bu tur için kullanılır.')}</p>
+          <FieldError id={`${id}-ph-err`} text={errors.phone} /></div>
+      )}
       {minor && (
         <div className="space-y-3 rounded-lg bg-surface-container-low p-3">
           <p className="text-sm text-on-surface">{t('Bu katılımcı kalkış günü 18 yaşından küçük. Veli bilgisi gerekir.')}</p>
@@ -150,10 +161,12 @@ function TravellerForm({ i, tr, all, departureDate, errors, onChange, saved, sav
               <input id={`${id}-gn`} {...invalidProps(`${id}-gn-err`, errors.guardianName)} className={input} value={tr.guardianName ?? ''} onChange={e => onChange({ ...tr, guardianName: e.target.value })} />
               <FieldError id={`${id}-gn-err`} text={errors.guardianName} /></div>
           )}
+          {guardianWithPhone ? <p className="text-sm text-on-surface-variant">{t('Veli telefonu: {name} için yazdığınız numara.', { name: `${guardianWithPhone.firstName} ${guardianWithPhone.lastName}`.trim() })}</p> : (
           <div><label htmlFor={`${id}-gp`} className={label}>{t('Veli telefonu')}</label>
             <input id={`${id}-gp`} {...invalidProps(`${id}-gp-err`, errors.guardianPhone)} type="tel" className={input} placeholder="+90 532 000 00 00" value={tr.guardianPhone ?? ''}
               onChange={e => onChange({ ...tr, guardianPhone: e.target.value })} />
             <FieldError id={`${id}-gp-err`} text={errors.guardianPhone} /></div>
+          )}
         </div>
       )}
       {saved && (!save.chip || cardChanged(card(tr), save.chip)) && (
@@ -380,8 +393,8 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
             {insuranceLine(t, tour.insurance) && (
               <p data-testid="tour-insurance">{insuranceLine(t, tour.insurance)}. {t(INSURANCE_SCOPE_TEXT)}</p>
             )}
-            {mealCountsText(t, mealCounts(tour.plan)) && <p>{mealCountsText(t, mealCounts(tour.plan))}</p>}
-            {buyerFactLines(t, tour.facts, (departure ?? tour.departures[0])?.capacity).map(line => <p key={line} data-testid="tour-fact">{line}</p>)}
+            <p>{mealCountsText(t, mealCounts(tour.plan))}</p>
+            {buyerFactLines(t, tour.facts, (departure ?? tour.departures[0])?.capacity, tour.nights).map(line => <p key={line} data-testid="tour-fact">{line}</p>)}
             <p>{t(COMPLAINT_ROUTE_TEXT)}</p>
           </section>
         </div>
@@ -413,7 +426,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                   <p className="text-sm text-on-surface-variant">
                     {t('Yetişkin {price}', { price: formatTry(departure.priceAdult ?? tour.priceAdult, locale) })}
                     {(departure.priceChild ?? tour.priceChild) != null && tour.childMaxAge != null
-                      ? `, ${t('{age} yaşa kadar çocuk {price}', { age: tour.childMaxAge, price: formatTry(departure.priceChild ?? tour.priceChild, locale) })}` : ''}
+                      ? `, ${t('{age} yaş ve altı çocuk (kalkış günündeki yaş) {price}', { age: tour.childMaxAge, price: formatTry(departure.priceChild ?? tour.priceChild, locale) })}` : ''}
                   </p>
                   {travellers.map((x, i) => (
                     <TravellerForm key={i} i={i} tr={x} all={travellers} departureDate={departure.date} errors={errors[i] ?? {}}

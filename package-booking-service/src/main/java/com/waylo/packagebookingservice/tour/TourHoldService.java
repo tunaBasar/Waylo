@@ -80,7 +80,7 @@ public class TourHoldService {
                 .orElseThrow(() -> new TourException(404, "DEPARTURE_NOT_FOUND", "Departure not found"));
         Tour t = tours.findById(d.tourId).orElseThrow(TourException::notFound);
         Instant now = Instant.now(clock);
-        if (t.status != Tour.Status.PUBLISHED || !TourService.onSale(d, now, salesClose)
+        if (t.status != Tour.Status.PUBLISHED || !TourService.onSale(d, now, TourService.salesClose(t))
                 || TourService.validTursab(documents, t.organizationId, LocalDate.now(clock.withZone(TourService.ISTANBUL))) == null
                 || !TourRules.insuranceAllowsSale(TourService.validInsurance(documents, t.organizationId,
                         LocalDate.now(clock.withZone(TourService.ISTANBUL))) != null, LocalDate.now(clock.withZone(TourService.ISTANBUL)))) {
@@ -226,6 +226,7 @@ public class TourHoldService {
             o.put("age", c.age());
             o.put("child", c.child());
             if (c.singleRoom()) o.put("singleRoom", true);
+            if (c.phone() != null) o.put("phone", c.phone());
             if (c.guardianName() != null) {
                 o.put("guardianName", c.guardianName());
                 o.put("guardianPhone", c.guardianPhone());

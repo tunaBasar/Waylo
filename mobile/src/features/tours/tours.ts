@@ -51,6 +51,8 @@ export interface Traveller {
   guardianOf: number | null;
   /** TOUR-TRUST-CONTRACT 3: this adult sleeps in a single room. */
   singleRoom?: boolean;
+  /** z3: an adult's own phone for the guide (optional); a child is reached through the guardian. */
+  phone?: string | null;
 }
 
 export const DEPARTURE_STATE_LABEL: Record<DepartureState, string> = {
@@ -72,6 +74,7 @@ export const TOUR_ERROR_TEXT: Record<string, string> = {
   CART_ITEM_EXPIRED: 'Ayırmanızın süresi doldu. Turu yeniden sepete ekleyin.',
   INVALID_IDENTITY: 'Kimlik numarasını kontrol edin.',
   GUARDIAN_REQUIRED: '18 yaşından küçük katılımcı için veli adı ve telefonu gerekir.',
+  INVALID_PHONE: 'Telefon numarasını kontrol edin.',
   INVALID_BIRTH_DATE: 'Doğum tarihi eksik veya geçersiz.',
   AGE_NOT_ALLOWED: 'Katılımcının yaşı bu turun yaş sınırının dışında.',
   SINGLE_ROOM_NOT_OFFERED: 'Bu turda tek kişilik oda sunulmuyor.',
@@ -214,7 +217,9 @@ export function validateTravellers(list: Traveller[], departureDate: string, tod
       } else if ((t.guardianName ?? '').trim().length < 2) {
         e.guardianName = '18 yaşından küçük katılımcı için veli adını yazın.';
       }
-      if (!PHONE.test((t.guardianPhone ?? '').trim())) e.guardianPhone = 'Velinin telefon numarasını yazın.';
+      if (!PHONE.test(guardianPhoneOf(t, list))) e.guardianPhone = 'Velinin telefon numarasını yazın.';
+    } else if ((t.phone ?? '').trim() && !PHONE.test((t.phone ?? '').trim())) {
+      e.phone = 'Telefon numarasını kontrol edin.';
     }
     return e;
   });
@@ -226,12 +231,19 @@ export function passengerNumber(message: string | null | undefined): number | nu
 }
 
 /** One traveller as the server takes it. */
-export function travellerRequest(t: Traveller) {
+/** s4 item 10: a guardian who travels along gives the phone once; the child's guardian phone falls back to it. */
+export function guardianPhoneOf(t: Traveller, list: Traveller[]): string {
+  const own = (t.guardianPhone ?? '').trim();
+  return own || (t.guardianOf != null ? (list[t.guardianOf - 1]?.phone ?? '').trim() : '');
+}
+
+export function travellerRequest(t: Traveller, _i = 0, list: Traveller[] = [t]) {
   return {
     firstName: t.firstName.trim(), lastName: t.lastName.trim(), identityType: t.identityType,
     identityNumber: t.identityNumber.replace(/\s/g, ''), nationality: t.identityType === 'PASSPORT' ? (t.nationality ?? '').trim().toUpperCase() : null,
     birthDate: t.birthDate, guardianName: t.guardianOf != null ? null : (t.guardianName?.trim() || null),
-    guardianPhone: t.guardianPhone?.trim() || null, guardianOf: t.guardianOf, ...(t.singleRoom ? { singleRoom: true } : {}),
+    guardianPhone: guardianPhoneOf(t, list) || null, guardianOf: t.guardianOf, ...(t.singleRoom ? { singleRoom: true } : {}),
+    ...(t.phone?.trim() ? { phone: t.phone.trim() } : {}),
   };
 }
 

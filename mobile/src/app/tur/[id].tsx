@@ -114,6 +114,9 @@ function TravellerFields({ i, tr, all, departureDate, errors, onChange, saved, s
   const err = (m: string | undefined) => (m ? t(m) : null);
   const minor = !!tr.birthDate && needsGuardian(tr.birthDate, departureDate);
   const adults = all.map((x, k) => ({ x, k })).filter(({ x, k }) => k !== i && x.birthDate && !needsGuardian(x.birthDate, departureDate));
+  // s4 item 10: the guardian travels along and gave a phone, it is not asked again
+  const chosen = tr.guardianOf != null ? all[tr.guardianOf - 1] : null;
+  const guardianWithPhone = chosen && (chosen.phone ?? '').trim() && !(tr.guardianPhone ?? '').trim() ? chosen : null;
   return (
     <View style={s.box}>
       <Text style={s.h3} accessibilityRole="header">{t('{n}. katılımcı', { n: i + 1 })}</Text>
@@ -147,6 +150,13 @@ function TravellerFields({ i, tr, all, departureDate, errors, onChange, saved, s
       ) : null}
       <BirthDateField label={t('Doğum tarihi')} value={tr.birthDate} onChange={(iso) => onChange({ ...tr, birthDate: iso })} />
       <FieldError message={err(errors.birthDate)} />
+      {!!tr.birthDate && !minor ? (
+        <>
+          <Field label={t('Cep telefonu (isteğe bağlı)')} value={tr.phone ?? ''} keyboardType="phone-pad" onChangeText={(v) => onChange({ ...tr, phone: v })} />
+          <Muted>{t('Tur günü rehber ve acente bu numarayla size ulaşır. Yalnız bu tur için kullanılır.')}</Muted>
+          <FieldError message={err(errors.phone)} />
+        </>
+      ) : null}
       {minor ? (
         <View style={s.guardian}>
           <Muted>{t('Bu katılımcı kalkış günü 18 yaşından küçük. Veli bilgisi gerekir.')}</Muted>
@@ -167,7 +177,9 @@ function TravellerFields({ i, tr, all, departureDate, errors, onChange, saved, s
               <FieldError message={err(errors.guardianName)} />
             </>
           ) : null}
-          <Field label={t('Veli telefonu')} value={tr.guardianPhone ?? ''} keyboardType="phone-pad" onChangeText={(v) => onChange({ ...tr, guardianPhone: v })} />
+          {guardianWithPhone ? <Muted>{t('Veli telefonu: {name} için yazdığınız numara.', { name: `${guardianWithPhone.firstName} ${guardianWithPhone.lastName}`.trim() })}</Muted> : (
+            <Field label={t('Veli telefonu')} value={tr.guardianPhone ?? ''} keyboardType="phone-pad" onChangeText={(v) => onChange({ ...tr, guardianPhone: v })} />
+          )}
           <FieldError message={err(errors.guardianPhone)} />
         </View>
       ) : null}
@@ -290,8 +302,8 @@ function Body({ tour }: { tour: PublicTour }) {
       <Muted>{freeCancelLabel(t, departure?.freeCancelUntil, tour.freeCancelDays, locale)}</Muted>
       <Muted>{t(AGENCY_CANCEL_NOTE)}</Muted>
       {insuranceLine(t, tour.insurance) ? <Muted>{`${insuranceLine(t, tour.insurance)}. ${t(INSURANCE_SCOPE_TEXT)}`}</Muted> : null}
-      {mealCountsText(t, mealCounts(tour.plan)) ? <Muted>{mealCountsText(t, mealCounts(tour.plan))}</Muted> : null}
-      {buyerFactLines(t, tour.facts, (departure ?? tour.departures[0])?.capacity).map((line) => <Muted key={line}>{line}</Muted>)}
+      <Muted>{mealCountsText(t, mealCounts(tour.plan))}</Muted>
+      {buyerFactLines(t, tour.facts, (departure ?? tour.departures[0])?.capacity, tour.nights).map((line) => <Muted key={line}>{line}</Muted>)}
       <Muted>{t(COMPLAINT_ROUTE_TEXT)}</Muted>
 
       <Text style={s.h2} accessibilityRole="header">{t('Rezervasyon')}</Text>

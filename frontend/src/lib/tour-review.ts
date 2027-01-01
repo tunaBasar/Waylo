@@ -42,7 +42,7 @@ export function freeCancelDaysOf(t: Pick<ManagedTour, 'freeCancelDays'>): number
 /** Prices, ages, meeting point, cancellation: the lines of the tour page and the contract. */
 export function tourSaleFacts(t: ManagedTour): ReviewFact[] {
   const childPrice = t.priceChild == null ? null
-    : `${money(t.priceChild)}${t.childMaxAge != null ? `, ${t.childMaxAge} yaşına kadar` : ', yaş sınırı girilmemiş'}`;
+    : `${money(t.priceChild)}${t.childMaxAge != null ? `, ${t.childMaxAge} yaş ve altı` : ', yaş sınırı girilmemiş'}`;
   const ages = t.minAge == null && t.maxAge == null ? null
     : t.minAge != null && t.maxAge != null ? `${t.minAge} ile ${t.maxAge} yaş arası`
       : t.minAge != null ? `En az ${t.minAge} yaş` : `En çok ${t.maxAge} yaş`;
@@ -66,6 +66,7 @@ export function tourSaleFacts(t: ManagedTour): ReviewFact[] {
     fact('Oda arkadaşı kuralı', t.facts?.roommateRule ? ROOMMATE_REVIEW[t.facts.roommateRule] ?? t.facts.roommateRule : null),
     fact('Yolculukta telefon', t.facts?.tripPhone ?? null),
     fact('Şikayet için', t.facts?.complaintContact ?? null),
+    fact('Satış kapanışı', `kalkıştan ${t.facts?.salesCloseHours ?? 24} saat önce`),
   ];
 }
 
@@ -101,7 +102,7 @@ export function departureReviewRows(t: ManagedTour): DepartureReviewRow[] {
       when: `${day(d.date)} ${d.time.slice(0, 5)}`,
       capacity: `${d.capacity} kişi, ${d.sold} satıldı`,
       adult: money(adult),
-      child: child == null ? '-' : `${money(child)}${t.childMaxAge != null ? ` (${t.childMaxAge} yaşına kadar)` : ''}`,
+      child: child == null ? '-' : `${money(child)}${t.childMaxAge != null ? ` (${t.childMaxAge} yaş ve altı)` : ''}`,
       single: t.singleSupplement == null ? '-' : money(t.singleSupplement),
       minimum: d.minPeople == null ? 'Yok, kalkış satıştan bağımsız'
         : `En az ${d.minPeople} kişi. Bu sayıda ödenmiş yer olunca kendiliğinden kesinleşir, ayrı bir karar günü yok; ulaşılmazsa acente iptal eder ve tutarın tamamı iade edilir`,

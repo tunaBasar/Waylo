@@ -26,7 +26,7 @@ const tour = {
 test('sale facts: child price with its age, single room, meeting point; a cancel day above 30 falls back to 30 like the server', () => {
   const f = Object.fromEntries(r.tourSaleFacts(tour).map(x => [x.label, x]));
   assert.equal(f['Yetişkin fiyatı'].value, '6.900 TL');
-  assert.equal(f['Çocuk fiyatı'].value, '4.500 TL, 11 yaşına kadar');
+  assert.equal(f['Çocuk fiyatı'].value, '4.500 TL, 11 yaş ve altı');
   assert.equal(f['Tek kişilik oda farkı'].value, '1.200 TL');
   assert.equal(f['Buluşma noktası'].value, 'Kızılay');
   assert.equal(f['Rehberlik dilleri'].value, 'Girilmemiş');
@@ -43,7 +43,7 @@ test('departures sorted by date, own price over the tour price, minimum and last
   assert.equal(rows[0].when, '01.02.2027 07:30');
   assert.equal(rows[0].adult, '6.900 TL');
   assert.equal(rows[1].adult, '7.200 TL');
-  assert.equal(rows[1].child, '4.500 TL (11 yaşına kadar)');
+  assert.equal(rows[1].child, '4.500 TL (11 yaş ve altı)');
   assert.equal(rows[0].capacity, '20 kişi, 2 satıldı');
   assert.match(rows[0].minimum, /^Yok/);
   assert.match(rows[1].minimum, /^En az 12 kişi\. .*karar günü yok/);

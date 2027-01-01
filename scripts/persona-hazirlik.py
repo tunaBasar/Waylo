@@ -435,6 +435,30 @@ def prepare_z2(check):
 
 # ------------------------------------------------------------------------------------------------------------------ z3
 
+def ensure_sales_close(P, tour, owner, hours=2):
+    """V59: tour sales close 24 h before the start by default; the same-day departure of z3 needs the agency's value 2.
+    A published tour is edited as the agency does it: withdraw, save, submit; the admin publishes it again."""
+    full = data(call('GET', f"{P}/{tour['id']}", token=owner)[1]) or {}
+    facts = full.get('facts') or {}
+    if facts.get('salesCloseHours') in (None, hours):  # None: the server has no V59 yet, nothing to set
+        return
+    keys = ('title', 'summary', 'description', 'departureCity', 'places', 'days', 'nights', 'plan', 'included', 'excluded',
+            'meetingPoint', 'languages', 'minAge', 'maxAge', 'accessibilityNote', 'freeCancelDays', 'priceAdult',
+            'priceChild', 'childMaxAge', 'singleSupplement')
+    body = {k: full.get(k) for k in keys}
+    body['facts'] = dict(facts, salesCloseHours=hours)
+    call('POST', f"{P}/{tour['id']}/withdraw", {}, owner)
+    s, b, _ = call('PUT', f"{P}/{tour['id']}", body, owner)
+    if s != 200:
+        sys.exit(f'HATA: sales close {s} {err(b)}')
+    call('POST', f"{P}/{tour['id']}/submit", {}, owner)
+    admin = co.login(co.env_value('WAYLO_BOOTSTRAP_ADMIN_EMAIL'), co.env_value('WAYLO_BOOTSTRAP_ADMIN_PASSWORD'))
+    s, b, _ = call('POST', f"/api/admin/tours/{tour['id']}/publish", {}, admin)
+    if s != 200:
+        sys.exit(f'HATA: publish after sales close {s} {err(b)}')
+    say(f'  {tour.get("title")}: satış kalkıştan {hours} saat önce kapanır (V59)')
+
+
 def prepare_z3(check):
     pid = 'z3-rehber'
     first, last, kind = STAFF[pid]
@@ -451,6 +475,7 @@ def prepare_z3(check):
     P = f'/api/partner/organizations/{org}/tours'
     tours = [t for t in data(call('GET', P, token=owner)[1]) or [] if t.get('status') == 'PUBLISHED']
     tour = tours[0] if tours else sys.exit('HATA: Ege Kervan has no published tour')
+    ensure_sales_close(P, tour, owner)
     half = (made or {}).get('departureOnly') or {}
     if half.get('day') == now.date().isoformat():
         dep, start = half['id'], datetime.datetime.fromisoformat(half['start'])
@@ -478,9 +503,10 @@ def prepare_z3(check):
         pay(tok, o['id'])
         return o['id']
 
-    o1 = order(c1, e1, [person('Ayşe', 'Demir', '1984-05-06'), person('Ali', 'Demir', '1982-02-11'),
+    # z3: adults give their own phone (optional), so the guide no longer sees the buyer's number six times
+    o1 = order(c1, e1, [person('Ayşe', 'Demir', '1984-05-06', phone='+905321112233'), person('Ali', 'Demir', '1982-02-11', phone='+905321117788'),
                         person('Zeynep', 'Demir', kid(9), guardianOf=1, guardianPhone='+905321112233')])
-    o2 = order(c2, e2, [person('Mehmet', 'Kaya', '1979-09-30'), person('Efe', 'Kaya', kid(12), guardianOf=1, guardianPhone='+905324445566')])
+    o2 = order(c2, e2, [person('Mehmet', 'Kaya', '1979-09-30', phone='+905324445566'), person('Efe', 'Kaya', kid(12), guardianOf=1, guardianPhone='+905324445566')])
     o3 = order(c3, e3, [person('Elif', 'Şahin', '1991-12-01')])
     prepared = {'tour': tour.get('title'), 'departure': dep, 'startsAt': start.isoformat(), 'participants': 6, 'children': 2,
                 'orders': {'family of 3': o1, 'parent and child': o2, 'single': o3},

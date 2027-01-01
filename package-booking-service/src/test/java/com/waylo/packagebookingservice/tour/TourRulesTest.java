@@ -36,6 +36,20 @@ class TourRulesTest {
     }
 
     @Test
+    void adultPhone_optional_checkedAndKept_childPhoneIgnored() {
+        var adult = new TourRules.Traveller("Ali", "Demir", "TCKN", TC1, null, LocalDate.of(1980, 1, 1), null, null, null, null, " +90 532 111 22 33 ");
+        var child = new TourRules.Traveller("Efe", "Demir", "TCKN", TC2, null, LocalDate.of(2019, 1, 1), null, "+905320000000", 1, null, "+905329999999");
+        var party = TourRules.check(List.of(adult, child), DEPARTURE, TODAY, null, null, PRICE, 0);
+        assertThat(party.travellers().get(0).phone()).isEqualTo("+90 532 111 22 33");
+        assertThat(party.travellers().get(1).phone()).isNull(); // a minor is reached through the guardian
+        assertThat(TourRules.check(List.of(t(TC1, LocalDate.of(1980, 1, 1), null, null, null)), DEPARTURE, TODAY, null, null, PRICE, 0)
+                .travellers().get(0).phone()).isNull();
+        var bad = new TourRules.Traveller("Ali", "Demir", "TCKN", TC1, null, LocalDate.of(1980, 1, 1), null, null, null, null, "12");
+        assertThatThrownBy(() -> TourRules.check(List.of(bad), DEPARTURE, TODAY, null, null, PRICE, 0))
+                .isInstanceOfSatisfying(TourException.class, e -> assertThat(e.getCode()).isEqualTo("INVALID_PHONE"));
+    }
+
+    @Test
     void minorAlone_withoutGuardian_isGuardianRequiredWithPassengerNumber() {
         assertThatThrownBy(() -> TourRules.check(List.of(t(TC1, LocalDate.of(1980, 1, 1), null, null, null),
                 t(TC2, LocalDate.of(2012, 3, 1), null, null, null)), DEPARTURE, TODAY, null, null, PRICE, 0))

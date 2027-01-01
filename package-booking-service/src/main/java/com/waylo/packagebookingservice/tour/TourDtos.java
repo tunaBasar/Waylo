@@ -23,7 +23,13 @@ public final class TourDtos {
      * TOUR-TRUST-CONTRACT 2: what a buyer asks (hotel, vehicle, room mate rule SINGLE_SUPPLEMENT or SHARE_SAME_GENDER,
      * phone on the way, where to complain). Every field optional; null as a whole on old tours.
      */
-    public record BuyerFacts(String hotel, String vehicle, String roommateRule, String tripPhone, String complaintContact) { }
+    /** salesCloseHours (V59): sales close this many hours before the start, 2..168; null from older clients = 24. */
+    public record BuyerFacts(String hotel, String vehicle, String roommateRule, String tripPhone, String complaintContact,
+                             Integer salesCloseHours) {
+        public BuyerFacts(String hotel, String vehicle, String roommateRule, String tripPhone, String complaintContact) {
+            this(hotel, vehicle, roommateRule, tripPhone, complaintContact, null);
+        }
+    }
 
     /** Partner draft. freeCancelDays null = no free cancellation. Prices in TRY, tax included. */
     public record Request(String title, String summary, String description, String departureCity, List<String> places,
@@ -138,5 +144,9 @@ public final class TourDtos {
     public record ManifestRow(UUID holdId, UUID orderId, String name, int age, String identity, String guardian,
                               String status, String contactPhone, String identityType, String identityNumber,
                               String nationality, String birthDate, String contactEmail,
-                              /** Single rooms booked in this purchase (the rest share double rooms). */ int singleRooms) { }
+                              /** Single rooms booked in this purchase (the rest share double rooms). */ int singleRooms,
+                              /** z3: the traveller's own phone (adults, optional), else null: the buyer's phone is contactPhone. */ String phone,
+                              /** This traveller sleeps in a single room (named at the purchase); null when the purchase did not name it. */ Boolean singleRoom,
+                              /** z3: 1-based number of the purchase on this departure, the same for everyone who booked together. */ int group,
+                              /** D147: position in the hold's passenger list (the attendance key). */ int passengerIndex) { }
 }

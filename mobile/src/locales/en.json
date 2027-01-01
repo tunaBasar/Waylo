@@ -3614,5 +3614,17 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Zorunlu paket tur sigortası": "Compulsory package tour insurance",
-  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}"
+  "Zorunlu paket tur sigortası: {insurer}, poliçe no {number}, {from}-{until}": "Compulsory package tour insurance: {insurer}, policy no {number}, {from}-{until}",
+  "Cep telefonu (isteğe bağlı)": "Mobile phone (optional)",
+  "Kod kalkış günü ({day}) buluşmada okutulur. Turun sonraki günleri için yeniden okutmak gerekmez.": "The code is scanned at the meeting point on the departure day ({day}). It does not need to be scanned again on the later days of the tour.",
+  "Konaklama: acente belirtmedi.": "Accommodation: not stated by the agency.",
+  "Satış kalkıştan {count} saat önce kapanır.": {
+    "one": "Sales close {count} hour before departure.",
+    "other": "Sales close {count} hours before departure."
+  },
+  "Telefon numarasını kontrol edin.": "Check the phone number.",
+  "Tur günü rehber ve acente bu numarayla size ulaşır. Yalnız bu tur için kullanılır.": "On the tour day the guide and the agency reach you on this number. It is used for this tour only.",
+  "Veli telefonu: {name} için yazdığınız numara.": "Guardian phone: the number you entered for {name}.",
+  "Yemekler: acente belirtmedi.": "Meals: not stated by the agency.",
+  "{age} yaş ve altı çocuk (kalkış günündeki yaş) {price}": "Child aged {age} or under (age on the departure day) {price}"
 }

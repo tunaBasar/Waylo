@@ -45,6 +45,8 @@ export const INSURANCE_SCOPE_TEXT = 'Bu sigorta, acentenin iflası dahil, size t
 /** TOUR-TRUST-CONTRACT 2: what a buyer asks, every field optional (server TourDtos.BuyerFacts). */
 export interface BuyerFacts {
   hotel?: string | null; vehicle?: string | null; roommateRule?: string | null; tripPhone?: string | null; complaintContact?: string | null;
+  /** V59: sales close this many hours before the start (2..168). */
+  salesCloseHours?: number | null;
 }
 
 export const ROOMMATE_RULE_TEXT: Record<string, string> = {
@@ -66,7 +68,8 @@ export function dayMealsText(t: Translate, d: MealDay): string | null {
 
 /** The meals over the whole tour; null without any tick. */
 export function mealCountsText(t: Translate, m: { breakfast: number; lunch: number; dinner: number } | null | undefined): string | null {
-  if (!m) return null;
+  // y7-2 (hog 2): a missing fact is said, never left out
+  if (!m) return t('Yemekler: acente belirtmedi.');
   return t('Fiyata dahil yemekler: kahvaltı {b}, öğle yemeği {l}, akşam yemeği {d}', { b: m.breakfast, l: m.lunch, d: m.dinner });
 }
 
@@ -75,15 +78,20 @@ export function mealCounts(plan: readonly MealDay[]): { breakfast: number; lunch
   return { breakfast: plan.filter(d => d.breakfast).length, lunch: plan.filter(d => d.lunch).length, dinner: plan.filter(d => d.dinner).length };
 }
 
-/** The tour page lines of the buyer facts, only filled ones; capacity = the chosen departure's group size. */
-export function buyerFactLines(t: Translate, f: BuyerFacts | null | undefined, capacity?: number | null): string[] {
+/**
+ * The tour page lines of the buyer facts; capacity = the chosen departure's group size. A tour with a night and no hotel
+ * says "Konaklama: acente belirtmedi." (y7-2), the other facts only when filled.
+ */
+export function buyerFactLines(t: Translate, f: BuyerFacts | null | undefined, capacity?: number | null, nights?: number | null): string[] {
   const out: string[] = [];
   if (f?.hotel) out.push(t('Konaklama: {hotel}', { hotel: f.hotel }));
+  else if (nights && nights > 0) out.push(t('Konaklama: acente belirtmedi.'));
   if (f?.vehicle) out.push(t('Araç: {vehicle}', { vehicle: f.vehicle }));
   if (capacity) out.push(t('Grup en çok {count} kişi', { count: capacity }));
   if (f?.roommateRule && ROOMMATE_RULE_TEXT[f.roommateRule]) out.push(t(ROOMMATE_RULE_TEXT[f.roommateRule]));
   if (f?.tripPhone) out.push(t('Yolculukta acenteye ulaşın: {phone}', { phone: f.tripPhone }));
   if (f?.complaintContact) out.push(t('Şikayet için acente: {contact}', { contact: f.complaintContact }));
+  if (f?.salesCloseHours) out.push(t('Satış kalkıştan {count} saat önce kapanır.', { count: f.salesCloseHours }));
   return out;
 }
 

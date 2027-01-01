@@ -10,10 +10,10 @@ import Link from 'next/link';
 import { partnerTourApi, departureText, type ManagedTour, type ManifestRow } from '@/lib/tours';
 import { nextDepartures } from '@/lib/business-staff';
 import { ageGroupText } from '@/lib/participants';
-import { roomText } from '@/lib/tour-manifest';
+import { callPhone, groupSizes, groupText, personRoomText, roomText } from '@/lib/tour-manifest';
 
 const link = 'font-semibold text-primary underline';
-type Row = ManifestRow & { singleRooms?: number | null };
+type Row = ManifestRow & { singleRooms?: number | null; phone?: string | null; singleRoom?: boolean | null; group?: number | null };
 
 function TodayDeparture({ org, tour, departure }: { org: string; tour: ManagedTour; departure: ManagedTour['departures'][number] }) {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -25,6 +25,9 @@ function TodayDeparture({ org, tour, departure }: { org: string; tour: ManagedTo
     return () => { alive = false; };
   }, [org, tour.id, departure.id]);
   const href = `/partner/tour/${tour.id}/departures/${departure.id}`;
+  const sizes = groupSizes(rows ?? []);
+  // z3: a tour without a night has no room; a minor is reached through the guardian, an adult by own phone or the buyer's
+  const room = (r: Row) => tour.nights === 0 ? '' : r.group != null ? personRoomText(r, sizes.get(r.group) ?? 1) : roomText(r.singleRooms);
   return (
     <div className="space-y-2 rounded-xl border border-primary/40 p-3" data-testid="today-departure">
       <h2 className="text-base font-bold text-on-surface">Bugünkü kalkış: {tour.title}, {departureText(departure)}</h2>
@@ -38,8 +41,12 @@ function TodayDeparture({ org, tour, departure }: { org: string; tour: ManagedTo
                 <li key={`${r.holdId}:${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
                   <span className="font-medium text-on-surface">{r.name} <span className="text-on-surface-variant">· {ageGroupText(r.age)}{r.age != null ? `, ${r.age}` : ''}</span></span>
                   <span className="flex flex-wrap gap-x-3 text-on-surface-variant">
-                    {roomText(r.singleRooms) && <span>{roomText(r.singleRooms)}</span>}
-                    {r.contactPhone && <a className={link} href={`tel:${r.contactPhone.replace(/\s/g, '')}`}>{r.contactPhone}</a>}
+                    {r.group != null && <span>{groupText(r.group, sizes)}</span>}
+                    {room(r) && <span>{room(r)}</span>}
+                    {r.age < 18 ? (r.guardian && <span>Veli: {r.guardian}</span>) : (() => {
+                      const c = callPhone(r);
+                      return c.phone && <a className={link} href={`tel:${c.phone.replace(/[^+0-9]/g, '')}`}>{c.own ? c.phone : `${c.phone} (alıcı)`}</a>;
+                    })()}
                   </span>
                 </li>
               ))}

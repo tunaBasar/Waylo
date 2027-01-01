@@ -27,7 +27,7 @@ interface Form {
   meetingPoint: string; languages: string; minAge: string; maxAge: string; accessibilityNote: string;
   freeCancelDays: string; priceAdult: string; priceChild: string; childMaxAge: string; singleSupplement: string;
   /** TOUR-TRUST-CONTRACT 2: optional buyer facts */
-  hotel: string; vehicle: string; roommateRule: string; tripPhone: string; complaintContact: string;
+  hotel: string; vehicle: string; roommateRule: string; tripPhone: string; complaintContact: string; salesCloseHours: string;
 }
 
 /** A plan day with its meals as ticks (TOUR-TRUST-CONTRACT 2). */
@@ -38,7 +38,7 @@ const EMPTY: Form = {
   title: '', summary: '', description: '', departureCity: '', places: '', days: '1', nights: '0', plan: [{ ...EMPTY_DAY }],
   included: '', excluded: '', meetingPoint: '', languages: 'Türkçe', minAge: '', maxAge: '', accessibilityNote: '',
   freeCancelDays: '30', priceAdult: '', priceChild: '', childMaxAge: '', singleSupplement: '',
-  hotel: '', vehicle: '', roommateRule: '', tripPhone: '', complaintContact: '',
+  hotel: '', vehicle: '', roommateRule: '', tripPhone: '', complaintContact: '', salesCloseHours: '24',
 };
 
 const num = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
@@ -56,7 +56,7 @@ function fromTour(t: ManagedTour): Form {
     accessibilityNote: t.accessibilityNote ?? '', freeCancelDays: s(t.freeCancelDays ?? 30), priceAdult: s(t.priceAdult),
     priceChild: s(t.priceChild), childMaxAge: s(t.childMaxAge), singleSupplement: s(t.singleSupplement),
     hotel: t.facts?.hotel ?? '', vehicle: t.facts?.vehicle ?? '', roommateRule: t.facts?.roommateRule ?? '',
-    tripPhone: t.facts?.tripPhone ?? '', complaintContact: t.facts?.complaintContact ?? '',
+    tripPhone: t.facts?.tripPhone ?? '', complaintContact: t.facts?.complaintContact ?? '', salesCloseHours: String(t.facts?.salesCloseHours ?? 24),
   };
 }
 
@@ -75,6 +75,7 @@ function toRequest(f: Form): TourRequest {
     facts: {
       hotel: f.hotel.trim() || null, vehicle: f.vehicle.trim() || null, roommateRule: f.roommateRule || null,
       tripPhone: f.tripPhone.trim() || null, complaintContact: f.complaintContact.trim() || null,
+      salesCloseHours: num(f.salesCloseHours) ?? 24,
     },
   };
 }
@@ -436,6 +437,7 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
           </Field>
           {text('tripPhone', 'Yolculukta aranacak telefon', { max: 30, hint: 'Örnek: +90 532 000 00 00 (rehber veya acente)' })}
           {text('complaintContact', 'Şikayet için iletişim', { max: 300, hint: 'Örnek: sikayet@acente.com.tr veya 0232 000 00 00' })}
+          {text('salesCloseHours', 'Satış kalkıştan kaç saat önce kapansın', { mode: 'numeric', hint: '2 ile 168 saat arası, müşteri tur sayfasında görür. Örnek: 24' })}
         </div>
       </Section>
 

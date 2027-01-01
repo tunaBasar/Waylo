@@ -10,7 +10,7 @@ import { Button, DataTable, EmptyState, PageHeader, type Column } from '@/compon
 import { ErrorNotice } from '@/components/packages/panel/Dialogs';
 import { usePartner } from '@/lib/partner-context';
 import { partnerTourApi, tourErrorText, type ManifestRow as BaseRow } from '@/lib/tours';
-import { ID_TYPE_LABEL, maskNumber, roomText, tourManifestCsv } from '@/lib/tour-manifest';
+import { ID_TYPE_LABEL, callPhone, groupSizes, groupText, manifestShareFile, maskNumber, personRoomText, roomText, tourManifestCsv } from '@/lib/tour-manifest';
 import { ageGroupText, filterByName } from '@/lib/participants';
 import { isOrgStaff } from '@/lib/business-staff';
 import { ATTENDANCE_NOTE, attendanceCountText, nextAttendance, participantsEmptyText, tourAttendanceApi, withPassengerIndex, type AttendanceSheet, type AttendanceState } from '@/lib/tour-attendance';
@@ -20,6 +20,8 @@ import { specialRequestsApi, type SpecialRequestView } from '@/lib/special-reque
 type ManifestRow = BaseRow & {
   identityType?: string | null; identityNumber?: string | null; nationality?: string | null;
   birthDate?: string | null; contactEmail?: string | null; singleRooms?: number | null;
+  /** z3: own phone of an adult, this person's single room, purchase number on the departure */
+  phone?: string | null; singleRoom?: boolean | null; group?: number | null;
 };
 
 const rowKey = (r: ManifestRow) => `${r.holdId}:${r.name}`;
@@ -31,6 +33,13 @@ function download(rows: ManifestRow[], depId: string, withRooms = true) {
   a.download = `katilimci-listesi-${depId.slice(0, 8)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/** z3 item 3: the guide sends the list from the phone (WhatsApp, mail); where the browser cannot share files, nothing shows. */
+async function share(rows: ManifestRow[], depId: string, withRooms: boolean) {
+  const file = manifestShareFile(tourManifestCsv(rows, withRooms), depId, typeof navigator === 'undefined' ? undefined : navigator);
+  if (!file) return;
+  try { await navigator.share({ files: [file], title: 'Katılımcı listesi' }); } catch { /* cancelled by the user */ }
 }
 
 export default function DepartureTravellersPage({ params }: { params: Promise<{ id: string; depId: string }> }) {
@@ -69,6 +78,10 @@ export default function DepartureTravellersPage({ params }: { params: Promise<{ 
   };
   const specialOf = (r: ManifestRow) => specials.find(x => x.fulfillmentRef === r.holdId || x.orderId === r.orderId);
 
+  const sizes = groupSizes(rows ?? []);
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => { setCanShare(manifestShareFile('', depId, typeof navigator === 'undefined' ? undefined : navigator) != null); }, [depId]);
+
   const toggle = (k: string) => setShown(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   const columns: Column<ManifestRow>[] = [
@@ -95,8 +108,9 @@ export default function DepartureTravellersPage({ params }: { params: Promise<{ 
         </span>
       );
     } },
+    { key: 'group', header: 'Grup', cell: r => groupText(r.group, sizes) },
     { key: 'age', header: 'Yaş', numeric: true, cell: r => r.age },
-    { key: 'group', header: 'Yaş grubu', cell: r => ageGroupText(r.age) },
+    { key: 'ageGroup', header: 'Yaş grubu', cell: r => ageGroupText(r.age) },
     { key: 'identity', header: 'Kimlik', cell: r => {
       if (!r.identityNumber) return r.identity;
       const open = shown.has(rowKey(r));
@@ -112,8 +126,15 @@ export default function DepartureTravellersPage({ params }: { params: Promise<{ 
       );
     } },
     { key: 'birth', header: 'Doğum tarihi', cell: r => r.birthDate ? r.birthDate.split('-').reverse().join('.') : '' },
-    { key: 'guardian', header: 'Veli (ad, telefon)', cell: r => r.guardian ?? '' },
-    ...(nights === 0 ? [] : [{ key: 'room', header: 'Oda', cell: (r: ManifestRow) => roomText(r.singleRooms) }]),
+    { key: 'tel', header: 'Telefon', cell: r => {
+      // z3 item 2: the person's own phone; a minor is reached through the guardian, an adult without one through the buyer
+      if (r.age < 18) return '';
+      const c = callPhone(r);
+      if (!c.phone) return '';
+      return <a className="text-primary underline" href={`tel:${c.phone.replace(/[^+0-9]/g, '')}`}>{c.own ? c.phone : `${c.phone} (alıcı)`}</a>;
+    } },
+    { key: 'guardianCol', header: 'Veli (ad, telefon)', cell: r => r.guardian ?? '' },
+    ...(nights === 0 ? [] : [{ key: 'room', header: 'Oda', cell: (r: ManifestRow) => r.group != null ? personRoomText(r, sizes.get(r.group) ?? 1) : roomText(r.singleRooms) }]),
     { key: 'phone', header: 'Alıcı', cell: r => [r.contactPhone, r.contactEmail].filter(Boolean).join(', ') },
   ];
 
@@ -125,6 +146,7 @@ export default function DepartureTravellersPage({ params }: { params: Promise<{ 
           <span className="flex flex-wrap gap-2 print:hidden">
             <Button icon="print" variant="secondary" onClick={() => window.print()}>Yazdır</Button>
             <Button icon="download" variant="secondary" onClick={() => download(rows, depId, nights !== 0)}>CSV indir</Button>
+            {canShare && <Button icon="share" variant="secondary" onClick={() => void share(rows, depId, nights !== 0)}>Paylaş</Button>}
           </span>
         ) : undefined} />
       <ErrorNotice text={error} />

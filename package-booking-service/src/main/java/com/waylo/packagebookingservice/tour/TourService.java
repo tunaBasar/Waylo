@@ -132,8 +132,9 @@ public class TourService {
         Map<UUID, List<AgencyDocument>> docs = documents.findByOrganizationIdInOrderByCreatedAtDesc(orgs).stream()
                 .collect(Collectors.groupingBy(d -> d.organizationId));
         Instant now = Instant.now(clock);
+        Map<UUID, Tour> byId = published.stream().collect(Collectors.toMap(t -> t.id, t -> t));
         Map<UUID, List<TourDeparture>> sale = departures.findSellableIn(published.stream().map(t -> t.id).toList(), today).stream()
-                .filter(d -> onSale(d, now, salesClose)).collect(Collectors.groupingBy(d -> d.tourId));
+                .filter(d -> onSale(d, now, salesClose(byId.get(d.tourId)))).collect(Collectors.groupingBy(d -> d.tourId));
         List<TourSearch.Candidate> out = new ArrayList<>();
         for (Tour t : published) {
             if (validTursab(docs.getOrDefault(t.organizationId, List.of()), today) == null) continue; // rejected or ran out
@@ -161,7 +162,7 @@ public class TourService {
                 .filter(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED).toList();
         List<String> urls = approved.stream().map(ph -> publicPhotoUrl(id, ph.id)).toList();
         List<String> credits = approved.stream().map(ph -> ph.credit).collect(java.util.stream.Collectors.toList());
-        List<TourDeparture> open = onSale(id);
+        List<TourDeparture> open = onSale(t);
         // confirmed places per departure, so "şu an 12 kişi" is the real count (one query)
         Map<UUID, Long> sold = soldOf(open.stream().map(d -> d.id).toList());
         List<Departure> deps = open.stream().map(d -> departure(d, sold.getOrDefault(d.id, 0L).intValue(), t.freeCancelDays, 0, today())).toList();
@@ -172,9 +173,9 @@ public class TourService {
     }
 
     /** Departures a customer can buy now: the same rule for the list, the detail page and the hold. */
-    private List<TourDeparture> onSale(UUID tourId) {
+    private List<TourDeparture> onSale(Tour t) {
         Instant now = Instant.now(clock);
-        return departures.findSellable(tourId, today()).stream().filter(d -> onSale(d, now, salesClose)).toList();
+        return departures.findSellable(t.id, today()).stream().filter(d -> onSale(d, now, salesClose(t))).toList();
     }
 
     /**
@@ -394,14 +395,24 @@ public class TourService {
         ownedBy(orgId, tourId);
         departureOf(tourId, departureId);
         List<TourDtos.ManifestRow> rows = new ArrayList<>();
-        for (TourHold h : holds.findByDepartureIdAndStatusIn(departureId, List.of(TourHold.Status.CONFIRMED))) {
-            for (Map<String, Object> p : TourHoldService.passengers(h.passengersJson)) {
+        List<TourHold> confirmed = new ArrayList<>(holds.findByDepartureIdAndStatusIn(departureId, List.of(TourHold.Status.CONFIRMED)));
+        confirmed.sort(java.util.Comparator.comparing((TourHold h) -> h.createdAt).thenComparing(h -> h.id));
+        int group = 0;
+        for (TourHold h : confirmed) {
+            group++;
+            int index = 0;
+            List<Map<String, Object>> people = TourHoldService.passengers(h.passengersJson);
+            boolean named = people.stream().anyMatch(x -> Boolean.TRUE.equals(x.get("singleRoom")));
+            for (Map<String, Object> p : people) {
+                // false: everyone of this purchase shares double rooms; null: single rooms booked but not named per person
+                Boolean single = h.singleRooms == 0 ? Boolean.FALSE : named ? Boolean.valueOf(Boolean.TRUE.equals(p.get("singleRoom"))) : null;
                 Object guardian = p.get("guardianName");
                 String g = guardian == null ? null : guardian + " " + p.getOrDefault("guardianPhone", "");
                 rows.add(new TourDtos.ManifestRow(h.id, h.orderId, String.valueOf(p.get("name")),
                         ((Number) p.get("age")).intValue(), String.valueOf(p.get("identityMasked")), g == null ? null : g.trim(),
                         h.status.name(), h.contactPhone, str(p.get("identityType")), str(p.get("identityNumber")),
-                        str(p.get("nationality")), str(p.get("birthDate")), h.contactEmail, h.singleRooms));
+                        str(p.get("nationality")), str(p.get("birthDate")), h.contactEmail, h.singleRooms, str(p.get("phone")),
+                        single, group, index++));
             }
         }
         return rows;
@@ -682,12 +693,23 @@ public class TourService {
         if (phone != null && !phone.matches(TourRules.PHONE)) throw TourException.invalid("facts.tripPhone", "Geçerli bir telefon numarası girin.");
         t.tripPhone = phone;
         t.complaintContact = f == null ? null : text(f.complaintContact(), "facts.complaintContact", 0, 300, false);
+        Integer close = f == null || f.salesCloseHours() == null ? Integer.valueOf(DEFAULT_SALES_CLOSE_HOURS) : f.salesCloseHours();
+        if (close < 2 || close > 168) throw TourException.invalid("facts.salesCloseHours", "salesCloseHours must be 2 to 168");
+        t.salesCloseHours = close.shortValue();
+    }
+
+    static final int DEFAULT_SALES_CLOSE_HOURS = 24;
+
+    /** V59: how long before the start the sales of this tour's departures close. */
+    static java.time.Duration salesClose(Tour t) {
+        return java.time.Duration.ofHours(t.salesCloseHours == null ? DEFAULT_SALES_CLOSE_HOURS : t.salesCloseHours);
     }
 
     /** The buyer facts of a tour, null when none is filled (old tours). */
     static TourDtos.BuyerFacts facts(Tour t) {
-        if (t.hotel == null && t.vehicle == null && t.roommateRule == null && t.tripPhone == null && t.complaintContact == null) return null;
-        return new TourDtos.BuyerFacts(t.hotel, t.vehicle, t.roommateRule, t.tripPhone, t.complaintContact);
+        // always present since V59 (the sales close time); each text fact stays null when the agency did not fill it
+        return new TourDtos.BuyerFacts(t.hotel, t.vehicle, t.roommateRule, t.tripPhone, t.complaintContact,
+                t.salesCloseHours == null ? DEFAULT_SALES_CLOSE_HOURS : t.salesCloseHours.intValue());
     }
 
     private static BigDecimal money(BigDecimal v) {

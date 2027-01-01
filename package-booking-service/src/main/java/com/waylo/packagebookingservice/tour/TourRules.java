@@ -57,10 +57,17 @@ public final class TourRules {
     }
 
     /** A traveller as sent by the client. guardianOf: 1-based number of an adult of this purchase chosen as guardian.
-     * singleRoom (TOUR-TRUST-CONTRACT 3): this adult sleeps in a single room; null from older clients. */
+     * singleRoom (TOUR-TRUST-CONTRACT 3): this adult sleeps in a single room; null from older clients.
+     * phone (z3, s4): the adult's own phone for the guide, optional; null from older clients. */
     public record Traveller(String firstName, String lastName, String identityType, String identityNumber,
                             String nationality, LocalDate birthDate, String guardianName, String guardianPhone,
-                            Integer guardianOf, Boolean singleRoom) {
+                            Integer guardianOf, Boolean singleRoom, String phone) {
+        public Traveller(String firstName, String lastName, String identityType, String identityNumber,
+                         String nationality, LocalDate birthDate, String guardianName, String guardianPhone,
+                         Integer guardianOf, Boolean singleRoom) {
+            this(firstName, lastName, identityType, identityNumber, nationality, birthDate, guardianName, guardianPhone,
+                    guardianOf, singleRoom, null);
+        }
         public Traveller(String firstName, String lastName, String identityType, String identityNumber,
                          String nationality, LocalDate birthDate, String guardianName, String guardianPhone,
                          Integer guardianOf) {
@@ -71,7 +78,11 @@ public final class TourRules {
 
     /** A checked traveller: identity normalized, age on the departure day, child price or not, guardian resolved. */
     public record Checked(String firstName, String lastName, PassengerIdentity.Identity identity, LocalDate birthDate,
-                          int age, boolean child, String guardianName, String guardianPhone, boolean singleRoom) {
+                          int age, boolean child, String guardianName, String guardianPhone, boolean singleRoom, String phone) {
+        public Checked(String firstName, String lastName, PassengerIdentity.Identity identity, LocalDate birthDate,
+                       int age, boolean child, String guardianName, String guardianPhone, boolean singleRoom) {
+            this(firstName, lastName, identity, birthDate, age, child, guardianName, guardianPhone, singleRoom, null);
+        }
         public Checked(String firstName, String lastName, PassengerIdentity.Identity identity, LocalDate birthDate,
                        int age, boolean child, String guardianName, String guardianPhone) {
             this(firstName, lastName, identity, birthDate, age, child, guardianName, guardianPhone, false);
@@ -143,11 +154,16 @@ public final class TourRules {
                     throw new TourException(422, "GUARDIAN_REQUIRED", who + "a traveller under 18 needs a guardian phone");
                 }
             }
+            String phone = null;
+            if (ages[i] >= ADULT_AGE && !blank(t.phone())) {
+                phone = t.phone().trim();
+                if (!phone.matches(PHONE)) throw new TourException(422, "INVALID_PHONE", who + "the phone number is not valid");
+            }
             boolean child = childPrice && ages[i] <= price.childMaxAge();
             if (child) children++; else adults++;
             total = total.add(child ? price.child() : price.adult());
             out.add(new Checked(t.firstName().trim(), t.lastName().trim(), id, t.birthDate(), ages[i], child, gName, gPhone,
-                    Boolean.TRUE.equals(t.singleRoom())));
+                    Boolean.TRUE.equals(t.singleRoom()), phone));
         }
         if (singleRooms < 0 || singleRooms > adults) {
             throw new TourException(422, "TOUR_PARTY_INVALID", "Single rooms must be between 0 and the number of adults");

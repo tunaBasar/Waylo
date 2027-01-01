@@ -52,6 +52,8 @@ public class Tour {
     public String hotel;
     public String vehicle;
     @Column(name = "roommate_rule") public String roommateRule;
+    /** V59: sales of a departure close this many hours before its start (2..168, default 24). */
+    @Column(name = "sales_close_hours", nullable = false) public Short salesCloseHours = 24;
     @Column(name = "trip_phone") public String tripPhone;
     @Column(name = "complaint_contact") public String complaintContact;
     @Column(nullable = false, columnDefinition = "bpchar(3)") public String currency = "TRY";
