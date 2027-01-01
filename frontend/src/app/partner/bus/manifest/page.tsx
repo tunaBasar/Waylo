@@ -8,6 +8,8 @@ import { maskNumber } from '@/lib/tour-manifest';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { usePartner } from '@/lib/partner-context';
+import { PartnerSpecialRequestNote } from '@/components/partner/PartnerSpecialRequest';
+import { isOrgStaff } from '@/lib/business-staff';
 import {
   partnerBusApi, busErrorMessage, BOOKING_STATUS_LABEL, GENDER_LABEL, formatMoney, formatTripTime, type TripManifest,
 } from '@/lib/bus';
@@ -30,7 +32,7 @@ function download(m: TripManifest) {
 
 function ManifestContent() {
   const tripId = useSearchParams().get('trip') ?? '';
-  const { organizationId, loading: workspaceLoading } = usePartner();
+  const { organizationId, membership, loading: workspaceLoading } = usePartner();
   const [manifest, setManifest] = useState<TripManifest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,7 +56,7 @@ function ManifestContent() {
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title={`Yolcu listesi: ${manifest.code}`} back={{ href: '/partner/bus/trips', label: 'Seferlere dön' }}
+      <PageHeader title={`Yolcu listesi: ${manifest.code}`} back={isOrgStaff(membership) ? { href: '/partner/bus/boarding', label: 'Binişe dön' } : { href: '/partner/bus/trips', label: 'Seferlere dön' }}
         subtitle={`${formatTripTime(manifest.departureAt)} · ${sold} Waylo bileti${companySold > 0 ? `, ${companySold} firma satışı` : ''}. U-ETDS bildirimi için kullanın.`}
         actions={manifest.rows.length > 0 && (
           <span className="flex flex-wrap gap-2 print:hidden">
@@ -81,6 +83,7 @@ function ManifestContent() {
                   <span>
                     <span className="num">Koltuk {r.seatNo}</span>: {r.passengerName ?? (r.companySale ? COMPANY_SALE_LABEL : '')}
                     {r.disabled && <span className="block text-xs text-primary">Engelli yolcu</span>}
+                    {r.bookingId && <PartnerSpecialRequestNote refId={r.bookingId} plain accessHref="/partner/bus/buses#erisim" />}
                   </span>
                 ),
               },

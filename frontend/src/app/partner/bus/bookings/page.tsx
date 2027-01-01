@@ -10,6 +10,7 @@ import {
 } from '@/lib/bus-trip-list';
 import { DateField } from '@/components/calendar/DateField';
 import { usePartner } from '@/lib/partner-context';
+import { PartnerSpecialRequestNote } from '@/components/partner/PartnerSpecialRequest';
 import {
   partnerBusApi, istanbulNowLocal, BOOKING_STATUS_LABEL, GENDER_LABEL, formatMoney, formatTripTime,
   type BusBooking, type Trip,
@@ -148,6 +149,7 @@ function BookingsContent() {
                       )}
                     </li>
                   ))}
+                  <li><PartnerSpecialRequestNote refId={b.id} plain accessHref="/partner/bus/buses#erisim" /></li>
                 </ul>
               ),
             },

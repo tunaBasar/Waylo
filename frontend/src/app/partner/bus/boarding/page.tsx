@@ -12,7 +12,7 @@ import { usePartner } from '@/lib/partner-context';
 import { busErrorMessage, formatTripTime } from '@/lib/bus';
 import { boardingApi } from '@/lib/bus-boarding';
 import {
-  INFO_ONLY_TEXT, NOT_SAVED_TEXT, applySaved, boardedText, countWithPending, markFailed, rowState,
+  BOARDING_CLOSED_TEXT, INFO_ONLY_TEXT, NOT_SAVED_TEXT, applySaved, boardedText, closedSeatsText, countWithPending, markFailed, rowState,
   type BoardingList, type BoardingRow, type BoardingState, type BoardingTrip, type BusScan, type Pending,
 } from '@/lib/bus-boarding-rules';
 import { Button, EmptyState, LoadingRows, PageHeader } from '@/components/partner/ui';
@@ -22,6 +22,7 @@ import { ApiError } from '@/lib/api';
 import { isRedeemCode, redeemCode } from '@/lib/voucher-redeem';
 import { redeemErrorMessage } from '@/lib/voucher';
 import { filterByName } from '@/lib/participants';
+import { firstProblem } from '@/lib/form-gate';
 
 /** SHORT-CODE-CONTRACT 3: the passenger says his code; the same redeem finds and ticks him (or opens his booking). */
 function CodeBoarding({ orgId, onDone }: { orgId: string; onDone: () => void }) {
@@ -48,7 +49,7 @@ function CodeBoarding({ orgId, onDone }: { orgId: string; onDone: () => void }) 
           <input value={code} onChange={e => setCode(e.target.value)} placeholder="ABCD-EFGH" autoCapitalize="characters"
             autoComplete="off" spellCheck={false} data-testid="boarding-code"
             className="num min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-base text-on-surface" />
-          <Button type="submit" disabled={busy || !code.trim()}>{busy ? 'Kontrol ediliyor' : 'Bul'}</Button>
+          <Button type="submit" disabled={busy} blocked={firstProblem([[code.trim(), 'Bilet kodunu yazın.']])}>{busy ? 'Kontrol ediliyor' : 'Bul'}</Button>
         </span>
       </label>
       {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
@@ -102,7 +103,7 @@ function Row({ row, pending, onSet }: { row: BoardingRow; pending: Pending; onSe
             {row.companySale && <span className="ml-2 rounded-full bg-surface-container px-2 py-0.5 text-xs font-medium text-on-surface-variant">Firma satışı</span>}
           </span>
           <span className="block text-xs text-on-surface-variant">{[row.boardingStop, row.alightingStop].filter(Boolean).join(' > ')}</span>
-          {row.bookingId && <PartnerSpecialRequestNote refId={row.bookingId} plain />}
+          {row.bookingId && <PartnerSpecialRequestNote refId={row.bookingId} plain accessHref="/partner/bus/buses#erisim" />}
         </span>
         {s.canTap ? (
           <span className="flex shrink-0 flex-col gap-2 sm:flex-row">
@@ -121,6 +122,7 @@ function Row({ row, pending, onSet }: { row: BoardingRow; pending: Pending; onSe
           <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${s.boarded ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant'}`}>{s.label}</span>
         )}
       </div>
+      {!s.canTap && <p className="mt-1 text-xs text-on-surface-variant" data-testid="boarding-closed-reason">{BOARDING_CLOSED_TEXT}</p>}
       {s.failed && (
         <p role="alert" className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
           <span>{NOT_SAVED_TEXT}</span>
@@ -167,6 +169,7 @@ function TripBoarding({ orgId, tripId, bookingId }: { orgId: string; tripId: str
       <p className="text-sm text-on-surface-variant">{formatTripTime(list.departureAt)} · {list.code}</p>
       <p className="text-2xl font-semibold tabular-nums text-on-surface" role="status" aria-live="polite">{boardedText(count.boarded, count.passengers)}</p>
       <p className="text-xs text-on-surface-variant">{INFO_ONLY_TEXT}</p>
+      {!bookingId && closedSeatsText(list.closedSeats) && <p className="text-sm text-on-surface-variant" data-testid="boarding-closed-seats">{closedSeatsText(list.closedSeats)}</p>}
       {!bookingId && list.rows.length > 8 && (
         <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Ada göre ara" aria-label="Yolcuyu ada göre ara"
           data-testid="boarding-search" className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-base text-on-surface" />

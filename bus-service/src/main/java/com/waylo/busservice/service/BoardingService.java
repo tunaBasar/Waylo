@@ -37,7 +37,7 @@ public class BoardingService {
     public enum State { BOARDED, NO_SHOW, NONE }
 
     public record BoardingList(UUID tripId, String code, LocalDateTime departureAt, TripStatus tripStatus,
-                               int passengers, int boarded, List<BoardingRow> rows) { }
+                               int passengers, int boarded, List<BoardingRow> rows, List<Integer> closedSeats) { }
 
     public record BoardingTrip(UUID tripId, String code, LocalDateTime departureAt, String route, int passengers, int boarded) { }
 
@@ -86,8 +86,9 @@ public class BoardingService {
                 if (k.boardedAt != null) c[1]++;
             }
         }
-        // V14: seats the company sold itself are passengers too
+        // V14: seats the company sold itself are passengers too; closed seats without a name are not (s3-otobus-firmasi-3)
         for (SeatBlock k : tickets.findActiveBlocksForTrips(tripIds)) {
+            if (!k.hasPassenger()) continue;
             int[] c = counts.computeIfAbsent(k.tripId, x -> new int[2]);
             c[0]++;
             if (k.boardedAt != null) c[1]++;
@@ -204,7 +205,9 @@ public class BoardingService {
                 .filter(t -> t.status == BookingStatus.CONFIRMED)
                 .sorted(Comparator.comparingInt(t -> t.seatNo))
                 .map(t -> row(t, byId.get(t.bookingId), ss, names)).toList();
-        List<BoardingRow> blocks = tickets.findActiveBlocks(trip.id).stream().map(k -> blockRow(k, ss, names)).toList();
+        List<SeatBlock> active = tickets.findActiveBlocks(trip.id);
+        List<Integer> closedSeats = active.stream().filter(k -> !k.hasPassenger()).map(k -> k.seatNo).distinct().sorted().toList();
+        List<BoardingRow> blocks = active.stream().filter(SeatBlock::hasPassenger).map(k -> blockRow(k, ss, names)).toList();
         if (!blocks.isEmpty()) {
             List<BoardingRow> all = new ArrayList<>(rows);
             all.addAll(blocks);
@@ -213,7 +216,7 @@ public class BoardingService {
         }
         int boarded = (int) rows.stream().filter(r -> r.boardedAt() != null).count();
         return new BoardingList(trip.id, trip.code, com.waylo.busservice.dto.BusDtos.local(trip.departureAt), trip.status,
-                rows.size(), boarded, rows);
+                rows.size(), boarded, rows, closedSeats);
     }
 
     private BoardingRow row(Ticket t, Booking b, List<TripStop> ss, Map<Integer, String> names) {

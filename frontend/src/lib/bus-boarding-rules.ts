@@ -11,6 +11,8 @@ export interface BoardingRow {
 }
 export interface BoardingList {
   tripId: string; code: string; departureAt: string; tripStatus: string; passengers: number; boarded: number; rows: BoardingRow[];
+  /** s3-otobus-firmasi-3 (3): seats the company closed without a passenger; no passengers, shown apart. */
+  closedSeats?: number[];
 }
 export interface BoardingTrip { tripId: string; code: string; departureAt: string; route: string; passengers: number; boarded: number }
 
@@ -22,6 +24,13 @@ export type BoardingState = 'BOARDED' | 'NO_SHOW' | 'NONE';
 
 export const INFO_ONLY_TEXT = 'Bindi ve Gelmedi yalnız bilgi içindir: ödemeyi, iadeyi ve hak edişi etkilemez.';
 export const NOT_SAVED_TEXT = 'Kaydedilmedi, yeniden deneyin.';
+/** s3-otobus-firmasi-3 (2): why a row cannot be tapped (the server closes it 30 minutes after the boarding stop's departure). */
+export const BOARDING_CLOSED_TEXT = 'Biniş işareti, yolcunun bindiği duraktan kalkıştan 30 dakika sonra kapanır. Bu satır artık değiştirilemez.';
+
+/** "Kapatılmış koltuklar (yolcu değil): 4, 5, 6, 7"; empty without closed seats. */
+export function closedSeatsText(seats: number[] | null | undefined): string {
+  return seats && seats.length ? `Kapatılmış ${seats.length === 1 ? 'koltuk' : 'koltuklar'} (yolcu değil): ${seats.join(', ')}` : '';
+}
 
 /** Possessive suffix after a number read aloud: 9'u, 1'i, 2'si, 6'sı, 40'ı, 100'ü. */
 export function possessiveSuffix(n: number): string {

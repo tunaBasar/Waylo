@@ -102,7 +102,8 @@ function sharedRows(organizationId: string): Promise<SpecialRequestView[]> {
  * z1 01.01.2027: `plain` for the conductor's boarding row: "Yolcu yardım istiyor: …" only, without the answer state
  * (whether the office answered does not change what the conductor does at the door).
  */
-export function PartnerSpecialRequestNote({ refId, plain = false }: { refId: string | null | undefined; plain?: boolean }) {
+/** accessHref: s3-otobus-firmasi-3 (5), a link to where the company states its accessibility (bus: wheelchair place, ramp). */
+export function PartnerSpecialRequestNote({ refId, plain = false, accessHref }: { refId: string | null | undefined; plain?: boolean; accessHref?: string }) {
   const { organizationId } = usePartner();
   const [rows, setRows] = useState<SpecialRequestView[]>([]);
   useEffect(() => {
@@ -114,7 +115,13 @@ export function PartnerSpecialRequestNote({ refId, plain = false }: { refId: str
   if (!organizationId) return null;
   const row = findSpecialRequest(rows, refId);
   if (plain) {
-    return row?.text ? <p className="mt-1 whitespace-pre-line break-words text-sm font-semibold text-on-surface" data-testid="boarding-help">Yolcu yardım istiyor: <span className="font-normal">{row.text}</span></p> : null;
+    return row?.text ? (
+      <p className="mt-1 whitespace-pre-line break-words text-sm font-semibold text-on-surface" data-testid="boarding-help">
+        <span className="mr-1 rounded-full bg-warning-container px-2 py-0.5 text-xs text-on-warning-container">Özel istek</span>
+        Yolcu yardım istiyor: <span className="font-normal">{row.text}</span>
+        {accessHref && <> <a href={accessHref} className="font-normal text-primary underline">Otobüsün erişim bilgisi</a></>}
+      </p>
+    ) : null;
   }
   return <PartnerSpecialRequest organizationId={organizationId} row={row} answer={false} />;
 }

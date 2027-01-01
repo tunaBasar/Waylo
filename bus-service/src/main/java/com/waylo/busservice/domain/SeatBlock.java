@@ -29,6 +29,9 @@ public class SeatBlock extends Audited {
     @Column(name = "boarded_at", insertable = false, updatable = false) public Instant boardedAt;
     @Column(name = "no_show_at", insertable = false, updatable = false) public Instant noShowAt;
 
+    /** s3-otobus-firmasi-3 (3): a block with a passenger name is a seat the company sold; without one it is only closed. */
+    public boolean hasPassenger() { return passengerName != null && !passengerName.isBlank(); }
+
     /**
      * The block as an occupying ticket for the seat rules, seat maps and counts (never saved). Gender may be null:
      * the neighbour rule then has nothing to compare.

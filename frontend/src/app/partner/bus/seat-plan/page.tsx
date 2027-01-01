@@ -7,6 +7,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { usePartner } from '@/lib/partner-context';
+import { isOrgStaff } from '@/lib/business-staff';
 import { ApiError } from '@/lib/api';
 import { GENDER_LABEL, busErrorMessage, formatTripTime, seatsPerRow, seatPlaceText, type Gender } from '@/lib/bus';
 import { BusFront, BusBack } from '@/components/bus/BusEnds';
@@ -35,7 +36,7 @@ function rowsOf(seats: SeatPlanSeat[], per: number): SeatPlanSeat[][][] {
 
 function SeatPlanContent() {
   const tripId = useSearchParams().get('trip') ?? '';
-  const { organizationId, loading: workspaceLoading } = usePartner();
+  const { organizationId, membership, loading: workspaceLoading } = usePartner();
   const toast = useToast();
   const [plan, setPlan] = useState<SeatPlan | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -105,7 +106,7 @@ function SeatPlanContent() {
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title={`${SEAT_PLAN_TITLE}: ${plan.code}`} back={{ href: '/partner/bus/trips', label: 'Seferlere dön' }}
+      <PageHeader title={`${SEAT_PLAN_TITLE}: ${plan.code}`} back={isOrgStaff(membership) ? { href: '/partner/bus/boarding', label: 'Binişe dön' } : { href: '/partner/bus/trips', label: 'Seferlere dön' }}
         subtitle={`${formatTripTime(plan.departureAt)} · ${segmentLabel(plan.stops, plan.fromSeq, plan.toSeq)}`} />
       <p className="max-w-prose text-sm text-on-surface-variant">{SEAT_PLAN_HINT}</p>
 
