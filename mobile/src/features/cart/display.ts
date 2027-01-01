@@ -1,6 +1,7 @@
 /** Cart line display (TRIP-FLOW): a real title and a Turkish date line, also for items stored before. Pure, unit tested. */
 import type { CartItem } from '@/api';
 import { nightsBetween } from '@/features/plan/plan';
+import { departureText } from '@/features/tours/tours';
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
@@ -71,7 +72,7 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : nul
 
 /** Title and second line of a cart item. New items carry `detail`; old ones are rebuilt from label and request. */
 export function cartItemView(i: Pick<CartItem, 'vertical' | 'label' | 'request'> & { detail?: string; stay?: { checkIn: string; checkOut: string };
-  when?: CartItem['when']; trip?: CartItem['trip']; place?: string }, t: TFn = trT): { title: string; detail: string | null } {
+  when?: CartItem['when']; trip?: CartItem['trip']; place?: string; tour?: CartItem['tour'] }, t: TFn = trT): { title: string; detail: string | null } {
   // Built when shown from the item's data, so a stored item follows the language; old items keep their stored text.
   const p0 = str(i.request.pickupAt);
   const r0 = str(i.request.returnAt);
@@ -87,6 +88,13 @@ export function cartItemView(i: Pick<CartItem, 'vertical' | 'label' | 'request'>
     const branch = i.place ?? (i.detail.split(', ').slice(1).join(', ') || null);
     const tr = t('Ocak') === 'Ocak';
     return { title: tr ? i.label.split(', ')[0] : carModelText(i.label.split(', ')[0], t), detail: shownDates(rentalDetail(p0, r0, branch), t) };
+  }
+  if (i.vertical === 'TOUR' && i.tour?.departureAt) {
+    // built when shown from the item's data (departure, party, agency), so it follows the reader's language
+    const locale = t('Ocak') === 'Ocak' ? 'tr-TR' : 'en-GB';
+    const agency = i.place ?? '';
+    const at = { date: i.tour.departureAt.slice(0, 10), time: i.tour.departureAt.slice(11, 16) };
+    return { title: i.label, detail: [departureText(at, locale), t('{count} kişi', { count: i.tour.travellers }), agency].filter(Boolean).join(', ') };
   }
   if (i.vertical === 'BUS' && i.when && i.detail) {
     const seats = /· koltuk (.+)$/.exec(i.detail)?.[1];
