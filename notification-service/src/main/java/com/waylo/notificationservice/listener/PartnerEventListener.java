@@ -39,6 +39,9 @@ public class PartnerEventListener {
     static final String CANCELLED_ORDER_SUBJECT = "Rezervasyon iptal edildi";
     static final String NEW_CASE_SUBJECT = "Yeni müşteri destek talebi";
     static final String NEW_MESSAGE_SUBJECT = "Destek talebinde yeni müşteri mesajı";
+    /** D134: Waylo asks the company in a support case ("Firmaya sor") and records the outcome of a dispute. */
+    static final String COMPANY_QUESTION_SUBJECT = "Waylo destek ekibi sizden bilgi istiyor";
+    static final String DECIDED_SUBJECT = "Destek talebinde sonuç yazıldı";
 
     private static final Logger log = LoggerFactory.getLogger(PartnerEventListener.class);
 
@@ -94,7 +97,8 @@ public class PartnerEventListener {
     public void handleSupportEvent(ConsumerRecord<String, Object> record, Acknowledgment ack) {
         try {
             if (record.value() instanceof SupportCaseUpdatedEvent e && e.getSupplierOrganizationId() != null
-                    && ("CREATED".equals(e.getKind()) || "CUSTOMER_MESSAGE".equals(e.getKind()))
+                    && ("CREATED".equals(e.getKind()) || "CUSTOMER_MESSAGE".equals(e.getKind())
+                        || "COMPANY_QUESTION".equals(e.getKind()) || "DECIDED".equals(e.getKind()))
                     && !processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) {
                 if (tooOld(record)) {
                     skipOld(e.getEventId(), record);
@@ -102,8 +106,12 @@ public class PartnerEventListener {
                     return;
                 }
                 boolean created = "CREATED".equals(e.getKind());
-                send(e.getSupplierOrganizationId(), e.getOrderId(),
-                        created ? NEW_CASE_SUBJECT : NEW_MESSAGE_SUBJECT, supportBody(e, created, appBaseUrl), true);
+                String subject = switch (e.getKind()) {
+                    case "COMPANY_QUESTION" -> COMPANY_QUESTION_SUBJECT;
+                    case "DECIDED" -> DECIDED_SUBJECT;
+                    default -> created ? NEW_CASE_SUBJECT : NEW_MESSAGE_SUBJECT;
+                };
+                send(e.getSupplierOrganizationId(), e.getOrderId(), subject, supportBody(e, created, appBaseUrl), true);
                 processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
             }
         } catch (RuntimeException ex) {
@@ -185,7 +193,10 @@ public class PartnerEventListener {
     }
 
     static String supportBody(SupportCaseUpdatedEvent e, boolean created, String appBaseUrl) {
-        return (created ? (e.getOrderId() == null ? "Yeni bir destek talebi açıldı." : "Siparişinizle ilgili yeni bir destek talebi açıldı.") : "Destek talebine müşteri yeni bir mesaj ekledi.")
+        String first = "COMPANY_QUESTION".equals(e.getKind()) ? "Waylo destek ekibi bir destek talebinde sizden bilgi istiyor. Yanıtınızı ve varsa fotoğrafları talebe ekleyin."
+                : "DECIDED".equals(e.getKind()) ? "Waylo destek ekibi bir destek talebinde sonucu yazdı. Waylo para hareketi yapmaz."
+                : null;
+        return (first != null ? first : created ? (e.getOrderId() == null ? "Yeni bir destek talebi açıldı." : "Siparişinizle ilgili yeni bir destek talebi açıldı.") : "Destek talebine müşteri yeni bir mesaj ekledi.")
                 + "\n" + (e.getSubject() == null ? "" : "Konu: " + e.getSubject() + "\n")
                 + (e.getOrderId() != null ? "Sipariş no: " + com.waylo.notificationservice.text.OrderCode.of(e.getOrderId()) + "\n"
                     : SupportEventListener.topicLabel(e.getTopic()) == null ? ""

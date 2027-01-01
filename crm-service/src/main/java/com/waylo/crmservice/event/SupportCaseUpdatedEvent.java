@@ -4,7 +4,7 @@ import java.util.UUID;
 
 /** support-events, token supportCaseUpdated. Carries no message text on purpose. */
 public class SupportCaseUpdatedEvent extends BaseEvent {
-    public enum Kind { ANSWERED, CLOSED, CREATED, CUSTOMER_MESSAGE }
+    public enum Kind { ANSWERED, CLOSED, CREATED, CUSTOMER_MESSAGE, COMPANY_QUESTION, DECIDED }
     public enum AuthorRole { PARTNER, ADMIN, CUSTOMER }
 
     private UUID caseId;

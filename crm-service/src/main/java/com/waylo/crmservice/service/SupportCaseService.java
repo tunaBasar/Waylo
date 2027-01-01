@@ -4,6 +4,12 @@ import com.waylo.crmservice.client.AuthAccessClient;
 import com.waylo.crmservice.client.OrderClient;
 import com.waylo.crmservice.domain.SupportCase;
 import com.waylo.crmservice.domain.SupportMessage;
+import com.waylo.crmservice.domain.SupportMessagePhoto;
+import com.waylo.crmservice.dto.SupportDtos.OutcomeRequest;
+import com.waylo.crmservice.dto.SupportDtos.PhotoResponse;
+import com.waylo.crmservice.dto.SupportDtos.WaitingDisputes;
+import com.waylo.crmservice.repository.SupportMessagePhotoRepository;
+import org.springframework.web.multipart.MultipartFile;
 import com.waylo.crmservice.dto.SupportDtos.CaseResponse;
 import com.waylo.crmservice.dto.SupportDtos.OpenCaseRequest;
 import com.waylo.crmservice.exception.AccessDeniedException;
@@ -19,7 +25,10 @@ import feign.FeignException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -39,9 +48,21 @@ public class SupportCaseService {
     private final OrderClient orderClient;
     private final AuthAccessClient accessClient;
     private final OutboxWriter outbox;
+    private final SupportMessagePhotoRepository photos;
+
+    /** D134: subject of the customer's objection to a car return record (frontend lib/car-return.ts OBJECTION_TOPIC). */
+    public static final String DISPUTE_SUBJECT = "Araç iadesi ve hasar";
+    /** D134: an open dispute older than this goes to the top of "Bekleyen işler". */
+    public static final Duration DISPUTE_WAIT = Duration.ofDays(3);
+    public static final long MAX_PHOTO_BYTES = 5L * 1024 * 1024;
+    public static final int MAX_LOOSE_PHOTOS = 12;
+    /** Sent and unsent together, like the 40 photos of a car return. */
+    public static final int MAX_CASE_PHOTOS = 40;
 
     public SupportCaseService(SupportCaseRepository cases, SupportMessageRepository messages,
-                              OrderClient orderClient, AuthAccessClient accessClient, OutboxWriter outbox) {
+                              OrderClient orderClient, AuthAccessClient accessClient, OutboxWriter outbox,
+                              SupportMessagePhotoRepository photos) {
+        this.photos = photos;
         this.outbox = outbox;
         this.cases = cases;
         this.messages = messages;
@@ -96,17 +117,17 @@ public class SupportCaseService {
 
     @Transactional(readOnly = true)
     public CaseResponse getMine(UUID customerId, UUID caseId) {
-        return detail(ownCase(customerId, caseId));
+        return detail(ownCase(customerId, caseId), false);
     }
 
     @Transactional
     public CaseResponse customerReply(UUID customerId, UUID caseId, String body) {
-        return reply(ownCase(customerId, caseId), SupportMessage.Role.CUSTOMER, customerId, body);
+        return reply(ownCase(customerId, caseId), SupportMessage.Role.CUSTOMER, customerId, body, false);
     }
 
     @Transactional
     public CaseResponse closeMine(UUID customerId, UUID caseId) {
-        return close(ownCase(customerId, caseId), null);
+        return close(ownCase(customerId, caseId), null, false);
     }
 
     // ---- partner ----
@@ -121,13 +142,98 @@ public class SupportCaseService {
     @Transactional(readOnly = true)
     public CaseResponse getForOrganization(UUID userId, UUID organizationId, UUID caseId) {
         requireOrganizationRead(userId, organizationId);
-        return detail(organizationCase(organizationId, caseId));
+        return detail(organizationCase(organizationId, caseId), false);
     }
 
     @Transactional
     public CaseResponse partnerReply(UUID userId, UUID organizationId, UUID caseId, String body) {
+        return partnerReply(userId, organizationId, caseId, body, List.of());
+    }
+
+    /**
+     * D134: while Waylo waits for the company (companyAskedAt set), the company's message is its answer
+     * (COMPANY_ANSWER) and may carry the photos it uploaded to the case before.
+     */
+    @Transactional
+    public CaseResponse partnerReply(UUID userId, UUID organizationId, UUID caseId, String body, List<UUID> photoIds) {
         requireOrganizationRead(userId, organizationId);
-        return reply(organizationCase(organizationId, caseId), SupportMessage.Role.PARTNER, userId, body);
+        SupportCase c = organizationCase(organizationId, caseId);
+        Set<UUID> attach = photoIds == null ? Set.of() : Set.copyOf(photoIds);
+        boolean answer = c.getCompanyAskedAt() != null;
+        Instant now = Instant.now();
+        c.onMessage(SupportMessage.Role.PARTNER, now);
+        if (answer) c.companyAnswered();
+        cases.save(c);
+        SupportMessage m = messages.save(new SupportMessage(c.getId(), SupportMessage.Role.PARTNER, userId, body.trim(), now,
+                answer ? SupportMessage.Kind.COMPANY_ANSWER : SupportMessage.Kind.MESSAGE, false));
+        // one update, no photo bytes read; a foreign, unknown or already sent photo leaves the count short (rollback)
+        if (!attach.isEmpty() && photos.attach(c.getId(), m.getId(), attach) != attach.size()) {
+            throw new InvalidRequestException("SUPPORT_PHOTO_UNKNOWN", "Fotoğraflardan biri bu talebe ait değil.");
+        }
+        emit(c, SupportCaseUpdatedEvent.Kind.ANSWERED, SupportCaseUpdatedEvent.AuthorRole.PARTNER);
+        return detail(c, false);
+    }
+
+    /** D134: a photo for the company's next answer. JPEG, PNG or WebP up to 5 MB, at most 12 unsent ones per case. */
+    @Transactional
+    public PhotoResponse partnerUploadPhoto(UUID userId, UUID organizationId, UUID caseId, MultipartFile file) {
+        requireOrganizationRead(userId, organizationId);
+        SupportCase c = organizationCase(organizationId, caseId);
+        if (c.getStatus() == SupportCase.Status.CLOSED) throw new BusinessRuleException("CASE_CLOSED", "This support case is closed");
+        if (file == null || file.isEmpty()) throw new InvalidRequestException("SUPPORT_PHOTO_EMPTY", "Bir fotoğraf seçin.");
+        if (file.getSize() > MAX_PHOTO_BYTES) throw new InvalidRequestException("SUPPORT_PHOTO_SIZE", "Fotoğraf en çok 5 MB olabilir.");
+        if (photos.countByCaseIdAndMessageIdIsNull(c.getId()) >= MAX_LOOSE_PHOTOS) {
+            throw new InvalidRequestException("SUPPORT_PHOTO_COUNT", "Önce yüklediğiniz fotoğraflarla yanıtı gönderin.");
+        }
+        if (photos.countByCaseId(c.getId()) >= MAX_CASE_PHOTOS) {
+            throw new BusinessRuleException("SUPPORT_PHOTO_LIMIT", "Bu talebe en çok " + MAX_CASE_PHOTOS + " fotoğraf eklenebilir.");
+        }
+        String name = file.getOriginalFilename() == null || file.getOriginalFilename().isBlank() ? "foto" : file.getOriginalFilename().trim();
+        if (name.length() > 200) name = name.substring(name.length() - 200);
+        byte[] content;
+        try {
+            content = file.getBytes();
+        } catch (IOException e) {
+            throw new InvalidRequestException("SUPPORT_PHOTO_READ", "Fotoğraf okunamadı.");
+        }
+        // same rule as the car return photos: the type from the first bytes (the header is only what the browser says),
+        // then EXIF/GPS and the like removed
+        String type = photoType(content);
+        if (type == null) throw new InvalidRequestException("SUPPORT_PHOTO_TYPE", "Yalnız JPEG ya da PNG fotoğraf yükleyin.");
+        content = com.waylo.crmservice.rules.PhotoMetadata.strip(content, type);
+        SupportMessagePhoto p = photos.save(new SupportMessagePhoto(c.getId(), userId, name, type, content, Instant.now()));
+        return new PhotoResponse(p.getId(), p.getFileName(), p.getContentType(), p.getSizeBytes());
+    }
+
+    /** JPEG or PNG by magic bytes (car-rental DocumentFiles.detectContentType), else null. */
+    static String photoType(byte[] c) {
+        if (c.length >= 4 && (c[0] & 0xFF) == 0x89 && c[1] == 0x50 && c[2] == 0x4E && c[3] == 0x47) return "image/png";
+        if (c.length >= 3 && (c[0] & 0xFF) == 0xFF && (c[1] & 0xFF) == 0xD8 && (c[2] & 0xFF) == 0xFF) return "image/jpeg";
+        return null;
+    }
+
+    /** A photo of a sent message, for every party that sees the case; the company also sees its own unsent ones. */
+    @Transactional(readOnly = true)
+    public SupportMessagePhoto photoForOrganization(UUID userId, UUID organizationId, UUID caseId, UUID photoId) {
+        requireOrganizationRead(userId, organizationId);
+        SupportCase c = organizationCase(organizationId, caseId);
+        return photos.findById(photoId).filter(p -> p.getCaseId().equals(c.getId())).orElseThrow(() -> notFound("SupportPhoto", photoId));
+    }
+
+    @Transactional(readOnly = true)
+    public SupportMessagePhoto photoForCustomer(UUID customerId, UUID caseId, UUID photoId) {
+        SupportCase c = ownCase(customerId, caseId);
+        return sentPhoto(c, photoId);
+    }
+
+    @Transactional(readOnly = true)
+    public SupportMessagePhoto photoForAdmin(UUID caseId, UUID photoId) {
+        return sentPhoto(anyCase(caseId), photoId);
+    }
+
+    private SupportMessagePhoto sentPhoto(SupportCase c, UUID photoId) {
+        return photos.findById(photoId).filter(p -> p.getCaseId().equals(c.getId()) && p.getMessageId() != null)
+                .orElseThrow(() -> notFound("SupportPhoto", photoId));
     }
 
     // ---- admin (role checked by the controller) ----
@@ -141,22 +247,81 @@ public class SupportCaseService {
 
     @Transactional(readOnly = true)
     public CaseResponse getAny(UUID caseId) {
-        return detail(anyCase(caseId));
+        return detail(anyCase(caseId), true);
     }
 
     @Transactional
     public CaseResponse adminReply(UUID adminId, UUID caseId, String body) {
-        return reply(anyCase(caseId), SupportMessage.Role.ADMIN, adminId, body);
+        return adminReply(adminId, caseId, body, false);
+    }
+
+    /** internal: a Waylo-only remark. It changes no status, sends no mail and neither the customer nor the company sees it. */
+    @Transactional
+    public CaseResponse adminReply(UUID adminId, UUID caseId, String body, boolean internal) {
+        SupportCase c = anyCase(caseId);
+        if (!internal) return reply(c, SupportMessage.Role.ADMIN, adminId, body, true);
+        if (c.getStatus() == SupportCase.Status.CLOSED) throw new BusinessRuleException("CASE_CLOSED", "This support case is closed");
+        messages.save(new SupportMessage(c.getId(), SupportMessage.Role.ADMIN, adminId, body.trim(), Instant.now(),
+                SupportMessage.Kind.MESSAGE, true));
+        return detail(c, true);
+    }
+
+    /**
+     * D134 "Firmaya sor": Waylo asks the company of the order. The customer sees the question in the case; the company
+     * gets a mail and the case shows "Waylo yanıtınızı bekliyor" until it answers.
+     */
+    @Transactional
+    public CaseResponse adminAskCompany(UUID adminId, UUID caseId, String body) {
+        SupportCase c = anyCase(caseId);
+        if (c.getStatus() == SupportCase.Status.CLOSED) throw new BusinessRuleException("CASE_CLOSED", "This support case is closed");
+        if (c.getSupplierOrganizationId() == null) {
+            throw new BusinessRuleException("SUPPORT_NO_COMPANY", "Bu talepte sorulacak bir firma yok.");
+        }
+        Instant now = Instant.now();
+        c.onMessage(SupportMessage.Role.ADMIN, now);
+        c.askCompany(now);
+        cases.save(c);
+        messages.save(new SupportMessage(c.getId(), SupportMessage.Role.ADMIN, adminId, body.trim(), now,
+                SupportMessage.Kind.COMPANY_QUESTION, false));
+        emit(c, SupportCaseUpdatedEvent.Kind.COMPANY_QUESTION, SupportCaseUpdatedEvent.AuthorRole.ADMIN);
+        return detail(c, true);
+    }
+
+    /** D134: the outcome of a dispute, shown to the customer and the company. Information only: Waylo moves no money. */
+    @Transactional
+    public CaseResponse adminDecide(UUID adminId, UUID caseId, OutcomeRequest req) {
+        SupportCase c = anyCase(caseId);
+        if (c.getOrderId() == null) throw new BusinessRuleException("SUPPORT_NO_ORDER", "Sonuç yalnız bir siparişin talebine yazılır.");
+        if (c.getStatus() == SupportCase.Status.CLOSED) throw new BusinessRuleException("CASE_CLOSED", "This support case is closed");
+        boolean settled = req.outcome() == SupportCase.Outcome.SETTLED;
+        if (settled && req.amount() == null) {
+            throw new InvalidRequestException("SUPPORT_OUTCOME_AMOUNT", "Uzlaşılan tutarı yazın (tutar yoksa 0).");
+        }
+        String currency = req.amount() == null ? null : req.currency() == null ? "TRY" : req.currency().toUpperCase(java.util.Locale.ROOT);
+        c.decide(req.outcome(), req.amount(), currency, req.reason().trim(), adminId, Instant.now());
+        cases.save(c);
+        emit(c, SupportCaseUpdatedEvent.Kind.DECIDED, SupportCaseUpdatedEvent.AuthorRole.ADMIN);
+        return detail(c, true);
+    }
+
+    /** D134 "Bekleyen işler": open car return disputes without an outcome, older than three days. */
+    @Transactional(readOnly = true)
+    public WaitingDisputes waitingDisputes(Instant now) {
+        Instant limit = now.minus(DISPUTE_WAIT);
+        List<SupportCase> old = cases.findTop50BySubjectAndOrderIdIsNotNullAndOutcomeIsNullAndStatusNotOrderByCreatedAtAsc(
+                DISPUTE_SUBJECT, SupportCase.Status.CLOSED).stream().filter(c -> c.getCreatedAt().isBefore(limit)).toList();
+        return new WaitingDisputes(old.size(), old.isEmpty() ? null : old.get(0).getCreatedAt(),
+                old.stream().map(SupportCase::getId).toList());
     }
 
     @Transactional
     public CaseResponse adminClose(UUID caseId) {
-        return close(anyCase(caseId), SupportCaseUpdatedEvent.AuthorRole.ADMIN);
+        return close(anyCase(caseId), SupportCaseUpdatedEvent.AuthorRole.ADMIN, true);
     }
 
     // ---- internals ----
 
-    private CaseResponse reply(SupportCase c, SupportMessage.Role role, UUID authorId, String body) {
+    private CaseResponse reply(SupportCase c, SupportMessage.Role role, UUID authorId, String body, boolean admin) {
         Instant now = Instant.now();
         c.onMessage(role, now);   // throws CASE_CLOSED
         cases.save(c);
@@ -166,16 +331,16 @@ public class SupportCaseService {
         } else {
             emit(c, SupportCaseUpdatedEvent.Kind.CUSTOMER_MESSAGE, SupportCaseUpdatedEvent.AuthorRole.CUSTOMER);
         }
-        return detail(c);
+        return detail(c, admin);
     }
 
     /** adminRole is null for the customer's own close, which sends no e-mail. */
-    private CaseResponse close(SupportCase c, SupportCaseUpdatedEvent.AuthorRole adminRole) {
+    private CaseResponse close(SupportCase c, SupportCaseUpdatedEvent.AuthorRole adminRole, boolean admin) {
         boolean wasOpen = c.getStatus() != SupportCase.Status.CLOSED;
         c.close(Instant.now());
         cases.save(c);
         if (adminRole != null && wasOpen) emit(c, SupportCaseUpdatedEvent.Kind.CLOSED, adminRole);
-        return detail(c);
+        return detail(c, admin);
     }
 
     /** Same transaction as the message/close (RM-36 e-mail via outbox). */
@@ -185,8 +350,14 @@ public class SupportCaseService {
                         c.getSupplierOrganizationId(), c.getTopic() == null ? null : c.getTopic().name()));
     }
 
-    private CaseResponse detail(SupportCase c) {
-        return CaseResponse.of(c, messages.findByCaseIdOrderByCreatedAtAsc(c.getId()));
+    /** waylo: true for Waylo's own view; the customer and the company never see internal remarks. */
+    private CaseResponse detail(SupportCase c, boolean waylo) {
+        List<SupportMessage> all = messages.findByCaseIdOrderByCreatedAtAsc(c.getId());
+        List<SupportMessage> shown = waylo ? all : all.stream().filter(m -> !m.isInternal()).toList();
+        Map<UUID, List<UUID>> byMessage = photos.findSentRefs(c.getId()).stream()
+                .collect(Collectors.groupingBy(SupportMessagePhotoRepository.PhotoRef::getMessageId,
+                        Collectors.mapping(SupportMessagePhotoRepository.PhotoRef::getId, Collectors.toList())));
+        return CaseResponse.of(c, shown, byMessage);
     }
 
     /** Foreign and unknown cases are indistinguishable (404). */

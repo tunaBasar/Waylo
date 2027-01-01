@@ -10,8 +10,22 @@ import { STATUS_LABEL, supportApi, type SupportCase, type SupportStatus } from '
 import { adminApi } from '@/lib/admin';
 import { matchesQuery, supportCaseOrigin } from '@/lib/admin-review';
 import { customerLine, useUsers } from '@/components/admin/useUsers';
+import { DisputeCaseFile } from '@/components/support/DisputeCaseFile';
+import { disputeApi, isDispute } from '@/lib/support-dispute';
+import Link from 'next/link';
+import { orderQuery, useInitialQuery } from '@/components/admin/useInitialQuery';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+
+/** D134: from a case to its order and its customer (same tab, the list keeps its order). */
+function CaseLinks({ orderId, email }: { orderId: string | null; email: string | null | undefined }) {
+  return (
+    <span className="flex flex-wrap gap-x-3 text-xs" data-testid="support-case-links">
+      {orderId && <Link className="inline-flex min-h-11 items-center text-primary underline" href={`/admin/bookings?q=${orderQuery(orderId)}`}>Siparişi aç</Link>}
+      {email && <Link className="inline-flex min-h-11 items-center text-primary underline" href={`/admin/customers?q=${encodeURIComponent(email)}`}>Müşteriyi aç</Link>}
+    </span>
+  );
+}
 
 export default function AdminSupportPage() {
   const flight = useSingleFlight();
@@ -21,6 +35,7 @@ export default function AdminSupportPage() {
   const [detail, setDetail] = useState<SupportCase | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  useInitialQuery(setQuery);
   const [orgNames, setOrgNames] = useState<Record<string, string>>({});
   const customers = useUsers((cases ?? []).map(c => c.customerId));
 
@@ -76,6 +91,7 @@ export default function AdminSupportPage() {
             {
               key: 'subject', header: 'Konu', primary: true,
               cell: c => (
+                <>
                 <button type="button" onClick={() => setSelected(c.id)} data-testid="support-case-row" aria-pressed={selected === c.id}
                   className={cn('-mx-2 block min-h-11 rounded-lg px-2 py-1 text-left transition-colors hover:bg-surface-container-low active:bg-surface-container', selected === c.id && 'bg-primary-container/60', focusRing)}>
                   <span className="block text-sm font-semibold text-primary underline-offset-2 hover:underline">{c.subject}</span>
@@ -86,6 +102,8 @@ export default function AdminSupportPage() {
                     {supportCaseOrigin(c as { orderId?: string | null; topic?: string | null })}{c.supplierOrganizationId ? ` · ${orgNames[c.supplierOrganizationId] ?? 'İşletme'}` : ''}
                   </span>
                 </button>
+                <CaseLinks orderId={c.orderId} email={customers[c.customerId]?.email} />
+                </>
               ),
             },
             { key: 'updated', header: 'Güncelleme', cell: c => <span className="tabular-nums">{fmt(c.updatedAt)}</span> },
@@ -101,8 +119,11 @@ export default function AdminSupportPage() {
           ]}
         />
       )}
+      {shown && isDispute(shown) && <DisputeCaseFile detail={shown} onChange={setDetail} />}
       {shown && (
         <SupportThread detail={shown} role="ADMIN"
+          loadPhoto={photoId => disputeApi.adminPhoto(shown.id, photoId)}
+          onNote={async body => { await flight(`support-note:${shown.id}`, async () => { setDetail((await disputeApi.adminNote(shown.id, body)).data); }); }}
           onReply={async body => { await flight(`support-reply:${shown.id}`, async () => { setDetail((await supportApi.adminReply(shown.id, body)).data); loadList(); }); }}
           onClose={async () => { await flight(`support-close:${shown.id}`, async () => { setDetail((await supportApi.adminClose(shown.id)).data); loadList(); }); }} />
       )}

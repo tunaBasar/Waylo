@@ -15,6 +15,7 @@ import { formatMoney } from '@/lib/partner-car';
 import { formatDate } from '@/lib/utils';
 import { Button, DataTable, EmptyState, Field, focusRing, inputClass, LoadingRows, PageHeader, Section, StatusChip, Toolbar } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
+import { matchesQuery } from '@/lib/admin-review';
 import { PayoutProfilesReview } from '@/components/admin/PayoutProfilesReview';
 import { ApprovedPayoutDetails } from '@/components/admin/ApprovedPayoutDetails';
 import { PayoutDaySetting } from '@/components/admin/PayoutDaySetting';
@@ -36,6 +37,7 @@ type Dialog =
 export default function AdminPayoutsPage() {
   const toast = useToast();
   const flight = useSingleFlight();
+  const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('REQUESTED');
   const [payouts, setPayouts] = useState<AdminPayout[]>([]);
   const [banks, setBanks] = useState<AdminBankAccount[]>([]);
@@ -134,11 +136,19 @@ export default function AdminPayoutsPage() {
   return (
     <div className="space-y-space-md">
       <PageHeader title="Partner Ödemeleri" subtitle="Talepleri siz onaylarsınız, ödemeyi banka havalesiyle gönderip burada işaretlersiniz." />
+      {tab === 'BANKS' && !loading && (
+        <p className="text-sm font-semibold text-on-surface" data-testid="banks-head">
+          {banks.length === 0 ? 'Onay bekleyen banka hesabı yok.' : `Onay bekleyen ${banks.length} banka hesabı var, listesi aşağıda.`}
+        </p>
+      )}
 
       <PayoutDaySetting />
 
       <Toolbar>
         <FilterChips label="Ödeme durumu" options={TABS} value={tab} onChange={k => { setTab(k); setBalance(null); }} />
+        <Field label="Ara" hint="İşletme, hesap sahibi ya da IBAN sonu">
+          <input type="search" className={inputClass} value={query} onChange={e => setQuery(e.target.value)} placeholder="Örnek: Kaya Oto" data-testid="payout-search" />
+        </Field>
       </Toolbar>
 
       {conflict && (
@@ -149,13 +159,13 @@ export default function AdminPayoutsPage() {
       {error && !conflict && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
       {tab === 'BANKS' && <PayoutProfilesReview orgName={orgName} />}
-      {tab === 'BANKS' && <ApprovedPayoutDetails orgName={orgName} />}
+      {tab === 'BANKS' && <ApprovedPayoutDetails orgName={orgName} query={query} />}
       {tab === 'BANKS' && !loading && <h2 className="text-base font-semibold text-on-surface">Banka hesapları</h2>}
 
       {loading ? <LoadingRows /> : tab === 'BANKS' ? (
         <DataTable<AdminBankAccount>
           caption="Banka hesapları"
-          rows={banks}
+          rows={banks.filter(a => matchesQuery(query, orgName(a.organizationId), a.accountHolderName, a.maskedIban))}
           rowKey={a => a.id}
           empty={<EmptyState bare icon="account_balance" title="Onay bekleyen hesap yok" />}
           columns={[
@@ -182,7 +192,7 @@ export default function AdminPayoutsPage() {
       ) : (
         <DataTable<AdminPayout>
           caption="Partner ödemeleri"
-          rows={payouts}
+          rows={payouts.filter(p => matchesQuery(query, orgName(p.organizationId), p.accountHolderName, p.maskedIban, p.paymentReference ?? null))}
           rowKey={p => p.id}
           empty={<EmptyState bare icon="payments" title="Kayıt yok" />}
           columns={[

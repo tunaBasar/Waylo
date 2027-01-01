@@ -6,6 +6,7 @@ import { Button, Card } from '@/components/partner/ui';
 import { SupportStatusPill, SupportThread } from '@/components/SupportThread';
 import { capabilitiesText, caseOrigin, supportApi, topicFromParam, type SupportCapabilities, type SupportCase } from '@/lib/support';
 import { SupportNewCase } from '@/components/SupportNewCase';
+import { disputeApi } from '@/lib/support-dispute';
 import { SUPPORT_HOURS_TEXT } from '@/lib/support-hours';
 import Link from 'next/link';
 import { useT } from '@/lib/i18n-context';
@@ -82,6 +83,7 @@ function CustomerSupport() {
       </div>
       {shown && (
         <SupportThread detail={shown} role="CUSTOMER"
+          loadPhoto={photoId => disputeApi.myPhoto(shown.id, photoId)}
           onReply={async body => { setDetail((await supportApi.myReply(shown.id, body)).data); loadList(); }}
           onClose={async () => { setDetail((await supportApi.myClose(shown.id)).data); loadList(); }} />
       )}

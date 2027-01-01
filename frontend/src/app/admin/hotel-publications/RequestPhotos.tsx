@@ -61,7 +61,7 @@ function Photo({ media, onChanged }: { media: HotelMediaItem; onChanged: () => v
       {media.reviewStatus === 'PENDING' && (
         <>
           <input className={inputClass} maxLength={1000} aria-label="Red gerekçesi" placeholder="Red gerekçesi (en az 5 karakter)" value={reason} onChange={e => setReason(e.target.value)} />
-          <Button icon="close" variant="danger" disabled={busy || reason.trim().length < MIN_REASON} onClick={() => void reject()}>Reddet</Button>
+          <Button icon="close" variant="danger" disabled={busy || reason.trim().length < MIN_REASON} onClick={() => void reject()}>Fotoğrafı reddet</Button>
         </>
       )}
     </div>

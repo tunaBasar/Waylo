@@ -13,6 +13,9 @@ public class SupportCase {
 
     public enum Status { OPEN, ANSWERED, CLOSED }
 
+    /** D134: outcome of a dispute, information only (Waylo moves no money). */
+    public enum Outcome { CUSTOMER_RIGHT, COMPANY_RIGHT, SETTLED }
+
     public enum Topic { GENERAL, BEFORE_ORDER, ACCESSIBILITY, BUSINESS }
 
     @Id
@@ -40,6 +43,22 @@ public class SupportCase {
     private Instant updatedAt;
     @Version
     private long version;
+    /** D134: Waylo asked the company and waits for its answer since then; null when nobody waits. */
+    @Column(name = "company_asked_at")
+    private Instant companyAskedAt;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Outcome outcome;
+    @Column(name = "outcome_amount", precision = 12, scale = 2)
+    private java.math.BigDecimal outcomeAmount;
+    @Column(name = "outcome_currency", length = 3)
+    private String outcomeCurrency;
+    @Column(name = "outcome_reason", length = 1000)
+    private String outcomeReason;
+    @Column(name = "outcome_at")
+    private Instant outcomeAt;
+    @Column(name = "outcome_by")
+    private UUID outcomeBy;
 
     protected SupportCase() {}
 
@@ -67,6 +86,31 @@ public class SupportCase {
         status = role == SupportMessage.Role.CUSTOMER ? Status.OPEN : Status.ANSWERED;
         updatedAt = now;
     }
+
+    public void askCompany(Instant now) {
+        if (status == Status.CLOSED) throw new BusinessRuleException("CASE_CLOSED", "This support case is closed");
+        companyAskedAt = now;
+        updatedAt = now;
+    }
+
+    public void companyAnswered() { companyAskedAt = null; }
+
+    public void decide(Outcome outcome, java.math.BigDecimal amount, String currency, String reason, UUID by, Instant now) {
+        this.outcome = outcome;
+        this.outcomeAmount = amount;
+        this.outcomeCurrency = currency;
+        this.outcomeReason = reason;
+        this.outcomeBy = by;
+        this.outcomeAt = now;
+        this.updatedAt = now;
+    }
+
+    public Instant getCompanyAskedAt() { return companyAskedAt; }
+    public Outcome getOutcome() { return outcome; }
+    public java.math.BigDecimal getOutcomeAmount() { return outcomeAmount; }
+    public String getOutcomeCurrency() { return outcomeCurrency; }
+    public String getOutcomeReason() { return outcomeReason; }
+    public Instant getOutcomeAt() { return outcomeAt; }
 
     public void close(Instant now) {
         if (status == Status.CLOSED) return;

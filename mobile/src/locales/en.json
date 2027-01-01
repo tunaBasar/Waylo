@@ -3113,5 +3113,13 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Bu mesajda fotoğraf var. Fotoğrafları Waylo web sitesindeki Destek sayfasında görebilirsiniz.": "This message has photos. You can see them on the Support page of the Waylo website.",
+  "Bu sonuç bilgi içindir. Waylo para hareketi yapmaz, tutarı firma ile müşteri arasında depozitodan düşülür ya da iade edilir.": "This outcome is for your information. Waylo moves no money: the company deducts the amount from the deposit or pays it back to you.",
+  "Firma haklı": "The company is right",
+  "Firmanın yanıtı": "The company's answer",
+  "Firmaya soru": "Question to the company",
+  "Müşteri haklı": "The customer is right",
+  "Sonuç: {outcome}": "Outcome: {outcome}",
+  "Uzlaşıldı": "Settled"
 }

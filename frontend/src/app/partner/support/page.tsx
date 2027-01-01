@@ -10,6 +10,9 @@ import { cn } from '@/lib/utils';
 import { SupportStatusPill, SupportThread } from '@/components/SupportThread';
 import { SupportNewCase } from '@/components/SupportNewCase';
 import { useSingleFlight } from '@/lib/use-single-flight';
+import { DisputeReturnRecord } from '@/components/support/DisputeCaseFile';
+import { disputeApi, isDispute } from '@/lib/support-dispute';
+import { carReturnApi } from '@/lib/car-return-api';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -88,6 +91,9 @@ export default function PartnerSupportPage() {
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-on-surface">{c.subject}</span>
                     <span className="block text-xs text-on-surface-variant">{caseOrigin(c)} · {fmt(c.updatedAt)}</span>
+                    {c.companyAskedAt && c.status !== 'CLOSED' && (
+                      <span className="block text-xs font-semibold text-error" data-testid="support-waylo-asks">Waylo yanıtınızı bekliyor</span>
+                    )}
                   </span>
                   <SupportStatusPill status={c.status} />
                 </button>
@@ -96,9 +102,19 @@ export default function PartnerSupportPage() {
           </ul>
         )}
       </Section>}
+      {shown && organizationId && isDispute(shown) && (
+        <Section title="İade kaydı" description="Müşterinin itiraz ettiği dönüş kaydı, Waylo da aynısını görür.">
+          <DisputeReturnRecord orderItemId={shown.orderItemId}
+            loadCars={async () => ((await carReturnApi.money(organizationId)).data ?? []).filter(m => m.orderId === shown.orderId)}
+            loadDetail={async rentalId => (await carReturnApi.detail(organizationId, rentalId)).data}
+            loadPhoto={(rentalId, photoId) => carReturnApi.photo(organizationId, rentalId, photoId)} />
+        </Section>
+      )}
       {shown && organizationId && (
         <SupportThread detail={shown} role="PARTNER"
-          onReply={async body => { await flight(`support-reply:${shown.id}`, async () => { setDetail((await supportApi.partnerReply(organizationId, shown.id, body)).data); loadList(); }); }} />
+          loadPhoto={photoId => disputeApi.partnerPhoto(organizationId, shown.id, photoId)}
+          attach={isDispute(shown) ? async file => (await disputeApi.partnerUpload(organizationId, shown.id, file)).data.id : undefined}
+          onReply={async (body, photoIds) => { await flight(`support-reply:${shown.id}`, async () => { setDetail((await disputeApi.partnerReply(organizationId, shown.id, body, photoIds ?? [])).data); loadList(); }); }} />
       )}
 
       <Section id="waylo-yazin" title="Waylo'ya yazın" description="Başvurunuz, belgeleriniz veya panel hakkında Waylo ekibine yazın."

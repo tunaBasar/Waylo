@@ -64,7 +64,7 @@ export function PayoutProfilesReview({ orgName }: { orgName: (organizationId: st
       {notice && <p role="status" className="rounded-lg bg-success-container px-3 py-2 text-sm text-on-success-container">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {items === null ? <LoadingRows rows={2} /> : items.length === 0 ? (
-        <EmptyState bare icon="badge" title="İncelenecek ödeme alma bilgisi yok" description="Banka hesapları (IBAN) aşağıda ayrı listelenir." />
+        <EmptyState bare icon="badge" title="İncelenecek ödeme alma bilgisi (unvan, vergi no) yok" description="Bu yalnız ödeme alma bilgileri içindir. Onay bekleyen banka hesapları (IBAN) en üstteki cümlede sayılır ve aşağıda listelenir." />
       ) : (
         <div className="space-y-3">
           {items.map(p => {

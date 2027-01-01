@@ -1,4 +1,5 @@
 'use client';
+import { useInitialQuery } from '@/components/admin/useInitialQuery';
 
 import { DateField } from '@/components/calendar/DateField';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusChip, Toolbar, inputClass, type Tone } from '@/components/panel';
@@ -50,6 +51,7 @@ export default function BookingsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
+  useInitialQuery(setQuery);
   const [orgNames, setOrgNames] = useState<Record<string, string>>({});
   const customers = useUsers((data?.items ?? []).map(o => o.customerId));
 

@@ -52,6 +52,7 @@ const NO_HELPER_OK = {
     [/^app\/\(customer\)\/(bus|ucus)\/yolcu-aydinlatma\/page\.tsx$/, 'privacy notice: Turkish is binding (9.4), TurkishBindingNote says so'],
     [/^components\/tours\/(TourEditor|DepartureEdit)\.tsx$/, 'tour and departure editors of the partner and admin panels (9.3)'],
     [/^lib\/auth\.tsx$/, 'fallback messages; every caller shows them through errorText(err, t, lang, ...)'],
+    [/^components\/support\/DisputeCaseFile\.tsx$/, 'D134 dispute case file of the admin and partner support pages (Turkish panels)'],
     [/^components\/legal\/LegalSections\.tsx$/, 'its texts go through LegalT; MERSİS is the name of the company register'],
   ],
   app: [],

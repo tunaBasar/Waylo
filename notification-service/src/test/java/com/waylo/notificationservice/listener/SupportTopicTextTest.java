@@ -60,4 +60,13 @@ class SupportTopicTextTest {
         assertThat(PartnerEventListener.supportBody(ev(null, null), false, "https://w.test"))
                 .doesNotContain("Sipariş no").doesNotContain("Talep türü").doesNotContain("null");
     }
+
+    @Test
+    void companyQuestionMailAsksTheCompany() {
+        var e = ev(java.util.UUID.randomUUID(), null);
+        e.setKind("COMPANY_QUESTION");
+        assertThat(PartnerEventListener.supportBody(e, false, "https://w.test"))
+                .startsWith("Waylo destek ekibi bir destek talebinde sizden bilgi istiyor.")
+                .contains("https://w.test/partner/support");
+    }
 }

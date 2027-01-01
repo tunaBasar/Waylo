@@ -112,8 +112,8 @@ test('admin hotel publications page lists the review queue', async ({ page }) =>
   await expect(page.getByText(name)).toBeVisible();
   await expectNoRawIcons(page);
   await page.getByText(name).click();
-  // the button carries a Material icon ligature, so its accessible name is "close Reddet"
-  const reject = page.getByRole('button', { name: /^(close )?Reddet$/ });
+  // the button carries a Material icon ligature, so its accessible name is "close Yayın talebini reddet"
+  const reject = page.getByRole('button', { name: /^(close )?Yayın talebini reddet$/ });
   await expect(reject).toBeDisabled();
   await page.getByRole('textbox').fill('E2E eksik bilgi');
   await expect(reject).toBeEnabled();

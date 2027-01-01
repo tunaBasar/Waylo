@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { useLocalSearchParams } from 'expo-router';
 import { useAsync } from '@/features/useAsync';
-import { canClose, canReply, ROLE_LABEL, statusLabel, supportApi, supportErrorMessage, validateMessage, type SupportCase } from '@/features/support/api';
+import { OUTCOME_LABEL, OUTCOME_NOTICE, canClose, canReply, ROLE_LABEL, statusLabel, supportApi, supportErrorMessage, validateMessage, type SupportCase } from '@/features/support/api';
 import { AsyncView, Button, ErrorBanner, Field } from '@/components/ui';
 import { StatusPill } from '@/components/StatusPill';
 import { Hint, StackScreen, useAccountStyles } from '@/features/account/AccountUi';
@@ -52,12 +52,25 @@ export default function SupportThread() {
             <Text {...subHeading} style={[type.headlineLg, { color: color.onSurface }]}>{c.subject}</Text>
             <StatusPill tone={c.status === 'CLOSED' ? 'neutral' : c.status === 'ANSWERED' ? 'success' : 'warning'} text={t('Durum: {status}', { status: statusLabel(c.status, t) })} />
             {created === '1' ? <Hint>{expectedReplyText(new Date(c.createdAt), c.id.slice(0, 8), t)}</Hint> : null}
+            {c.outcome ? (
+              <View style={[s.bubble, s.other]} testID="support-outcome" accessibilityRole="summary">
+                <Text style={[type.labelSm, { color: color.onSurface }]}>
+                  {t('Sonuç: {outcome}', { outcome: t(OUTCOME_LABEL[c.outcome.outcome]) })}
+                  {c.outcome.amount != null ? ` · ${new Intl.NumberFormat(locale, { style: 'currency', currency: c.outcome.currency ?? 'TRY', maximumFractionDigits: 2 }).format(c.outcome.amount)}` : ''}
+                </Text>
+                <Text style={[type.bodyLg, { color: color.onSurface }]}>{c.outcome.reason}</Text>
+                <Text style={accountStyles.meta}>{t(OUTCOME_NOTICE)}</Text>
+              </View>
+            ) : null}
             {(c.messages ?? []).map((m) => {
               const mine = m.authorRole === 'CUSTOMER';
               return (
                 <View key={m.id} style={[s.bubble, mine ? s.me : s.other]}>
-                  <Text style={[type.labelSm, { color: mine ? color.onPrimaryContainer : color.onSurfaceVariant }]}>{t(ROLE_LABEL[m.authorRole])}</Text>
+                  <Text style={[type.labelSm, { color: mine ? color.onPrimaryContainer : color.onSurfaceVariant }]}>{t(ROLE_LABEL[m.authorRole])}{m.kind === 'COMPANY_QUESTION' ? ` · ${t('Firmaya soru')}` : m.kind === 'COMPANY_ANSWER' ? ` · ${t('Firmanın yanıtı')}` : ''}</Text>
                   <Text style={[type.bodyLg, { color: mine ? color.onPrimaryContainer : color.onSurface }]}>{m.body}</Text>
+                  {(m.photoIds?.length ?? 0) > 0 ? (
+                    <Text style={accountStyles.meta}>{t('Bu mesajda fotoğraf var. Fotoğrafları Waylo web sitesindeki Destek sayfasında görebilirsiniz.')}</Text>
+                  ) : null}
                   <Text style={[accountStyles.meta, mine && { color: color.onPrimaryContainer }]}>{new Date(m.createdAt).toLocaleString(locale)}</Text>
                 </View>
               );

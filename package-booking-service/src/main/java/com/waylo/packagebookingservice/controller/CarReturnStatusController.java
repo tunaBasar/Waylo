@@ -31,4 +31,13 @@ public class CarReturnStatusController {
                                                                 @PathVariable UUID orderId) {
         return ResponseEntity.ok(ApiResponse.of(status.forCustomer(userId, orderId)));
     }
+
+    @GetMapping("/api/admin/orders/{orderId}/car-returns")
+    public ResponseEntity<ApiResponse<List<CarMoney>>> admin(@RequestHeader(value = "X-User-Role", required = false) String role,
+                                                             @PathVariable UUID orderId) {
+        if (!"ADMIN".equals(role)) {
+            throw new com.waylo.packagebookingservice.exception.AccessDeniedException("Administrator role required");
+        }
+        return ResponseEntity.ok(ApiResponse.of(status.forAdmin(orderId)));
+    }
 }

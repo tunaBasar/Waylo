@@ -72,6 +72,15 @@ public class CarReturnStatusService {
         return carItems.findPickedUpForSupplier(orgId).stream().map(CarMoney::of).toList();
     }
 
+    /** D134: the dispute case file finds the rental of the disputed car item. Role checked by the controller. */
+    @Transactional(readOnly = true)
+    public List<CarMoney> forAdmin(UUID orderId) {
+        orders.findById(orderId).orElseThrow(() -> new ResourceNotFoundException("Order", "id", orderId));
+        return items.findByOrderId(orderId).stream()
+                .filter(i -> i.getVertical() == OrderItemVertical.CAR && i.getPickedUpAt() != null)
+                .map(CarMoney::of).toList();
+    }
+
     @Transactional(readOnly = true)
     public List<CarMoney> forCustomer(UUID userId, UUID orderId) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");

@@ -6,6 +6,7 @@
  * a payout to it is open or on its way (BANK_ACCOUNT_IN_USE); a taken back payout profile stops new payments to the
  * company until it is approved again.
  */
+import { matchesQuery } from '@/lib/admin-review';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { adminApi, type AdminBankAccount } from '@/lib/admin';
@@ -21,7 +22,8 @@ export const UNDO_ERROR_TEXT: Record<string, string> = {
 
 type Target = { kind: 'bank'; account: AdminBankAccount } | { kind: 'profile'; profile: PayoutProfile };
 
-export function ApprovedPayoutDetails({ orgName }: { orgName: (organizationId: string) => string }) {
+/** query: the page's search (D134), matched against company name, holder, title and IBAN end. */
+export function ApprovedPayoutDetails({ orgName, query = '' }: { orgName: (organizationId: string) => string; query?: string }) {
   const [banks, setBanks] = useState<AdminBankAccount[] | null>(null);
   const [profiles, setProfiles] = useState<PayoutProfile[] | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
@@ -63,7 +65,7 @@ export function ApprovedPayoutDetails({ orgName }: { orgName: (organizationId: s
       <div className="space-y-4">
         {notice && <p role="status" className="rounded-lg bg-success-container px-3 py-2 text-sm text-on-success-container">{notice}</p>}
         {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
-        <DataTable<AdminBankAccount> caption="Onaylı banka hesapları" rows={banks ?? []} loading={banks === null} rowKey={a => a.id}
+        <DataTable<AdminBankAccount> caption="Onaylı banka hesapları" rows={(banks ?? []).filter(a => matchesQuery(query, orgName(a.organizationId), a.accountHolderName, a.maskedIban))} loading={banks === null} rowKey={a => a.id}
           empty={<EmptyState bare icon="account_balance" title="Onaylı banka hesabı yok." />}
           columns={[
             { key: 'org', header: 'İşletme', primary: true, cell: a => orgName(a.organizationId) },
@@ -71,7 +73,7 @@ export function ApprovedPayoutDetails({ orgName }: { orgName: (organizationId: s
             { key: 'at', header: 'Onay', cell: a => istanbulDateTime(a.verifiedAt) },
           ]}
           actions={a => <Button type="button" variant="ghost" onClick={() => setTarget({ kind: 'bank', account: a })}>Onayı geri al</Button>} />
-        <DataTable<PayoutProfile> caption="Onaylı ödeme alma bilgileri" rows={profiles ?? []} loading={profiles === null} rowKey={p => p.id}
+        <DataTable<PayoutProfile> caption="Onaylı ödeme alma bilgileri" rows={(profiles ?? []).filter(p => matchesQuery(query, orgName(p.organizationId), p.legalTitle))} loading={profiles === null} rowKey={p => p.id}
           empty={<EmptyState bare icon="badge" title="Onaylı ödeme alma bilgisi yok." />}
           columns={[
             { key: 'org', header: 'İşletme', primary: true, cell: p => orgName(p.organizationId) },

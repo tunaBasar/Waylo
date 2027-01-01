@@ -6,7 +6,11 @@ import com.waylo.crmservice.dto.SupportDtos.*;
 import com.waylo.crmservice.exception.AccessDeniedException;
 import com.waylo.crmservice.service.SupportCaseService;
 import jakarta.validation.Valid;
+import com.waylo.crmservice.domain.SupportMessagePhoto;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -72,10 +76,68 @@ public class SupportCaseController {
     @PostMapping("/api/partner/organizations/{orgId}/support-cases/{id}/messages")
     public ResponseEntity<ApiResponse<CaseResponse>> partnerReply(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID orgId,
                                                                  @PathVariable UUID id, @Valid @RequestBody MessageRequest req) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.partnerReply(userId, orgId, id, req.body())));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.partnerReply(userId, orgId, id, req.body(), req.photoIds() == null ? List.of() : req.photoIds())));
+    }
+
+    /** D134: a photo for the company's answer in a dispute, sent with the next message (photoIds). */
+    @PostMapping(value = "/api/partner/organizations/{orgId}/support-cases/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<PhotoResponse>> partnerPhoto(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID orgId,
+                                                                  @PathVariable UUID id, @RequestPart("file") MultipartFile file) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.partnerUploadPhoto(userId, orgId, id, file)));
+    }
+
+    @GetMapping("/api/partner/organizations/{orgId}/support-cases/{id}/photos/{photoId}")
+    public ResponseEntity<byte[]> partnerPhotoFile(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID orgId,
+                                                   @PathVariable UUID id, @PathVariable UUID photoId) {
+        return file(service.photoForOrganization(userId, orgId, id, photoId));
+    }
+
+    @GetMapping("/api/me/support-cases/{id}/photos/{photoId}")
+    public ResponseEntity<byte[]> minePhotoFile(@RequestHeader("X-User-Id") UUID userId, @PathVariable UUID id, @PathVariable UUID photoId) {
+        return file(service.photoForCustomer(userId, id, photoId));
+    }
+
+    static ResponseEntity<byte[]> file(SupportMessagePhoto p) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(p.getContentType()))
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=300")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(p.getData());
     }
 
     // ---- admin ----
+
+    /** D134 "Bekleyen işler": open car return disputes older than three days (own source, not the paged list). */
+    @GetMapping("/api/admin/support-cases/disputes-waiting")
+    public ResponseEntity<ApiResponse<WaitingDisputes>> adminWaitingDisputes(@RequestHeader(value = "X-User-Role", required = false) String role) {
+        requireAdmin(role);
+        return ResponseEntity.ok(ApiResponse.of(service.waitingDisputes(java.time.Instant.now())));
+    }
+
+    /** D134 "Firmaya sor". */
+    @PostMapping("/api/admin/support-cases/{id}/company-question")
+    public ResponseEntity<ApiResponse<CaseResponse>> adminAskCompany(@RequestHeader("X-User-Id") UUID userId,
+                                                                    @RequestHeader(value = "X-User-Role", required = false) String role,
+                                                                    @PathVariable UUID id, @Valid @RequestBody MessageRequest req) {
+        requireAdmin(role);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.adminAskCompany(userId, id, req.body())));
+    }
+
+    /** D134: outcome of a dispute, information only. */
+    @PostMapping("/api/admin/support-cases/{id}/outcome")
+    public ResponseEntity<ApiResponse<CaseResponse>> adminDecide(@RequestHeader("X-User-Id") UUID userId,
+                                                                @RequestHeader(value = "X-User-Role", required = false) String role,
+                                                                @PathVariable UUID id, @Valid @RequestBody OutcomeRequest req) {
+        requireAdmin(role);
+        return ResponseEntity.ok(ApiResponse.of(service.adminDecide(userId, id, req)));
+    }
+
+    @GetMapping("/api/admin/support-cases/{id}/photos/{photoId}")
+    public ResponseEntity<byte[]> adminPhotoFile(@RequestHeader(value = "X-User-Role", required = false) String role,
+                                                 @PathVariable UUID id, @PathVariable UUID photoId) {
+        requireAdmin(role);
+        return file(service.photoForAdmin(id, photoId));
+    }
 
     @GetMapping("/api/admin/support-cases")
     public ResponseEntity<ApiResponse<List<CaseResponse>>> adminList(@RequestHeader("X-User-Id") UUID userId,
@@ -98,7 +160,7 @@ public class SupportCaseController {
                                                                @RequestHeader(value = "X-User-Role", required = false) String role,
                                                                @PathVariable UUID id, @Valid @RequestBody MessageRequest req) {
         requireAdmin(role);
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.adminReply(userId, id, req.body())));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(service.adminReply(userId, id, req.body(), Boolean.TRUE.equals(req.internal()))));
     }
 
     @PostMapping("/api/admin/support-cases/{id}/close")

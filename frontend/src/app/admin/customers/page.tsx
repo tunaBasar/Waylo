@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { useInitialQuery } from '@/components/admin/useInitialQuery';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Toolbar, focusRing, inputClass } from '@/components/panel';
@@ -32,6 +34,7 @@ export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  useInitialQuery(setSearch);
   const [tierFilter, setTierFilter] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +101,12 @@ export default function CustomersPage() {
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{c.firstName} {c.lastName}</span>
                       <span className="block truncate text-xs font-normal text-on-surface-variant">{c.email}</span>
+                      {c.email && (
+                        <span className="flex flex-wrap gap-x-3 text-xs font-normal" data-testid="customer-links">
+                          <Link className="inline-flex min-h-11 items-center text-primary underline" href={`/admin/bookings?q=${encodeURIComponent(c.email)}`}>Siparişleri</Link>
+                          <Link className="inline-flex min-h-11 items-center text-primary underline" href={`/admin/support?q=${encodeURIComponent(c.email)}`}>Destek talepleri</Link>
+                        </span>
+                      )}
                     </span>
                   </span>
                 );

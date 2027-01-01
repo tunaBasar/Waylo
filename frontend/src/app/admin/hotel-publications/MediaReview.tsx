@@ -79,9 +79,9 @@ function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void
         <textarea className={inputClass} rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} />
       </Field>
       <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-3">
-        <Button icon="check" disabled={busy || m.reviewStatus === 'APPROVED'} onClick={() => void decide('APPROVE')}>Onayla</Button>
+        <Button icon="check" disabled={busy || m.reviewStatus === 'APPROVED'} onClick={() => void decide('APPROVE')}>Fotoğrafı onayla</Button>
         <Button icon="close" variant="danger" disabled={busy || m.reviewStatus === 'REJECTED' || reason.trim().length < MIN_REASON}
-          onClick={() => void decide('REJECT')}>Reddet</Button>
+          onClick={() => void decide('REJECT')}>Fotoğrafı reddet</Button>
       </div>
     </Card>
   );

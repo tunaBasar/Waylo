@@ -29,6 +29,9 @@ export interface SupportMessage {
   authorUserId: string | null;
   body: string;
   createdAt: string;
+  /** D134: Waylo asking the company, and the company's answer. */
+  kind?: 'MESSAGE' | 'COMPANY_QUESTION' | 'COMPANY_ANSWER';
+  photoIds?: string[];
 }
 
 /** CaseResponse. messages is null in list views. */
@@ -44,7 +47,18 @@ export interface SupportCase {
   createdAt: string;
   updatedAt: string;
   messages: SupportMessage[] | null;
+  /** D134: outcome of a dispute, information only. */
+  outcome?: { outcome: DisputeOutcome; amount: number | null; currency: string | null; reason: string; decidedAt: string } | null;
 }
+
+export type DisputeOutcome = 'CUSTOMER_RIGHT' | 'COMPANY_RIGHT' | 'SETTLED';
+export const OUTCOME_LABEL: Record<DisputeOutcome, string> = {
+  CUSTOMER_RIGHT: 'Müşteri haklı',
+  COMPANY_RIGHT: 'Firma haklı',
+  SETTLED: 'Uzlaşıldı',
+};
+/** Same sentence as the web (lib/support-dispute.ts OUTCOME_NOTICE). */
+export const OUTCOME_NOTICE = 'Bu sonuç bilgi içindir. Waylo para hareketi yapmaz, tutarı firma ile müşteri arasında depozitodan düşülür ya da iade edilir.';
 
 export interface SupportCapabilities {
   liveChat: boolean;

@@ -12,4 +12,6 @@ public interface SupportCaseRepository extends JpaRepository<SupportCase, UUID> 
     long countByCustomerIdAndOrderIdIsNullAndStatusNot(UUID customerId, SupportCase.Status status);
     List<SupportCase> findTop200ByOrderByCreatedAtDesc();
     List<SupportCase> findTop200ByStatusOrderByCreatedAtDesc(SupportCase.Status status);
+    /** D134 "Bekleyen işler": open car return disputes without an outcome, oldest first. */
+    List<SupportCase> findTop50BySubjectAndOrderIdIsNotNullAndOutcomeIsNullAndStatusNotOrderByCreatedAtAsc(String subject, SupportCase.Status status);
 }

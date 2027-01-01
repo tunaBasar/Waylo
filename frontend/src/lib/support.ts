@@ -32,6 +32,11 @@ export interface SupportMessage {
   authorUserId: string | null;
   body: string;
   createdAt: string;
+  /** D134: COMPANY_QUESTION is Waylo asking the company, COMPANY_ANSWER its answer. */
+  kind?: 'MESSAGE' | 'COMPANY_QUESTION' | 'COMPANY_ANSWER';
+  /** Waylo-only remark, only ever in the admin view. */
+  internal?: boolean;
+  photoIds?: string[];
 }
 
 /** Flat shape of CaseResponse. messages is null in list views. */
@@ -48,6 +53,10 @@ export interface SupportCase {
   createdAt: string;
   updatedAt: string;
   messages: SupportMessage[] | null;
+  /** D134: Waylo waits for the company's answer since then. */
+  companyAskedAt?: string | null;
+  /** D134: outcome of a dispute, information only. */
+  outcome?: { outcome: 'CUSTOMER_RIGHT' | 'COMPANY_RIGHT' | 'SETTLED'; amount: number | null; currency: string | null; reason: string; decidedAt: string } | null;
 }
 
 export interface SupportCapabilities {

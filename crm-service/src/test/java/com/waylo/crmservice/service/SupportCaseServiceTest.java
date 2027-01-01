@@ -38,7 +38,8 @@ class SupportCaseServiceTest {
     private final OrderClient orders = mock(OrderClient.class);
     private final AuthAccessClient access = mock(AuthAccessClient.class);
     private final OutboxWriter outbox = mock(OutboxWriter.class);
-    private final SupportCaseService service = new SupportCaseService(cases, messages, orders, access, outbox);
+    private final com.waylo.crmservice.repository.SupportMessagePhotoRepository photos = mock(com.waylo.crmservice.repository.SupportMessagePhotoRepository.class);
+    private final SupportCaseService service = new SupportCaseService(cases, messages, orders, access, outbox, photos);
 
     private final UUID customerA = UUID.randomUUID();
     private final UUID customerB = UUID.randomUUID();
@@ -349,5 +350,138 @@ class SupportCaseServiceTest {
         ArgumentCaptor<Object> ev = ArgumentCaptor.forClass(Object.class);
         verify(outbox, times(1)).write(eq("SUPPORT_CASE"), eq(caseId.toString()), eq("support-events"), eq(caseId.toString()), ev.capture());
         return ev.getValue();
+    }
+
+    // ---- D134 dispute case file ----
+
+    @Test
+    void internalRemarkIsHiddenFromCustomerAndCompanyAndChangesNothing() {
+        SupportCase c = caseOf(customerA, orgA);
+        UUID admin = UUID.randomUUID();
+        UUID partner = UUID.randomUUID();
+        allow(partner, orgA, true);
+        CaseResponse waylo = service.adminReply(admin, c.getId(), "only us", true);
+        assertThat(waylo.messages()).singleElement().satisfies(m -> assertThat(m.internal()).isTrue());
+        assertThat(c.getStatus()).isEqualTo(SupportCase.Status.OPEN);
+        verify(outbox, never()).write(any(), any(), any(), any(), any());
+        assertThat(service.getMine(customerA, c.getId()).messages()).isEmpty();
+        assertThat(service.getForOrganization(partner, orgA, c.getId()).messages()).isEmpty();
+    }
+
+    @Test
+    void companyQuestionWaitsForTheCompanyAndItsAnswerCarriesPhotos() {
+        SupportCase c = caseOf(customerA, orgA);
+        UUID partner = UUID.randomUUID();
+        allow(partner, orgA, true);
+        CaseResponse asked = service.adminAskCompany(UUID.randomUUID(), c.getId(), "Send the damage photos");
+        assertThat(asked.companyAskedAt()).isNotNull();
+        assertThat(asked.messages().get(0).kind()).isEqualTo(SupportMessage.Kind.COMPANY_QUESTION);
+        ArgumentCaptor<Object> ev = ArgumentCaptor.forClass(Object.class);
+        verify(outbox).write(any(), any(), any(), any(), ev.capture());
+        assertThat(((SupportCaseUpdatedEvent) ev.getValue()).getKind()).isEqualTo(SupportCaseUpdatedEvent.Kind.COMPANY_QUESTION);
+
+        UUID photoId = UUID.randomUUID();
+        when(photos.attach(eq(c.getId()), any(), eq(java.util.Set.of(photoId)))).thenReturn(1);
+        when(photos.findSentRefs(c.getId())).thenAnswer(i -> List.of(ref(photoId, stored.get(1).getId())));
+        CaseResponse answered = service.partnerReply(partner, orgA, c.getId(), "Here", List.of(photoId));
+        assertThat(answered.companyAskedAt()).isNull();
+        assertThat(answered.messages().get(1).kind()).isEqualTo(SupportMessage.Kind.COMPANY_ANSWER);
+        assertThat(answered.messages().get(1).photoIds()).containsExactly(photoId);
+        // a customer sees the question and the answer
+        assertThat(service.getMine(customerA, c.getId()).messages()).hasSize(2);
+    }
+
+    @Test
+    void photoOfAnotherCaseIsRefused() {
+        SupportCase c = caseOf(customerA, orgA);
+        UUID partner = UUID.randomUUID();
+        allow(partner, orgA, true);
+        UUID foreign = UUID.randomUUID();
+        when(photos.attach(eq(c.getId()), any(), any())).thenReturn(0); // belongs to another case or was sent already
+        assertThatThrownBy(() -> service.partnerReply(partner, orgA, c.getId(), "Here", List.of(foreign)))
+                .isInstanceOf(InvalidRequestException.class);
+    }
+
+    private static com.waylo.crmservice.repository.SupportMessagePhotoRepository.PhotoRef ref(UUID id, UUID messageId) {
+        return new com.waylo.crmservice.repository.SupportMessagePhotoRepository.PhotoRef() {
+            public UUID getId() { return id; }
+            public UUID getMessageId() { return messageId; }
+        };
+    }
+
+    @Test
+    void openingACaseNeverReadsPhotoBytes() {
+        SupportCase c = caseOf(customerA, orgA);
+        when(photos.findSentRefs(c.getId())).thenReturn(List.of());
+        service.getMine(customerA, c.getId());
+        service.getAny(c.getId());
+        verify(photos, times(2)).findSentRefs(c.getId());
+        verify(photos, never()).findById(any());
+        verify(photos, never()).findAll();
+        verify(photos, never()).findAllById(any());
+        // the projection has no way to carry the bytes
+        assertThat(java.util.Arrays.stream(com.waylo.crmservice.repository.SupportMessagePhotoRepository.PhotoRef.class.getMethods())
+                .map(java.lang.reflect.Method::getName)).containsExactlyInAnyOrder("getId", "getMessageId");
+    }
+
+    @Test
+    void askingTheCompanyOnAClosedCaseIsCaseClosed() {
+        SupportCase c = caseOf(customerA, orgA);
+        c.close(Instant.now());
+        assertThatThrownBy(() -> service.adminAskCompany(UUID.randomUUID(), c.getId(), "q"))
+                .isInstanceOf(BusinessRuleException.class).hasFieldOrPropertyWithValue("ruleCode", "CASE_CLOSED");
+        verify(messages, never()).save(any());
+    }
+
+    @Test
+    void photoTypeComesFromTheBytesAndTheCaseHoldsAtMostForty() {
+        assertThat(SupportCaseService.photoType(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0})).isEqualTo("image/jpeg");
+        assertThat(SupportCaseService.photoType(new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47})).isEqualTo("image/png");
+        assertThat(SupportCaseService.photoType("<svg>".getBytes())).isNull();
+        SupportCase c = caseOf(customerA, orgA);
+        UUID partner = UUID.randomUUID();
+        allow(partner, orgA, true);
+        org.springframework.mock.web.MockMultipartFile html = new org.springframework.mock.web.MockMultipartFile(
+                "file", "a.jpg", "image/jpeg", "<html>".getBytes());
+        assertThatThrownBy(() -> service.partnerUploadPhoto(partner, orgA, c.getId(), html)).isInstanceOf(InvalidRequestException.class);
+        when(photos.countByCaseId(c.getId())).thenReturn(40L);
+        org.springframework.mock.web.MockMultipartFile jpeg = new org.springframework.mock.web.MockMultipartFile(
+                "file", "a.jpg", "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9});
+        assertThatThrownBy(() -> service.partnerUploadPhoto(partner, orgA, c.getId(), jpeg)).isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
+    void companyQuestionNeedsACompany() {
+        SupportCase c = SupportCase.onTopic(customerA, SupportCase.Topic.GENERAL, "s", Instant.now());
+        when(cases.findById(c.getId())).thenReturn(Optional.of(c));
+        assertThatThrownBy(() -> service.adminAskCompany(UUID.randomUUID(), c.getId(), "q")).isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
+    void outcomeIsStoredAndSettledNeedsAnAmount() {
+        SupportCase c = caseOf(customerA, orgA);
+        UUID admin = UUID.randomUUID();
+        assertThatThrownBy(() -> service.adminDecide(admin, c.getId(),
+                new com.waylo.crmservice.dto.SupportDtos.OutcomeRequest(SupportCase.Outcome.SETTLED, null, null, "agreed half")))
+                .isInstanceOf(InvalidRequestException.class);
+        CaseResponse r = service.adminDecide(admin, c.getId(), new com.waylo.crmservice.dto.SupportDtos.OutcomeRequest(
+                SupportCase.Outcome.SETTLED, new java.math.BigDecimal("750.00"), null, "Half of the damage"));
+        assertThat(r.outcome().outcome()).isEqualTo(SupportCase.Outcome.SETTLED);
+        assertThat(r.outcome().amount()).isEqualByComparingTo("750");
+        assertThat(r.outcome().currency()).isEqualTo("TRY");
+        assertThat(service.getMine(customerA, c.getId()).outcome().reason()).isEqualTo("Half of the damage");
+    }
+
+    @Test
+    void waitingDisputesCountsOnlyThoseOlderThanThreeDays() {
+        Instant now = Instant.parse("2027-01-10T10:00:00Z");
+        SupportCase old = new SupportCase(customerA, orderId, itemId, orgA, SupportCaseService.DISPUTE_SUBJECT, now.minus(java.time.Duration.ofDays(4)));
+        SupportCase fresh = new SupportCase(customerA, orderId, itemId, orgA, SupportCaseService.DISPUTE_SUBJECT, now.minus(java.time.Duration.ofDays(1)));
+        when(cases.findTop50BySubjectAndOrderIdIsNotNullAndOutcomeIsNullAndStatusNotOrderByCreatedAtAsc(SupportCaseService.DISPUTE_SUBJECT, SupportCase.Status.CLOSED))
+                .thenReturn(List.of(old, fresh));
+        var w = service.waitingDisputes(now);
+        assertThat(w.count()).isEqualTo(1);
+        assertThat(w.caseIds()).containsExactly(old.getId());
+        assertThat(w.oldestCreatedAt()).isEqualTo(old.getCreatedAt());
     }
 }

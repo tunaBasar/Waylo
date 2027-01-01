@@ -7,6 +7,7 @@
  * source has count null and shows "yüklenemedi", never 0. One provider in the admin layout feeds the menu badges and
  * the admin home, so the queues are asked once per minute.
  */
+import { disputeApi } from '@/lib/support-dispute';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ADMIN_CHANGED_EVENT, api } from '@/lib/api';
 import { reviewPayoutProfiles } from '@/lib/payout-profile';
@@ -29,6 +30,11 @@ function paged(total: number | undefined, dates: (string | null | undefined)[]):
 }
 
 const SOURCES: (WaitingSource & { load: () => Promise<Loaded> })[] = [
+  {
+    // D134: car return disputes open for more than three days come first (own endpoint, not the paged support list)
+    key: 'car-disputes', label: 'Araç iadesi itirazları (3 günü geçen)', href: '/admin/support',
+    load: async () => { const w = (await disputeApi.waiting()).data; return { count: w.count, oldestAt: w.oldestCreatedAt }; },
+  },
   {
     key: 'applications', label: 'İşletme başvuruları', href: '/admin/organizations',
     load: async () => {

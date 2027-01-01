@@ -31,7 +31,7 @@ test('payout profiles have their own row from the same rule as the list on the p
   assert.match(ww, /key: 'bank-accounts'[^]*adminApi\.bankAccounts\('PENDING_VERIFICATION'\)/);
   const review = await read('../src/components/admin/PayoutProfilesReview.tsx');
   assert.match(review, /setItems\(await reviewPayoutProfiles\(\)\)/);
-  assert.match(review, /Banka hesapları \(IBAN\) aşağıda ayrı listelenir\./);
+  assert.match(review, /Onay bekleyen banka hesapları \(IBAN\) en üstteki cümlede sayılır ve aşağıda listelenir\./);
   const page = await read('../src/app/admin/payouts/page.tsx');
   assert.match(page, /adminApi\.bankAccounts\('PENDING_VERIFICATION'\)/);
 });

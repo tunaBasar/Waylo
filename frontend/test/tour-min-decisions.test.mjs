@@ -40,5 +40,5 @@ test('undo of approved payout details: both lists and the refusal text', async (
   assert.match(c, /adminApi\.bankAccounts\('VERIFIED'\)/);
   assert.match(c, /adminProfileApi\.list\('ACTIVE'\)/);
   assert.match(c, /BANK_ACCOUNT_IN_USE: 'Bu hesaba açık veya yolda bir ödeme var\./);
-  assert.match(await read('app/admin/payouts/page.tsx'), /<ApprovedPayoutDetails orgName=\{orgName\} \/>/);
+  assert.match(await read('app/admin/payouts/page.tsx'), /<ApprovedPayoutDetails orgName=\{orgName\} query=\{query\} \/>/);
 });

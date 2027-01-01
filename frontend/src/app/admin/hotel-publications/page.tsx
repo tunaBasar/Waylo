@@ -173,9 +173,12 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
           <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-3">
             {open && (
               <>
-                <Button icon="check" disabled={busy} onClick={() => void decide('APPROVE', 'Talep onaylandı')}>Onayla</Button>
-                <Button icon="publish" variant="secondary" disabled={busy} onClick={() => void decide('APPROVE_AND_PUBLISH', 'Otel yayınlandı')}>Onayla ve yayınla</Button>
-                <Button icon="close" variant="danger" disabled={busy || !reasonOk} onClick={() => void decide('REJECT', 'Talep reddedildi')}>Reddet</Button>
+                <Button icon="check" disabled={busy} onClick={() => void decide('APPROVE', 'Talep onaylandı')} title="Otel onaylanır ama sitede görünmez. Yayına sonra bu sayfadan siz alırsınız.">Yalnız onayla</Button>
+                <Button icon="publish" variant="secondary" disabled={busy} onClick={() => void decide('APPROVE_AND_PUBLISH', 'Otel yayınlandı')} title="Otel onaylanır ve hemen sitede satışa açılır.">Onayla ve yayınla</Button>
+                <Button icon="close" variant="danger" disabled={busy || !reasonOk} onClick={() => void decide('REJECT', 'Talep reddedildi')}>Yayın talebini reddet</Button>
+                <p className="w-full text-right text-xs text-on-surface-variant" data-testid="publication-actions-help">
+                  Yalnız onayla: otel sitede görünmez, yayına sonra siz alırsınız. Onayla ve yayınla: otel hemen satışa açılır. Reddet: işletme gerekçeyi görür ve düzeltip yeniden gönderir.
+                </p>
               </>
             )}
             {statusActions.map(a => (
